@@ -5,7 +5,7 @@ For a pack size that cannot be ordered, a customer asks to be told when it can, 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-11-26 |
+| **Since** | 2026-11-26. The pill on a product card: 2026-11-30 |
 | **Pages** | `/en/stock-alerts/confirm` · `/de/stock-alerts/confirm`; `/en/stock-alerts/unsubscribe` · `/de/stock-alerts/unsubscribe`; `/en/account/notifications` · `/de/konto/benachrichtigungen`; a control on every product page and product card |
 | **Code** | `src/features/stock-alerts`, `src/components/catalogue/notify-me.tsx`, `src/components/catalogue/notify-me-panel.tsx`, `src/components/catalogue/notify-me-form.tsx`, `src/components/catalogue/notify-me-sheet.tsx`, `src/components/catalogue/stock-alert-notice.tsx`, `src/components/public/stock-alert-links.tsx`, `src/components/account/notifications-view.tsx`, `src/app/[locale]/(plain)/stock-alerts`, `src/app/[locale]/(shop)/account/notifications` |
 | **API** | [Back-in-stock emails](../api/endpoints.md#back-in-stock-emails) |
@@ -22,7 +22,7 @@ The control is offered for a pack size whose `ordering.canOrder` is `false`, wha
 
 ### On the product page
 
-Under the pill that stands in the place of "Add to cart" (`NotifyMePanel`):
+Under the buying row, where the pill of the reason stands in the place of the number and the button ([product page](product-page.md#the-buying-row)), `NotifyMePanel` shows:
 
 | State | What shows |
 | --- | --- |
@@ -42,14 +42,32 @@ On phones the bar above the tab bar shows the button "Notify me" in the place of
 
 ### On a product card
 
-In the slot at the end of the price row, where the basket stands for a size that can be ordered (`NotifyMeBell`): a round bell on a soft leaf tone. The pill on the picture stays.
+At the end of the price row, where the basket stands for a size that can be ordered, `NotifyMeBell` in `src/components/catalogue/notify-me.tsx` draws a pill, 40 px high. The card itself is the card of a size that cannot be ordered, unchanged: the picture greyed, the quiet pill of the reason on the tile, no basket ([product card](product-card.md)).
+
+| State | The pill |
+| --- | --- |
+| Nothing asked | White, outlined in leaf: a bell and "Notify me" (in German "Benachrichtigen"). The bell rings while the pointer is on the pill |
+| The customer waits | Pale leaf: a check and "We'll email you" ("Wir melden uns") |
+| A call is on its way | A spinner in the bell's place; a second tap does nothing |
 
 | Who | A tap |
 | --- | --- |
-| A signed-in customer | Asks at once. The bell fills and rings; at the top of the window "We will email you at anna@example.com when it is back." A second tap takes the request back and empties the bell |
-| A visitor | Opens a panel that slides over the page (`Sheet`): the title "Notify me", the product with its size, "Email me when this product is back in stock." and the same form. After it: the green message and "Done". Closing the panel returns the focus to the bell |
+| A signed-in customer | Asks at once. The pill turns to "We'll email you" and pops once; at the top of the window "We will email you at anna@example.com when it is back." A second tap takes the request back, and the pill reads "Notify me" again |
+| A visitor | Opens a panel that slides over the page (`Sheet`): the title "Notify me", the product with its size, "Email me when this product is back in stock." and the same form. After it: the green message and "Done". Closing the panel returns the focus to the pill |
 
 A refusal that is a sentence is said at the top of the window for eight seconds (`StockAlertNotice`), as the wishlist and the cart say theirs.
+
+**Where the pill stands, and how much of it shows.** The pill is wider than the basket, so the price row of such a card may wrap (`notifySlot` in `src/components/catalogue/card-slot.ts`). The card decides by its own width, the width of its content (container queries), not by the window's:
+
+| Width of the card's content | The pill |
+| --- | --- |
+| 14 rem and more | At the right end of the price row; on a row of its own under the price where the two do not fit side by side |
+| Under 14 rem | On a row of its own under the price, at the right |
+| Under 10.25 rem | Set smaller: the words at 12 px, less room at its sides |
+| Under 9.25 rem, in German | The bell alone, a circle of 40 px |
+| Under 8.25 rem, in every language | The bell alone |
+
+Measured in the browser on 2026-11-30: the English pill is 108 px wide, the German one 150 px, and 133 px when set smaller. In German the cards of a phone 412, 390 and 375 px wide show the words, those of a phone 360 and 320 px wide the bell alone; in English the words stay down to 320 px.
 
 ### The page of the confirmation link
 
@@ -81,19 +99,19 @@ Neither page names the product: the API tells the pages its id only ([Not built]
 
 ### "Notifications" in the account
 
-An entry "Notifications" at the end of the account's navigation, and the page `/en/account/notifications` · `/de/konto/benachrichtigungen`.
+An entry "Notifications" in the group "Your details" of the account's navigation, the last before "Sign out" ([Account](account.md#the-frame-and-its-navigation)), and the page `/en/account/notifications` · `/de/konto/benachrichtigungen`.
 
 | State | What shows |
 | --- | --- |
 | Loading | The title, the line "You get one email as soon as a product you are waiting for can be ordered again." and three grey cards |
 | Nothing waits | A bell, "You are not waiting for any product." and the button "Browse the range" |
-| Requests | The product card of each pack size, newest first, as listings show it (its bell is filled); under each "Waiting since 26 November 2026" and "Cancel" |
+| Requests | The product card of each pack size, newest first, as listings show it (its pill reads "We'll email you"); under each "Waiting since 26 November 2026" and "Cancel" |
 | A pack size left the shop | A quiet tile "No longer in the shop": "This product has left our range.", with the same line and "Cancel" |
 | The list could not be read | "We could not load your notifications." with the error's sentence and a retry |
 
 While the shop does not offer the emails, the page is the shop's "not found" page, with that title. Like every page of the account it is put on the screen by the browser once the account's frame knows who is here: the address answers `200` with `noindex`, a visitor is sent to the sign-in first, and a signed-in customer reads "Page not found".
 
-A request ends by itself when its email went out, so the list holds what is still open. Cancelling removes the card at once, by "Cancel" or by the bell of the card.
+A request ends by itself when its email went out, so the list holds what is still open. Cancelling removes the card at once, by "Cancel" or by the pill of the card.
 
 ## Rules
 
@@ -156,11 +174,12 @@ Every call is made by the browser (`api` of `src/lib/api/browser.ts`); the serve
 
 ## Behaviour
 
-- **The card.** The bell stands in the slot of the price row (`cardSlot` in `src/components/catalogue/card-slot.ts`), so a card that cannot be ordered is laid out like one that can: beside the price from 14 rem of card width, under it on narrower cards. It is a toggle for assistive technology (`aria-pressed`), named "Notify me when {name} is back" or "Cancel the notification for {name}".
-- **A size that came back.** The card changes without being rendered again: the slot carries `data-back-again`, and the card's pill and the grey of its picture answer to it in CSS (`group-has-[[data-back-again]]`).
-- **Loaded on demand.** A card carries the bell and its state only. The panel with the form and the dialog code behind it is fetched when a bell is first touched, focused or pointed at ([performance](../architecture/performance.md#code-loaded-on-demand)); a signed-in customer never needs it.
+- **The card.** The pill of "Notify me" stands in a slot of its own (`notifySlot`), as wide as the pill; the basket's slot (`cardSlot`) takes the room the price leaves. The table above says where the pill stands at each width.
+- **Keyboard and screen reader.** The pill is a toggle (`aria-pressed`). Its spoken name begins with the words on it, so that it can be spoken to: "Notify me when {name} is back"; while the customer waits "We'll email you. Cancel the notification for {name}". It is `aria-busy` while a call is on its way. Where the pill is the bell alone, the name is the same. "You will not be notified about this product." is spoken after a request was taken back.
+- **A size that came back.** The card changes without being rendered again: the basket takes the pill's place in a slot that carries `data-back-again`, and the card's pill of the reason and the grey of its picture answer to it in CSS (`group-has-[[data-back-again]]`).
+- **Loaded on demand.** A card carries the pill and its state only. The panel with the form and the dialog code behind it is fetched when a pill is first touched, focused or pointed at ([performance](../architecture/performance.md#code-loaded-on-demand)); a signed-in customer never needs it.
 - **The form.** One form for the product page and the panel; the field takes the focus when the form opens; the two messages are announced when they appear.
-- **Motion.** The bell pops once when it fills (`animate-count-pop`); nothing else is particular to this feature.
+- **Motion.** The pill's content pops once when its answer changes (`animate-count-pop`); the bell rings under the pointer (`animate-wiggle`); the pill gives way a little when pressed.
 
 ## Not built
 
@@ -184,8 +203,8 @@ Confirmed against the code and the backend's document:
 | `src/components/catalogue/notify-me-panel.tsx` | `NotifyMePanel` (the block of the product page) and `NotifyMeBarButton` (the phone bar) |
 | `src/components/catalogue/notify-me-form.tsx` | `NotifyMeForm` (the address and the box) and `NotifyMeAsked` (what a visitor is told after it) |
 | `src/components/catalogue/notify-me-sheet.tsx` | `NotifyMeSheet`: the panel a card opens for a visitor |
-| `src/components/catalogue/stock-alert-notice.tsx` | What a card's bell has to say, at the top of the window |
-| `src/components/catalogue/card-slot.ts` | The classes of the slot the basket and the bell share |
+| `src/components/catalogue/stock-alert-notice.tsx` | What a card's pill has to say, at the top of the window |
+| `src/components/catalogue/card-slot.ts` | `cardSlot`, the slot of the basket, and `notifySlot`, the slot of the pill of "Notify me" |
 | `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-card.tsx` | Where the control is placed |
 | `src/components/public/stock-alert-links.tsx` | `StockAlertConfirmView` and `StockAlertUnsubscribeView` |
 | `src/app/[locale]/(plain)/stock-alerts/confirm/page.tsx`, `src/app/[locale]/(plain)/stock-alerts/unsubscribe/page.tsx` | The two link pages: the heading, the token of the address, the metadata |

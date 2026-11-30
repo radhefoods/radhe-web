@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { INVOICES_QUERY_KEY } from "@/features/orders/orders";
 import { api } from "@/lib/api/browser";
 import { DocumentRow } from "./order-bits";
+import { AccountHeading } from "./account-heading";
 
 /** Every invoice and credit note of the customer, newest first, with its PDF. */
 export function InvoiceList() {
@@ -25,9 +26,7 @@ export function InvoiceList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-ink text-3xl sm:text-4xl">
-        {t("title")}
-      </h1>
+      <AccountHeading title={t("title")} section={tAccount("nav.invoices")} />
       {query.error && documents.length === 0 ? (
         <ErrorAlert
           error={query.error}

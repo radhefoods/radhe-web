@@ -22,7 +22,7 @@ The reasons for the system as it stands are in the decision log, sections "Liqui
 | [components.md](components.md) | Every component of `src/components/ui` and the shared building blocks of the features |
 | [motion.md](motion.md) | Every animation and transition, the flight into the cart, the reduced-motion rule |
 | [icons-and-images.md](icons-and-images.md) | The icon set, the logo and the brand icon, payment marks, product pictures and their placeholders |
-| [responsive-layout.md](responsive-layout.md) | Breakpoints in use, grids, the container query of the card, phones, sticky and fixed elements |
+| [responsive-layout.md](responsive-layout.md) | Breakpoints in use, grids, the container queries of the card and of the product page's buying row, phones, sticky and fixed elements |
 | [accessibility.md](accessibility.md) | Focus, landmarks, labels, live regions, keyboard patterns, target sizes, what the tests cover |
 
 ## Colour
@@ -62,13 +62,13 @@ These are read by the utilities of [liquid-glass.md](liquid-glass.md), not writt
 | `leaf-50` | `#e4f3ea` | Tints: a chosen row, the `good` alert, the `leaf` chip, icon tiles |
 | `leaf-100` | `#c9e8d5` | Styleguide only |
 | `leaf-200` | `#9fd6b6` | Styleguide only |
-| `leaf-300` | `#6fbd93` | The start of the free-delivery bar (`FreeDeliveryProgress`) |
-| `leaf-400` | `#419f6f` | Styleguide only |
-| `leaf-500` | `#218a59` | The top of `leaf-gradient` |
-| `leaf-600` | `#157a4b` | The action colour: the focus outline, the foot of `leaf-gradient`, checked boxes and radios (`accent-leaf-600`), the signed-in dot, the line of `NavigationProgress` |
-| `leaf-700` | `#0f5c38` | Text on a tint, links, the hover of a link, the foot of `leaf-gradient-deep` |
-| `leaf-800` | `#0d5234` | The hover of leaf links and of the `secondary` button's word |
-| `leaf-900` | `#0b4a31` | The start of `hero-band`, the skip link, the `forest` chip |
+| `leaf-300` | `#6fbd93` | The start of the free-delivery bar (`FreeDeliveryProgress`); as a wash (22 to 35 %) the open item of the category bar, a line of its menus under the pointer and the two ends of the announcement band |
+| `leaf-400` | `#419f6f` | The top of the badge with a customer's initials (`Avatar`); the basket of the header's empty cart |
+| `leaf-500` | `#218a59` | The top of `leaf-gradient`; the icons of the figures of the account's overview and of the open page in its sidebar |
+| `leaf-600` | `#157a4b` | The action colour: the focus outline, the foot of `leaf-gradient`, checked boxes and radios (`accent-leaf-600`), the count badges of the header and the tab bar (`countBadge`), the button of the search field, the button of the footer's band, the icons in the menus of the header, the icon of a field while it has the focus, the mark and the caret of the code box that waits for its digit, the signed-in dot, the line of `NavigationProgress`; mixed with `leaf-900`, the start of `leaf-cover` |
+| `leaf-700` | `#0f5c38` | Text on a tint, links, the hover of a link and of the button of the footer's band, the foot of `leaf-gradient-deep` and of `Avatar` |
+| `leaf-800` | `#0d5234` | The hover of leaf links and of the `secondary` button's word; the word of an open item of the category bar |
+| `leaf-900` | `#0b4a31` | The start of `hero-band`, the deep end of `leaf-cover`, the skip link, the `forest` chip, the text of the announcement band |
 | `moss` | `#1f5a30` | The middle of `hero-band`; nowhere else |
 | `olive` | `#4a5e24` | The warm edge of `hero-band`; nowhere else |
 
@@ -81,7 +81,7 @@ Fills and big numerals only; `wheat-800` is the only wheat for text.
 | `wheat-50` | `#fbf8f1` | Styleguide only |
 | `wheat-100` | `#f7f0e0` | The `warn` alert, the `wheat` chip, the "only N left" badge, applied-filter chips, the text selection (`::selection`) |
 | `wheat-200` | `#f2e6cc` | The hover of an applied-filter chip |
-| `wheat-400` | `#ebd9b4` | Count badges (cart, wishlist, quantity on a checkout line), the `wheat` button, the eyebrow and the highlighted phrase on the dark band |
+| `wheat-400` | `#ebd9b4` | The quantity on a checkout line, the `wheat` button, the eyebrow and the highlighted phrase on the dark band, the middle of the announcement band, the coins card of the header's account panel |
 | `wheat-500` | `#e2cca0` | The hover of the `wheat` button |
 | `wheat-800` | `#6e5630` | Text on white or on a wheat tint: warnings, "only N left", the stars of a rating |
 
@@ -89,11 +89,26 @@ Fills and big numerals only; `wheat-800` is the only wheat for text.
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `red-50` | `#fdece7` | The `bad` alert, the `red` chip, the saving badge of a cart line, the hover of a remove button |
+| `red-50` | `#fdece7` | The `bad` alert, the `red` chip, the saving badge of a cart line, the hover of a remove button and of "Sign out" in the account's navigation |
 | `red-100` | `#fbd8ce` | The hover of the close button of `ProblemToast` |
 | `red-200` | `#f3bbab` | Styleguide only |
-| `red-600` | `#bf3c1d` | A reduced price, the discount badge of a card, the saved heart, the word of the `danger` button; 4.7:1 on its tint, carries white text at 5.4:1 |
-| `red-800` | `#9a2f14` | Error text: field errors, the `bad` alert, the `red` chip |
+| `red-600` | `#bf3c1d` | A reduced price, the discount badge of a card, the saved heart, the word of the `danger` button, the border of a refused field and of the boxes of a refused code; 4.7:1 on its tint, carries white text at 5.4:1 |
+| `red-800` | `#9a2f14` | Error text: field errors, the `bad` alert, the `red` chip; "Sign out" in the account's navigation |
+
+### Prism, the search only
+
+The band of colour of the search ([features/search.md](../features/search.md)). No other part of the shop uses these tokens: everything else stays leaf, wheat and red.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `prism-mint` | `#7ed6c4` | The rim of the field (`prism-rim`) and of the dropdown (`prism-edge`); the start of the wash under a chosen entry |
+| `prism-sky` | `#8cc8ec` | The two rims |
+| `prism-lilac` | `#b0baf4` | The rim of the field; the mark under the letters typed (60 %); the end of the wash under a chosen entry; the circle behind the sign of "nothing found" |
+| `prism-rose` | `#f0b4d2` | The rim of the field |
+| `prism-gold` | `#f6d48c` | The rim of the field |
+| `prism-teal` | `#1f9a80` | The magnifier of a search term |
+| `prism-blue` | `#3f84c8` | The icon of a category entry |
+| `prism-violet` | `#7d6bd6` | The focus outline of the field (2 px, 3 px off it); the tag of a brand; the outline of a chosen chip |
 
 The brand colours of the payment marks are the only colours outside the tokens, see [icons-and-images.md](icons-and-images.md).
 
@@ -111,16 +126,17 @@ Sizes and weights in real use:
 
 | Element | Classes | Example |
 | --- | --- | --- |
-| Page title (`h1`) | `font-display text-3xl sm:text-4xl` | Nearly every page, e.g. `src/app/[locale]/(shop)/cart/page.tsx` |
-| Product headline | `font-display text-[2.25rem] sm:text-[2.75rem] lg:text-[3.25rem]`, `leading-[1.02]` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
-| Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`; on the product page `text-[1.875rem] sm:text-[2.25rem] lg:text-[2.5rem]` | `ProductRow` |
+| Page title (`h1`) | `font-display text-3xl sm:text-4xl` | Most pages, e.g. `src/app/[locale]/(shop)/cart/page.tsx` |
+| Title of an account page or a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.875rem]` (30 px) in `AccountHeading`, `text-[2rem]` for the greeting of the overview, `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/account/account-heading.tsx` |
+| Product headline | `font-display text-[1.75rem] sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]`, `leading-[1.05]`; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
+| Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
 | Panel title | `font-display text-xl` (20 px) | Cart summary, checkout panels, the title of a `Sheet` |
 | Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom | `TextField` |
 | Product name, controls | `text-[0.9375rem]` (15 px), `font-semibold` | `ProductCard`, `Button` |
 | Secondary text | `text-sm` (14 px), `text-ink-muted` | Hints, notes |
 | Small print | `text-xs` (12 px) or `text-[0.8125rem]`, `text-ink-subtle` or `text-ink-muted` | Price per unit, notes under a button |
 | Label in capitals | `text-[0.6875rem]` or `text-xs`, `font-bold`, `tracking-[0.1em]`, `uppercase` (`Eyebrow`: `tracking-[0.14em]`) | The brand line of a card, group captions |
-| Price | `font-display`, `tabular-nums`, `leading-none`: `text-xl` on a card, `text-[2rem]`, `text-[2.5rem] sm:text-[2.75rem]` on the product page; red when reduced | `Price` |
+| Price | `font-display`, `tabular-nums`, `leading-none`: `text-xl` on a card, `text-[2.125rem]` (34 px) on the product page; red when reduced | `Price`; `PackSizePrice` in `src/components/catalogue/product-purchase.tsx` |
 | Total of the bill | `font-display text-[1.75rem]` | `BillTotals` |
 | Badge | `text-[0.6875rem]`, `font-bold`, `tabular-nums` | Count badges, the discount badge |
 
@@ -128,7 +144,11 @@ Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for na
 
 ## Spacing, radii, shadows
 
-`globals.css` defines no spacing token: the Tailwind scale applies (one step is 4 px, so `size-11` is the 44 px of an icon control), with arbitrary values where a design asked for them (`gap-[1.125rem]`).
+The Tailwind scale applies (one step is 4 px, so `size-11` is the 44 px of an icon control), with arbitrary values where a design asked for them (`gap-[1.125rem]`). `globals.css` adds one spacing token:
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--spacing-header` | `8.25rem` (132 px): the header of wide screens once the page is scrolled (115 px) and a breath of air | `top-header`: where something that stays in view under the header stops (the sidebar of the account, the summaries of cart and checkout, the side column of the problem report, the box of the pictures and the bar of the tabs on the product page). Also `scroll-padding-top` of `html` ([responsive-layout.md](responsive-layout.md#sticky-and-fixed-elements)) |
 
 | Radius | Value | Used for |
 | --- | --- | --- |
@@ -136,17 +156,30 @@ Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for na
 | `rounded-sm` | 12 px | Skeleton blocks, the message of a cart line |
 | `rounded-md` | 16 px | Fields, the picture of a cart line, address tiles |
 | `rounded-lg` | 22 px | Alerts, the picture tile inside a card |
-| `rounded-xl` | 28 px | Product and category cards, the card `Disclosure`, the box card |
-| `rounded-2xl` | 32 px | Panels: the cart list, the summaries, toasts, popovers, the gallery tile |
-| `rounded-3xl` | 40 px | Sheets, the footer panel, the tab bar, the auth card, the search dropdown |
+| `rounded-xl` | 28 px | Product and category cards, the card `Disclosure` |
+| `rounded-2xl` | 32 px | Panels: the cart list, the summaries, toasts, popovers |
+| `rounded-3xl` | 40 px | Sheets, the tab bar, the search dropdown, the panels of the legal pages, the empty state of a list |
 | `rounded-full` | pill | Buttons, chips, steppers, pills, icon controls |
+
+Six parts of the shop write radii by hand, as their designs set them:
+
+| Part | Radii |
+| --- | --- |
+| The header | 20 px for the search field, 26 px for the panels of account and cart, 32 px at the foot of a menu of the category bar |
+| The footer | 36 px for its pane |
+| The sign-in pages | 32 px for the slab, 38 px from `lg`; 15 px for a box of the emailed code |
+| The account | 28 px for the sidebar, the head of a page and the panes of the overview; 30 px for the greeting; 18 px for a figure; 14 px for an entry of the sidebar |
+| The product page | The box of the pictures 26 px, 28 px from `md`, 34 px from `lg`; the tile of the large picture 22 px; a thumbnail 14 px; the card "Delivery and payment" 28 px; the pane of the tabs 24 px, 28 px from `md`, 34 px from `lg` |
+| The boxes of an order | 14 px for a pill of `BoxShipping` |
 
 | Shadow | Layers | Used for |
 | --- | --- | --- |
-| `shadow-card` | `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 1px 2px rgb(23 33 27 / 0.03)`, `0 8px 24px -14px rgb(23 33 27 / 0.12)` | `surface`; the white thumb of the pack-size bar |
-| `shadow-header` | `inset 0 1px 0 rgb(255 255 255 / 0.7)`, `0 1px 0 rgb(23 33 27 / 0.05)`, `0 16px 40px -28px rgb(23 33 27 / 0.3)` | The header of the shop and of the plain frame |
+| `shadow-card` | `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 1px 2px rgb(23 33 27 / 0.03)`, `0 8px 24px -14px rgb(23 33 27 / 0.12)` | `surface` |
+| `shadow-header` | `inset 0 1px 0 rgb(255 255 255 / 0.85)`, `0 0 0 1px rgb(255 255 255 / 0.6)`, `0 1px 0 rgb(23 33 27 / 0.06)`, `0 22px 44px -34px rgb(23 33 27 / 0.45)` | Inside `glass-bar`: the header of the shop and of the plain frame |
+| `shadow-menu` | `inset 0 1px 0 rgb(255 255 255 / 0.9)`, `0 0 0 1px rgb(255 255 255 / 0.6)`, `0 40px 70px -30px rgb(23 33 27 / 0.5)` | Inside `glass-menu`: a menu that drops out of the header |
+| `shadow-pop` | `inset 0 1px 0 rgb(255 255 255 / 0.95)`, `0 0 0 1px rgb(255 255 255 / 0.7)`, `0 32px 60px -24px rgb(23 33 27 / 0.5)` | Inside `glass-pop`: a panel that hangs from one control (the account, the cart, the search) |
 | `shadow-lift` | `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 6px rgb(23 33 27 / 0.04)`, `0 22px 44px -22px rgb(23 33 27 / 0.28)` | A card under the pointer, a hovered glass control |
-| `shadow-float` | `inset 0 1px 0 rgb(255 255 255 / 0.8)`, `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 8px rgb(23 33 27 / 0.05)`, `0 24px 60px -24px rgb(23 33 27 / 0.32)` | What floats over the page: sheets, toasts, dropdowns, the tab bar, the phone bars |
+| `shadow-float` | `inset 0 1px 0 rgb(255 255 255 / 0.8)`, `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 8px rgb(23 33 27 / 0.05)`, `0 24px 60px -24px rgb(23 33 27 / 0.32)` | What floats over the page: sheets, toasts, dropdowns, the tab bar, the phone bars; the slab of the sign-in pages |
 | `shadow-glass` | `inset 0 1px 0 rgb(255 255 255 / 0.85)`, `inset 0 0 0 1px rgb(255 255 255 / 0.4)`, `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 12px 32px -16px rgb(23 33 27 / 0.16)` | Inside `glass` and `glass-strong` |
 | `shadow-leaf` | `inset 0 1px 0 rgb(255 255 255 / 0.25)`, `0 6px 16px -6px rgb(21 122 75 / 0.55)` | The leaf glow under the one action: primary button, basket, stepper |
 | `shadow-leaf-lg` | `inset 0 1px 0 rgb(255 255 255 / 0.25)`, `0 10px 22px -6px rgb(21 122 75 / 0.6)` | The same, under the pointer |
@@ -157,7 +190,7 @@ Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for na
 | --- | --- |
 | `container-page` | `width: 100%`, `max-width: 84rem`, centred; side gutter `1rem`, `1.5rem` from 40 rem, `2rem` from 64 rem |
 | `--breakpoint-xs` | `26rem`; defined, no class uses `xs:` |
-| `sm`, `md`, `lg`, `xl` | Tailwind's own: 40, 48, 64 and 80 rem |
+| `sm`, `md`, `lg`, `xl`, `2xl` | Tailwind's own: 40, 48, 64, 80 and 96 rem |
 
 Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md).
 
@@ -168,9 +201,9 @@ Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md)
 | Tailwind CSS v4 utilities in `className` | Loaded by `@import "tailwindcss"` in `src/app/globals.css` through `@tailwindcss/postcss`; there is no Tailwind config file, the theme is the `@theme` block |
 | One style sheet | `src/app/globals.css` is the only CSS file: no CSS modules, no styled components |
 | `cn` for conditions | `src/lib/cn.ts`: `clsx` joined by `tailwind-merge`, so a later class wins over an earlier one of the same kind; every component takes a `className` and passes it last |
-| Custom `@utility` classes for what repeats | The glass surfaces, `font-display`, `container-page`, `leaf-gradient`, `hero-band`, the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
-| Class strings as constants | Where links or other elements share a look: `buttonStyles`, `controlStyles`, `iconControl`, `pill` / `pillIdle` / `pillActive`, `authLink` |
-| Inline `style` | Only for values computed at run time: the transform of the carousel, the width of a bar, an animation delay, the beat `--i` of a search entry |
+| Custom `@utility` classes for what repeats | The glass surfaces, the two rims of the search, `font-display`, `container-page`, `leaf-gradient`, `leaf-cover`, `hero-band`, the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
+| Class strings as constants | Where links or other elements share a look: `buttonStyles`, `controlStyles`, `fieldIcon`, `iconControl`, `countBadge`, `pill` / `pillIdle` / `pillActive`, `authLink` |
+| Inline `style` | Only for values computed at run time: the transform of the carousel, the width of a bar, an animation delay, the beat `--i` of a search entry, the place of the light on the search dropdown (`--lx`, `--ly`) |
 | Plain classes outside the layers | Two: `.headline-no-hyphens`, and the rule that hides `.cookie-notice` once it was read |
 | Class order | Sorted by `prettier-plugin-tailwindcss` |
 
@@ -190,4 +223,4 @@ Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md)
 | Loading | `Skeleton` |
 | Product card and its states | Up to four real cards from the catalogue: on sale, sold out, without a picture, few left; left out when the API does not answer |
 
-The styleguide does not show `Sheet`, `Tooltip`, `Disclosure`, `Pagination`, `PasswordField`, `Eyebrow` or the floating look of `TextField`.
+The styleguide does not show `Sheet`, `Tooltip`, `Disclosure`, `Pagination`, `PasswordField`, `CodeField`, `Eyebrow`, the floating look of `TextField` or a field with an icon, nor the prism colours, the glass of the header (`glass-bar`, `glass-menu`, `glass-pop`), `glass-sheen` and `leaf-cover`.

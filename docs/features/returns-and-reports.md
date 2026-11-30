@@ -14,7 +14,7 @@ Two ways for a signed-in customer to tell Radhe Foods that something about a del
 | **Tests** | `e2e/account.spec.ts` ("a return is requested with a reason, and can be withdrawn"), `e2e/issues.spec.ts`, `src/features/issues/issues.test.ts`, `mocks/issues.test.ts`, `mocks/multipart.test.ts` |
 | **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 12 and 23), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (section 9) |
 
-Both start on the page of an order ([orders.md](orders.md)).
+Both start on the page of an order ([orders.md](orders.md)). Their pages begin with the head every page of the account has ([account.md](account.md#the-head-of-a-page)).
 
 ## What the customer sees
 

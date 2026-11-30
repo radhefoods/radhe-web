@@ -9,7 +9,7 @@ import {
   type Ref,
 } from "react";
 import { cn } from "@/lib/cn";
-import { controlStyles } from "./field";
+import { controlStyles, fieldIcon } from "./field";
 
 export interface PasswordFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -23,6 +23,8 @@ export interface PasswordFieldProps extends Omit<
   error?: ReactNode;
   /** The input itself, to focus it after a refused attempt. */
   inputRef?: Ref<HTMLInputElement>;
+  /** A small icon at the start of the field, as `TextField` has. */
+  icon?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export function PasswordField({
   hint,
   error,
   inputRef,
+  icon,
   className,
   ...props
 }: PasswordFieldProps) {
@@ -49,12 +52,17 @@ export function PasswordField({
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
-      <div className="relative">
+      <div className="group/field relative">
+        {icon && (
+          <span aria-hidden="true" className={fieldIcon}>
+            {icon}
+          </span>
+        )}
         <input
           ref={inputRef}
           id={id}
           type={shown ? "text" : "password"}
-          className={cn(controlStyles, "pr-13")}
+          className={cn(controlStyles, "pr-13", icon && "pl-11")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           spellCheck={false}

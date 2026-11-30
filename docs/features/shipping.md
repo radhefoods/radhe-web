@@ -1,13 +1,13 @@
 # Shipping
 
-How the shop shows what delivery costs. The API knows two ways of pricing it: a flat fee per order that falls away from a value of goods, and delivery by the box, where every box has a fee and the value of the goods frees one box after the other. The shop shows whichever the bill carries. **Every weight, every count of boxes, every fee and every missing amount is the API's**; the shop picks the sentence that fits, formats the figures and draws three bars.
+How the shop shows what delivery costs. The API knows two ways of pricing it: a flat fee per order that falls away from a value of goods, and delivery by the box, where every box has a fee and the value of the goods frees one box after the other. The shop shows whichever the bill carries. **Every weight, every count of boxes, every fee and every missing amount is the API's**; the shop picks the sentence that fits, formats the figures and draws the bars.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | The flat fee with its hint: October 2026 (phase 3 of the first build). Delivery by the box: 2026-11-20. The card of the boxes: 2026-11-24 |
+| **Since** | The flat fee with its hint: October 2026 (phase 3 of the first build). Delivery by the box: 2026-11-20. The boxes as pills inside the summary: 2026-11-30 |
 | **Pages** | `/en/cart` · `/de/warenkorb`, `/en/checkout` · `/de/kasse`, the order pages, and the delivery promises in the header, on the home page and on the product page |
-| **Code** | `src/features/cart/shipping.ts`, `src/components/cart/box-shipping.tsx`, `src/components/cart/bill-summary.tsx`, `src/features/catalogue/delivery-promise.ts`, `src/lib/format/weight.ts` |
+| **Code** | `src/features/cart/shipping.ts`, `src/components/cart/box-shipping.tsx`, `src/components/cart/bill-summary.tsx`, `src/components/cart/free-delivery-progress.tsx`, `src/features/catalogue/delivery-promise.ts`, `src/lib/format/weight.ts` |
 | **API** | [Cart](../api/endpoints.md#cart), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
 | **State** | None of its own: `shipping` and `delivery` of the bill, `shipping` and `deliveryFee` of the settings. The note on a lost free box is kept in the checkout page |
 | **Texts** | `shipping`; `cart` (`freeMissing`, `freeReached`, `freeFromLabel`, `delivery`, `deliveryFree`, `issue.too_heavy`); `home` (`trustFree`, `trustFreeBox`, `card.perBox`); `product.info`; `orders.boxes` |
@@ -20,52 +20,65 @@ How the shop shows what delivery costs. The API knows two ways of pricing it: a 
 
 | The bill | The cart and the checkout show |
 | --- | --- |
-| `shipping` is `null` or absent | The flat fee: the hint on free delivery in the cart's summary, and the row "Delivery" |
-| `shipping` is set, with at least one box | The card of the boxes under the button, the row "Delivery" with a line under it, and no hint |
+| `shipping` is `null` or absent | The flat fee: the hint on free delivery in the cart's summary and in the panel of the header's cart, and the row "Delivery" |
+| `shipping` is set, with at least one box | The boxes as pills under the button of the summary, the row "Delivery" with a line under it, and no hint |
 | `shipping` is set, `requiredBoxes` is 0 | The row "Delivery" alone |
 
-The bill decides, not the settings. `shipping.boxBased` of the settings is read for two things only: the delivery promises (below), and whether the placeholder of a loading page holds room for the card.
+The bill decides, not the settings. `shipping.boxBased` of the settings is read for two things only: the delivery promises (below), and whether the placeholder of a loading page holds room for the boxes.
 
 ### The flat fee: the hint on free delivery
 
-`FreeDeliveryProgress` opens the cart's summary. It shows nothing while the shop has no free tier (`delivery.freeFrom` or `delivery.missingForFree` is `null`).
+`FreeDeliveryProgress` (`src/components/cart/free-delivery-progress.tsx`) opens the cart's summary and stands under the lines in the panel of the header's cart ([cart](cart.md#the-panel-of-the-headers-cart)). It shows nothing while the shop has no free tier (`delivery.freeFrom` or `delivery.missingForFree` is `null`).
 
 | `delivery.missingForFree` | Sentence | Bar |
 | --- | --- | --- |
 | Above 0 | "Add **{amount}** more for free delivery", the amount being `missingForFree` | Part of the way; under its ends the value of the goods and "Free from {amount}" |
 | 0 | "Delivery is free for this order" | Full, also when a code and not the goods reached it |
 
-### Delivery by the box: the card
+### Delivery by the box: the pills
 
-`BoxShipping` is a quiet card under "Go to checkout" on the cart page and under "Buy now" at the checkout. A screen reader finds it as the region "Your box" or "Your boxes". Its parts:
+`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary, under its button: under "Go to checkout" on the cart page, and under "Buy now" and above the payment marks at the checkout. It has no card of its own. A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
 
-1. **The status**: one line that says what the boxes cost.
-2. **Two meters** side by side: the room in the box the next goods go into, and the way to the next free box.
-3. **The closing line**: how many boxes the order uses, and what the paid ones cost.
-4. **"Box by box"**: for an order of several boxes, a fold with every box.
+1. **The pills**: one per box of `boxes`.
+2. **"… and {count} more"**, when `requiredBoxes` is larger than the list. The API lists the first 50 boxes.
+3. **One sentence**: the room in the box the next goods go into, and what is missing for the next free box.
+4. **A thin meter** towards the next free box, only while there is something to unlock.
+
+**A pill.**
+
+| Part | Content | From |
+| --- | --- | --- |
+| Its place | "Your box" when the order needs one box; "1st box", "2nd box" … when it needs several; "Separate parcel" for a pack that travels alone | `requiredBoxes`, `boxes[].number`, `boxes[].separate` |
+| Its delivery | "Ships free" behind a check, in green; otherwise what it costs | `boxes[].free`, `boxes[].fee` |
+| Its weight | "20 kg of 25 kg": what it weighs of what a box may weigh. A separate parcel names its weight alone | `boxes[].weight`, `box.maxWeight` |
+| The line along its foot | 3 px high, as long as the box is full | `boxes[].utilization` percent, rounded, kept between 0 and 100 |
+
+The pills stand in rows, as many in a row as find 7.25 rem each: two in the summary beside the list, more where the summary takes the width of the page. Up to six show at once (`VISIBLE_BOXES`). With more than six the list is at most 13.75 rem high, which is three rows and the top of a fourth, and scrolls inside; it can then be focused and carries the name of the region.
+
+**The sentence** is put together from up to four parts, in this order:
+
+| Part | Shown | Words |
+| --- | --- | --- |
+| The code | For the kind `freeByCode` | "Free with code {code}." |
+| The room | While `currentBox` is set | One box: "**{room}** space available in your box." Several: "**{room}** space available in the 2nd box.", with the `number` of `currentBox`. The room is `currentBox.remaining`, rounded down. Under 500 g: "Your box is full. The next item starts a new box." or "The 2nd box is full. The next item starts a new box." |
+| What is missing | For the kinds `oneBox`, `noneFree` and `someFree`, while `missingForNextFreeBox` is above 0 | One box: "Add **{amount}** more to unlock free shipping." Several: "Add **{amount}** more to unlock free shipping for the next box." |
+| The estimate | While `weight.estimated` is `true` | "Weight is approximate." |
+
+**The meter** shows while the sentence says what is missing and `shippingProgressOf` gives a length. It has no text of its own: the sentence above it says the amount.
 
 `shippingMessageOf` in `src/features/cart/shipping.ts` picks the case of a bill, in this order:
 
-| Kind | When | Status | Closing line |
-| --- | --- | --- | --- |
-| `none` | `requiredBoxes` is 0 | No card | – |
-| `freeByCode` | `freeByCode`, and the bill names a free-delivery code | "Your order ships free with code {code}" | One box: as `oneBox`. Several: "Your order uses {count} boxes." |
-| `free` | `paidBoxes` is 0 | One box: "Your box ships free". Two: "Both boxes ship free". More: "All {count} boxes ship free" | One box: as `oneBox`. Several: "Your order uses {count} boxes, both free." or "… all free." |
-| `noThreshold` | A box is paid, and `freeThresholdPerBox` or `missingForNextFreeBox` is `null` | As `oneBox` or `noneFree`, by the count | The same |
-| `oneBox` | One box, and it is paid | "Your box ships for {fee}" | "Your order fits in one box: {weight} of {max}." |
-| `noneFree` | Several boxes, `freeBoxes` is 0 | "Your {count} boxes ship for {perBox} each" | "Your order uses {count} boxes, {perBox} each." |
-| `someFree` | Several boxes, some free and some paid | "Your 1st box ships free", or "Your first {free} boxes ship free" | "Your order uses {count} boxes: {free} free, {paid} chargeable." and then "The 2nd box costs {fee}." for one paid box, or "{paid} boxes cost {perBox} each." |
+| Kind | When | What is said of the way to a free box |
+| --- | --- | --- |
+| `none` | `requiredBoxes` is 0 | Nothing: `BoxShipping` shows nothing at all |
+| `freeByCode` | `freeByCode`, and the bill names a free-delivery code | "Free with code {code}." leads the sentence; no meter |
+| `free` | `paidBoxes` is 0 | Nothing: every pill reads "Ships free" |
+| `noThreshold` | A box is paid, and `freeThresholdPerBox` or `missingForNextFreeBox` is `null` | Nothing: no value of goods frees a box |
+| `oneBox` | One box, and it is paid | "Add **{amount}** more to unlock free shipping.", and the meter |
+| `noneFree` | Several boxes, `freeBoxes` is 0 | "Add **{amount}** more to unlock free shipping for the next box.", and the meter |
+| `someFree` | Several boxes, some free and some paid | The same |
 
-`{fee}` and `{perBox}` are `feePerPaidBox` (in "The 2nd box costs {fee}." the `fee` and the `number` of that box), `{weight}` is `weight.total`, `{max}` is `box.maxWeight`. An order of one pack that travels alone closes with "Your order ships as a parcel of its own." instead of "… fits in one box …". "Weight is approximate." follows the closing line while `weight.estimated` is `true`.
-
-**The two meters.**
-
-| Meter | Shown | Label | Length | Text under it |
-| --- | --- | --- | --- | --- |
-| Room | While `currentBox` is set | "Space in your box", or with several boxes "Space in the 2nd box" (the number of `currentBox`) | `currentBox.utilization` percent | "**{room}** available", the room being `currentBox.remaining` rounded down; under 500 g: "**Full.** The next item starts a new box." |
-| Next free box | While `shippingProgressOf` gives a length | "Next free box" for several boxes with one paid; otherwise "Free shipping" | `shippingProgressOf` | "**{amount}** to go" with `missingForNextFreeBox`; "Reached" when nothing is paid; "With code {code}" for a free-delivery code |
-
-**"Box by box"** shows for several boxes and for a parcel that travels alone. Its head carries "{weight} in total". Each row: "Box {number}" with a small meter of its `utilization`, or "Separate parcel" without one for a box with `separate`; its `weight`; and "Free" or its `fee`. More than five rows scroll inside the list, which the keyboard reaches. The API lists the first 50 boxes: "… and {count} more" stands under the list when `requiredBoxes` is larger.
+The wording is the owner's: a box "ships free"; no text says "1 box free" or "1 box available" (`src/i18n/shipping-messages.test.ts` holds that for both languages).
 
 ### The row "Delivery" in the totals
 
@@ -91,7 +104,7 @@ A discount code and coins are taken off the goods before the API counts the boxe
 | Case | What shows | Decided by |
 | --- | --- | --- |
 | A pack heavier than a box may be, which the shop does not send | The line's issue `too_heavy`: "This item is too heavy to be shipped. Please remove it or contact us."; the cart cannot be ordered; a checkout refused for it names the product with the same sentence | The API |
-| A pack that travels as a parcel of its own (`separate`) | "Separate parcel" in the list; no room meter when every pack travels alone (`currentBox` is `null`) | The API |
+| A pack that travels as a parcel of its own (`separate`) | A pill "Separate parcel" with its weight; no sentence on the room when every pack travels alone (`currentBox` is `null`) | The API |
 | A product without an exact weight on record | "Weight is approximate." | The API (`weight.estimated`) |
 
 ### The delivery promises before there is a cart
@@ -100,11 +113,11 @@ A discount code and coins are taken off the goods before the API counts the boxe
 
 | Place | Flat fee | By the box |
 | --- | --- | --- |
-| The strip above the header, from `lg` (`src/components/shell/header.tsx`) | "Free delivery from {amount}" | "Free delivery from {amount} per box (up to {weight})" |
+| The band above the header, from `lg`, and the right end of the category bar, from 90 rem (`src/components/shell/header.tsx`) | "Free delivery from {amount}" | "Free delivery from {amount} per box (up to {weight})" |
 | The ticket card of the home page's hero (`src/components/home/delivery-promise-card.tsx`) | The tiles "Delivery" and "Free from" | The same tiles, and under them "Per box of up to {weight}" |
 | "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`) | "Free from {amount}", or without a free tier "Delivery {fee} per order" | "Free from {amount} per box (up to {weight})", or "Delivery {fee} per box (up to {weight})" |
 
-Without `freeFrom` the strip leaves its third promise out. No threshold, weight or fee is written into the shop.
+Without `freeFrom` the header leaves the promise out in both places. No threshold, weight or fee is written into the shop.
 
 The page "Delivery and payment" (`/en/delivery-and-payment` · `/de/lieferung-und-zahlung`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`) lists the fees in full from the same settings: the steps of the flat fee, or, while `shipping.boxBased` is `true` and the box rules are complete, what a box holds, from which value of goods a box is free, and the fee per box by value. That page is described in [help and support](help-and-support.md).
 
@@ -139,13 +152,15 @@ The meter is drawn at that part, rounded to a whole percent. With the figures of
 
 | `orderValue` | `freeThresholdPerBox` | `paidBoxes` | Calculation | Meter | The API's `missingForNextFreeBox` |
 | --- | --- | --- | --- | --- | --- |
-| `1000` | `3900` | 1 | `1000 mod 3900 = 1000`; `1000 ÷ 3900 = 0.256` | 26 % | `2900`: "€29.00 to go" |
-| `5900` | `3900` | 1 | `5900 mod 3900 = 2000`; `2000 ÷ 3900 = 0.513` | 51 % | `1900`: "€19.00 to go" |
-| `7800` | `3900` | 0 | No box is paid | 100 % | "Reached" |
+| `1000` | `3900` | 1 | `1000 mod 3900 = 1000`; `1000 ÷ 3900 = 0.256` | 26 % | `2900`: "Add €29.00 more to unlock free shipping." |
+| `5900` | `3900` | 1 | `5900 mod 3900 = 2000`; `2000 ÷ 3900 = 0.513` | 51 % | `1900`: "Add €19.00 more to unlock free shipping for the next box." |
+| `7800` | `3900` | 0 | No box is paid: the length is 1 | Not drawn: nothing is left to unlock | `0`: no such sentence |
 
-The amount beside the bar is always the API's; the browser never subtracts it.
+The amount in the sentence is always the API's; the browser never subtracts it.
 
-**The room in a box**: the meter is `currentBox.utilization` percent, as sent. A box with `remaining` `19900` reads "19.9 kg available"; one with `remaining` `499` reads "Full. The next item starts a new box."
+**How full a box is**: the line along the foot of a pill is `boxes[].utilization` percent, as sent. In the tests a box of 2.1 kg, where a box may weigh 25 kg, arrives with `utilization` `8` and is drawn at 8 %.
+
+**The room in a box**: a `currentBox` with `remaining` `19900` reads "19.9 kg space available in the 2nd box."; one with `remaining` `499` reads "The 2nd box is full. The next item starts a new box."
 
 **The flat fee's bar**: `min(100, round((totals.subtotal − totals.discount) ÷ delivery.freeFrom × 100))` percent, and 100 when `missingForFree` is 0. With `freeFrom` `5000` and goods of `3250`: 65 %.
 
@@ -155,7 +170,7 @@ The amount beside the bar is always the API's; the browser never subtracts it.
 
 | Figure | From |
 | --- | --- |
-| The card, the row "Delivery", the hint | The bill: `GET /v1/store/cart` for a customer, `POST /v1/store/cart/preview` for a visitor, and the answer of every change, code and coin |
+| The pills with their sentence, the row "Delivery", the hint | The bill: `GET /v1/store/cart` for a customer, `POST /v1/store/cart/preview` for a visitor, and the answer of every change, code and coin |
 | The promises | `GET /v1/store/settings`, read on the server with the page |
 | The line of an order | `shipping` of the order |
 
@@ -163,10 +178,10 @@ Nothing about delivery is sent by the shop: the order is placed with `expectedTo
 
 ## Behaviour
 
-- **Layout.** The two meters stand side by side; one alone takes the width. The list of boxes is a grid, so numbers, weights and fees stand under each other.
-- **While a change is on its way** the card dims with the totals and keeps the last figures.
-- **Screen reader.** The bars are decoration (`aria-hidden`); the text under each says the same in numbers. The struck-through fee is announced as "Regular delivery fee".
-- **Motion.** The bars run to their length; the fold of the boxes glides ([motion](../design-system/motion.md)).
+- **Layout.** The pills are a grid of equal columns; a pill puts its place and its delivery in one line and its weight under them. A long name of a place is cut with an ellipsis; the delivery is never cut.
+- **While a change is on its way** the pills and their sentence dim with the totals and keep the last figures.
+- **Keyboard and screen reader.** The region has a heading that is not shown ("Your box", "Your boxes"). A list that scrolls takes the focus (`tabindex="0"`) and is named by that heading. The lines along the pills and the meter are decoration (`aria-hidden`): the pill says the weight in numbers, the sentence the amount. The struck-through fee is announced as "Regular delivery fee".
+- **Motion.** The lines and the meter run to their length in half a second ([motion](../design-system/motion.md)).
 - **Texts.** The `shipping` namespace travels with the cart page, the checkout and the account only (`src/i18n/client-messages.ts`).
 
 ## Not built
@@ -177,6 +192,9 @@ Nothing about delivery is sent by the shop: the order is placed with `expectedTo
 | The hint for a cheaper box ("Add … more and delivery drops to … per box") | The backend's document offers it as an option |
 | A toast after adding a product ("… more and your box ships free") | The same |
 | The boxes in the slim cart bar on phones | The bar shows the count and the total |
+| The boxes in the panel of the header's cart | The panel shows the row "Delivery" and the total; the pills are on the cart page |
+| A sentence that sums the boxes up ("Your 1st box ships free"), the weight of the whole order, a line on what the paid boxes cost | The pills say it box by box, and the line under the row "Delivery" counts the boxes ([decision log](../decisions/decision-log.md#part-5-the-boxes-of-an-order-in-the-summary)) |
+| A card of its own for the boxes, or a list that folds open | The boxes stand inside the summary, all of them in view or in a list that scrolls |
 | A choice of carrier, delivery date or pick-up | – |
 | Delivery outside Germany | Addresses are German; the text for `DELIVERY_COUNTRY_NOT_SERVED` exists for an API that answers it |
 | The weight of a line in the cart | `lines[].weight` is in the bill and not printed |
@@ -186,11 +204,13 @@ Nothing about delivery is sent by the shop: the order is placed with `expectedTo
 | File | What it is |
 | --- | --- |
 | `src/features/cart/shipping.ts` | `shippingMessageOf`, `shippingProgressOf`, `FULL_BOX_GRAMS`, `isBoxFull`, `freeDeliveryCodeOf`, `lostFreeBoxes` |
-| `src/components/cart/box-shipping.tsx` | `BoxShipping`: the card, its meters and the list of boxes |
-| `src/components/cart/bill-summary.tsx` | `BillTotals` (the row "Delivery" and its line) and `FreeDeliveryProgress` |
-| `src/components/checkout/checkout-view.tsx` | The notes on a lost free box |
+| `src/components/cart/box-shipping.tsx` | `BoxShipping`: the pills of the boxes, the sentence under them and the meter |
+| `src/components/cart/cart-view.tsx` | Puts `BoxShipping` under "Go to checkout" |
+| `src/components/cart/bill-summary.tsx` | `BillTotals`: the row "Delivery" and its line |
+| `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress`: the flat fee's hint |
+| `src/components/checkout/checkout-view.tsx` | Puts `BoxShipping` under "Buy now"; the notes on a lost free box |
 | `src/features/catalogue/delivery-promise.ts` | `deliveryPromiseOf` |
-| `src/components/shell/header.tsx` | The strip of promises |
+| `src/components/shell/header.tsx` | The promise in the band above the header and at the end of the category bar |
 | `src/components/home/delivery-promise-card.tsx` | The ticket card of the home page |
 | `src/components/catalogue/purchase-info.tsx` | "Delivery and payment" on the product page |
 | `src/components/account/order-detail.tsx` | The line of boxes on an order |

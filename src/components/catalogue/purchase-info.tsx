@@ -22,18 +22,20 @@ function Row({
   children?: ReactNode;
 }) {
   return (
-    <li className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+    <li className="flex items-start gap-3 py-4 sm:gap-3.5 sm:py-[1.125rem]">
       <span
         aria-hidden="true"
-        className="bg-leaf-50 text-leaf-700 ring-leaf-600/10 grid size-11 shrink-0 place-items-center rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] ring-1"
+        className="bg-leaf-50 text-leaf-700 grid size-11 shrink-0 place-items-center rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.8),inset_0_0_0_1px_rgb(15_92_56/0.07)]"
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-        <p className="text-ink text-[0.9375rem] leading-snug font-semibold">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="text-ink text-[0.96875rem] leading-[1.35] font-semibold tracking-[-0.01em]">
           {title}
         </p>
-        {text && <p className="text-ink-muted text-sm leading-snug">{text}</p>}
+        {text && (
+          <p className="text-ink-muted text-sm leading-[1.35]">{text}</p>
+        )}
         {children}
       </div>
     </li>
@@ -46,9 +48,12 @@ function Row({
  * one above the other (owner's brief of that day): free delivery across
  * Germany with the order value it is free from, and the secure payment at
  * checkout with the four accepted methods as marks; the way to the full
- * page as a slim row at its foot. (How long delivery takes stands under
- * the button with the stock, and the return policy on the full page, at
- * the owner's ask of 2026-10-22.) Every number comes from
+ * page as a row along its foot. Since 2026-11-30 it is the "Shop Card" of
+ * the product page design the owner chose: a white glass card with round
+ * leaf medallions, the marks as pills, and the link on a tinted foot with
+ * a round arrow that moves under the pointer. (How long delivery takes
+ * stands with the stock under the sizes, and the return policy on the
+ * full page, at the owner's ask of 2026-10-22.) Every number comes from
  * `GET /v1/store/settings`: without a free-delivery threshold the row
  * falls back to "Delivery across Germany" with the fee per order, so
  * nothing is promised that the API does not say. Where the shop prices
@@ -98,12 +103,15 @@ export async function PurchaseInfo({
   return (
     <section
       aria-labelledby="purchase-info"
-      className={cn("glass-strong rounded-3xl p-5 sm:p-6", className)}
+      className={cn(
+        "overflow-hidden rounded-[1.75rem] bg-white/72 shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgb(23_33_27/0.06),0_22px_38px_-30px_rgb(23_33_27/0.45)]",
+        className,
+      )}
     >
       <h2 id="purchase-info" className="sr-only">
         {t("title")}
       </h2>
-      <ul className="divide-ink/8 divide-y">
+      <ul className="divide-ink/9 divide-y px-4 sm:px-5">
         <Row
           icon={<Truck className={icon} />}
           title={deliveryTitle}
@@ -114,19 +122,23 @@ export async function PurchaseInfo({
           title={tHome("trustPay")}
           text={t("paymentText")}
         >
-          <PaymentMarks label={t("paymentMethods")} className="mt-2" />
+          <PaymentMarks
+            label={t("paymentMethods")}
+            look="pill"
+            className="mt-2.5"
+          />
         </Row>
       </ul>
       <Link
         href="/delivery-and-payment"
-        className="border-ink/8 text-leaf-700 ease-glass hover:text-leaf-800 -mx-2 mt-4 flex items-center justify-between gap-3 rounded-2xl border-t px-2 pt-4 pb-1 text-[0.9375rem] leading-snug font-semibold transition-colors duration-200"
+        className="group/more border-ink/9 text-leaf-700 hover:text-leaf-800 flex items-center justify-between gap-3 border-t bg-white/50 py-2.5 pr-3 pl-4 text-[0.9375rem] leading-snug font-semibold transition-colors duration-200 sm:pl-5"
       >
         <span className="min-w-0">{t("more")}</span>
         <span
           aria-hidden="true"
-          className="bg-leaf-50 text-leaf-700 grid size-9 shrink-0 place-items-center rounded-full"
+          className="bg-leaf-50 text-leaf-700 ease-glass group-hover/more:bg-leaf-100 grid size-10 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-200 group-hover/more:translate-x-[3px]"
         >
-          <ArrowRight className="size-[18px]" />
+          <ArrowRight className="size-[18px]" strokeWidth={2.25} />
         </span>
       </Link>
     </section>

@@ -17,6 +17,7 @@ import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import type { MyReview, OrderSummary } from "@/lib/api/types";
 import { formatDate } from "@/lib/format/dates";
+import { AccountHeading } from "./account-heading";
 
 const panel = "glass-strong rounded-2xl p-4 sm:p-5";
 
@@ -149,12 +150,11 @@ export function ReviewsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("pageIntro")}</p>
-      </header>
+      <AccountHeading
+        title={t("title")}
+        section={tAccount("nav.reviews")}
+        intro={t("pageIntro")}
+      />
 
       {loadError && (!orders || !written) ? (
         <ErrorAlert

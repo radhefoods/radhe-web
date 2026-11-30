@@ -26,8 +26,8 @@ The shapes of the bodies and answers are the backend's: [reference/backend/store
 | `POST /v1/store/auth/password/forgot` | `api.forgotPassword` | `{ email, locale }` | nothing, whether or not the address has an account | none | `src/components/auth/forgot-password-form.tsx` |
 | `POST /v1/store/auth/password/reset` | `api.resetPassword` | `{ token, password }` | nothing | none | `src/components/auth/reset-password-form.tsx` |
 | `POST /v1/store/auth/refresh` | `session.refresh` (not in `store-api.ts`) | – | Not read; the cookies are replaced | The refresh cookie | `src/lib/api/session-transport.ts` |
-| `POST /v1/store/auth/logout` | `api.logout` | – | nothing | none needed | `src/components/account/sign-out.tsx` |
-| `POST /v1/store/auth/logout-all` | `api.logoutAll` | – | nothing | customer | `src/components/account/sign-out.tsx` |
+| `POST /v1/store/auth/logout` | `api.logout` | – | nothing | none needed | `src/features/session/sign-out.ts` |
+| `POST /v1/store/auth/logout-all` | `api.logoutAll` | – | nothing | customer | `src/features/session/sign-out.ts` |
 
 Section 1 of the backend reference, and [customer-auth.md](../reference/backend/customer-auth.md). `signup/verify` and `signup/resend` take the language as `Accept-Language`. A call to `/v1/store/auth/` is never answered with a refresh, except `logout-all`. Codes with handling of their own: `CUSTOMER_EMAIL_TAKEN`, `PASSWORD_TOO_WEAK`, `SIGNUP_CODE_INVALID` (`details.attemptsLeft`), `SIGNUP_NOT_FOUND`, `PASSWORD_RESET_INVALID`.
 
@@ -41,7 +41,7 @@ Section 1 of the backend reference, and [customer-auth.md](../reference/backend/
 | `GET /v1/store/me/overview` | `api.getOverview` | – | `AccountOverview` | customer | `src/features/account/overview.ts` |
 | `POST /v1/store/me/delete` | `api.deleteAccount` | `DeleteAccountInput` | nothing; the cookies are cleared | customer | `src/components/account/delete-account.tsx` |
 
-Section 2. `GET /v1/store/me` is how the shop learns who is signed in: `AUTH_TOKEN_INVALID` and `CUSTOMER_NOT_FOUND` mean nobody. `me/overview` and `me/delete` take the language as `Accept-Language`; an API without the overview answers `NOT_FOUND` and the account page shows no tiles. Deleting answers `CUSTOMER_CREDENTIALS_INVALID` for a wrong password and `CUSTOMER_HAS_OPEN_ORDERS` with what is still open.
+Section 2. `GET /v1/store/me` is how the shop learns who is signed in: `AUTH_TOKEN_INVALID` and `CUSTOMER_NOT_FOUND` mean nobody. `me/overview` and `me/delete` take the language as `Accept-Language`; an API without the overview answers `NOT_FOUND` and the account page shows no figures. The overview is read through `useOverview` by the pages of the account and by the account's panel of the header. Deleting answers `CUSTOMER_CREDENTIALS_INVALID` for a wrong password and `CUSTOMER_HAS_OPEN_ORDERS` with what is still open.
 
 ## Addresses
 
@@ -88,7 +88,7 @@ Section 7, and [product-display-order.md](../reference/backend/product-display-o
 | `DELETE /v1/store/cart/items/{variantId}` | `api.removeCartItem` | – | `Bill` | customer | Not called |
 | `DELETE /v1/store/cart` | `api.clearCart` | – | `Bill` | customer | Not called |
 
-Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code. A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
+Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code. A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
 
 ## Orders and checkout
 

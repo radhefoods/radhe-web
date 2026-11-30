@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Search, Tag } from "lucide-react";
+import { ArrowRight, ArrowUpLeft, Search, SearchX, Tag, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
@@ -13,39 +13,52 @@ import {
   type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { CategoryIcon } from "@/components/catalogue/category-icon";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Spinner } from "@/components/ui/spinner";
+import { fewLeft, orderingReason } from "@/features/catalogue/availability";
+import { categoryIconKey } from "@/features/catalogue/category-icon";
+import {
+  fold,
+  matchCategories,
+  type CategoryMatch,
+} from "@/features/catalogue/category-search";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
-import type { ProductSummary } from "@/lib/api/types";
+import type { Category, ProductSummary } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatBasePrice, formatMoney } from "@/lib/format/money";
 import {
   brandOf,
+  formatPackSize,
   formatProductName,
-  productTitle,
 } from "@/lib/format/product-name";
 
 /** How long typing is left alone before the API is asked. */
 const SUGGEST_DELAY_MS = 250;
-/** How many products the dropdown shows for the words typed. */
-const PRODUCTS = 5;
-/** How many search terms and brands stand beside them. */
-const TERMS = 5;
+/** How many products the panel shows for the words typed. */
+const PRODUCTS = 4;
+/** How many search terms, categories and brands stand beside them. */
+const TERMS = 4;
+const CATEGORIES = 3;
 const BRANDS = 3;
-/** The products of the empty field: the featured ones, then the popular. */
+/** The products of the empty field: the featured ones, and the popular. */
 const RECOMMENDED = 4;
-const POPULAR = 6;
+const POPULAR = 4;
+/** The categories of the empty field, as chips; and those to browse. */
+const POPULAR_CATEGORIES = 6;
+const BROWSE = 3;
 /** The limits of `q` (doc 7.2). */
 const MIN_QUERY = 2;
 const MAX_QUERY = 80;
 /** How long the old content fades before the next takes its place. */
 const FADE_MS = 150;
-/** How long the dropdown takes to fold up before it leaves the page. */
+/** How long the panel takes to fold up before it leaves the page. */
 const EXIT_MS = 220;
 
 function useDebounced<T>(value: T, delay: number): T {
@@ -146,11 +159,6 @@ function useCrossfade<T extends { key: string }>(
   return { content, leaving: stale && shown !== null };
 }
 
-/** Lower case without accents, as the API matches (doc 7.2). */
-function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 /**
  * The words of the names and brands found that begin with a word typed:
  * the search terms the customer may have meant, the most frequent first,
@@ -178,7 +186,7 @@ function termsOf(products: ProductSummary[], q: string): string[] {
     .map((entry) => entry.text);
 }
 
-/** The text with the beginnings that match a word typed set in leaf. */
+/** The text with the beginnings that match a word typed marked. */
 function highlight(text: string, q: string): ReactNode {
   const typed = fold(q).split(/\s+/).filter(Boolean);
   if (typed.length === 0) return text;
@@ -189,7 +197,7 @@ function highlight(text: string, q: string): ReactNode {
     }
     return (
       <Fragment key={index}>
-        <mark className="text-leaf-700 bg-transparent font-bold">
+        <mark className="bg-prism-lilac/60 rounded-[0.25rem] px-px font-bold text-inherit">
           {part.slice(0, hit.length)}
         </mark>
         {part.slice(hit.length)}
@@ -205,53 +213,68 @@ const brandHref = (brand: string) =>
   ({ pathname: "/products", query: { brand } }) as const;
 const productHref = (product: ProductSummary) =>
   ({ pathname: "/products/[slug]", params: { slug: product.slug } }) as const;
+const categoryHref = (category: Category) =>
+  ({ pathname: "/category/[slug]", params: { slug: category.slug } }) as const;
 
 type Href =
   | ReturnType<typeof resultsHref>
   | ReturnType<typeof brandHref>
-  | ReturnType<typeof productHref>;
+  | ReturnType<typeof productHref>
+  | ReturnType<typeof categoryHref>;
 
-/** What the dropdown shows: one of these, keyed so that a change fades. */
+/** What the panel shows: one of these, keyed so that a change fades. */
 type Content =
   | { kind: "loading"; key: string }
   | {
       kind: "default";
       key: string;
-      recommended: ProductSummary[];
+      /** The right column: the featured products, or the popular without any. */
+      lead: ProductSummary[];
+      featured: boolean;
+      /** The left column: the popular products beside featured ones. */
       popular: ProductSummary[];
+      categories: Category[];
     }
   | {
       kind: "results";
       key: string;
       q: string;
       terms: string[];
+      categories: CategoryMatch[];
       brands: string[];
       products: ProductSummary[];
-      more: boolean;
+      total: number;
     }
-  | { kind: "nothing"; key: string; q: string }
+  | { kind: "nothing"; key: string; q: string; browse: Category[] }
   | { kind: "error"; key: string; q: string };
 
 /**
  * The addresses the arrow keys can stand on, in the order the entries are
- * drawn: terms, brands, products, the way to all results.
+ * drawn: the left column, then the right one.
  */
 function entriesOf(content: Content): Href[] {
   switch (content.kind) {
     case "default":
-      return [...content.recommended, ...content.popular].map(productHref);
+      return [
+        ...content.popular.map(productHref),
+        ...content.categories.map(categoryHref),
+        ...content.lead.map(productHref),
+      ];
     case "results": {
-      const { q, terms, brands, products, more } = content;
+      const { q, terms, categories, brands, products, total } = content;
       const entries: Href[] = [];
-      if (terms.length === 0 && brands.length === 0) {
-        entries.push(resultsHref(q));
-      }
+      if (terms.length === 0) entries.push(resultsHref(q));
       for (const term of terms) entries.push(resultsHref(term));
+      for (const match of categories) {
+        entries.push(categoryHref(match.category));
+      }
       for (const brand of brands) entries.push(brandHref(brand));
       for (const product of products) entries.push(productHref(product));
-      if (more) entries.push(resultsHref(q));
+      if (total > products.length) entries.push(resultsHref(q));
       return entries;
     }
+    case "nothing":
+      return content.browse.map(categoryHref);
     default:
       return [];
   }
@@ -260,50 +283,66 @@ function entriesOf(content: Content): Href[] {
 const optionId = (id: string, index: number) => `${id}-option-${index}`;
 
 const eyebrow =
-  "reveal-stagger text-ink-subtle mb-1.5 px-2 text-[0.6875rem] leading-4 font-bold tracking-[0.1em] uppercase";
+  "reveal-stagger text-ink-subtle flex min-h-7 items-center gap-1.5 px-3 pt-1 pb-0.5 text-[0.71875rem] leading-4 font-bold tracking-[0.09em] uppercase";
 
 const beatOf = (beat: number) => ({ "--i": beat }) as CSSProperties;
 
+/* A key of the keyboard, drawn: the "/" in the field, the arrows of the hint. */
+const keycap =
+  "text-ink-muted grid h-6 min-w-6 shrink-0 place-items-center rounded-[0.4375rem] bg-white/60 px-[0.4375rem] font-sans text-xs leading-none font-semibold shadow-[inset_0_0_0_1px_rgb(23_33_27/0.09),0_1px_0_rgb(23_33_27/0.09)]";
+
 /**
- * The product search: a slim field with softly rounded corners (owner,
- * 2026-10-21: no pill, no green outline), the icon at its start and a
- * round leaf button at its end. A plain form that leads to the product
- * list with `?q=`, so it works before any script has loaded; Enter and the
- * button both send it. The focus is marked by a quiet grey outline and
- * the white fill, never the leaf: keyboard users still see where they are.
+ * The product search (owner, 2026-11-30: "Prism Edge", design 12 of the
+ * Glass System Lab): a field of glass with softly rounded corners whose
+ * rim carries a band of colour that wakes and flows while the focus is in
+ * it; the icon at its start, and at its end the key that leads to it ("/"),
+ * the cross that empties it and the leaf button that sends it. A plain
+ * form that leads to the product list with `?q=`, so it works before any
+ * script has loaded; Enter and the button both send it.
  *
- * With the focus in the field the page behind dims and a white dropdown
- * unfolds under the field, flush with its two edges (owner, 2026-10-28,
- * evening, after a reference video; 2026-10-29: no wider than the field,
- * which had looked unbalanced): while the field
- * is empty, the products the admin marked as featured as small cards and
- * the first products of the catalogue in two columns (the same products
- * as "Popular right now" on the home page); from two characters on, the
- * search terms and brands the words so far lead to and, beside them, up
- * to five products the API finds (`GET /v1/store/products?q=…`, one
- * request per pause of 250 ms, and the brands from the facets of the same
- * words), with "View all results" under them when the API has more. Each
- * change of content fades out, the dropdown glides to its new height, and
- * the new entries appear one beat after another; a click outside, Escape
- * and every way out of it fold the dropdown up again. Arrow keys walk
- * the entries, Enter opens the chosen one; the reduced-motion preference
- * stills it all. Only the newest answer is ever shown: the answers are
- * keyed by the words they were asked for.
+ * With the focus in the field the page behind dims and a panel of glass
+ * unfolds under the field, flush with its two edges (owner, 2026-10-28
+ * and 2026-10-29), with the same rim and a light that follows the
+ * pointer. While the field is empty: the popular products and the first
+ * categories of the shop on the left, the products the admin marked as
+ * featured on the right. From two characters on: on the left the search
+ * terms the words so far lead to, the categories whose names they begin
+ * (matched in the browser against the tree the header has anyway) and the
+ * brands from the facets of the same words; on the right up to four
+ * products the API finds (`GET /v1/store/products?q=…`, one request per
+ * pause of 250 ms) and the way to all of them. Words that find nothing
+ * offer three categories to browse instead.
+ *
+ * Each change of content fades out, the panel glides to its new height,
+ * and the new entries appear one beat after another; a click outside,
+ * Escape and every way out of it fold the panel up again. Arrow keys walk
+ * the entries, Enter opens the chosen one, "/" anywhere on the page leads
+ * to the field; the reduced-motion preference stills it all. Only the
+ * newest answer is ever shown: the answers are keyed by the words they
+ * were asked for.
+ *
+ * Not kept: what a customer searched for before. The shop stores nothing
+ * in the browser that it does not need.
  */
 export function SearchForm({
   defaultValue,
   id,
   className,
+  categories = [],
 }: {
   defaultValue?: string;
-  /** Ids must be unique: the form appears in the header and on the list. */
+  /** Ids must be unique on a page. */
   id: string;
   className?: string;
+  /** The category tree, for the categories the panel suggests. */
+  categories?: Category[];
 }) {
   const t = useTranslations("common");
+  const tProduct = useTranslations("product");
   const locale = useLocale() as Locale;
   const router = useRouter();
   const wrapper = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(defaultValue ?? "");
   const [open, setOpen] = useState(false);
   /** The entry the arrow keys stand on, for the content it was chosen in. */
@@ -315,10 +354,10 @@ export function SearchForm({
   const asked = open && q.length >= MIN_QUERY && q.length <= MAX_QUERY;
   const results = useQuery({
     queryKey: ["search-suggestions", locale, q],
-    // One entry per product, as the default size (doc 7.2 `view`); one more
-    // than shown tells whether there is more to see.
+    // One entry per product, as the default size (doc 7.2 `view`); the
+    // answer's `total` tells whether there is more to see.
     queryFn: ({ signal }) =>
-      api.listProducts({ q, limit: PRODUCTS + 1, view: "product" }, { signal }),
+      api.listProducts({ q, limit: PRODUCTS, view: "product" }, { signal }),
     enabled: asked,
     staleTime: 60_000,
     retry: false,
@@ -365,7 +404,12 @@ export function SearchForm({
       if (results.data) {
         const products = results.data.items.slice(0, PRODUCTS);
         if (products.length === 0) {
-          return { kind: "nothing", key: `nothing:${q}`, q };
+          return {
+            kind: "nothing",
+            key: `nothing:${q}`,
+            q,
+            browse: categories.slice(0, BROWSE),
+          };
         }
         const brands = (brandFacets ?? [])
           .map((brand) => brandOf(brand.value))
@@ -376,25 +420,32 @@ export function SearchForm({
           key: `results:${q}`,
           q,
           terms: termsOf(products, q),
+          categories: matchCategories(categories, q, CATEGORIES),
           brands,
           products,
-          more: results.data.total > PRODUCTS,
+          total: results.data.total,
         };
       }
       if (results.isError) return { kind: "error", key: `error:${q}`, q };
       return { kind: "loading", key: "loading" };
     }
     if (!defaultsSettled) return { kind: "loading", key: "loading" };
-    const seen = new Set((featured ?? []).map((product) => product.id));
+    const tiles = featured ?? [];
+    const seen = new Set(tiles.map((product) => product.id));
     const rest = (catalogue ?? [])
       .filter((product) => !seen.has(product.id))
       .slice(0, POPULAR);
-    if (seen.size === 0 && rest.length === 0) return null;
+    const chips = categories.slice(0, POPULAR_CATEGORIES);
+    if (tiles.length === 0 && rest.length === 0 && chips.length === 0) {
+      return null;
+    }
     return {
       kind: "default",
       key: "default",
-      recommended: featured ?? [],
-      popular: rest,
+      lead: tiles.length > 0 ? tiles : rest,
+      featured: tiles.length > 0,
+      popular: tiles.length > 0 ? rest : [],
+      categories: chips,
     };
   }, [
     open,
@@ -406,6 +457,7 @@ export function SearchForm({
     defaultsSettled,
     featured,
     catalogue,
+    categories,
   ]);
 
   const showing = target !== null;
@@ -420,7 +472,7 @@ export function SearchForm({
     if (content) setChosen({ key: content.key, index });
   };
 
-  // The entry the keys stand on stays in view of a scrolling dropdown.
+  // The entry the keys stand on stays in view of a scrolling panel.
   useEffect(() => {
     if (active < 0) return;
     document
@@ -428,15 +480,52 @@ export function SearchForm({
       ?.scrollIntoView({ block: "nearest" });
   }, [id, active]);
 
+  // "/" anywhere on the page leads to the field, unless something is
+  // being typed somewhere.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const from = event.target;
+      if (
+        from instanceof HTMLElement &&
+        (from.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(from.tagName))
+      ) {
+        return;
+      }
+      const field = input.current;
+      // Only the field that is on show (the page may hold a hidden one).
+      if (!field || field.offsetParent === null) return;
+      event.preventDefault();
+      field.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   function close() {
     setOpen(false);
     setChosen(null);
   }
 
+  /**
+   * The customer is on the way to a page: the panel folds up and the field
+   * gives up the focus, so that a phone puts its keyboard away and the
+   * next visit to the field opens the panel again.
+   */
+  function leave() {
+    close();
+    // By its id, not by the ref: the entries are drawn by helpers that run
+    // while the form renders, and those must not reach for a ref.
+    document.getElementById(id)?.blur();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     // The browser's own check (two characters at least) has passed.
     event.preventDefault();
-    close();
+    leave();
     router.push(resultsHref(value.trim()));
   }
 
@@ -469,59 +558,119 @@ export function SearchForm({
     if (event.key === "Enter" && open && active >= 0) {
       event.preventDefault();
       const href = entries[active];
-      close();
+      leave();
       if (href) router.push(href);
     }
   }
 
+  /** The light on the panel follows the pointer. */
+  function onPanelPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty(
+      "--lx",
+      `${event.clientX - box.left}px`,
+    );
+    event.currentTarget.style.setProperty(
+      "--ly",
+      `${event.clientY - box.top}px`,
+    );
+  }
+
   // --- The entries ----------------------------------------------------------
 
-  // Every entry of the dropdown is an option of the one list, lit while
-  // the keys or the pointer stand on it, revealed `beat` beats after the
-  // first thing in the dropdown. The headings over the groups are for the
-  // eye; the groups carry the same words as their label.
+  // Every entry of the panel is an option of the one list, lit while the
+  // keys or the pointer stand on it, revealed `beat` beats after the first
+  // thing in the panel. The headings over the groups are for the eye; the
+  // groups carry the same words as their label.
   const option = (index: number, beat: number, className: string) => ({
     id: optionId(id, index),
     role: "option" as const,
     "aria-selected": active === index,
-    onClick: close,
+    onClick: leave,
     onMouseEnter: () => setActive(index),
     style: beatOf(beat),
-    className: cn(
-      "reveal-stagger rounded-xl transition-colors duration-150",
-      className,
-      active === index ? "bg-leaf-50/90" : "hover:bg-ink/5",
-    ),
+    className: cn("reveal-stagger group/option", className),
   });
+
+  /* A row: an icon, words, and something quiet at its end. Lit, it lies
+     on a wash from mint to lilac. */
+  const rowLook = (index: number) =>
+    cn(
+      "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-[0.875rem] px-3 py-1.5 text-[0.9375rem] transition-[background-color,box-shadow] duration-150",
+      active === index
+        ? "from-prism-mint/34 to-prism-lilac/30 bg-linear-to-r"
+        : "hover:bg-ink/5",
+    );
+
+  /* A chip: a category or a brand as a pill of clear glass. */
+  const chipLook = (index: number) =>
+    cn(
+      "ease-glass inline-flex min-h-9 items-center gap-[0.4375rem] rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform] duration-200",
+      active === index
+        ? "bg-white shadow-[inset_0_0_0_1.5px_var(--color-prism-violet)]"
+        : "bg-white/62 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.1)] hover:bg-white",
+    );
 
   const productRow = (product: ProductSummary, index: number, beat: number) => {
     const onSale = product.pricing.onSale;
+    const brand = brandOf(product.brand);
+    const gone = orderingReason(product.ordering);
+    const left = fewLeft(product.ordering);
     return (
       <Link
         key={product.variantId}
         href={productHref(product)}
-        {...option(index, beat, "flex items-center gap-3 px-2 py-1.5")}
+        {...option(
+          index,
+          beat,
+          cn(rowLook(index), "min-h-[4.125rem] py-[0.4375rem] pl-2"),
+        )}
       >
-        <span className="ring-ink/6 block size-11 shrink-0 overflow-hidden rounded-lg bg-white p-0.5 ring-1">
+        <span className="block size-[3.25rem] shrink-0 overflow-hidden rounded-sm bg-white p-0.5 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.07)]">
           <ProductImage
             image={product.image}
             alt=""
-            sizes="44px"
+            sizes="52px"
             fallbackLabel=""
           />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[0.9375rem] leading-snug font-semibold">
-            {productTitle(product.name, product.packSize)}
+        <span className="grid min-w-0 flex-1 text-left leading-snug">
+          {brand && (
+            <span className="text-ink-subtle truncate text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+              {brand}
+            </span>
+          )}
+          <span className="truncate font-semibold">
+            {formatProductName(product.name)}{" "}
+            <span className="text-ink-muted font-medium">
+              ({formatPackSize(product.packSize)})
+            </span>
           </span>
-          <span className="text-ink-subtle text-xs tabular-nums">
+          <span className="text-ink-muted truncate text-[0.8125rem] tabular-nums">
             {formatBasePrice(product.pricing.basePrice, locale)}
+            {gone ? (
+              <>
+                {" · "}
+                <span className="font-semibold text-red-800">
+                  {tProduct(`reason.${gone}`)}
+                </span>
+              </>
+            ) : (
+              left !== null && (
+                <>
+                  {" · "}
+                  <span className="text-wheat-800 font-semibold">
+                    {tProduct("badge.fewLeft", { count: left })}
+                  </span>
+                </>
+              )
+            )}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end tabular-nums">
           <span
             className={cn(
-              "font-display text-[0.9375rem] leading-none",
+              "text-[0.96875rem] leading-tight font-bold",
               onSale && "text-red-600",
             )}
           >
@@ -537,71 +686,98 @@ export function SearchForm({
     );
   };
 
-  const productTile = (
-    product: ProductSummary,
-    index: number,
-    beat: number,
-  ) => (
-    <Link
-      key={product.variantId}
-      href={productHref(product)}
-      {...option(
-        index,
-        beat,
-        "ring-ink/5 flex flex-col gap-2 bg-white/60 p-2 ring-1",
-      )}
-    >
-      <span className="block aspect-square overflow-hidden rounded-lg bg-white p-2">
-        <ProductImage
-          image={product.image}
-          alt=""
-          sizes="(min-width: 1024px) 160px, 40vw"
-          fallbackLabel=""
-        />
-      </span>
-      <span className="line-clamp-2 min-h-8 text-[0.8125rem] leading-4 font-semibold">
-        {productTitle(product.name, product.packSize)}
-      </span>
-      <span
-        className={cn(
-          "font-display text-[0.9375rem] leading-none tabular-nums",
-          product.pricing.onSale && "text-red-600",
-        )}
-      >
-        {formatMoney(product.pricing.price, locale)}
-      </span>
-    </Link>
-  );
-
   const termRow = (
     key: string,
     href: Href,
     index: number,
     beat: number,
-    icon: ReactNode,
     label: ReactNode,
-    tail?: ReactNode,
   ) => (
-    <Link
-      key={key}
-      href={href}
-      {...option(index, beat, "flex min-h-10 items-center gap-2.5 px-2.5")}
-    >
-      {icon}
-      <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">
-        {label}
-      </span>
-      {tail}
+    <Link key={key} href={href} {...option(index, beat, rowLook(index))}>
+      <Search
+        aria-hidden="true"
+        className="text-prism-teal size-[1.0625rem] shrink-0"
+        strokeWidth={2.25}
+      />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <ArrowUpLeft
+        aria-hidden="true"
+        className={cn(
+          "text-ink-subtle size-4 shrink-0 transition-opacity duration-150",
+          active === index ? "opacity-100" : "opacity-0",
+        )}
+      />
     </Link>
   );
 
-  const searchIcon = (
-    <Search
-      aria-hidden="true"
-      className="text-ink-subtle size-4 shrink-0"
-      strokeWidth={2.25}
-    />
+  const categoryRow = (
+    { category, parent }: CategoryMatch,
+    words: string,
+    index: number,
+    beat: number,
+  ) => (
+    <Link
+      key={category.id}
+      href={categoryHref(category)}
+      {...option(index, beat, rowLook(index))}
+    >
+      <CategoryIcon
+        name={
+          parent && categoryIconKey(category) === "tag"
+            ? categoryIconKey(parent)
+            : categoryIconKey(category)
+        }
+        className="text-prism-blue size-[1.125rem] shrink-0"
+      />
+      <span className="min-w-0 flex-1 truncate">
+        {highlight(category.name, words)}
+        {parent && (
+          <span className="text-ink-muted text-[0.8125rem]">
+            {" "}
+            {t("searchIn", { parent: parent.name })}
+          </span>
+        )}
+      </span>
+      <span className="text-ink-muted shrink-0 text-[0.8125rem] tabular-nums">
+        {tProduct("productCount", { count: category.productCount })}
+      </span>
+    </Link>
   );
+
+  const categoryChip = (category: Category, index: number, beat: number) => (
+    <Link
+      key={category.id}
+      href={categoryHref(category)}
+      {...option(index, beat, chipLook(index))}
+    >
+      <CategoryIcon
+        name={categoryIconKey(category)}
+        className="text-ink-subtle size-[0.9375rem] shrink-0"
+      />
+      {category.name}
+    </Link>
+  );
+
+  /** A group of entries under its small heading. */
+  const group = (
+    label: ReactNode,
+    name: string,
+    beat: number,
+    children: ReactNode,
+  ) => (
+    <div role="group" aria-label={name} className="grid min-w-0 content-start">
+      <p aria-hidden="true" className={eyebrow} style={beatOf(beat)}>
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+
+  const rows = "grid min-w-0 gap-0.5";
+  const chips = "flex flex-wrap gap-2 px-3 pt-1 pb-2";
+  const columns =
+    "grid gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]";
+  const column = "grid min-w-0 content-start gap-1.5";
 
   let body: ReactNode = null;
   if (content?.kind === "loading") {
@@ -615,136 +791,216 @@ export function SearchForm({
       </p>
     );
   } else if (content?.kind === "default") {
-    const tiles = content.recommended;
-    const rows = content.popular;
+    const { lead, popular: rest, categories: popularCategories } = content;
+    let index = 0;
+    let beat = 0;
+    const left: ReactNode[] = [];
+    if (rest.length > 0) {
+      const head = beat++;
+      left.push(
+        <Fragment key="popular">
+          {group(
+            t("searchPopular"),
+            t("searchPopular"),
+            head,
+            <div className={rows}>
+              {rest.map((product) => productRow(product, index++, beat++))}
+            </div>,
+          )}
+        </Fragment>,
+      );
+    }
+    if (popularCategories.length > 0) {
+      const head = beat++;
+      left.push(
+        <Fragment key="categories">
+          {group(
+            t("searchPopularCategories"),
+            t("searchPopularCategories"),
+            head,
+            <div className={chips}>
+              {popularCategories.map((category) =>
+                categoryChip(category, index++, beat++),
+              )}
+            </div>,
+          )}
+        </Fragment>,
+      );
+    }
+    const leadName = content.featured
+      ? t("searchRecommended")
+      : t("searchPopular");
+    const leadHead = beat++;
     body = (
-      <div className="flex flex-col gap-4">
-        {tiles.length > 0 && (
-          <div role="group" aria-label={t("searchRecommended")}>
-            <p aria-hidden="true" className={eyebrow} style={beatOf(0)}>
-              {t("searchRecommended")}
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {tiles.map((product, index) =>
-                productTile(product, index, index + 1),
-              )}
-            </div>
-          </div>
-        )}
-        {rows.length > 0 && (
-          <div role="group" aria-label={t("searchPopular")}>
-            <p
-              aria-hidden="true"
-              className={eyebrow}
-              style={beatOf(tiles.length + 1)}
-            >
-              {t("searchPopular")}
-            </p>
-            <div className="grid gap-0.5 sm:grid-cols-2 sm:gap-x-2">
-              {rows.map((product, index) =>
-                productRow(
-                  product,
-                  tiles.length + index,
-                  tiles.length + index + 2,
-                ),
-              )}
-            </div>
+      <div className={cn(left.length > 0 && lead.length > 0 && columns)}>
+        {left.length > 0 && <div className={column}>{left}</div>}
+        {lead.length > 0 && (
+          <div className={column}>
+            {group(
+              leadName,
+              leadName,
+              leadHead,
+              <div className={rows}>
+                {lead.map((product) => productRow(product, index++, beat++))}
+              </div>,
+            )}
           </div>
         )}
       </div>
     );
   } else if (content?.kind === "results") {
-    const { q: words, terms, brands, products, more } = content;
+    const {
+      q: words,
+      terms,
+      categories: found,
+      brands,
+      products,
+      total,
+    } = content;
     let index = 0;
-    let beat = 1;
-    const left: ReactNode[] = [];
-    if (terms.length === 0 && brands.length === 0) {
-      left.push(
-        termRow(
-          "search",
-          resultsHref(words),
-          index++,
-          beat++,
-          searchIcon,
-          t("searchFor", { q: words }),
-        ),
-      );
-    }
-    for (const term of terms) {
-      left.push(
-        termRow(
-          `term:${term}`,
-          resultsHref(term),
-          index++,
-          beat++,
-          searchIcon,
-          highlight(term, words),
-        ),
-      );
-    }
-    for (const brand of brands) {
-      left.push(
-        termRow(
-          `brand:${brand}`,
-          brandHref(brand),
-          index++,
-          beat++,
+    let beat = 0;
+    const termsHead = beat++;
+    const termRows =
+      terms.length === 0
+        ? [
+            termRow(
+              "search",
+              resultsHref(words),
+              index++,
+              beat++,
+              t("searchFor", { q: words }),
+            ),
+          ]
+        : terms.map((term) =>
+            termRow(
+              `term:${term}`,
+              resultsHref(term),
+              index++,
+              beat++,
+              highlight(term, words),
+            ),
+          );
+    const categoriesHead = found.length > 0 ? beat++ : 0;
+    const categoryRows = found.map((match) =>
+      categoryRow(match, words, index++, beat++),
+    );
+    const brandsHead = brands.length > 0 ? beat++ : 0;
+    const brandChips = brands.map((brand) => {
+      const at = index++;
+      return (
+        <Link
+          key={brand}
+          href={brandHref(brand)}
+          {...option(at, beat++, chipLook(at))}
+        >
           <Tag
             aria-hidden="true"
-            className="text-ink-subtle size-4 shrink-0"
+            className="text-prism-violet size-[0.9375rem] shrink-0"
             strokeWidth={2.25}
-          />,
-          highlight(brand, words),
-          <span className="text-ink-subtle shrink-0 text-xs font-semibold">
-            {t("searchBrand")}
-          </span>,
-        ),
+          />
+          <span>{highlight(brand, words)}</span>
+        </Link>
       );
-    }
-    const right = products.map((product) =>
+    });
+    const productsHead = beat++;
+    const productRows = products.map((product) =>
       productRow(product, index++, beat++),
     );
+    const more = total > products.length;
+    const allAt = index;
     body = (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-6">
-        <div role="group" aria-label={t("searchSuggestions")}>
-          <p aria-hidden="true" className={eyebrow} style={beatOf(0)}>
-            {t("searchSuggestions")}
-          </p>
-          <div className="flex flex-col gap-0.5">{left}</div>
-        </div>
-        <div role="group" aria-label={t("searchProducts")}>
-          <p
-            aria-hidden="true"
-            className={eyebrow}
-            style={beatOf(left.length + 1)}
-          >
-            {t("searchProducts")}
-          </p>
-          <div className="flex flex-col gap-0.5">{right}</div>
-        </div>
-        {more && (
-          <Link
-            href={resultsHref(words)}
-            {...option(
-              index,
-              beat,
-              "border-ink/8 text-leaf-700 flex min-h-11 items-center justify-center gap-1.5 rounded-t-none border-t px-3 text-sm font-bold lg:col-span-2",
+      <div className={columns}>
+        <div className={column}>
+          {group(
+            t("searchSuggestions"),
+            t("searchSuggestions"),
+            termsHead,
+            <div className={rows}>{termRows}</div>,
+          )}
+          {found.length > 0 &&
+            group(
+              t("searchCategories"),
+              t("searchCategories"),
+              categoriesHead,
+              <div className={rows}>{categoryRows}</div>,
             )}
-          >
-            {t("searchAll", { q: words })}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        )}
+          {brands.length > 0 &&
+            group(
+              t("searchBrands"),
+              t("searchBrands"),
+              brandsHead,
+              <div className={chips}>{brandChips}</div>,
+            )}
+        </div>
+        <div className={column}>
+          {group(
+            <>
+              {t("searchProducts")}
+              <span className="bg-ink/8 text-ink-muted rounded-full px-[0.4375rem] py-px tracking-normal tabular-nums">
+                {total}
+              </span>
+            </>,
+            t("searchProducts"),
+            productsHead,
+            <div className={rows}>
+              {productRows}
+              {more && (
+                <Link
+                  href={resultsHref(words)}
+                  {...option(
+                    allAt,
+                    beat,
+                    cn(
+                      rowLook(allAt),
+                      "text-leaf-700 justify-between font-semibold",
+                    ),
+                  )}
+                >
+                  <span className="min-w-0 truncate">
+                    {t("searchAll", { q: words })}
+                  </span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-[1.0625rem] shrink-0"
+                    strokeWidth={2.25}
+                  />
+                </Link>
+              )}
+            </div>,
+          )}
+        </div>
       </div>
     );
   } else if (content?.kind === "nothing") {
+    const browse = content.browse;
     body = (
-      <p
-        className="reveal-stagger text-ink-muted px-3 py-2.5 text-sm"
-        style={beatOf(0)}
-      >
-        {t("searchNothing", { q: content.q })}
-      </p>
+      <div className="grid gap-1.5">
+        <div
+          className="reveal-stagger grid justify-items-center gap-1.5 px-5 pt-6 pb-3.5 text-center"
+          style={beatOf(0)}
+        >
+          <span className="bg-prism-lilac/40 text-ink-muted mb-1.5 grid size-14 place-items-center rounded-full">
+            <SearchX aria-hidden="true" className="size-[1.625rem]" />
+          </span>
+          <p className="text-lg font-bold tracking-[-0.01em] [overflow-wrap:anywhere]">
+            {t("searchNothing", { q: content.q })}
+          </p>
+          <p className="text-ink-muted max-w-[44ch] text-[0.90625rem]">
+            {t("searchNothingHint")}
+          </p>
+        </div>
+        {browse.length > 0 &&
+          group(
+            t("searchBrowse"),
+            t("searchBrowse"),
+            1,
+            <div className={rows}>
+              {browse.map((category, index) =>
+                categoryRow({ category, parent: null }, "", index, index + 2),
+              )}
+            </div>,
+          )}
+      </div>
     );
   } else if (content?.kind === "error") {
     body = (
@@ -756,6 +1012,8 @@ export function SearchForm({
       </p>
     );
   }
+
+  const walkable = entries.length > 0;
 
   return (
     <form
@@ -776,51 +1034,89 @@ export function SearchForm({
       // (phones).
       className={cn("relative z-50", className)}
     >
-      <label htmlFor={id} className="sr-only">
-        {t("search")}
-      </label>
-      <Search
-        aria-hidden="true"
-        className="text-ink-subtle pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2"
-      />
-      <input
-        id={id}
-        type="search"
-        name="q"
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          setOpen(true);
-          setChosen(null);
-        }}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        minLength={MIN_QUERY}
-        maxLength={MAX_QUERY}
-        required
-        enterKeyHint="search"
-        autoComplete="off"
-        placeholder={t("searchPlaceholder")}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={showing}
-        aria-controls={present && content ? listId : undefined}
-        aria-activedescendant={
-          present && active >= 0 ? optionId(id, active) : undefined
-        }
-        className="placeholder:text-ink-subtle ease-glass focus-visible:outline-leaf-600/40 h-10 w-full rounded-full border-0 bg-white/60 pr-12 pl-11 text-[0.9375rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.07),0_4px_14px_-8px_rgb(23_33_27/0.12)] transition-[background-color,box-shadow] duration-200 hover:bg-white/80 focus-visible:bg-white focus-visible:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.1),0_8px_24px_-12px_rgb(23_33_27/0.2)] focus-visible:outline-[3px] focus-visible:outline-offset-0 lg:h-11"
-      />
-      <button
-        type="submit"
-        aria-label={t("search")}
-        className="leaf-gradient shadow-leaf absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-white transition-[filter,transform,box-shadow] duration-150 hover:brightness-[1.06] active:scale-95 lg:size-8"
-      >
-        <Search aria-hidden="true" className="size-4" strokeWidth={2.5} />
-      </button>
+      <div className="prism-rim group/field relative rounded-[1.25rem]">
+        <label htmlFor={id} className="sr-only">
+          {t("search")}
+        </label>
+        <Search
+          aria-hidden="true"
+          className="text-ink-muted pointer-events-none absolute top-1/2 left-[1.125rem] size-5 -translate-y-1/2"
+          strokeWidth={2.1}
+        />
+        <input
+          ref={input}
+          id={id}
+          type="search"
+          name="q"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setOpen(true);
+            setChosen(null);
+          }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          minLength={MIN_QUERY}
+          maxLength={MAX_QUERY}
+          required
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder={t("searchPlaceholder")}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showing}
+          aria-controls={present && content ? listId : undefined}
+          aria-activedescendant={
+            present && active >= 0 ? optionId(id, active) : undefined
+          }
+          className="placeholder:text-ink-muted ease-glass focus-visible:outline-prism-violet h-12 w-full rounded-[1.25rem] border-0 bg-white/70 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,height] duration-300 hover:bg-white/85 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-offset-[3px] lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
+        />
+        <div className="absolute inset-y-0 right-2 z-2 flex items-center gap-1.5">
+          {value ? (
+            <button
+              type="button"
+              aria-label={t("searchClear")}
+              onClick={() => {
+                setValue("");
+                setChosen(null);
+                input.current?.focus();
+              }}
+              className="text-ink-subtle hover:bg-ink/8 hover:text-ink grid size-9 place-items-center rounded-full transition-colors duration-200"
+            >
+              <X
+                aria-hidden="true"
+                className="size-[1.0625rem]"
+                strokeWidth={2.25}
+              />
+            </button>
+          ) : (
+            <kbd
+              aria-hidden="true"
+              className={cn(
+                keycap,
+                "group-focus-within/field:hidden max-lg:hidden",
+              )}
+            >
+              /
+            </kbd>
+          )}
+          <button
+            type="submit"
+            aria-label={t("search")}
+            className="bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-9 items-center justify-center rounded-full px-3.5 text-white transition-[background-color,transform] duration-200 active:scale-[0.97] lg:h-10 lg:px-[1.125rem]"
+          >
+            <ArrowRight
+              aria-hidden="true"
+              className="size-[1.125rem]"
+              strokeWidth={2.4}
+            />
+          </button>
+        </div>
+      </div>
 
-      {/* The page behind, dimmed: under the header on wide screens, under
-          the field alone on phones. A press on it closes the dropdown. */}
       {/* The list's own words ("no products match") are not options of
           the listbox, so a screen reader never reaches them. */}
       <span role="status" className="sr-only">
@@ -830,39 +1126,65 @@ export function SearchForm({
             ? t("searchError")
             : ""}
       </span>
+      {/* The page behind, dimmed: under the header on wide screens, under
+          the field alone on phones. A press on it closes the panel. */}
       {present &&
         createPortal(
           <div
             aria-hidden="true"
             data-state={entered ? "open" : "closed"}
             onPointerDown={close}
-            className="bg-ink/30 fixed inset-0 z-30 opacity-0 backdrop-blur-[2px] transition-opacity duration-200 ease-out data-[state=open]:opacity-100"
+            className="bg-ink/30 fixed inset-0 z-30 opacity-0 transition-opacity duration-200 ease-out data-[state=open]:opacity-100"
           />,
           document.body,
         )}
 
       {present && content && (
         <div
-          id={listId}
-          role="listbox"
-          aria-label={t("searchSuggestions")}
           data-state={entered ? "open" : "closed"}
           // A press on the list must not take the focus off the field,
           // or the list would be gone before the click lands.
           onPointerDown={(event) => event.preventDefault()}
+          onPointerMove={onPanelPointerMove}
           style={{ height: entered ? height : 0 }}
-          className="shadow-float ease-glass absolute inset-x-0 top-full z-50 mt-2.5 -translate-y-1 scale-[0.985] overflow-hidden rounded-3xl bg-white/95 text-left opacity-0 backdrop-blur-2xl backdrop-saturate-150 transition-[height,opacity,transform] duration-[260ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100"
+          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100"
         >
           <div
             ref={measure}
-            className="max-h-[min(70dvh,38rem)] scrollbar-thin overflow-y-auto overscroll-contain"
+            className="max-h-[min(70dvh,41rem)] scrollbar-thin overflow-y-auto overscroll-contain"
           >
             <div
               key={content.key}
               data-leaving={leaving || undefined}
-              className="p-2 transition-opacity duration-150 ease-out data-leaving:opacity-0 sm:p-3"
+              className="p-2.5 transition-opacity duration-150 ease-out data-leaving:opacity-0 sm:p-3"
             >
-              {body}
+              <div
+                id={listId}
+                role="listbox"
+                aria-label={t("searchSuggestions")}
+              >
+                {body}
+              </div>
+              {walkable && (
+                <p
+                  aria-hidden="true"
+                  className="border-ink/9 text-ink-subtle mt-1 hidden flex-wrap gap-x-[1.125rem] gap-y-1.5 border-t px-3 pt-2.5 pb-1 text-[0.78125rem] lg:flex"
+                >
+                  <span className="flex items-center gap-[0.3125rem]">
+                    <kbd className={keycap}>↑</kbd>
+                    <kbd className={keycap}>↓</kbd>
+                    {t("searchHintMove")}
+                  </span>
+                  <span className="flex items-center gap-[0.3125rem]">
+                    <kbd className={keycap}>Enter</kbd>
+                    {t("searchHintOpen")}
+                  </span>
+                  <span className="flex items-center gap-[0.3125rem]">
+                    <kbd className={keycap}>Esc</kbd>
+                    {t("searchHintClose")}
+                  </span>
+                </p>
+              )}
             </div>
           </div>
         </div>

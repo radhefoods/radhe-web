@@ -19,6 +19,11 @@ async function signIn(page: Page, email = DEMO) {
 }
 
 async function expectNoBarriers(page: Page) {
+  // From the top of the page: further down, the header that stays at the
+  // top of the window lies over whatever has scrolled under it, and axe
+  // counts a button under one of its controls as a target that is too
+  // small.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags([

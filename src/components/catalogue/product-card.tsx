@@ -46,8 +46,8 @@ const badge =
  * whether it needs them or not, so the prices and the baskets of a row
  * line up (owner, 2026-10-18). A size that cannot be ordered shows its
  * picture greyed and a quiet pill on the tile, and no basket; while the
- * shop offers "Notify me" (doc 26), the bell of that stands in the
- * basket's slot. The tile is the `data-fly-source` of the add button: its
+ * shop offers "Notify me" (doc 26), the pill of that stands in the
+ * basket's place (owner, 2026-11-30: "Notify Pill", with its words). The tile is the `data-fly-source` of the add button: its
  * picture flies into the cart.
  */
 export function ProductCard({
@@ -176,10 +176,17 @@ export function ProductCard({
             that opens to the left (owner, 2026-11-25) has all the room
             there is and none of the price's. On a card narrower than
             14 rem the slot moves under the price as a row of its own. */}
-        <div className="mt-auto flex flex-col gap-2 pt-1 @min-[14rem]:flex-row @min-[14rem]:items-end @min-[14rem]:justify-between @min-[14rem]:gap-1.5">
+        <div
+          className={cn(
+            "mt-auto flex flex-col gap-2 pt-1 @min-[14rem]:flex-row @min-[14rem]:items-end @min-[14rem]:justify-between @min-[14rem]:gap-1.5",
+            // The pill of "Notify me" is wider than the basket: where it
+            // has no room beside the price, it takes a row of its own.
+            unorderable && "@min-[14rem]:flex-wrap",
+          )}
+        >
           <Price pricing={product.pricing} className="min-w-0" />
           {unorderable ? (
-            // The bell of "Notify me" (doc 26) in the basket's slot; no
+            // The pill of "Notify me" (doc 26) in the basket's place; no
             // slot at all while the shop does not offer the emails.
             <NotifyMeBell variantId={product.variantId} name={title} />
           ) : (

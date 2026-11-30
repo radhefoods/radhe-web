@@ -25,6 +25,7 @@ import type { Issue } from "@/lib/api/types";
 import { formatDate } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
 import { productTitle } from "@/lib/format/product-name";
+import { AccountHeading } from "./account-heading";
 
 const sectionTitle = "font-display text-xl text-ink";
 const panel = "glass-strong rounded-2xl p-5 flex flex-col gap-3";
@@ -108,16 +109,15 @@ export function IssueView({ issueNumber }: { issueNumber: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        {back}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-ink text-3xl sm:text-4xl">
-            {t("number", { issueNumber: issue.issueNumber })}
-          </h1>
+      <AccountHeading
+        back={back}
+        title={t("number", { issueNumber: issue.issueNumber })}
+        aside={
           <Chip tone={ISSUE_STATUS_TONE[issue.status]}>
             {t(`status.${issue.status}`)}
           </Chip>
-        </div>
+        }
+      >
         <p className="text-ink-muted">
           {t("reportedOn", { date: formatDate(issue.reportedAt, locale) })}
           {" · "}
@@ -131,7 +131,7 @@ export function IssueView({ issueNumber }: { issueNumber: string }) {
             {t("forOrder", { orderNumber: issue.orderNumber })}
           </Link>
         </p>
-      </header>
+      </AccountHeading>
 
       {photosFailed && <Alert tone="warn">{t("photosFailed")}</Alert>}
       {issue.resolution && (

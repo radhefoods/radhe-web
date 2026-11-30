@@ -5,6 +5,7 @@ import {
   collapseTail,
   holdsSlug,
   navItems,
+  sectionsOf,
   type NavItem,
 } from "./navigation";
 
@@ -217,5 +218,43 @@ describe("holdsSlug", () => {
     expect(holdsSlug(staples, "whole-spices")).toBe(false);
     expect(holdsSlug(cooking, "whole-spices")).toBe(true);
     expect(holdsSlug(cooking, null)).toBe(false);
+  });
+});
+
+describe("sectionsOf", () => {
+  const columns = (categories: Category[]) =>
+    sectionsOf(navItems(categories)).map(
+      (section) =>
+        `${section.id}: ${section.categories.map((entry) => entry.slug).join(", ")}`,
+    );
+
+  it("lists every category under its group, in the order of the bar", () => {
+    expect(columns(SHOP)).toEqual([
+      "staples: rice, atta-flours, dals-pulses, oils-ghee",
+      "cooking: spices-masalas, pantry, pickles-sauces, instant-ready",
+      "snacks: papad-khakhra, snacks-namkeen, sweets-biscuits, beverages",
+      "fresh: frozen, fresh",
+      "world: east-asian, african-caribbean",
+      "home: beauty-care, pooja-festival, household-kitchen",
+    ]);
+  });
+
+  it("lists a category that stands alone in the bar under its group too", () => {
+    const sections = columns(
+      SHOP.filter((entry) => entry.slug !== "african-caribbean"),
+    );
+    expect(sections[4]).toBe("world: east-asian");
+  });
+
+  it("keeps what no group knows as the last section", () => {
+    expect(columns([...SHOP, category("gift-hampers")]).at(-1)).toBe(
+      "other: gift-hampers",
+    );
+  });
+
+  it("is one section without a name for a catalogue shown without groups", () => {
+    const few = SHOP.slice(0, 3);
+    expect(columns(few)).toEqual(["null: rice, atta-flours, dals-pulses"]);
+    expect(sectionsOf([])).toEqual([]);
   });
 });

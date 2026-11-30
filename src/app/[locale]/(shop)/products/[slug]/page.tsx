@@ -6,19 +6,21 @@ import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
 import { CategoryTiles } from "@/components/catalogue/category-tiles";
 import { ProductCard } from "@/components/catalogue/product-card";
 import {
-  PackSizeDiscount,
   PackSizeGallery,
   PackSizeHeadline,
+  PackSizeNote,
   PackSizePicker,
   PackSizePrice,
   PackSizeSku,
-  PackSizeWishlist,
   PackSizes,
   ProductPurchase,
 } from "@/components/catalogue/product-purchase";
+import {
+  ProductTabs,
+  type ProductTab,
+} from "@/components/catalogue/product-tabs";
 import { PurchaseInfo } from "@/components/catalogue/purchase-info";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
-import { Disclosure } from "@/components/ui/disclosure";
 import {
   getCategories,
   getProduct,
@@ -77,9 +79,27 @@ const hrefsOf = (slugs: LocalizedSlugs) => ({
 const cardSizes =
   "(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw";
 
-/** A small glass chip above the headline: the category, the brand. */
-const chip =
-  "glass-soft inline-flex min-h-8 items-center rounded-full px-3 text-[0.8125rem] font-semibold";
+/**
+ * Facts of a product as a list of names and values between hairlines, for
+ * a tab. Rows without a value are left out; nothing when none has one.
+ */
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  const filled = rows.filter(([, value]) => Boolean(value));
+  if (filled.length === 0) return null;
+  return (
+    <dl className="divide-ink/9 divide-y text-[0.90625rem] leading-normal">
+      {filled.map(([label, value]) => (
+        <div
+          key={label}
+          className="grid gap-x-4 gap-y-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)]"
+        >
+          <dt className="font-semibold">{label}</dt>
+          <dd className="text-ink-muted whitespace-pre-line">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /** The first words of a description, for the snippet of a search result. */
 function excerptOf(description: string): string | undefined {
@@ -173,9 +193,9 @@ async function relatedProducts(
 }
 
 /**
- * "Popular right now", as on the home page: the products the admin marked
- * featured, or, while none is, the first of the catalogue; without the
- * product of this page. Empty when the catalogue does not answer: the page
+ * "Popular items": the popular products of the home page, which are the
+ * products the admin marked featured, or, while none is, the first of the
+ * catalogue; without the product of this page. Empty when the catalogue does not answer: the page
  * stands without the row.
  */
 async function popular(
@@ -197,24 +217,26 @@ async function popular(
 }
 
 /**
- * The product page (redesigned 2026-10-19, set after the look of the
- * leading grocers on 2026-10-21 and 22, and laid out after the owner's
- * reference picture on 2026-10-31): the pictures of the chosen size (doc
- * VARIANT_IMAGES) on the left as a large white tile with the heart of the
- * wishlist in its corner and the thumbnails under it, kept in view while
- * the right column scrolls; on
- * the right, read top to bottom, a row of chips (the category, the brand,
- * the discount of the chosen size), the name with the chosen size, large,
- * the subtitle; the price with the regular price, the price per unit and
- * "Tax included." (owner, 2026-10-28); the pack sizes as one segmented
- * bar; the add-to-cart button, full width, with the stock and the
- * delivery estimate under it; then delivery and payment as three small
- * tiles. Under both columns the two texts of the product as glass cards
- * that fold open, closed at first (owner, 2026-10-22; the highlights are
- * not shown any more, owner, 2026-10-28). Under all that the products of
- * the same category as a row, the popular products as a second row and
- * the categories of the shop as tiles, each row with a large heading and
- * a pill that leads to the full list.
+ * The product page (redesigned 2026-10-19; since 2026-11-30 after the
+ * product page design the owner chose in the lab, "Shop Card"). Two
+ * columns from `md`: on the left the pictures of the chosen size (doc
+ * VARIANT_IMAGES) in a glass box of their own, its top level with the
+ * product information, kept in view under the header while that column
+ * scrolls and let go where it ends; on the right, open on the page and
+ * read top to bottom: the name with the chosen size in a quieter tone (no
+ * chips above it: the category is in the breadcrumbs and the brand in the
+ * details), the subtitle; the price with the regular price and the
+ * discount when reduced, and "Tax included." beside it (owner,
+ * 2026-10-28); the pack sizes as capsules with the price per unit in each;
+ * one line with the stock, "Best value" and the delivery estimate; the
+ * buying row (the number, the button, the heart); then delivery and
+ * payment as one card. On a phone the columns stack and nothing sticks.
+ * Under both columns the texts of the product as tabs, the first one open
+ * (the highlights are not shown any more, owner, 2026-10-28). Under all
+ * that three rows, each with a large heading and a pill that leads to the
+ * full list (owner, 2026-11-30): more products of the same category, the
+ * popular products, and the popular categories as the home page shows
+ * them.
  */
 export default async function ProductPage({ params }: Props) {
   const locale = await localeOf(params);
@@ -239,23 +261,87 @@ export default async function ProductPage({ params }: Props) {
       getCategories(locale),
     ]);
   const brand = brandOf(product.brand);
-  const category = product.breadcrumbs.at(-1) ?? null;
   const shopCategories = categories.filter(
     (category) => category.productCount > 0,
   );
   const rowLabels = { back: tHome("rowBack"), forward: tHome("rowForward") };
+  const subtitle = product.subtitle ?? product.shortDescription;
 
-  // The item number belongs to the chosen size and follows it.
-  const facts: [string, ReactNode][] = [
-    [t("ingredients"), product.food.ingredients],
-    [t("allergens"), product.food.allergens],
-    [t("nutrition"), product.food.nutrition],
-    [t("storage"), product.food.storageInstructions],
-    [t("origin"), product.food.origin],
-    [t("manufacturer"), brandOf(product.food.manufacturer) ?? brand],
-    [t("sku"), <PackSizeSku key="sku" />],
-  ];
-  const hasAbout = Boolean(product.description) || product.uses.length > 0;
+  // The texts of the product, one tab each; a tab without a text is left
+  // out. The item number belongs to the chosen size and follows it.
+  const { food } = product;
+  const tabs: ProductTab[] = [];
+  if (product.description || product.uses.length > 0) {
+    tabs.push({
+      key: "about",
+      title: t("description"),
+      body: (
+        <>
+          {product.description && (
+            <p className="text-ink-muted max-w-[64ch] leading-[1.65] whitespace-pre-line">
+              {product.description}
+            </p>
+          )}
+          {product.uses.length > 0 && (
+            <div className={cn(product.description && "mt-[1.125rem]")}>
+              <h3 className="text-ink-subtle text-xs font-bold tracking-[0.1em] uppercase">
+                {t("uses")}
+              </h3>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {product.uses.map((use) => (
+                  <li
+                    key={use}
+                    className="rounded-full bg-white px-3 py-[0.3125rem] text-[0.84375rem] font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)]"
+                  >
+                    {use}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ),
+    });
+  }
+  if (food.ingredients || food.allergens) {
+    tabs.push({
+      key: "ingredients",
+      title: t("ingredientsAndAllergens"),
+      body: (
+        <Facts
+          rows={[
+            [t("ingredients"), food.ingredients],
+            [t("allergens"), food.allergens],
+          ]}
+        />
+      ),
+    });
+  }
+  if (food.nutrition) {
+    tabs.push({
+      key: "nutrition",
+      title: t("nutrition"),
+      body: (
+        <p className="text-ink-muted max-w-[64ch] leading-[1.65] whitespace-pre-line tabular-nums">
+          {food.nutrition}
+        </p>
+      ),
+    });
+  }
+  tabs.push({
+    key: "details",
+    title: t("details"),
+    body: (
+      <Facts
+        rows={[
+          [t("storage"), food.storageInstructions],
+          [t("origin"), food.origin],
+          [t("manufacturer"), brandOf(food.manufacturer) ?? brand],
+          [t("sku"), <PackSizeSku key="sku" />],
+        ]}
+      />
+    ),
+  });
 
   return (
     <div className="container-page py-5 sm:py-6">
@@ -276,60 +362,28 @@ export default async function ProductPage({ params }: Props) {
       <PackSizes product={product}>
         <div
           data-fly-scope=""
-          className="mt-5 grid gap-8 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)] lg:gap-12"
+          className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] md:gap-7 lg:gap-12 xl:gap-16"
         >
-          <PackSizeGallery
-            fallbackLabel={t("noPicture")}
-            corner={<PackSizeWishlist className="size-11 sm:size-12" />}
-            className="md:sticky md:top-40 md:self-start"
-          />
+          {/* The cell is as tall as the column beside it: the box of the
+              pictures stays under the header until that column ends. */}
+          <div className="min-w-0">
+            <PackSizeGallery
+              fallbackLabel={t("noPicture")}
+              className="md:top-header md:sticky"
+            />
+          </div>
 
-          {/* The column of the decision: the chips, the name, the price,
-              the sizes, the button, then the trust tiles. */}
-          <div className="flex flex-col">
-            <header className="flex flex-col gap-3">
-              <ul className="flex flex-wrap items-center gap-2">
-                {category && (
-                  <li>
-                    <Link
-                      href={{
-                        pathname: "/category/[slug]",
-                        params: { slug: category.slug },
-                      }}
-                      className={cn(
-                        chip,
-                        "text-ink hover:text-leaf-700 transition-colors duration-200 hover:bg-white/85",
-                      )}
-                    >
-                      {category.name}
-                    </Link>
-                  </li>
-                )}
-                {brand && (
-                  <li
-                    className={cn(
-                      chip,
-                      "text-leaf-700 text-xs tracking-[0.1em] uppercase",
-                    )}
-                  >
-                    {brand}
-                  </li>
-                )}
-                <PackSizeDiscount
-                  as="li"
-                  className="inline-flex min-h-8 items-center rounded-full bg-red-50 px-3 text-[0.8125rem] font-bold text-red-700 tabular-nums ring-1 ring-red-600/15"
-                />
-              </ul>
-              <PackSizeHeadline className="font-display text-ink text-[2.25rem] leading-[1.02] sm:text-[2.75rem] lg:text-[3.25rem]" />
-              {(product.subtitle ?? product.shortDescription) && (
-                <p className="text-ink-muted max-w-prose text-[1.0625rem] leading-relaxed">
-                  {product.subtitle ?? product.shortDescription}
-                </p>
-              )}
-            </header>
+          {/* The column of the decision, open on the page: the name, the
+              price, the sizes, the buying row, then delivery and payment. */}
+          <div className="flex min-w-0 flex-col gap-4 md:gap-[1.125rem] md:self-start">
+            <PackSizeHeadline className="font-display text-ink text-[1.75rem] leading-[1.05] text-balance sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]" />
+            {subtitle && (
+              <p className="text-ink-muted max-w-[56ch] text-base leading-[1.55] lg:text-[1.03125rem]">
+                {subtitle}
+              </p>
+            )}
 
             <PackSizePrice
-              className="mt-6"
               note={
                 <Link
                   href="/delivery-and-payment"
@@ -340,74 +394,28 @@ export default async function ProductPage({ params }: Props) {
               }
             />
 
-            <PackSizePicker className="mt-7" />
+            <div className="grid gap-[0.5625rem]">
+              <PackSizePicker />
+              <PackSizeNote
+                deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
+              />
+            </div>
 
-            <ProductPurchase
-              deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
-              className="mt-7"
-            />
+            <ProductPurchase />
 
-            <PurchaseInfo
-              settings={settings}
-              locale={locale}
-              className="mt-7"
-            />
+            <PurchaseInfo settings={settings} locale={locale} />
           </div>
         </div>
 
-        {/* The texts of the product as glass cards that fold open, both
-            closed when the page opens (owner, 2026-10-22), in a row under
-            the picture and the column. */}
-        <div className="mt-10 grid items-start gap-4 md:grid-cols-2 lg:mt-12">
-          {hasAbout && (
-            <Disclosure id="product-about" title={t("description")}>
-              {product.description && (
-                <p className="text-ink-muted max-w-prose whitespace-pre-line">
-                  {product.description}
-                </p>
-              )}
-              {product.uses.length > 0 && (
-                <div className={cn(product.description && "mt-4")}>
-                  <h3 className="text-ink-subtle text-xs font-bold tracking-[0.1em] uppercase">
-                    {t("uses")}
-                  </h3>
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {product.uses.map((use) => (
-                      <li
-                        key={use}
-                        className="glass-soft rounded-full px-3 py-1 text-sm font-semibold"
-                      >
-                        {use}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </Disclosure>
-          )}
-          <Disclosure id="product-details" title={t("details")}>
-            <dl className="divide-ink/8 divide-y text-[0.9375rem]">
-              {facts.map(
-                ([label, value]) =>
-                  value && (
-                    <div
-                      key={label}
-                      className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[9rem_1fr] sm:gap-4"
-                    >
-                      <dt className="font-semibold">{label}</dt>
-                      <dd className="text-ink-muted whitespace-pre-line">
-                        {value}
-                      </dd>
-                    </div>
-                  ),
-              )}
-            </dl>
-          </Disclosure>
-        </div>
+        <ProductTabs
+          label={t("tabs")}
+          tabs={tabs}
+          className="mt-8 lg:mt-[1.875rem]"
+        />
       </PackSizes>
 
       {related && (
-        <div className="mt-14 lg:mt-20">
+        <div className="mt-12 lg:mt-[3.625rem]">
           <ProductRow
             id="product-related"
             title={t("related", { category: related.name })}
@@ -418,7 +426,6 @@ export default async function ProductPage({ params }: Props) {
             link={tCommon("viewAll")}
             linkLabel={t("relatedAll", { category: related.name })}
             labels={rowLabels}
-            heading="lg"
             linkLook="pill"
           >
             {related.items.map((item) => (
@@ -431,15 +438,14 @@ export default async function ProductPage({ params }: Props) {
       )}
 
       {popularItems.length > 0 && (
-        <div className="mt-14 lg:mt-20">
+        <div className="mt-[2.125rem] lg:mt-[2.875rem]">
           <ProductRow
             id="product-popular"
-            title={tHome("featuredTitle")}
+            title={t("popularTitle")}
             href="/products"
             link={tCommon("viewAll")}
             linkLabel={tHome("featuredAll")}
             labels={rowLabels}
-            heading="lg"
             linkLook="pill"
           >
             {popularItems.map((item) => (
@@ -452,15 +458,15 @@ export default async function ProductPage({ params }: Props) {
       )}
 
       {shopCategories.length > 0 && (
-        <div className="mt-14 lg:mt-20">
+        <div className="mt-[2.125rem] lg:mt-[2.875rem]">
           <CategoryTiles
             id="product-categories"
-            title={t("categoriesTitle")}
+            title={tHome("categoriesTitle")}
             categories={shopCategories}
-            link={tNav("allProducts")}
-            linkLabel={tHome("featuredAll")}
+            href="/categories"
+            link={tHome("seeAll")}
+            linkLabel={tHome("categoriesAll")}
             labels={rowLabels}
-            heading="lg"
             linkLook="pill"
           />
         </div>

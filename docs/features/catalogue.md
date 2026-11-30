@@ -123,7 +123,7 @@ Prices, discounts and stock on the cards are the API's ([Prices and availability
 
 ### Brands
 
-A brand is a text on a product. The shop has: the brand filter of every list (`?brand=`), the brand entries of the search dropdown, which lead to `/en/products?brand=<brand>`, the brand line on a card and the brand chip on a product page (not a link). There are no brand pages and no list of all brands.
+A brand is a text on a product. The shop has: the brand filter of every list (`?brand=`), the brand entries of the search dropdown, which lead to `/en/products?brand=<brand>`, the brand line on a card and the row "Brand / manufacturer" in the tab "Product details" of a product page (not a link). There are no brand pages and no list of all brands.
 
 ## Data and API
 

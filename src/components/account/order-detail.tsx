@@ -53,6 +53,7 @@ import {
   usePaymentState,
   type PaymentReturn,
 } from "./order-payment";
+import { AccountHeading } from "./account-heading";
 
 const sectionTitle = "font-display text-xl text-ink";
 const panel = "glass-strong rounded-2xl p-5";
@@ -526,31 +527,29 @@ export function OrderBody({
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        {guest ? (
-          <Link href="/" className={backLink}>
-            <ChevronLeft aria-hidden="true" className="size-5" />
-            {t("guest.backToShop")}
-          </Link>
-        ) : (
-          <Link href="/account/orders" className={backLink}>
-            <ChevronLeft aria-hidden="true" className="size-5" />
-            {t("back")}
-          </Link>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-ink text-3xl sm:text-4xl">
-            {t("orderNumber", { orderNumber: order.orderNumber })}
-          </h1>
+      <AccountHeading
+        back={
+          guest ? (
+            <Link href="/" className={backLink}>
+              <ChevronLeft aria-hidden="true" className="size-5" />
+              {t("guest.backToShop")}
+            </Link>
+          ) : (
+            <Link href="/account/orders" className={backLink}>
+              <ChevronLeft aria-hidden="true" className="size-5" />
+              {t("back")}
+            </Link>
+          )
+        }
+        title={t("orderNumber", { orderNumber: order.orderNumber })}
+        aside={
           <OrderStatusChips
             status={paymentState.status}
             paymentStatus={paymentState.payment.status}
           />
-        </div>
-        <p className="text-ink-muted">
-          {t("placedOn", { date: formatDate(order.placedAt, locale) })}
-        </p>
-      </header>
+        }
+        intro={t("placedOn", { date: formatDate(order.placedAt, locale) })}
+      />
 
       <PaymentOutcome
         order={order}

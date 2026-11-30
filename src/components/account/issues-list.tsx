@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { formatDate } from "@/lib/format/dates";
+import { AccountHeading } from "./account-heading";
 
 /** Every problem report of the customer, newest first (doc 23). */
 export function IssuesList() {
@@ -26,12 +27,11 @@ export function IssuesList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("listTitle")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("listIntro")}</p>
-      </header>
+      <AccountHeading
+        title={t("listTitle")}
+        section={tAccount("nav.reports")}
+        intro={t("listIntro")}
+      />
       {query.error && !issues ? (
         <ErrorAlert
           error={query.error}

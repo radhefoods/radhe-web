@@ -12,6 +12,7 @@ import type { Locale } from "@/i18n/routing";
 import type { ReferralStatus } from "@/lib/api/types";
 import { formatDate } from "@/lib/format/dates";
 import { CopyLink } from "./copy-link";
+import { AccountHeading } from "./account-heading";
 
 export const REFERRAL_QUERY_KEY = ["account", "referral"] as const;
 
@@ -44,12 +45,11 @@ export function ReferralView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("intro")}</p>
-      </header>
+      <AccountHeading
+        title={t("title")}
+        section={tAccount("nav.referrals")}
+        intro={t("intro")}
+      />
 
       {query.error && !referral ? (
         <ErrorAlert

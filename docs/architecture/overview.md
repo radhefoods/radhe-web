@@ -49,15 +49,15 @@ Versions are those of `package.json`.
 
 | Folder | Holds |
 | --- | --- |
-| `src/components/ui` | Base components that know nothing of the shop's data: button, chip, alert, field, stepper, sheet, disclosure, pagination, skeleton, tooltip |
-| `src/components/shell` | The frame: header, category bar, search, language switch, footer, tab bar, phone menu, cookie notice, invitation notice, toasts, the line of a page on its way, the error page |
+| `src/components/ui` | Base components that know nothing of the shop's data: button, chip, alert, field, the boxes of an emailed code, stepper, sheet, disclosure, pagination, skeleton, tooltip |
+| `src/components/shell` | The frame: announcement band, header, category bar, search, language switch, the panels of account and cart, footer with its way back to the top, tab bar, phone menu, cookie notice, invitation notice, toasts, the line of a page on its way, the error page |
 | `src/components/home` | Hero carousel, product rows, the row of a category, the delivery promise, customer reviews |
-| `src/components/catalogue` | Product card, picture, price, add to cart, wishlist heart, the product page's parts, category cards, the product list with `src/components/catalogue/filters` |
-| `src/components/cart` | The cart page, the bill, the boxes of an order, the cart bar of phones |
+| `src/components/catalogue` | Product card, picture, price, add to cart, wishlist heart, the product page's parts, category cards, the icon of a category, the product list with `src/components/catalogue/filters` |
+| `src/components/cart` | The cart page, the bill, the bar towards free delivery, the boxes of an order, the cart bar of phones |
 | `src/components/checkout` | The checkout page, the address form, the discount code, the coins |
 | `src/components/wishlist` | The wishlist page and its lists |
-| `src/components/auth` | Sign-in, sign-up, forgot and reset password |
-| `src/components/account` | The account frame, overview, orders, payment, invoices, returns, reports, reviews, addresses, profile, referrals, coins, the guest order |
+| `src/components/auth` | Sign-in, sign-up, forgot and reset password, and the frame the four share: the slab with its green cover |
+| `src/components/account` | The account frame with its sidebar, the head of a page, overview, orders, payment, invoices, returns, reports, reviews, addresses, profile, referrals, coins, the guest order |
 | `src/components/blog` | Post card, post picture, the list of posts |
 | `src/components/legal` | Legal texts from the API and from the files, the Markdown renderer |
 | `src/components/reviews` | Stars, review card, the summary of all reviews |
@@ -68,11 +68,11 @@ Versions are those of `package.json`.
 
 | Folder | Holds |
 | --- | --- |
-| `src/features/session` | Who is signed in: `useSession`, the hint, the session's query key |
+| `src/features/session` | Who is signed in: `useSession`, the hint, the session's query key; signing out (`useSignOut`) |
 | `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the savings and the boxes of a bill, the fly-to-cart animation |
 | `src/features/wishlist` | `WishlistProvider`, `useWishlist`, the named lists of a customer |
 | `src/features/stock-alerts` | "Notify me": `StockAlertsProvider`, `useNotifyMe`, what a refusal of the API means |
-| `src/features/catalogue` | Server readers of the catalogue, the state of a list in the address, facets, availability, the home page's queries, the groups of the navigation, the delivery promise |
+| `src/features/catalogue` | Server readers of the catalogue, the state of a list in the address, facets, availability, the home page's queries, the groups of the navigation, the icon of a category, the categories the search suggests, the delivery promise |
 | `src/features/content` | Server readers of the FAQ and the blog, the state of a blog list |
 | `src/features/legal` | Server readers of the legal pages |
 | `src/features/reviews` | Server reader of the published reviews, query keys, the state of the public list |
@@ -89,7 +89,7 @@ Versions are those of `package.json`.
 | Folder | Holds |
 | --- | --- |
 | `src/lib/api` | Types of the API, error codes, the HTTP transport, the session transport, every endpoint (`createStoreApi`), `serverApi` and `api` ([API](../api/README.md)) |
-| `src/lib/format` | Money, dates, weights, phone numbers, product names, Markdown as plain words |
+| `src/lib/format` | Money, dates, weights, phone numbers, product names, a customer's initials, Markdown as plain words |
 | `src/lib/seo` | Canonical and `hreflang` addresses, titles, Open Graph, structured data, the sitemap ([SEO](seo.md)) |
 | `src/lib/navigation` | The checked way back after sign-in (`returnTo`), paths of the API as links of the shop |
 | `src/lib/cart` | The visitor's cart in the browser |
@@ -158,8 +158,8 @@ The server never sees a session: the refresh cookie travels to the API's own aut
 | `LocaleAlternatesProvider` | `src/components/shell/locale-switcher.tsx` | Lets a page tell the language switch its address in the other language |
 | `CookieNotice` | `src/components/shell/cookie-notice.tsx` | The notice, drawn with the page until it was read |
 | Shop frame | `src/app/[locale]/(shop)/layout.tsx` | `StockAlertsProvider` (whether "Notify me" is offered, from the settings) around `Header`, `InvitationNotice`, `<main id="main">`, `Footer`, `CartProblem`, `WishlistProblem`, `StockAlertNotice`, `CartSummaryBar`, `TabBar` |
-| Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (navigation, and the way to sign-in for a visitor), `noindex` |
-| Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | A header pill with the logo, "secure checkout", back to the cart and the language switch; the texts of the checkout |
+| Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the navigation with "Sign out", and the way to sign-in for a visitor), `noindex` |
+| Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | The `Header` of the shop, `<main id="main">` with the texts of the checkout, `CartProblem`; no footer and no tab bar |
 | Plain frame | `src/app/[locale]/(plain)/layout.tsx` | The logo and the page; the texts of the email links |
 | `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `account`, `emailLinks`, `wishlist` |
 

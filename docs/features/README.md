@@ -18,22 +18,22 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
 | [Home page](home.md) | Implemented | 2026-10 | The banners are the admin's; without a live banner a fixed band stands in their place |
-| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11 |
-| [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28 |
+| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30 |
+| [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they are since 2026-11-30 |
 | [Catalogue](catalogue.md) | Implemented | 2026-10 | Brands are a filter of the lists; there are no brand pages |
-| [Product card](product-card.md) | Implemented | 2026-10-16 | The basket that opens and says "Add" since 2026-11-25 |
-| [Product page](product-page.md) | Implemented | 2026-10 | Pictures per pack size since 2026-11-11 |
+| [Product card](product-card.md) | Implemented | 2026-10-16 | The basket that opens and says "Add" since 2026-11-25; the pill of "Notify me" on a card that cannot be ordered since 2026-11-30 |
+| [Product page](product-page.md) | Implemented | 2026-10 | Pictures per pack size since 2026-11-11; the page as it is (the box of the pictures that stays in view, the buying row with a number, the texts as tabs, the three rows) since 2026-11-30 |
 
 ### Buying
 
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
 | [Wishlist](wishlist.md) | Implemented | 2026-10-19 | Several named lists for customers since 2026-11-01 |
-| [Back-in-stock emails](back-in-stock.md) ("Notify me") | Implemented, not offered by the live API yet | 2026-11-26 | For a pack size that cannot be ordered: one tap for a customer, an address and a confirmation link for a visitor. `GET /v1/store/settings` had no `stockAlerts` field on 2026-11-26: the backend's release brings the switch, and the admin panel switches it on |
-| [Cart](cart.md) | Implemented | 2026-10 | The page in the owner's chosen design since 2026-11-24 |
-| [Checkout](checkout.md) | Implemented | 2026-10 | Guest checkout since 2026-11-01; the page in the chosen design since 2026-11-24 |
+| [Back-in-stock emails](back-in-stock.md) ("Notify me") | Implemented, not offered by the live API yet | 2026-11-26 | For a pack size that cannot be ordered: one tap for a customer, an address and a confirmation link for a visitor. On a card the control is a pill with its words since 2026-11-30. `GET /v1/store/settings` had no `stockAlerts` field on 2026-11-26: the backend's release brings the switch, and the admin panel switches it on |
+| [Cart](cart.md) | Implemented | 2026-10 | The page in the owner's chosen design since 2026-11-24; the cart of the header opens a panel since 2026-11-30 |
+| [Checkout](checkout.md) | Implemented | 2026-10 | Guest checkout since 2026-11-01; the page in the chosen design since 2026-11-24; under the header of the shop since 2026-11-30 |
 | [Shipping](shipping.md): the flat fee | Implemented | 2026-10 | What the live shop charges while delivery by the box is off |
-| [Shipping](shipping.md): delivery by the box | Implemented, switched off in the live API | 2026-11-20 | `GET /v1/store/settings` answered `shipping.boxBased: false` on 2026-11-25. Switched on in the admin panel (Settings → Shipping) |
+| [Shipping](shipping.md): delivery by the box | Implemented, switched off in the live API | 2026-11-20 | The boxes as pills inside the summaries of cart and checkout since 2026-11-30. `GET /v1/store/settings` answered `shipping.boxBased: false` on 2026-11-25. Switched on in the admin panel (Settings → Shipping) |
 | [Discount codes](discount-codes.md) | Implemented | 2026-10-27 | At the checkout only |
 | [Payments](payments.md) | Implemented | 2026-10-16 | Stripe Checkout by a redirect; the shop holds no card data and loads no script of Stripe |
 
@@ -41,8 +41,8 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
-| [Authentication](authentication.md) | Implemented | 2026-10-18 | Email and password; the emailed code at the sign-up since 2026-11-01 |
-| [Account](account.md) | Implemented | 2026-10 | The overview since 2026-11-01 |
+| [Authentication](authentication.md) | Implemented | 2026-10-18 | Email and password; the emailed code at the sign-up since 2026-11-01; the pages in two halves, the form and a cover, since 2026-11-30 |
+| [Account](account.md) | Implemented | 2026-10 | The overview since 2026-11-01; the sidebar and the head of every page since 2026-11-30 |
 | [Orders](orders.md) | Implemented | 2026-10-16 | Tracking is a link to the carrier; the guest's order page since 2026-11-01 |
 | [Returns and problem reports](returns-and-reports.md) | Implemented | 2026-10 | Problem reports since 2026-11-01; neither is offered for a guest's order |
 | [Rewards](rewards.md) | Implemented, switched off in the live API | 2026-11-02 | `GET /v1/store/rewards/program` answered `enabled: false` on 2026-11-25. Switched on in the admin panel |
@@ -73,7 +73,6 @@ Named by the owner or prepared in the backend, and not in the shop's code.
 | Feature | State |
 | --- | --- |
 | Trustpilot | Not built. The backend offers the figures and the reviews of Radhe Foods on Trustpilot since 2026-11-25 (`GET /v1/store/trustpilot`, off until the admin switches it on). Twenty placements are in a lab for the owner to choose from; on 2026-11-26 the owner put it off until later. The code and the texts do not name it; what customers say comes from the shop's own [order reviews](reviews.md) |
-| A new header for the checkout | Asked for by the owner on 2026-11-25: twenty designs are in a lab for the owner to choose from; the header of today stays until then ([checkout](checkout.md)) |
 | A country field, address suggestions while typing, and a phone field with a dialling-code chooser at the checkout and in the address book | Asked for by the owner on 2026-11-25; a recommendation was given first, nothing is built. Today the country is always Germany, the address is typed by hand, and the phone number is one field in international form ([forms and validation](../business-logic/forms-and-validation.md)). Address suggestions need an outside service and an endpoint of the backend; other delivery countries need the backend's list of countries and its postcode rule to grow |
 | Discount code and coins on the cart page, "save for later", undo after removing | Shown in the cart design the owner chose and left out when it was built on 2026-11-24, because the shop has no such functions there ([decision log](../decisions/decision-log.md)). Waiting for the owner's word |
 
@@ -92,9 +91,12 @@ What the shop had and has no more. The reasons are in the [decision log](../deci
 | The delivery note at the checkout | 2026-10-22 | Nothing |
 | The first theme (white pages, two fonts) | 2026-10-31 | [Liquid Glass](../design-system/liquid-glass.md), Inter only |
 | Product reviews and order feedback (built 2026-11-01, never in production) | 2026-11-02 | [Order reviews](reviews.md) |
-| The sentence with a bar and the per-box bars of the first build of delivery by the box (`ShippingProgress`, `BoxCapacity`) | 2026-11-24 | The card of the boxes under the button ([shipping](shipping.md)) |
+| The sentence with a bar and the per-box bars of the first build of delivery by the box (`ShippingProgress`, `BoxCapacity`) | 2026-11-24 | A card of the boxes under the summary, itself replaced on 2026-11-30 (below) |
 | A guest's address card with "Save address" at the checkout | 2026-11-24 | The address typed into the page ([checkout](checkout.md)) |
 | "Popular right now" under the list of the cart page (built 2026-11-24) | 2026-11-25 | Nothing: the [cart page](cart.md) suggests no products |
+| The card of the boxes under the summary of cart and checkout: a status line, two meters, a closing line and the folded list "Box by box" (built 2026-11-24) | 2026-11-30 | The boxes as pills inside the summary ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
+| On the product page: the chips above the name, the heart on the picture, the two cards that folded open ("About this product", "Product details"), the row "Shop by category" | 2026-11-30 | The [product page](product-page.md) as it is: the brand in "Product details", the heart in the buying row, tabs, the row "Popular categories" |
+| The round bell of "Notify me" on a product card (built 2026-11-26) | 2026-11-30 | A pill with its words ([back-in-stock emails](back-in-stock.md#on-a-product-card)) |
 
 ## Not built
 
@@ -108,7 +110,8 @@ Each feature document ends its description with a section "Not built": what a re
 | A newsletter sign-up for visitors | [Email unsubscribe](email-unsubscribe.md) |
 | Tracking inside the shop | [Orders](orders.md) |
 | Delivery outside Germany, a choice of delivery date | [Checkout](checkout.md) |
-| A mini cart or cart drawer | [Cart](cart.md) |
+| A header of its own for the checkout | [Checkout](checkout.md) |
+| Changing a quantity in the cart of the header; that cart on phones | [Cart](cart.md) |
 
 ## Adding a feature
 

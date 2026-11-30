@@ -17,6 +17,7 @@ import { fieldProblems } from "@/lib/api/errors";
 import type { Customer } from "@/lib/api/types";
 import { DeleteAccount } from "./delete-account";
 import { SignOutButton } from "./sign-out";
+import { AccountHeading } from "./account-heading";
 
 const PHONE = /^\+[1-9]\d{6,14}$/;
 const sectionTitle = "font-display text-xl text-ink";
@@ -307,15 +308,14 @@ function CommunicationForm({ customer }: { customer: Customer }) {
 
 export function ProfileView() {
   const t = useTranslations("profile");
+  const tAccount = useTranslations("account");
   const locale = useLocale();
   const { customer } = useSession({ force: true });
   if (!customer) return null;
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="font-display text-ink text-3xl sm:text-4xl">
-        {t("title")}
-      </h1>
+      <AccountHeading title={t("title")} section={tAccount("nav.profile")} />
       {/* The forms start from the stored profile; a new language reloads them. */}
       <DetailsForm key={`${customer.id}-${locale}`} customer={customer} />
       <CommunicationForm customer={customer} />

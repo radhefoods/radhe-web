@@ -6,7 +6,7 @@ The loyalty program: a signed-in customer collects coins (for delivered orders, 
 | --- | --- |
 | **Status** | Implemented |
 | **Since** | 2026-11-02 |
-| **Pages** | `/en/account/coins` · `/de/konto/coins`; a box on `/en/checkout` · `/de/kasse`; a section on `/en/how-it-works` · `/de/so-funktionierts`; a tile on `/en/account` · `/de/konto` |
+| **Pages** | `/en/account/coins` · `/de/konto/coins`; a box on `/en/checkout` · `/de/kasse`; a section on `/en/how-it-works` · `/de/so-funktionierts`; a figure on `/en/account` · `/de/konto` |
 | **Code** | `src/components/account/rewards-view.tsx`, `src/components/rewards/rewards-rules.tsx`, `src/components/checkout/redeem-coins.tsx`, `src/features/account/rewards.ts`, `src/components/cart/bill-summary.tsx` (the bill row) |
 | **API** | [Rewards](../api/endpoints.md#rewards) |
 | **State** | The API. TanStack Query entries `["account", "rewards"]` (fresh for 30 seconds) and `["account", "rewards", "history"]`; the coins chosen for an order are kept with the cart by the API |
@@ -103,8 +103,9 @@ The reasons, as worded on the checkout:
 
 | Place | What shows |
 | --- | --- |
-| The account's overview | A fifth tile "Coins" with the balance and "Redeem at the checkout"; in the invitation box "A friend's first delivered order earns you coins." |
-| The account's navigation | The entry "Coins" |
+| The account's overview | A fifth figure "Coins" with the balance and "Redeem at the checkout"; in the invitation box "A friend's first delivered order earns you coins." |
+| The account's navigation | The entry "Coins", the first of the group "Rewards" |
+| The account's panel of the header | A card with "{n} coins" from `rewards.available` and "Redeem at the checkout", a link to the coins page ([header](header-navigation-footer.md#the-accounts-panel)) |
 | After the code of the sign-up | "You received 100 coins. Redeem them on the checkout page." ([authentication.md](authentication.md)) |
 | The referral page | "You receive 100 coins when a friend's first order is delivered." ([referrals.md](referrals.md)) |
 | "How it works" | The section "Collect coins" with the rules and the link "Your coins" |
@@ -117,7 +118,7 @@ The program is switched on and off in the admin panel. The shop has no setting o
 
 | Place | Reads | While the program is off |
 | --- | --- | --- |
-| The tile of the overview, the note of the invitation box | `rewards.enabled` of `GET /v1/store/me/overview` | No tile, no note |
+| The figure of the overview, the note of the invitation box, the coins card in the account's panel of the header | `rewards.enabled` of `GET /v1/store/me/overview` | No figure, no note, no card |
 | The entry "Coins" of the navigation | `rewards.enabled` or `rewards.available > 0` of the overview | Listed only while the customer still has coins |
 | The coins page | `program.enabled` of `GET /v1/store/me/rewards` | The balance and the history stay; "The coins program is paused at the moment. Your balance stays."; no rules |
 | The box of the checkout | `bill.rewards` | "Coins cannot be redeemed at the moment." when the bill says `disabled`; nothing when the bill has no `rewards` |
@@ -193,5 +194,5 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 | `src/components/cart/bill-summary.tsx` | The row "Coins redeemed" of every bill |
 | `src/features/account/rewards.ts` | `useMyRewards` and its cache key |
 | `src/app/[locale]/(shop)/how-it-works/page.tsx` | Reads the public program and shows the rules |
-| `src/components/account/overview.tsx` | The coins tile |
+| `src/components/account/overview.tsx` | The coins figure |
 | `src/components/account/account-shell.tsx` | The entry "Coins" |

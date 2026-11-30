@@ -216,6 +216,31 @@ export function collapseTail(
   };
 }
 
+/**
+ * The parent categories of the bar's items group by group, in the order of
+ * the bar: the columns of the menu of all categories. A category that
+ * stands alone in the bar is listed under its group like any other. A
+ * catalogue shown without groups is one section whose `id` is `null`.
+ */
+export function sectionsOf(
+  items: NavItem[],
+): { id: NavSection["id"] | null; categories: Category[] }[] {
+  const sections = new Map<NavSection["id"] | null, Category[]>();
+  for (const item of items) {
+    const parts =
+      item.kind === "group"
+        ? item.sections
+        : [{ id: item.group, categories: [item.category] }];
+    for (const part of parts) {
+      sections.set(part.id, [
+        ...(sections.get(part.id) ?? []),
+        ...part.categories,
+      ]);
+    }
+  }
+  return [...sections].map(([id, categories]) => ({ id, categories }));
+}
+
 /** Every slug under a category, its own first. */
 export function slugsOf(category: Category): string[] {
   return [category.slug, ...category.children.flatMap(slugsOf)];

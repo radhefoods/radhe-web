@@ -123,10 +123,8 @@ async function seedCustomer(page: Page, ids: Ids, cart: Cart) {
   });
 }
 
-/** Unfolds the boxes of the card one by one ("Box by box", "Box für Box"). */
-async function openBoxes(boxes: Locator) {
-  await boxes.locator("summary").click();
-}
+/** The end of the sentence on what is missing while several boxes are needed. */
+const NEXT = "more to unlock free shipping for the next box";
 
 const cartSummary = (page: Page) =>
   page.getByRole("complementary", { name: "Summary" });
@@ -229,15 +227,21 @@ test.describe("one box (scenarios 1 to 3)", () => {
     await seedGuestCart(page, ids, [["light", 1]]);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await expect(summary).toContainText("Your box ships for €6.99");
-    await expect(summary).toContainText("€29.00 to go");
+    await expect(summary).toContainText(
+      "Add €29.00 more to unlock free shipping.",
+    );
     await expect(barAt(summary, 26)).toHaveCount(1);
     await expect(summary).toContainText("€6.99");
     await expect(summary).toContainText("€16.99");
     const box = summary.getByRole("region", { name: "Your box" });
-    await expect(box).toContainText("2.1 kg of 25 kg");
-    await expect(box).toContainText("22.9 kg available");
-    await expect(barAt(box, 8)).toHaveCount(1);
+    // The pill of the one box: what it costs, what it weighs, how full.
+    const pill = box.getByRole("listitem");
+    await expect(pill).toHaveCount(1);
+    await expect(pill).toContainText("Your box");
+    await expect(pill).toContainText("€6.99");
+    await expect(pill).toContainText("2.1 kg of 25 kg");
+    await expect(barAt(pill, 8)).toHaveCount(1);
+    await expect(box).toContainText("22.9 kg space available in your box.");
     // One box: no line of boxes under the delivery, and the old hint is gone.
     await expect(summary).not.toContainText("boxes");
     await expect(summary).not.toContainText("for free delivery");
@@ -252,8 +256,12 @@ test.describe("one box (scenarios 1 to 3)", () => {
     await seedGuestCart(page, ids, [["medium", 1]]);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await expect(summary).toContainText("Your box ships for €4.99");
-    await expect(summary).toContainText("€14.00 to go");
+    await expect(
+      summary.getByRole("region", { name: "Your box" }).getByRole("listitem"),
+    ).toContainText("€4.99");
+    await expect(summary).toContainText(
+      "Add €14.00 more to unlock free shipping.",
+    );
     await expect(summary).toContainText("€4.99");
     await expect(summary).toContainText("€29.99");
     await expect(
@@ -269,8 +277,11 @@ test.describe("one box (scenarios 1 to 3)", () => {
       },
       [{ variantId: ids.full, quantity: 1 }],
     );
-    await expect(summary).toContainText("Your box ships free");
-    await expect(barAt(summary, 100)).toHaveCount(1);
+    await expect(
+      summary.getByRole("region", { name: "Your box" }).getByRole("listitem"),
+    ).toContainText("Ships free");
+    // Nothing left to unlock: no sentence about it, and no meter.
+    await expect(summary).not.toContainText("to unlock");
     await expect(
       summary.getByRole("region", { name: "Your box" }),
     ).toContainText("11.2 kg of 25 kg");
@@ -291,24 +302,19 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     ]);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await expect(summary).toContainText("Your 1st box ships free");
-    await expect(summary).toContainText("€38.50 to go");
-    await expect(summary).toContainText(
-      "Your order uses 2 boxes: 1 free, 1 chargeable. The 2nd box costs €4.99.",
-    );
+    await expect(summary).toContainText(`Add €38.50 ${NEXT}.`);
     const boxes = summary.getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
-    await expect(boxes).toContainText("25.1 kg");
     const rows = boxes.getByRole("listitem");
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText("Box 1");
-    await expect(rows.nth(0)).toContainText("20 kg");
-    await expect(rows.nth(0)).toContainText("Free");
-    await expect(rows.nth(1)).toContainText("Box 2");
-    await expect(rows.nth(1)).toContainText("5.1 kg");
+    await expect(rows.nth(0)).toContainText("1st box");
+    await expect(rows.nth(0)).toContainText("20 kg of 25 kg");
+    await expect(rows.nth(0)).toContainText("Ships free");
+    await expect(rows.nth(1)).toContainText("2nd box");
+    await expect(rows.nth(1)).toContainText("5.1 kg of 25 kg");
     await expect(rows.nth(1)).toContainText("€4.99");
-    await expect(boxes).toContainText("Space in the 2nd box");
-    await expect(boxes).toContainText("19.9 kg available");
+    await expect(boxes).toContainText(
+      "19.9 kg space available in the 2nd box.",
+    );
     await expect(summary).toContainText("2 boxes: 1 free, 1 chargeable");
     await expect(summary).toContainText("€44.49");
     await expectNoSidewaysScroll(page);
@@ -326,23 +332,23 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     await page.goto("/en/cart");
     const summary = cartSummary(page);
     // Scenario 6: 78.00 €, 41 kg, still two boxes.
-    await expect(summary).toContainText("Both boxes ship free");
+    const boxes = summary.getByRole("region", { name: "Your boxes" });
+    const rows = boxes.getByRole("listitem");
+    await expect(rows.filter({ hasText: "Ships free" })).toHaveCount(2);
     await expect(summary).toContainText("2 boxes, all free");
     await expect(summary).toContainText("€78.00");
-    const boxes = summary.getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
-    await expect(boxes).toContainText("41 kg");
-    await expect(boxes.getByRole("listitem").nth(0)).toContainText("21 kg");
+    await expect(rows.nth(0)).toContainText("21 kg");
 
     // Scenario 5: the kilogram is taken out again.
     await page
       .getByRole("button", { name: "Remove Toor Dal (1kg) from the cart" })
       .click();
-    await expect(summary).toContainText("€19.00 to go");
+    await expect(summary).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(barAt(summary, 51)).toHaveCount(1);
     await expect(summary).toContainText("2 boxes: 1 free, 1 chargeable");
     await expect(summary).toContainText("€63.99");
-    await expect(boxes).toContainText("40 kg");
+    await expect(rows.nth(0)).toContainText("20 kg");
+    await expect(rows.nth(1)).toContainText("€4.99");
   });
 
   test("quick taps end on the bill of the last one", async ({
@@ -353,21 +359,19 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     await seedCustomer(page, ids, [["sack", 2]]);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await expect(summary).toContainText("€19.00 to go");
+    await expect(summary).toContainText(`Add €19.00 ${NEXT}.`);
     const more = cartLines(page).getByRole("button", { name: "One more" });
     await more.click();
     await more.click();
     await more.click();
     // Five sacks: 147.50 €, five boxes, three of them free.
-    await expect(summary).toContainText("Your first 3 boxes ship free");
-    await expect(summary).toContainText("€8.50 to go");
-    await expect(summary).toContainText(
-      "Your order uses 5 boxes: 3 free, 2 chargeable. 2 boxes cost €4.99 each.",
-    );
+    await expect(summary).toContainText(`Add €8.50 ${NEXT}.`);
     await expect(summary).toContainText("5 boxes: 3 free, 2 chargeable");
     const boxes = summary.getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
     await expect(boxes.getByRole("listitem")).toHaveCount(5);
+    await expect(
+      boxes.getByRole("listitem").filter({ hasText: "Ships free" }),
+    ).toHaveCount(3);
     await expect(summary).toContainText("€157.48");
   });
 });
@@ -384,16 +388,16 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     ]);
     await page.goto("/en/checkout");
     const order = orderSummary(page);
-    await expect(order).toContainText("Both boxes ship free");
-    await expect(order).toContainText("2 boxes, all free");
     // The boxes of the order stand under the button here too.
-    await expect(
-      order.getByRole("region", { name: "Your boxes" }),
-    ).toBeVisible();
+    const pills = order
+      .getByRole("region", { name: "Your boxes" })
+      .getByRole("listitem");
+    await expect(pills.filter({ hasText: "Ships free" })).toHaveCount(2);
+    await expect(order).toContainText("2 boxes, all free");
 
     await (await discountCode(page)).fill("DIWALI10");
     await order.getByRole("button", { name: "Apply" }).click();
-    await expect(order).toContainText("€7.80 to go");
+    await expect(order).toContainText(`Add €7.80 ${NEXT}.`);
     await expect(order).toContainText(
       "With this discount one box is no longer free. Add €7.80 more to get it free again.",
     );
@@ -405,7 +409,7 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     await order
       .getByRole("button", { name: "Remove the code DIWALI10" })
       .click();
-    await expect(order).toContainText("Both boxes ship free");
+    await expect(pills.filter({ hasText: "Ships free" })).toHaveCount(2);
     await expect(order).not.toContainText("no longer free");
     await expect(order).toContainText("€78.00");
   });
@@ -418,14 +422,13 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     await seedCustomer(page, ids, [["sack", 2]]);
     await page.goto("/en/checkout");
     const order = orderSummary(page);
-    await expect(order).toContainText("€19.00 to go");
+    await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
 
     await (await discountCode(page)).fill("FREESHIP");
     await order.getByRole("button", { name: "Apply" }).click();
-    await expect(order).toContainText(
-      "Your order ships free with code FREESHIP",
-    );
+    await expect(order).toContainText("Free with code FREESHIP.");
+    await expect(order).not.toContainText("to unlock");
     await expect(order).toContainText("Code FREESHIP applied");
     await expect(order).toContainText("Free delivery. You save €4.99.");
     await expect(order).toContainText("2 boxes, free with code FREESHIP");
@@ -449,9 +452,15 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     await seedCustomer(page, ids, [["full", 1]]);
     await page.goto("/en/checkout");
     const order = orderSummary(page);
-    await expect(order).toContainText("Your box ships free");
+    const pill = order
+      .getByRole("region", { name: "Your box" })
+      .getByRole("listitem");
+    await expect(pill).toContainText("Ships free");
     await order.getByRole("button", { name: "Redeem all" }).click();
-    await expect(order).toContainText("€1.95 to go");
+    await expect(order).toContainText(
+      "Add €1.95 more to unlock free shipping.",
+    );
+    await expect(pill).toContainText("€4.99");
     await expect(order).toContainText(
       "With these coins one box is no longer free. Add €1.95 more to get it free again.",
     );
@@ -470,17 +479,17 @@ test.describe("in German", () => {
     await seedGuestCart(page, ids, [["sack", 2]]);
     await page.goto("/de/warenkorb");
     const summary = page.getByRole("complementary", { name: "Übersicht" });
-    await expect(summary).toContainText("Noch 19,00 €");
     await expect(summary).toContainText(
-      "Ihre Bestellung braucht 2 Boxen: 1 kostenlos, 1 kostenpflichtig. Die 2. Box kostet 4,99 €.",
+      "Noch 19,00 €, dann wird die nächste Box kostenlos geliefert.",
     );
-    await expect(summary).toContainText("Ihre 1. Box wird kostenlos geliefert");
     const boxes = summary.getByRole("region", { name: "Ihre Boxen" });
-    await openBoxes(boxes);
-    await expect(boxes).toContainText("40 kg");
-    await expect(boxes.getByRole("listitem").nth(0)).toContainText("Kostenlos");
-    await expect(boxes.getByRole("listitem").nth(1)).toContainText("4,99 €");
-    await expect(boxes).toContainText("5 kg frei");
+    const rows = boxes.getByRole("listitem");
+    await expect(rows.nth(0)).toContainText("1. Box");
+    await expect(rows.nth(0)).toContainText("Kostenlos");
+    await expect(rows.nth(0)).toContainText("20 kg von 25 kg");
+    await expect(rows.nth(1)).toContainText("2. Box");
+    await expect(rows.nth(1)).toContainText("4,99 €");
+    await expect(boxes).toContainText("5 kg Platz frei in der 2. Box.");
     await expect(summary).toContainText(
       "2 Boxen: 1 kostenlos, 1 kostenpflichtig",
     );
@@ -492,10 +501,12 @@ test.describe("in German", () => {
     await seedGuestCart(page, ids, [["light", 1]]);
     await page.goto("/de/warenkorb");
     const summary = page.getByRole("complementary", { name: "Übersicht" });
-    await expect(summary).toContainText("Noch 29,00 €");
+    await expect(summary).toContainText(
+      "Noch 29,00 € bis zur kostenlosen Lieferung.",
+    );
     const box = summary.getByRole("region", { name: "Ihre Box" });
     await expect(box).toContainText("2,1 kg von 25 kg");
-    await expect(box).toContainText("22,9 kg frei");
+    await expect(box).toContainText("22,9 kg Platz frei in Ihrer Box.");
   });
 });
 
@@ -509,7 +520,7 @@ test.describe("the order", () => {
     await page.goto("/en/checkout");
     await page.getByRole("button", { name: "Continue as guest" }).click();
     const order = orderSummary(page);
-    await expect(order).toContainText("€19.00 to go");
+    await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
     await page.getByLabel("First name").fill("Gita");
     await page.getByLabel("Last name").fill("Guest");
@@ -611,7 +622,9 @@ test.describe("heavy packs and many boxes", () => {
       summary.getByRole("button", { name: "Go to checkout" }),
     ).toBeDisabled();
     // The bill and the box are those of the line that can be ordered.
-    await expect(summary).toContainText("€29.00 to go");
+    await expect(summary).toContainText(
+      "Add €29.00 more to unlock free shipping.",
+    );
     await expect(
       summary.getByRole("region", { name: "Your box" }),
     ).toContainText("2.1 kg of 25 kg");
@@ -637,14 +650,17 @@ test.describe("heavy packs and many boxes", () => {
     ]);
     await page.goto("/en/cart");
     const boxes = cartSummary(page).getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
     const rows = boxes.getByRole("listitem");
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText("Box 1");
+    await expect(rows.nth(0)).toContainText("1st box");
     await expect(rows.nth(1)).toContainText("Separate parcel");
     await expect(rows.nth(1)).toContainText("20 kg");
+    // A parcel is not filled: its pill names no "of 25 kg".
+    await expect(rows.nth(1)).not.toContainText("of 25 kg");
     await expect(boxes).toContainText("Weight is approximate.");
-    await expect(boxes).toContainText("23.9 kg available");
+    await expect(boxes).toContainText(
+      "23.9 kg space available in the 1st box.",
+    );
   });
 
   test("four boxes fit the screen", async ({ page, request }) => {
@@ -656,15 +672,15 @@ test.describe("heavy packs and many boxes", () => {
     await page.goto("/en/cart");
     const summary = cartSummary(page);
     // 98.50 €: two boxes free, two paid.
-    await expect(summary).toContainText("Your first 2 boxes ship free");
-    await expect(summary).toContainText("€18.50 to go");
-    await expect(summary).toContainText(
-      "Your order uses 4 boxes: 2 free, 2 chargeable. 2 boxes cost €4.99 each.",
-    );
+    await expect(summary).toContainText(`Add €18.50 ${NEXT}.`);
     const boxes = summary.getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
     await expect(boxes.getByRole("listitem")).toHaveCount(4);
-    await expect(boxes).toContainText("65.1 kg");
+    await expect(
+      boxes.getByRole("listitem").filter({ hasText: "Ships free" }),
+    ).toHaveCount(2);
+    await expect(boxes.getByRole("listitem").nth(3)).toContainText(
+      "5.1 kg of 25 kg",
+    );
     await expect(summary).toContainText("4 boxes: 2 free, 2 chargeable");
     await expect(summary).toContainText("€108.48");
     await expectNoSidewaysScroll(page);
@@ -679,11 +695,8 @@ test.describe("heavy packs and many boxes", () => {
     await page.goto("/en/cart");
     const summary = cartSummary(page);
     // 354.00 €: nine boxes free, three paid.
-    await expect(summary).toContainText(
-      "Your order uses 12 boxes: 9 free, 3 chargeable. 3 boxes cost €4.99 each.",
-    );
+    await expect(summary).toContainText("12 boxes: 9 free, 3 chargeable");
     const boxes = summary.getByRole("region", { name: "Your boxes" });
-    await openBoxes(boxes);
     const list = boxes.getByRole("list");
     await expect(list.getByRole("listitem")).toHaveCount(12);
     await expect(list).toHaveAttribute("tabindex", "0");
@@ -691,7 +704,9 @@ test.describe("heavy packs and many boxes", () => {
       (element) => element.scrollHeight > element.clientHeight + 1,
     );
     expect(scrolls, "the list scrolls inside").toBe(true);
-    await expect(boxes).toContainText("240 kg");
+    await expect(
+      list.getByRole("listitem").filter({ hasText: "Ships free" }),
+    ).toHaveCount(9);
     await expectNoSidewaysScroll(page);
     await expectNoBarriers(page);
   });
@@ -730,7 +745,7 @@ test.describe("barriers", () => {
     await expect(order).toContainText("ship");
     await (await discountCode(page)).fill("FREESHIP");
     await order.getByRole("button", { name: "Apply" }).click();
-    await expect(order).toContainText("ships free with code FREESHIP");
+    await expect(order).toContainText("Free with code FREESHIP.");
     await expectNoBarriers(page);
   });
 });

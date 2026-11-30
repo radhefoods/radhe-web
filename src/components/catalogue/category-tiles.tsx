@@ -10,11 +10,11 @@ type Href = ComponentProps<typeof Link>["href"];
 
 /**
  * The categories of the shop as a row of cards (`CategoryCard`) that
- * scrolls and turns like the product rows: under the related products of
- * a product page since 2026-10-19 ("Shop by category", the link leads to
- * all products), and right under the hero of the home page since
- * 2026-10-24 ("Popular categories", the link leads to the page of all
- * categories). The order is the admin's, as in the header: the API knows
+ * scrolls and turns like the product rows: right under the hero of the
+ * home page since 2026-10-24, and as the last row of a product page
+ * (there since 2026-10-19 as "Shop by category"; named and linked like
+ * the home page's since 2026-11-30). "Popular categories", the link leads
+ * to the page of all categories. The order is the admin's, as in the header: the API knows
  * no popularity. `standIns` gives the categories without a picture the
  * picture of their first product.
  */
@@ -27,7 +27,6 @@ export async function CategoryTiles({
   linkLabel,
   labels,
   standIns = {},
-  heading,
   linkLook,
 }: {
   id: string;
@@ -39,8 +38,7 @@ export async function CategoryTiles({
   linkLabel: string;
   labels: { back: string; forward: string };
   standIns?: StandInPictures;
-  /** Passed on to the row: the product page sets both larger. */
-  heading?: ComponentProps<typeof ProductRow>["heading"];
+  /** Passed on to the row: the product page shows the link as a pill. */
   linkLook?: ComponentProps<typeof ProductRow>["linkLook"];
 }) {
   const t = await getTranslations("product");
@@ -56,7 +54,6 @@ export async function CategoryTiles({
       link={link}
       linkLabel={linkLabel}
       labels={labels}
-      heading={heading}
       linkLook={linkLook}
     >
       {categories.map((category) => (

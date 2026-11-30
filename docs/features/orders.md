@@ -28,7 +28,7 @@ Returns, problem reports and the review of an order are sections of the order pa
 
 | Block | Content |
 | --- | --- |
-| Head | "All orders" (back), "Order RF-1084", the status chips, "Placed on …" |
+| Head | The head of an account page ([account.md](account.md#the-head-of-a-page)): "All orders" (back), "Order RF-1084" with the status chips beside it, "Placed on …" |
 | Outcome | One alert when the customer comes back from the payment page, when the last attempt failed, or when the API cancelled the order because a product sold out; "Your order is cancelled." after cancelling here |
 | "Progress" | The timeline (below); "Track parcel" (opens the carrier's page in a new tab) when the order has `delivery.trackingUrl`; "Tracking number: …" when it has one |
 | "Payment" | Beside the progress from `xl`; first on smaller screens while the order waits for its payment |

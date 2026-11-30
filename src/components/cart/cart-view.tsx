@@ -18,7 +18,8 @@ import type { Locale } from "@/i18n/routing";
 import type { BillLine } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDiscount, formatMoney } from "@/lib/format/money";
-import { BillTotals, FreeDeliveryProgress } from "./bill-summary";
+import { BillTotals } from "./bill-summary";
+import { FreeDeliveryProgress } from "./free-delivery-progress";
 import { BoxShipping } from "./box-shipping";
 import {
   brandOf,
@@ -248,12 +249,9 @@ function CartSkeleton({ boxes }: { boxes: boolean }) {
           </div>
         ))}
       </div>
-      {/* With the boxes of the order a second card stands under the
-          summary: the page should not jump when the bill arrives. */}
-      <div className="flex flex-col gap-3.5">
-        <Skeleton className="h-80 rounded-2xl" />
-        {boxes && <Skeleton className="h-36 rounded-xl" />}
-      </div>
+      {/* With the boxes of the order the summary is taller: the page
+          should not jump when the bill arrives. */}
+      <Skeleton className={cn("rounded-2xl", boxes ? "h-[26.5rem]" : "h-80")} />
     </div>
   );
 }
@@ -294,7 +292,7 @@ export function CartCount({ className }: { className?: string }) {
  * Under the flat fee the summary opens with the hint on free delivery.
  * Where the API prices the delivery by the box (`bill.shipping`,
  * doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md 7, 2026-11-20), the boxes of
- * the order are a quiet card of their own under the button
+ * the order are a row of pills inside the summary, under the button
  * (`BoxShipping`).
  *
  * The discount code and the coins are entered at the checkout, as before:
@@ -375,7 +373,7 @@ export function CartView({
 
       <aside
         aria-label={t("summary")}
-        className="flex min-w-0 flex-col gap-3.5 lg:sticky lg:top-28 lg:col-start-2"
+        className="lg:top-header flex min-w-0 flex-col gap-3.5 lg:sticky lg:col-start-2"
       >
         <div className="glass-strong animate-rise flex flex-col gap-4 rounded-2xl p-[1.125rem] [animation-delay:60ms] sm:p-6">
           <h2 className="font-display text-ink text-xl">{t("summary")}</h2>
@@ -436,6 +434,20 @@ export function CartView({
               {t("checkout")}
             </Button>
           )}
+          {/* The boxes of the order, under the button (owner, 2026-11-30:
+              "Box Pills"). They belong to the bill on the screen: while a
+              change is on its way they dim with the totals and keep the
+              last figures. */}
+          {shipping && shipping.requiredBoxes > 0 && (
+            <BoxShipping
+              shipping={shipping}
+              code={freeDeliveryCode}
+              className={cn(
+                "transition-opacity duration-200",
+                updating && "opacity-50",
+              )}
+            />
+          )}
           <div className="text-ink-muted flex flex-col gap-1.5 text-center text-[0.8125rem] leading-snug">
             {cart.mode === "guest" && bill.canOrder && <p>{t("signInHint")}</p>}
             <p>{t("payNote")}</p>
@@ -448,19 +460,6 @@ export function CartView({
             {t("continue")}
           </Link>
         </div>
-
-        {/* The boxes belong to the bill on the screen: while a change is
-            on its way they dim with the totals and keep the last figures. */}
-        {shipping && shipping.requiredBoxes > 0 && (
-          <BoxShipping
-            shipping={shipping}
-            code={freeDeliveryCode}
-            className={cn(
-              "animate-rise transition-opacity duration-200 [animation-delay:120ms]",
-              updating && "opacity-50",
-            )}
-          />
-        )}
       </aside>
 
       {/* On phones the total and the way to the checkout stay in reach:

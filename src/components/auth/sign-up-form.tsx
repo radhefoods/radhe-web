@@ -1,5 +1,6 @@
 "use client";
 
+import { Gift, Lock, Mail, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
@@ -11,6 +12,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
+import { CodeField } from "@/components/ui/code-field";
 import { TextField } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
 import {
@@ -43,7 +45,7 @@ import {
   rememberReferralCode,
 } from "@/lib/referral/referral-code";
 import { useReferralCode } from "@/lib/referral/use-referral-code";
-import { authLink } from "./auth-page";
+import { authLink } from "./auth-link";
 
 type Field = "firstName" | "lastName" | "email" | "password" | "referralCode";
 type Problem =
@@ -190,26 +192,17 @@ function CodeStep({
           minutes: started.validMinutes,
         })}
       </p>
-      <TextField
+      <CodeField
         id="sign-up-code"
         label={t("code")}
-        name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="[0-9]*"
-        maxLength={6}
-        required
         autoFocus
         value={code}
-        onChange={(event) => {
-          setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+        onChange={(digits) => {
+          setCode(digits);
           setProblem(null);
         }}
         hint={t("codeHint")}
         error={problem}
-        className="max-w-48"
-        // Wide digits: six of them are read at a glance.
-        style={{ letterSpacing: "0.35em", fontVariantNumeric: "tabular-nums" }}
       />
       {resent && (
         <p role="status" className="text-leaf-700 text-sm font-semibold">
@@ -220,7 +213,7 @@ function CodeStep({
       <Button type="submit" size="lg" block loading={pending}>
         {t("confirmCode")}
       </Button>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3">
         <Button
           variant="quiet"
           size="sm"
@@ -547,13 +540,14 @@ export function SignUpForm({
       method="post"
       onSubmit={submit}
       noValidate
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
     >
       {step.expired && <Alert tone="warn">{t("codeExpired")}</Alert>}
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
         <TextField
           id="sign-up-first-name"
           label={t("firstName")}
+          icon={<User />}
           name="firstName"
           autoComplete="given-name"
           required
@@ -568,6 +562,7 @@ export function SignUpForm({
         <TextField
           id="sign-up-last-name"
           label={t("lastName")}
+          icon={<User />}
           name="lastName"
           autoComplete="family-name"
           required
@@ -583,6 +578,7 @@ export function SignUpForm({
       <TextField
         id="sign-up-email"
         label={t("email")}
+        icon={<Mail />}
         type="email"
         name="email"
         autoComplete="email"
@@ -615,6 +611,7 @@ export function SignUpForm({
       <PasswordField
         id="sign-up-password"
         label={t("password")}
+        icon={<Lock />}
         name="password"
         autoComplete="new-password"
         required
@@ -633,6 +630,7 @@ export function SignUpForm({
         <TextField
           id="sign-up-referral"
           label={t("referralCode")}
+          icon={<Gift />}
           name="referralCode"
           autoComplete="off"
           autoCapitalize="characters"
@@ -700,12 +698,6 @@ export function SignUpForm({
       <Button type="submit" size="lg" block loading={pending}>
         {t("create")}
       </Button>
-      <p className="border-ink/8 text-ink-muted border-t pt-5 text-center text-[0.9375rem]">
-        {t("haveAccount")}{" "}
-        <Link href={signInHref} className={authLink}>
-          {t("signIn")}
-        </Link>
-      </p>
     </form>
   );
 }

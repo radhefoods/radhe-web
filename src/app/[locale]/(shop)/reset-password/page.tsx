@@ -33,7 +33,11 @@ export default async function ResetPasswordPage({
   const raw = (await searchParams).token;
   const token = typeof raw === "string" && raw.trim() ? raw.trim() : null;
   return (
-    <AuthPage title={t("resetTitle")} intro={token ? t("resetIntro") : null}>
+    <AuthPage
+      title={t("resetTitle")}
+      intro={token ? t("resetIntro") : null}
+      switchHref="/sign-up"
+    >
       <AreaMessages area="signIn">
         <ResetPasswordForm token={token} />
       </AreaMessages>

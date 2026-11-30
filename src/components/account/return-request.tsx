@@ -21,6 +21,7 @@ import {
   formatProductName,
   productTitle,
 } from "@/lib/format/product-name";
+import { AccountHeading } from "./account-heading";
 
 const REASONS: ReturnReason[] = [
   "damaged",
@@ -162,15 +163,11 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {back}
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("formTitle")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">
-          {t("formIntro", { orderNumber: order.orderNumber })}
-        </p>
-      </header>
+      <AccountHeading
+        back={back}
+        title={t("formTitle")}
+        intro={t("formIntro", { orderNumber: order.orderNumber })}
+      />
 
       {rows.length === 0 ? (
         <Alert tone="info">{t("nothing")}</Alert>

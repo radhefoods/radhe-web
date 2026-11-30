@@ -37,11 +37,22 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | What the customer sees for each reason a size cannot be ordered | [prices-and-availability.md](prices-and-availability.md#what-can-be-ordered-means) |
 | "Only N left" and its threshold | [prices-and-availability.md](prices-and-availability.md#only-n-left) |
 | Quantity limits, and the first quantity a tap adds | [prices-and-availability.md](prices-and-availability.md#quantity-limits) |
+| Which pack size reads "Best value" | [features/product-page.md](../features/product-page.md#best-value) |
+| The number chosen on the product page, and the amount its button names | [features/product-page.md](../features/product-page.md#the-buying-row), [features/product-page.md](../features/product-page.md#the-amount-on-the-button) |
 | How current a shown price or stock is on a cached page | [prices-and-availability.md](prices-and-availability.md#how-current-a-shown-price-or-stock-is), [rendering and caching](../architecture/rendering-and-caching.md) |
 | Badges, the basket and the stepper of a card | [features/product-card.md](../features/product-card.md) |
-| "Notify me" for a pack size that cannot be ordered: who is asked for an address, what each refusal of the API leads to | [features/back-in-stock.md](../features/back-in-stock.md) |
+| "Notify me" for a pack size that cannot be ordered: who is asked for an address, what each refusal of the API leads to, how much of its pill a card shows | [features/back-in-stock.md](../features/back-in-stock.md) |
 | Switching the pack size on the product page | [features/product-page.md](../features/product-page.md) |
 | Filters, sorting and pages, kept in the address | [features/catalogue.md](../features/catalogue.md) |
+
+### Navigation and search
+
+| Rule | Document |
+| --- | --- |
+| Which group of the category bar a category belongs to, and the icon it gets | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
+| When the header takes its scrolled look; the letters on the account's badge | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
+| Which categories the footer names | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
+| The search terms, the categories and the brands the search suggests | [features/search.md](../features/search.md#rules) |
 
 ### The cart and the bill
 
@@ -62,7 +73,7 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | Rule | Document |
 | --- | --- |
 | The flat fee and the hint on free delivery | [features/shipping.md](../features/shipping.md) |
-| Delivery by the box: which sentence a bill gets, the two meters, the list of boxes | [features/shipping.md](../features/shipping.md) |
+| Delivery by the box: the pill of each box, which sentence a bill gets, the meter towards the next free box | [features/shipping.md](../features/shipping.md#delivery-by-the-box-the-pills) |
 | The delivery promises in the header, on the home page and the product page | [features/shipping.md](../features/shipping.md) |
 
 ### Ordering and paying
@@ -82,6 +93,7 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | Sign-up with the emailed code, sign-in, the password reset, where a customer lands afterwards | [features/authentication.md](../features/authentication.md) |
 | What "signed in" means before the API has answered | [authentication and security](../architecture/authentication-and-security.md) |
 | Saved addresses, the standard address, the limit | [features/account.md](../features/account.md) |
+| Which order the overview of the account shows as on its way | [features/account.md](../features/account.md#rules) |
 | How order statuses are worded; what an order page offers in each status | [features/orders.md](../features/orders.md) |
 | Which lines can be returned, and until when | [features/returns-and-reports.md](../features/returns-and-reports.md) |
 | The wishlist of a visitor, the lists of a customer, the merge at sign-in | [features/wishlist.md](../features/wishlist.md) |

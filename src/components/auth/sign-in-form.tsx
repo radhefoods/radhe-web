@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,8 @@ import { useSession, useSessionActions } from "@/features/session/session";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api/browser";
 import { fieldProblems } from "@/lib/api/errors";
-import {
-  DEFAULT_RETURN_TARGET,
-  returnHref,
-  type ReturnTarget,
-} from "@/lib/navigation/return-to";
-import { authLink } from "./auth-page";
+import { returnHref, type ReturnTarget } from "@/lib/navigation/return-to";
+import { authLink } from "./auth-link";
 
 type Problems = Partial<
   Record<"email" | "password", EmailProblem | PasswordProblem>
@@ -32,9 +29,9 @@ type Problems = Partial<
 /**
  * Signing in with email and password (doc 1, `POST /v1/store/auth/login`).
  * A wrong password and an unknown address get the same one message, on
- * purpose: nothing here says whether an address has an account. The ways
- * to the other two pages, "Forgot password?" and "Create an account", keep
- * the page the customer wanted to reach.
+ * purpose: nothing here says whether an address has an account. "Forgot
+ * password?" stands under the button; the way to "Create an account" is
+ * on the cover beside the form (`AuthPage`).
  */
 export function SignInForm({
   returnTo,
@@ -98,11 +95,6 @@ export function SignInForm({
     }
   }
 
-  const signUpHref =
-    returnTo === DEFAULT_RETURN_TARGET
-      ? "/sign-up"
-      : { pathname: "/sign-up" as const, query: { returnTo } };
-
   return (
     <form
       method="post"
@@ -113,6 +105,7 @@ export function SignInForm({
       <TextField
         id="sign-in-email"
         label={t("email")}
+        icon={<Mail />}
         type="email"
         name="email"
         autoComplete="email"
@@ -130,6 +123,7 @@ export function SignInForm({
       <PasswordField
         id="sign-in-password"
         label={t("password")}
+        icon={<Lock />}
         name="password"
         autoComplete="current-password"
         required
@@ -148,12 +142,6 @@ export function SignInForm({
       <p className="text-center text-sm">
         <Link href="/forgot-password" className={authLink}>
           {t("forgot")}
-        </Link>
-      </p>
-      <p className="border-ink/8 text-ink-muted border-t pt-5 text-center text-[0.9375rem]">
-        {t("noAccount")}{" "}
-        <Link href={signUpHref} className={authLink}>
-          {t("createAccount")}
         </Link>
       </p>
     </form>

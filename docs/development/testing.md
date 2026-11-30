@@ -23,8 +23,8 @@ Tests stand beside what they test (`shipping.ts`, `shipping.test.ts`). Three kin
 
 | Kind | Where | What it holds |
 | --- | --- | --- |
-| Rules of the browser | `src/features/**`, `src/lib/**` | Formatting, the guest cart, the case a bill falls into, addresses, availability |
-| Texts | `src/i18n/messages.test.ts`, `src/i18n/client-messages.test.ts`, `src/i18n/shipping-messages.test.ts` | Both languages have the same keys and placeholders; every text a browser component uses is sent to it; the sentences of the boxes read right with every count |
+| Rules of the browser | `src/features/**`, `src/lib/**` | Formatting, the guest cart, the case a bill falls into, addresses, availability, the pack size that is the best value, the groups and the icons of the navigation, the categories the search suggests |
+| Texts | `src/i18n/messages.test.ts`, `src/i18n/client-messages.test.ts`, `src/i18n/shipping-messages.test.ts` | Both languages have the same keys and placeholders; every text a browser component uses is sent to it; the pills of the boxes and the sentence under them read right with every count, and never say "1 box free" |
 | The contract with the API | `mocks/*.test.ts` | The shop's own API client (`src/lib/api`) run against the mock, flow by flow, through the helpers of `mocks/testing.ts` |
 
 ## 3. Browser tests
@@ -33,19 +33,19 @@ Tests stand beside what they test (`shipping.ts`, `shipping.test.ts`). Three kin
 
 | Spec | Covers |
 | --- | --- |
-| `e2e/public.spec.ts` | The unsubscribe link, the help and legal pages, all categories, the FAQ, the blog, the cookie notice, what search engines are given |
-| `e2e/catalogue.spec.ts` | Navigation, lists, filters, the product card and its basket, the product page, the visitor's cart |
+| `e2e/public.spec.ts` | The unsubscribe link, the help and legal pages with every link of the footer, all categories, the FAQ, the blog, the cookie notice, what search engines are given. A shop page shows the language switch twice, in the header and in the footer: the blog test looks for "Deutsch" in the banner |
+| `e2e/catalogue.spec.ts` | Navigation (the category bar with its menus, "All categories" among them), the search with its dropdown, lists, filters, the product card and its basket, the visitor's cart, and the product page: the pack sizes switching in place, the pictures of the chosen size with their arrows, stock and limits, the tabs with their arrow keys, the three rows in their order, and the buying row ("a number, the button, then the number of the cart") |
 | `e2e/checkout.spec.ts` | Ordering and paying as a customer, discount codes, addresses, what stops an order |
 | `e2e/guest.spec.ts` | Ordering as a guest, the guest's order page |
-| `e2e/shipping.spec.ts` | Delivery by the box in the cart, at the checkout and on the order page |
+| `e2e/shipping.spec.ts` | Delivery by the box in the cart, at the checkout and on the order page: the pill of every box, the sentence under the pills, the meter by its length, twelve boxes that scroll inside their list, and axe on both pages with the boxes |
 | `e2e/rewards.spec.ts` · `e2e/referral.spec.ts` | Coins; the referral code |
 | `e2e/account.spec.ts` | Sign-up, sign-in, the account, orders, returns, invoices |
 | `e2e/issues.spec.ts` · `e2e/reviews.spec.ts` | Problem reports; order reviews |
 | `e2e/wishlists.spec.ts` | Wishlists |
 | `e2e/stock-alerts.spec.ts` | "Notify me": switched off, a visitor and a customer on the product page and on a card, the account's list, the two link pages, what the API refuses. Run it against `next dev`, which reads the settings afresh for a page asked for with `Cache-Control: no-cache` (the spec opens its pages that way); the built shop keeps the settings, and with them the switch, for five minutes |
-| `e2e/accessibility.spec.ts` | axe on every kind of page against WCAG 2.2 A and AA, the keyboard, reduced motion ([accessibility](../design-system/accessibility.md)) |
+| `e2e/accessibility.spec.ts` | axe on every kind of page against WCAG 2.2 A and AA, the keyboard, reduced motion ([accessibility](../design-system/accessibility.md)). axe measures from the top of the page, where the sticky header covers nothing |
 | `e2e/polish.spec.ts` | Details of the interface: a change of the cart that fails, the loading line, the cookie notice, the menu and the tab bar on a phone, the steps of the delivery fee |
-| `e2e/helpers.ts` | `createAccount`, `signupCode`, `discountCode` (opens the folded code field), `cartLines`, `settled` (waits for finite animations before axe measures colours) |
+| `e2e/helpers.ts` | `createAccount`, `signupCode`, `discountCode` (opens the folded code field), `cartControl` (the cart of the frame by its spoken name, "Cart, 2 items": a button in the header of wide screens, a link in the tab bar of phones), `cartLines`, `settled` (waits for finite animations before axe measures colours) |
 
 ### Running them
 
@@ -75,3 +75,5 @@ Playwright reuses servers that already answer on ports 3000 and 3001 (not in the
 ## 5. When a test fails
 
 A test that fails before a change is said so, with its name, in the commit and to the owner; it is not "fixed" by weakening it. Known on 2026-11-25, in `next dev`, unrelated to each other: the axe check of the not-found page, "a resolved report shows" in `e2e/issues.spec.ts`, "a line at the top shows" in `e2e/polish.spec.ts`, and "a sold-out product says so and cannot be added" in `e2e/catalogue.spec.ts` (the mock serves the Alphonso Mango as orderable).
+
+Runs after the changes of 2026-11-30, against `next dev` and the mock: `e2e/shipping.spec.ts` passed 20 of 20 in the `desktop` and in the `phone` project. `e2e/stock-alerts.spec.ts` passed 14 of 14 in `desktop` (one test is for phones only) and 15 of 15 in `phone`. `e2e/catalogue.spec.ts` in `desktop` has 36 tests: two are for phones only and skipped, 32 pass, and two fail that are known and not from these changes: "a sold-out product says so and cannot be added" (above) and "a visitor saves a product with the heart …" (the list shows two cards of Basmati Rice, and the test asks for one). In a run of the whole file four more missed a wait of five seconds while `next dev` was compiling ("the language switch keeps the product and its size", whose redirect takes 3 to 5 seconds there, the German basket label, the suggestions of the search field, the product without a picture); each passed when run again. The product page tests (pictures and arrows, sizes in place with the title of the tab, tabs and the three rows, the buying row, stock that ran out) also passed in `phone`. The product page parts of `e2e/accessibility.spec.ts` passed in `desktop` (7 of 7). Two tests of `e2e/catalogue.spec.ts` that had failed before were put right on the way: the product page test asked the rice page for the button of another product, and the size test now reaches the title of the tab (see [the product page](../features/product-page.md)).

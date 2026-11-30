@@ -74,6 +74,14 @@ export async function discountCode(page: Page): Promise<Locator> {
   return field;
 }
 
+/**
+ * The cart of the page's frame by its spoken name ("Cart, 2 items"): a
+ * button with a panel in the header of wide screens (2026-11-30), a link
+ * in the tab bar of phones.
+ */
+export const cartControl = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name }).or(page.getByRole("link", { name }));
+
 /** The products of the cart page: the list itself, not the suggestions under it. */
 export const cartLines = (page: Page) =>
   page.getByRole("list", { name: "Your cart" });

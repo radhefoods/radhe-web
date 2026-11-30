@@ -2,7 +2,7 @@
 
 A cart is a list of pack sizes with a quantity each. A visitor's cart is kept in the browser, a customer's cart by the API. A bill is the API's answer to a cart: the lines with their prices, the delivery, the discounts and the total. **The browser adds nothing up that is charged**: every price, line total, fee, discount, VAT figure and total on a page is a field of the bill, printed as it came. The few things the browser does compute are listed in [What the browser computes](#what-the-browser-computes), each with its formula and an example. The rules behind the figures are the API's: [reference/backend/store-api.md](../reference/backend/store-api.md), section 8.
 
-The pages that show a bill: [the cart](../features/cart.md), [the checkout](../features/checkout.md) and, for an order, [the order page](../features/orders.md).
+The pages that show a bill: [the cart](../features/cart.md), [the checkout](../features/checkout.md) and, for an order, [the order page](../features/orders.md). The panel of the header's cart shows the lines, the delivery and the total of the same bill ([cart](../features/cart.md#the-panel-of-the-headers-cart)).
 
 ## The guest cart
 
@@ -63,7 +63,7 @@ A signed-in customer's cart is stored by the API. The shop reads it with `GET /v
 | A visitor with products signs in or signs up | Once per page load the browser's cart is sent with `POST /v1/store/cart/merge`. The answered bill becomes the cached cart, the key `rf.cart.v2` is removed, and every open cart is told | The browser sends; the API merges (for a pack size in both carts the larger quantity wins) |
 | The hand-over fails | The browser's cart stays where it is and is sent again at the next page load; the customer goes on with the stored cart, and the error shows as the cart's `problem` | The browser |
 | Another customer signs in on the same browser | Everything cached but the session is dropped (`forgetCachedData` in `src/features/session/session.ts`) | The browser |
-| The customer signs out | The page is loaded afresh (`src/components/account/sign-out.tsx`). Nothing writes to `rf.cart.v2`: the stored cart stays with the account, and the visitor starts with whatever the browser holds, which is nothing after a hand-over that went through | The browser |
+| The customer signs out | The page is loaded afresh (`useSignOut` in `src/features/session/sign-out.ts`). Nothing writes to `rf.cart.v2`: the stored cart stays with the account, and the visitor starts with whatever the browser holds, which is nothing after a hand-over that went through | The browser |
 | A guest order is paid | The guest order page empties `rf.cart.v2` when it is opened with `?payment=success` and the order is paid (`forgetGuestCart`) | The browser |
 | A customer's order is paid | The API empties the stored cart | The API |
 
@@ -128,8 +128,9 @@ Nothing in this list reaches the API or changes what is charged.
 | What | Where | Formula |
 | --- | --- | --- |
 | The saving of the sale prices | `saleSavingsOf` in `src/features/cart/savings.ts` | The sum over the lines of `max(0, regularPrice − unitPrice) × quantity`; a line whose product is gone counts 0 |
-| The length of the free-delivery bar | `FreeDeliveryProgress` in `src/components/cart/bill-summary.tsx` | `min(100, round(value ÷ freeFrom × 100))` percent, with `value = totals.subtotal − totals.discount`; 100 when `missingForFree` is 0 |
-| The length of the two meters of the box card | `src/features/cart/shipping.ts`, `src/components/cart/box-shipping.tsx` | See [shipping](../features/shipping.md) |
+| The length of the free-delivery bar | `FreeDeliveryProgress` in `src/components/cart/free-delivery-progress.tsx`, on the cart page and in the panel of the header's cart | `min(100, round(value ÷ freeFrom × 100))` percent, with `value = totals.subtotal − totals.discount`; 100 when `missingForFree` is 0 |
+| The length of the meter towards the next free box, under the pills of the boxes | `shippingProgressOf` in `src/features/cart/shipping.ts`, drawn by `src/components/cart/box-shipping.tsx` | `(orderValue mod freeThresholdPerBox) ÷ freeThresholdPerBox`; see [shipping](../features/shipping.md#the-bars-worked). The line along a pill is the API's `utilization`, not worked out |
+| The amount on the button of the product page, before a size is in the cart | `BuyControls` in `src/components/catalogue/product-purchase.tsx` | `pricing.price × number`; see [the product page](../features/product-page.md#the-amount-on-the-button) |
 | Boxes that stopped being free | `lostFreeBoxes` in `src/features/cart/shipping.ts` | `max(0, paidBoxes after − paidBoxes before)` |
 | Counts | `useCart`, `CartCount`, the checkout's head | The number of lines and the sum of the quantities |
 
@@ -147,7 +148,7 @@ The saving is `330`. The API's `totals.subtotal` is at the prices paid, `5511`. 
 
 ## Line issues
 
-The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssue`). The cart page prints the text of the code under the line and dims its picture; the summary says "Please sort out the marked products first."
+The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssue`). The cart page prints the text of the code under the line and dims its picture; the summary says "Please sort out the marked products first." The panel of the header's cart prints the same text on the line and offers the bin alone.
 
 | `issue` | Text | What the shop offers |
 | --- | --- | --- |
@@ -167,6 +168,7 @@ The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssu
 | Page | Rule in the browser |
 | --- | --- |
 | Cart | "Go to checkout" is a link while `canOrder` is `true` and the bill is not `updating`; otherwise a switched-off button |
+| The panel of the header's cart | "Go to checkout" is shown while `canOrder` is `true`; otherwise "View cart" stands alone |
 | Checkout | "Buy now" is switched off while `canOrder` is `false`, while the bill is being read again, after the API said the shop cannot sell, and after it said the order was placed already |
 
 ## A bill that is refused at the checkout
@@ -194,6 +196,8 @@ The customer then presses "Buy now" again with the bill that is on the screen. A
 | `src/features/cart/use-bill.ts` | `useBill`: the bill of the cart, `loading`, `updating` |
 | `src/features/cart/savings.ts` | `saleSavingsOf` and, for orders, `orderSavingsOf` |
 | `src/features/cart/savings.test.ts` | Their unit tests |
-| `src/components/cart/bill-summary.tsx` | `BillTotals` and `FreeDeliveryProgress` |
+| `src/components/cart/bill-summary.tsx` | `BillTotals` |
+| `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress` |
+| `src/components/shell/cart-menu-panel.tsx` | `CartMenuPanel`: the bill in the panel of the header's cart |
 | `src/lib/api/types.ts` | `Bill`, `BillLine`, `Totals`, `CartLineIssue`, `Ordering` |
 | `src/lib/format/money.ts` | `formatMoney`: cents to "€19.99" or "19,99 €", without a float between |

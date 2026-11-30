@@ -65,6 +65,7 @@ The texts of the page travel to the browser with this area only (`emailLinks` in
 | Profile of the account (`/en/account/profile` · `/de/konto/profil`), section "News from Radhe Foods" | The switch "Yes, send me news about new products and offers by email." It is stored the moment it is toggled and moves back when the API refuses. The hint: "You can switch this off at any time, here or with the link in every such email. Emails about your own orders always come." | `PATCH /v1/store/me/communication` |
 | Profile, "Your details" | "Language of our emails": English or German, saved with the details | `PATCH /v1/store/me` |
 | Profile, "WhatsApp" (only with `NEXT_PUBLIC_FEATURE_WHATSAPP=true`) | A WhatsApp number and the consent to be told when an order is on its way | `PATCH /v1/store/me/communication` |
+| The band "News from Radhe Foods" at the head of the footer, on every page of the shop | What the news are, and the button "Choose in your profile", which leads to the profile; a visitor signs in first and comes back. The band has no field ([footer](header-navigation-footer.md#footer)) | None |
 
 The news switch is off or on as the API stores it; the sign-up form does not ask for it. See [Account](account.md).
 
@@ -77,7 +78,7 @@ The news switch is off or on as the API stores it; the sign-up form does not ask
 
 Confirmed by a search of `src` for "newsletter", "marketing", "unsubscribe" and "optIn":
 
-- A newsletter sign-up for visitors without an account: no field in the footer, on the home page or at the checkout.
+- A newsletter sign-up for visitors without an account: no field in the footer, on the home page or at the checkout. The footer's band about the news leads to the profile of an account.
 - A tick box for news on the sign-up form or at the checkout.
 - A page to subscribe again from an email, a list of topics to choose from, or a frequency setting: the profile has the one switch.
 - Unsubscribing from the emails about orders: the API always sends them.

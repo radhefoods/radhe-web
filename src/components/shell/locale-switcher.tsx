@@ -55,21 +55,47 @@ export function LocaleAlternates({ hrefs }: { hrefs: Alternates }) {
 }
 
 /**
- * EN | DE as a segmented control: a frosted track, the current language on
- * a white thumb with a soft shadow (2026-10-31, as the system settings of
- * a phone set it).
+ * EN | DE. In the header the two stand side by side as plain words, the
+ * current one on a breath of grey (`toggle`; owner, 2026-11-30: header
+ * "Frosted Bar"). Elsewhere (the footer, the plain pages) it is a
+ * segmented control: a frosted track, the current language on a white
+ * thumb with a soft shadow (`pill`; 2026-10-31, as the system settings of
+ * a phone set it). A page that shows it twice makes the second one a plain
+ * group (`landmark={false}`): two navigations of one name would leave a
+ * screen reader's list of landmarks with two entries it cannot tell apart.
  */
-export function LocaleSwitcher({ className }: { className?: string }) {
+export function LocaleSwitcher({
+  look = "pill",
+  landmark = true,
+  className,
+}: {
+  look?: "pill" | "toggle";
+  landmark?: boolean;
+  className?: string;
+}) {
   const t = useTranslations("language");
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
   const params = useParams();
   const { alternates } = useContext(AlternatesContext);
+  const toggle = look === "toggle";
+  const Frame = landmark ? "nav" : "div";
 
   return (
-    <nav aria-label={tNav("switchTo")} className={className}>
-      <ul className="bg-ink/6 flex items-center gap-0.5 rounded-full p-0.5 text-[0.8125rem] font-bold">
+    <Frame
+      role={landmark ? undefined : "group"}
+      aria-label={tNav("switchTo")}
+      className={className}
+    >
+      <ul
+        className={cn(
+          "flex items-center font-bold",
+          toggle
+            ? "text-[0.84375rem]"
+            : "bg-ink/6 gap-0.5 rounded-full p-0.5 text-[0.8125rem]",
+        )}
+      >
         {locales.map((other) => {
           const active = other === locale;
           const href =
@@ -87,10 +113,15 @@ export function LocaleSwitcher({ className }: { className?: string }) {
                 aria-current={active ? "true" : undefined}
                 aria-label={t(other)}
                 className={cn(
-                  "ease-glass grid h-8 min-w-9 place-items-center rounded-full px-2.5 uppercase transition-[background-color,color,box-shadow] duration-200",
+                  "ease-glass grid place-items-center rounded-full uppercase transition-[background-color,color,box-shadow] duration-200",
+                  toggle ? "h-9 min-w-9 px-2" : "h-8 min-w-9 px-2.5",
                   active
-                    ? "text-ink bg-white shadow-[0_1px_2px_rgb(23_33_27/0.08),0_2px_8px_-2px_rgb(23_33_27/0.12)]"
-                    : "text-ink-muted hover:text-ink hover:bg-white/50",
+                    ? toggle
+                      ? "text-ink bg-ink/8"
+                      : "text-ink bg-white shadow-[0_1px_2px_rgb(23_33_27/0.08),0_2px_8px_-2px_rgb(23_33_27/0.12)]"
+                    : toggle
+                      ? "text-ink-muted hover:text-ink"
+                      : "text-ink-muted hover:text-ink hover:bg-white/50",
                 )}
               >
                 {other}
@@ -99,6 +130,6 @@ export function LocaleSwitcher({ className }: { className?: string }) {
           );
         })}
       </ul>
-    </nav>
+    </Frame>
   );
 }

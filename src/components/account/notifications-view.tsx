@@ -17,6 +17,7 @@ import { hasErrorCode } from "@/lib/api/errors";
 import type { OwnStockAlert } from "@/lib/api/types";
 import { formatDate } from "@/lib/format/dates";
 import { productTitle } from "@/lib/format/product-name";
+import { AccountHeading } from "./account-heading";
 
 const GRID = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4";
 
@@ -108,12 +109,11 @@ export function NotificationsView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("notifications.title")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("notifications.intro")}</p>
-      </div>
+      <AccountHeading
+        title={t("notifications.title")}
+        section={t("nav.notifications")}
+        intro={t("notifications.intro")}
+      />
 
       {alerts.error && !alerts.data ? (
         <ErrorAlert

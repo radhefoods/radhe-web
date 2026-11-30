@@ -1,6 +1,6 @@
 # Responsive layout
 
-Every page is written for a phone first and widens in four steps. One utility, `container-page`, gives every section the same width and side gutter. Product lists step from two to five columns; a product card decides its own inner layout by its own width (a container query), because it stands in grids and rows of every width. On phones the everyday navigation moves to a tab bar at the foot of the screen, and the one action of a page floats above it. The values are in `src/app/globals.css` and in the components named below.
+Every page is written for a phone first and widens in four steps. One utility, `container-page`, gives every section the same width and side gutter. Product lists step from two to five columns; a product card decides its own inner layout by its own width (a container query), because it stands in grids and rows of every width, and so does the buying row of the product page. On phones the everyday navigation moves to a tab bar at the foot of the screen, and the one action of a page floats above it. The values are in `src/app/globals.css` and in the components named below.
 
 ## Breakpoints
 
@@ -8,22 +8,27 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | --- | --- | --- |
 | (none) | 0 | Phones: one column, the tab bar, floating bars, sheets from the bottom |
 | `sm` | 40 rem | The gutter grows to 1.5 rem; sheets come from the right; toasts and the cookie notice move to a corner; the cart list becomes a grid with aligned columns; rows show three cards; the hero is a rounded tile inside the page |
-| `md` | 48 rem | The header sticks to the top; account and cart appear in the header and the tab bar goes; the phone bars of cart and product page go; filters are a row of pills instead of a sheet; rows get their arrows; the product page has two columns |
-| `lg` | 64 rem | The gutter grows to 2 rem; the promise strip and the category bar appear and the menu button goes; the search stands in the header bar; cart and checkout have two columns with a summary that stays in view; the checkout's floating pill goes; the account navigation is a column |
-| `xl` | 80 rem | Rows and wide lists show five cards; every group of the category bar has its own item (below, the last ones share "More") |
-| `min-[90rem]` | 90 rem | The items of the category bar are a size larger (`src/components/shell/category-nav.tsx`) |
+| `md` | 48 rem | The header sticks to the top; account and cart appear in the header, each with its panel, and the tab bar goes; the phone bars of cart and product page go; filters are a row of pills instead of a sheet; rows get their arrows; the product page has two columns, and the box of its pictures stays in view |
+| `lg` | 64 rem | The gutter grows to 2 rem; the announcement band and the category bar appear and the menu button goes; the search stands in the first row of the header, which draws together once the page is scrolled; the search dropdown has two columns and shows its key hints; cart and checkout have two columns with a summary that stays in view; the checkout's floating pill goes; the navigation of the account is a sidebar that stays in view; the sign-in pages show the form and the cover side by side; the footer has five columns; on the product page the thumbnails stand at the left of the picture, and the bar of the tabs stays in view and shows its icons |
+| `xl` | 80 rem | Rows and wide lists show five cards; every group of the category bar has its own item (below, the last ones share "More"); the overview of the account has two columns under its greeting, and its four figures stand in one row |
+| `min-[90rem]` | 90 rem | The free-delivery promise stands at the right end of the category bar (`src/components/shell/header.tsx`) |
+| `2xl` | 96 rem | The five figures of the account's overview, while the coins are on, stand in one row (three and two from `xl`) |
 
-`--breakpoint-xs` (26 rem) is defined in `@theme`; no class uses `xs:`. `2xl:` is not used. `src/components/cart/cart-summary-bar.tsx` asks the browser for `(max-width: 47.99rem)`, the same line as `md`, so that it does not fetch a bill on screens where it is hidden.
+`--breakpoint-xs` (26 rem) is defined in `@theme`; no class uses `xs:`. `2xl:` is used in that one place (`src/components/account/overview.tsx`). `src/components/cart/cart-summary-bar.tsx` asks the browser for `(max-width: 47.99rem)`, the same line as `md`, so that it does not fetch a bill on screens where it is hidden.
 
 ## The page container
 
 | Utility or value | What it sets | Used by |
 | --- | --- | --- |
 | `container-page` | `width: 100%`, `max-width: 84rem`, centred; `padding-inline` 1 rem, 1.5 rem from 40 rem, 2 rem from 64 rem | Every section of the shop frame: the header bar, the category bar, pages, the footer |
-| `max-w-[72.5rem]` | A narrower page | The checkout: its pill header and its page |
+| `max-w-[72.5rem]` | A narrower page | The checkout's page, under the header of the shop |
+| `lg:max-w-[42.5rem]` | The search field, centred in the first row of the header | `src/components/shell/header.tsx` |
 | `lg:max-w-[80rem]` | The dark band as a rounded tile | The home page while no banner is live |
 | `sm:container-page` | Edge to edge on phones, inside the page from `sm` | The hero carousel |
-| `max-w-md`, `max-w-xl` | A single card in the middle | The sign-in pages (`AuthPage`); the choice between sign-in and guest at the checkout |
+| `max-w-[65.625rem]` | The slab of the sign-in pages (1050 px), in the middle of the page | `AuthPage` in `src/components/auth/auth-page.tsx` |
+| `max-w-xl` | A single card in the middle | The choice between sign-in and guest at the checkout |
+| `lg:grid-cols-[18.25rem_minmax(0,1fr)]` | The account: its sidebar and the page beside it | `AccountShell` in `src/components/account/account-shell.tsx` |
+| `md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)]` | The product page: the box of the pictures and, beside it, the column of the decision; the gap between them grows from 1.75 rem to 3 rem at `lg` and 4 rem at `xl` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 
 The body is a column of at least the height of the window (`flex min-h-dvh flex-col`), and `main` takes the room that is left (`flex-1`), so the footer stays at the foot of a short page.
 
@@ -35,28 +40,54 @@ The body is a column of at least the height of the window (`flex min-h-dvh flex-
 | Product lists and search (`wide`) | 2 | 2 | 3 | 4 | 5 | `src/components/catalogue/product-listing.tsx` |
 | The wishlist | 2 | 2 | 3 | 4 | 5 | `src/components/wishlist/wishlist-view.tsx` |
 | A row (`ProductRowItem`) | 44% of the row each: two and a sliver of the third | 3 | 3 | 4 | 5 | `src/components/home/product-row.tsx` |
-| The row under the cart | 44% | 3 | 3 | 3 | 4 | `src/app/[locale]/(shop)/cart/page.tsx` |
 | All categories | 2 | 3 | 3 | 4 | 4 | `src/app/[locale]/(shop)/categories/page.tsx` |
 | The blog | 1 | 2 | 2 | 3 | 3 | `src/components/blog/blog-listing.tsx` |
 
 A row bleeds into the gutter of the page on either side (`-mx-4 px-4`, `sm:-mx-6`, `lg:-mx-8`) so that a swipe on a phone runs edge to edge, snaps card by card (`snap-x snap-mandatory`, `scroll-px-*` equal to the gutter) and hides its scrollbar (`no-scrollbar`). The arrows show from `md`, and only while the row holds more than fits.
 
-## The container query of the product card
+## Container queries
 
-`ProductCard` (`src/components/catalogue/product-card.tsx`) is a `@container`. Its last row decides by the card's own width, not by the window's:
+Two parts of the shop decide by their own width, not by the window's: the product card and the buying row of the product page.
+
+### The product card
+
+`ProductCard` (`src/components/catalogue/product-card.tsx`) is a `@container`; the width that counts is the width of its content. Its last row:
 
 | Card width | The last row |
 | --- | --- |
 | Below 14 rem (two columns on a phone, rows on small tablets) | The price has a line of its own; the slot for the basket and the stepper stands under it, at the right, as wide as the card |
 | From 14 rem (`@min-[14rem]:`) | Price and slot side by side on one baseline; the slot takes the room the price leaves (`flex-1`) |
 
-The slot is 40 px high and never narrower than the stepper (`min-w-20`, `sm:min-w-21`), so the price neither moves nor wraps differently when the stepper takes the basket's place. The stepper is 80 px wide and 32 px high on phones, 84 by 36 px from `sm`. The name always keeps two lines (`line-clamp-2 min-h-10`), so prices and baskets of a row line up. This is the only container query in the shop.
+The slot is 40 px high and never narrower than the stepper (`min-w-20`, `sm:min-w-21`), so the price neither moves nor wraps differently when the stepper takes the basket's place. The stepper is 80 px wide and 32 px high on phones, 84 by 36 px from `sm`. The name always keeps two lines (`line-clamp-2 min-h-10`), so prices and baskets of a row line up.
+
+A card whose size cannot be ordered carries the pill of "Notify me" in the basket's place, while the shop offers it. The pill is wider than the basket and has a slot of its own (`notifySlot` in `src/components/catalogue/card-slot.ts`), and the price row of such a card may wrap:
+
+| Card width | The pill of "Notify me" |
+| --- | --- |
+| From 14 rem | At the right end of the price row; on a row of its own under the price where the two do not fit side by side |
+| Below 14 rem | On a row of its own under the price, at the right |
+| Below 10.25 rem (`@max-[10.25rem]:`) | Smaller: the words at 12 px, less padding |
+| Below 9.25 rem in German (`[&:lang(de)]:@max-[9.25rem]:`) | The bell alone, a circle of 40 px: a phone 360 px wide |
+| Below 8.25 rem in every language (`@max-[8.25rem]:`) | The bell alone |
+
+### The buying row of the product page
+
+The row of the number, the button and the heart (`ProductPurchase` in `src/components/catalogue/product-purchase.tsx`) is the container `@container/buy`. The column it stands in is half a page on a desktop and the whole page on a phone, so the window says little about its width:
+
+| Row width | The button |
+| --- | --- |
+| Below 22 rem | The short word (`product.addCompact`), tighter padding, 15 px type on the pill "In your cart" |
+| From 22 rem (`@min-[22rem]/buy:`) | The whole word; the arrow of "In your cart" |
+| From 27 rem (`@min-[27rem]/buy:`) | An icon before the word; wider padding |
+| From 32 rem (`@min-[32rem]/buy:`) | The amount after the word |
+
+The buttons of the stepper in that row are `clamp(2.375rem, 12cqw, 2.75rem)` wide: 44 px, down to 38 px in a narrow row.
 
 ## Phones
 
 ### The header
 
-Below `md` the header is not sticky: it scrolls away with the page. The logo, the language switch, the wishlist heart and the menu button share the first line; the search field takes a line of its own under them (`order-last w-full`). Account and cart are in the tab bar. Below `lg` the promise strip and the category bar are hidden, and the menu button opens the categories.
+Below `md` the header is not sticky: it scrolls away with the page. The logo, the language switch, the wishlist heart and the menu button share the first line; the search field takes a line of its own under them (`order-last w-full`). Account and cart are in the tab bar, as links to their pages; at the checkout, which has no tab bar, the page's "Back to the cart" leads to the cart. Below `lg` the announcement band and the category bar are hidden, and the menu button opens the categories.
 
 ### The tab bar
 
@@ -72,7 +103,7 @@ Below `md` the header is not sticky: it scrolls away with the page. The logo, th
 | Checkout pill: total and "Buy now" | Below `lg`, on the checkout | `inset-x-2.5`, `bottom: calc(0.75rem + env(safe-area-inset-bottom))` (no tab bar there) | `src/components/checkout/checkout-view.tsx` |
 | Cookie notice | Until read | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most `max-w-sm` | `src/components/shell/cookie-notice.tsx` |
 
-Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-8`), the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
+Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-[1.625rem]`), the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
 
 ### The folding menu
 
@@ -85,9 +116,11 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | `Sheet` | From the bottom, at most `88dvh` high, with a grab handle | From the right, 26 rem wide, from `sm` |
 | Filters | Two buttons ("Filters", "Sort") that open one sheet | A row of pills with panels, from `md` |
 | Cart line | Picture and texts in the first row; stepper, total and the two buttons share the second | One row, every column aligned across lines (`grid-cols-subgrid`), from `sm` |
-| Account navigation | A segmented control that scrolls sideways | A column of 13 rem, from `lg` |
+| Account navigation | A row of pills that scrolls sideways, "Sign out" at its end | A sidebar of 18.25 rem with the customer's name, three groups, icons and "Sign out", from `lg` |
+| Sign-in pages | The form, and under it the cover as a short card | Two halves side by side, from `lg` |
+| Footer | The logo across the pane, the four link lists in two columns | Five columns, the categories in two, from `lg` |
 | Hero | Edge to edge | A rounded tile, from `sm` |
-| Checkout header | "Secure checkout" and "Back" as icons only | With their words, from `sm` |
+| Search dropdown | One column: the left groups, then the right ones | Two columns with a line of key hints, from `lg` |
 | Toasts | Across the top (`inset-x-3`) | Top right corner, at most `max-w-sm`, from `sm` |
 
 ## Sticky and fixed elements
@@ -98,19 +131,23 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | The skip link, when focused | Fixed, `top-3 left-3` | `z-50` |
 | `Sheet` and its dim; `Tooltip`; toasts; the cookie notice | Fixed (toasts: `top-3`) | `z-50` |
 | The search form and its dropdown | The form is `relative z-50`, so it stays above its own dim | `z-50` |
-| The panel of the category bar | Absolute, under the bar, as wide as the page | `z-50` |
+| A menu of the category bar | Absolute, flush under the bar, as wide as the header | `z-50` |
+| The panels of the account and of the cart | Absolute, 12 px under their tool, flush with its right edge; never wider than the window less 2 rem | `z-50` |
 | The ghost of the flight into the cart | Fixed | `z-index: 50` |
-| The header of the shop | `md:sticky md:top-0` | `z-40` |
-| The header of the checkout | `sticky top-3`, a pill 12 px from the edges | `z-40` |
+| The header of the shop and of the checkout | `md:sticky md:top-0` | `z-40` |
 | The tab bar | Fixed, bottom | `z-40` |
 | The phone bars (cart bar, cart pill, product bar, checkout pill) | Fixed, see above | `z-30` |
-| The dims of the search and of the category bar; the panel of a filter pill | Fixed; absolute | `z-30` |
-| The gallery of the product page | `md:sticky md:top-40` | – |
-| The summary of the cart | `lg:sticky lg:top-28` | – |
-| The summary of the checkout | `lg:sticky lg:top-[5.5rem]` | – |
-| The side column of the report page | `lg:sticky lg:top-24` | – |
+| The dims of the search, of the category bar and of the header's panels; the panel of a filter pill | Fixed; absolute | `z-30` |
+| The bar of the tabs on the product page | `lg:sticky lg:top-header` | `z-6` |
+| The box of the pictures on the product page | `md:sticky md:top-header`; its cell is as tall as the column beside it, so it is let go where that column ends | – |
+| The summary of the cart | `lg:sticky lg:top-header` | – |
+| The summary of the checkout | `lg:sticky lg:top-header` | – |
+| The side column of the report page | `lg:sticky lg:top-header` | – |
+| The sidebar of the account | `lg:sticky lg:top-header`; at most `calc(100dvh - 9.5rem)` high, more scrolls inside it | – |
 
-The sticky columns set their `top` for the header of their frame: 10 rem for the gallery, 7 rem for the cart's summary and 6 rem for the report page under the header of the shop (its bar is 5 rem high from `lg`, the category bar under it 3 rem), 5.5 rem under the pill of the checkout. For the same reason `html` sets `scroll-padding-top: 7rem`, and the panels of the checkout `scroll-mt-24`, so that an anchor or a field brought into view is not hidden under the header.
+The header that stays above them is, from `lg`, a first row of 4.75 rem (76 px), a hairline and the category bar of 3.125 rem (50 px): 127 px at the top of a page, and 115 px once the page is scrolled and the first row has drawn together to 4 rem (64 px). The announcement band above it (38 px) is not sticky. Between `md` and `lg` the sticky header is the logo's line and the search's line.
+
+What stays in view stops at one place, `top-header`: the theme token `--spacing-header`, 8.25 rem (132 px), which is the 115 px of the scrolled header and 17 px of air. The summaries of cart and checkout, the side column of the report page, the sidebar of the account and the bar of the tabs on the product page use it from `lg`, the box of the pictures on the product page from `md`. `html` sets `scroll-padding-top` to the same token, for an anchor or a field brought into view; the panels of the checkout add `scroll-mt-24`, the documents of an order `scroll-mt-28`.
 
 An element with `backdrop-filter` holds its fixed children; what must be fixed to the window from inside a frosted panel renders on `document.body` ([liquid-glass.md](liquid-glass.md)).
 
@@ -120,7 +157,7 @@ An element with `backdrop-filter` holds its fixed children; what must be fixed t
 | --- | --- |
 | `viewportFit: "cover"`, `width: "device-width"`, `initialScale: 1` | The `viewport` of `src/app/[locale]/layout.tsx` |
 | `env(safe-area-inset-bottom)` added to the padding or the offset | The tab bar, the four phone bars, the cookie notice, the body and the footer of a `Sheet` |
-| Heights in `dvh`, so the browser's own bars are counted | `min-h-dvh` on the body, `max-h-[88dvh]` on a sheet, the search dropdown (`min(70dvh, 38rem)`), the panel of the category bar (`calc(100dvh - 12rem)`) |
+| Heights in `dvh`, so the browser's own bars are counted | `min-h-dvh` on the body, `max-h-[88dvh]` on a sheet, the search dropdown (`min(70dvh, 41rem)`), a menu of the category bar (`calc(100dvh - 12rem)`), the lines in the panel of the header's cart (`min(19rem, 40dvh)`), the sidebar of the account (`calc(100dvh - 9.5rem)`) |
 | 16 px text in every field | `controlStyles`: iOS does not zoom into the field |
 | `-webkit-text-size-adjust: 100%` | `html` |
 | Nothing wider than the window | The category bar clips sideways only (`overflow-x-clip`); wide tables of a legal text scroll inside their own box; long German words in headlines may break (`hyphens: auto` in `font-display`) |
@@ -131,5 +168,4 @@ An element with `backdrop-filter` holds its fixed children; what must be fixed t
 2. A section of a page is a `container-page`; do not set a page width by hand.
 3. A list of cards uses `ProductGrid` or `ProductRow`; a card is never given a fixed width in pixels.
 4. Something fixed to the foot of a phone adds `env(safe-area-inset-bottom)`, stands above the tab bar where there is one, and the page keeps room for it.
-5. A sticky column sets its `top` to clear the header of its frame.
-6. A component that appears in places of different widths decides by its own width (`@container`), not by the window's.
+5. A column that stays in view under the header of the shop stops at `top-header`. No part of the shop sets a place of its own.6. A component that appears in places of different widths decides by its own width (`@container`), not by the window's.

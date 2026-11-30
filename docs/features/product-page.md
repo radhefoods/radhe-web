@@ -1,50 +1,102 @@
 # Product page
 
-The page of one product, opened on one of its pack sizes: pictures, name, price, the choice of size, the button that adds it to the cart, what delivery and payment are like, the product's texts, and more products to go on with. It is one page for every pack size of the product: each size has an address of its own, and choosing another size changes the page in place.
+The page of one product, opened on one of its pack sizes: pictures, name, price, the choice of size, the row that puts it into the cart, what delivery and payment are like, the product's texts, and more products to go on with. It is one page for every pack size of the product: each size has an address of its own, and choosing another size changes the page in place.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, this layout since 2026-10-31, pictures per pack size since 2026-11-11 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, pictures per pack size since 2026-11-11, this layout since 2026-11-30 |
 | **Pages** | `/en/products/[slug]` · `/de/produkte/[slug]` |
-| **Code** | `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-gallery.tsx`, `src/components/catalogue/purchase-info.tsx`, `src/lib/catalogue/pictures.ts` |
+| **Code** | `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-gallery.tsx`, `src/components/catalogue/product-tabs.tsx`, `src/components/catalogue/purchase-info.tsx`, `src/features/catalogue/best-value.ts`, `src/lib/catalogue/pictures.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue), [Settings](../api/endpoints.md#settings-and-legal-texts) |
-| **State** | The address bar (the pack size); the chosen size and picture in component state; the fresh stock in the TanStack Query cache (`product-ordering`) |
+| **State** | The address bar (the pack size); the chosen size, the chosen picture, the chosen tab and the number to add in component state; the fresh stock in the TanStack Query cache (`product-ordering`) |
 | **Texts** | `product`, `home`, `common`, `nav`, `catalogue` |
-| **Tests** | `e2e/catalogue.spec.ts` ("languages and addresses", "the cart of a visitor", "the shop at a glance"), `src/lib/catalogue/pictures.test.ts`, `src/lib/seo/title.test.ts`, `src/lib/seo/json-ld.test.ts`, `src/features/catalogue/availability.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("languages and addresses", "the cart of a visitor", "the shop at a glance"), `src/features/catalogue/best-value.test.ts`, `src/lib/catalogue/pictures.test.ts`, `src/lib/seo/title.test.ts`, `src/lib/seo/json-ld.test.ts`, `src/features/catalogue/availability.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7), [variant-images.md](../reference/backend/variant-images.md), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
 
-From `md` two columns: the pictures at the left, kept in view while the right column scrolls. On phones one column in the same order.
+From `md` two columns: on the left the pictures in a glass box of their own, kept in view under the header while the right column scrolls and let go where that column ends; on the right, open on the page without a box, what the customer decides by. Under both columns the texts of the product as tabs, then three rows. On phones one column in the same order, and nothing stays in view.
 
 | # | Region | Content | Shown when |
 | --- | --- | --- | --- |
 | 1 | Breadcrumbs | "Home", the product's categories, the product's name | Always |
-| 2 | Gallery | The large picture of the chosen size on a white tile, the wishlist heart in its corner, thumbnails under it | Thumbnails with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
-| 3 | Chips | The category (a link to its page), the brand, the discount of the chosen size ("−20%") | Each when there is one |
-| 4 | Headline | The name with the chosen size: "Basmati Rice (5kg)" | Always |
-| 5 | Subtitle | The product's `subtitle`, else its `shortDescription` | When there is one |
-| 6 | Price | The price of the chosen size, the regular price struck through when reduced, then "€4.00 / kg · Tax included." (the note links to "Delivery and payment") | Always |
-| 7 | Pack sizes | "Pack size" with the chosen size, and one segment per size showing the size and its price per unit | The product has 2 or more sizes |
-| 8 | Add to cart | The button "Add to cart", full width; the stepper once the size is in the cart | The size can be ordered; else a pill "Sold out" or "Currently not available", and under it "Notify me" while the shop offers it ([back-in-stock emails](back-in-stock.md)) |
-| 9 | Stock and delivery | "In stock" behind a green dot, or "Only N left" in wheat; the delivery estimate of the settings behind a truck | The size can be ordered |
-| 10 | Limits | "At most {count} per order", "Minimum order: {count}" | See the rules |
-| 11 | Delivery and payment | One frosted container: free delivery or the fee, the secure payment with the marks of Visa, Mastercard, American Express and PayPal, and "All about delivery and payment" | Always |
-| 12 | "About this product" | The description and "Good for" with the uses as chips; folded | There is a description or a use |
-| 13 | "Product details" | Ingredients, Allergens, Nutrition, Storage, Origin, Brand / manufacturer, Item number; folded | Always; a row without a value is left out, the item number is always there |
-| 14 | "More from {category}" | Up to 12 [cards](product-card.md) of other products, one per product, with "View all" to the category | The category holds another product |
-| 15 | "Popular right now" | The popular products of the [home page](home.md), without this product | There is one |
-| 16 | "Shop by category" | The categories with products as cards, with "All products" | There is one |
+| 2 | Gallery | The large picture of the chosen size on a white tile; thumbnails beside or under it, two arrows and a counter on it; "Zoom" ([the gallery](#the-gallery)) | Thumbnails, arrows and counter with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
+| 3 | Headline | The name, and the chosen size after it in a quieter tone: "Basmati Rice (5kg)" | Always |
+| 4 | Subtitle | The product's `subtitle`, else its `shortDescription` | When there is one |
+| 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the discount as a red chip ("−20%"); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." | Always |
+| 6 | Pack sizes | Capsules on a recessed track, one per size, each with the size and its price per unit; a white thumb lies under the chosen one | The product has 2 or more sizes |
+| 7 | Note line | "In stock", or "Only N left" in wheat; "Best value" when no other size costs less per unit; the delivery estimate of the settings behind a truck | The size can be ordered; each part when there is one |
+| 8 | Buying row | The number, the button "Add to cart", the heart of the wishlist ([the buying row](#the-buying-row)) | The size can be ordered; else a pill "Sold out" or "Currently not available" with the heart beside it, and under the row "Notify me" while the shop offers it ([back-in-stock emails](back-in-stock.md)) |
+| 9 | Limits | "At most {count} per order", "Minimum order: {count}" | See the rules |
+| 10 | Delivery and payment | One white glass card: two rows with round green medallions (free delivery or the fee; the secure payment with the marks of Visa, Mastercard, American Express and PayPal as pills), and "All about delivery and payment" on a tinted foot with a round arrow | Always |
+| 11 | The texts of the product | Tabs: "About this product", "Ingredients and allergens", "Nutrition", "Product details" ([the tabs](#the-tabs)) | Always; a tab without a text is left out |
+| 12 | "More from {category}" | Up to 12 [cards](product-card.md) of other products, one per product, with "View all" to the category | The category holds another product |
+| 13 | "Popular items" | The popular products of the [home page](home.md), without this product, with "View all" to all products | There is one |
+| 14 | "Popular categories" | The categories with products as cards, with "See all" to the page of all categories, as the row of that name on the home page | There is one |
 
-On phones a bar fixed above the tab bar repeats the name with the size, the price and the add control, so the button is always in reach.
+The page has no chips above the headline: the category is in the breadcrumbs, the brand in "Product details", the discount beside the price. The three rows carry headings of the size the home page's rows have.
+
+On phones a bar fixed above the tab bar repeats the name with the size, the price and the add control (the button, the stepper once the size is in the cart), so the button is always in reach.
+
+### The gallery
+
+`ProductGallery` (`src/components/catalogue/product-gallery.tsx`) draws the pictures of the chosen size in a glass box with a reflection across it.
+
+| Part | Content | Shown |
+| --- | --- | --- |
+| The large picture | On a white square tile. The first picture of a size is the page's main picture and loads at once | Always; the Radhe mark with "coming soon" for a size without a picture |
+| Thumbnails | White tiles, the chosen one ringed in leaf. From `lg` a strip at the left of the picture, as tall as the picture, that scrolls inside; below `lg` a row under the picture that scrolls sideways | 2 or more pictures |
+| Arrows | Two round buttons on the picture, "Previous picture" and "Next picture". They go around the ends: after the last picture comes the first | 2 or more pictures |
+| Counter | "01 / 03" at the lower left of the picture | 2 or more pictures |
+| "Zoom" | A chip at the lower right of the picture | A picture, and a pointer that hovers (`@media (hover: hover)`) |
+
+A click on the picture or on "Zoom" doubles the picture around the pointer and asks for its large file (`ZOOM_SIZES`); moving the pointer moves the picture; a second click, Escape or leaving the tile lets go. Another picture or another size lets go too. On a touch screen there is no zoom of the shop's: two fingers enlarge the page as anywhere.
+
+### The buying row
+
+`BuyControls` in `src/components/catalogue/product-purchase.tsx`: one row with the number, the button and the heart, all 54 px high.
+
+| | Before the size is in the cart | Once it is in the cart |
+| --- | --- | --- |
+| The number | Chosen on the page, from the minimum to the most that can be ordered. Nothing is sent | The quantity of the cart itself: every tap changes the cart at once. At the minimum, minus becomes "Remove from cart" |
+| The button's place | "Add to cart · {amount}": puts that many into the cart. The picture flies into the cart icon and "Added" is spoken | A pale green pill "In your cart" with an arrow, a link to the cart page (spoken: "In your cart: {name}. View cart") |
+| The heart | Saves the product with the chosen size to the [wishlist](wishlist.md) | The same |
+
+Each size has a number of its own: another size starts at its minimum. Taking the size out of the cart with the stepper brings the button back.
+
+The row fits itself to its own width, not to the window's (a container query on the row):
+
+| Width of the row | The button shows |
+| --- | --- |
+| Under 22 rem | The words alone: "Add to cart", in German the shorter "In den Korb" (`product.addCompact`) |
+| From 22 rem | "Add to cart" · "In den Warenkorb" |
+| From 27 rem | A cart icon before the words |
+| From 32 rem | The amount after the words |
+
+The pill "In your cart" shows its arrow from 22 rem and a check from 27 rem.
+
+### The tabs
+
+`ProductTabs` (`src/components/catalogue/product-tabs.tsx`) shows the texts of the product: a bar of capsules on glass, the chosen one in leaf, and under it one glass pane with the text of the chosen tab. The first tab is open when the page opens.
+
+| Tab | Content | Shown when |
+| --- | --- | --- |
+| "About this product" | The description, and "Good for" with the uses as chips | There is a description or a use |
+| "Ingredients and allergens" | "Ingredients" and "Allergens" as a list of names and values | There is one of the two |
+| "Nutrition" | The API's text, with its line breaks | There is one |
+| "Product details" | Storage, Origin, Brand / manufacturer, Item number; a row without a value is left out | Always: the item number is always there |
+
+"Brand / manufacturer" is the product's `food.manufacturer`, else its brand; a placeholder such as "N/A" counts as none (`brandOf`). The item number is the chosen size's and follows it.
+
+Every pane is in the HTML the server sends, chosen or not, so a search engine and the browser's own search read all of them; the panes that are not chosen are hidden. From `lg` the bar stays in view under the header while its pane scrolls, and each tab carries an icon. Where the tabs do not fit, the bar scrolls sideways.
 
 ### States
 
 | State | What shows |
 | --- | --- |
-| The chosen size is sold out or switched off | The pill in the button's place (also in the phone bar); no stock line and no limits. The price, the pictures and the other sizes stay. While "Notify me" is offered: its block under the pill, and its button in the pill's place in the phone bar ([back-in-stock emails](back-in-stock.md#on-the-product-page)) |
-| Another size cannot be ordered | Its segment says "Sold out" or "Currently not available" in the place of its price per unit; it can still be chosen |
+| The chosen size is sold out or switched off | The pill in the place of the number and the button (also in the phone bar), the heart beside it; no note line and no limits. The price, the pictures and the other sizes stay. While "Notify me" is offered: its block under the row, and its button in the pill's place in the phone bar ([back-in-stock emails](back-in-stock.md#on-the-product-page)) |
+| Another size cannot be ordered | Its capsule has the size struck through and says "Sold out" or "Currently not available" in the place of its price per unit; it can still be chosen |
 | A picture's file is gone | The Radhe mark in its place, never the browser's sign for a broken picture (`ProductImage`) |
 | The product, or the size of the address, does not exist | The 404 page ([Error pages](error-pages.md)). A size Radhe Foods switched off is not listed and its address answers 404 |
 | The API does not answer | The error page with "Try again" |
@@ -64,16 +116,39 @@ On phones a bar fixed above the tab bar repeats the name with the size, the pric
 
 ### Choosing a pack size
 
-Every size came with the page, so a change needs no request. A segment is a link to the size's own address (it opens in a new tab with a modifier key, and a crawler can follow it); a plain click switches in place (`select` in `PackSizes`).
+Every size came with the page, so a change needs no request. A capsule is a link to the size's own address (it opens in a new tab with a modifier key, and a crawler can follow it); a plain click switches in place (`select` in `PackSizes`).
 
 | Changes with the size | Stays |
 | --- | --- |
-| Headline, discount chip, price with regular price and price per unit, pictures (starting at the size's main picture), the marked segment, add control and its quantity, stock line, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, chips of category and brand, subtitle, the two texts, delivery and payment, the rows below |
+| Headline, price with regular price and discount, pictures (starting at the size's main picture), the capsule under the thumb, the note line, the buying row and its number, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, subtitle, the texts of the tabs and the chosen tab, delivery and payment, the rows below |
 | The address (`history.pushState`) and the title of the tab | The description, canonical address and structured data the server sent for the size of the first address |
 
 Back and forward move between the sizes that were looked at, still without a request.
 
-**Worked example.** `/en/products/basmati-rice-1kg` shows "Basmati Rice (1kg)", "€5.99 / kg" and the item number `RF-00041` (the mock's data). A click on the segment "5kg" changes the headline to "Basmati Rice (5kg)", the price to €19.99 with "€4.00 / kg", the item number to `RF-00042`, the beginning of the tab's title to "Basmati Rice (5kg)" and the address to `/en/products/basmati-rice-5kg`; the page is not loaded again. Back restores the 1 kg size.
+The title of the tab is watched, not written once (since 2026-11-30): the router writes the title of the first address again whenever the address changes, and a change of size is one. `PackSizes` observes the page's head and puts the title right whenever it names another size of this product. Before that the tab kept the first size's name (found by the test "pack sizes switch on the product page in place", which had stopped at an earlier step until then).
+
+**Worked example.** `/en/products/basmati-rice-1kg` shows "Basmati Rice (1kg)", the price €5.99 and, in "Product details", the item number `RF-00041` (the mock's data). A click on the capsule "5kg", which reads "€4.00 / kg", changes the headline to "Basmati Rice (5kg)", the price to €19.99, the item number to `RF-00042`, the beginning of the tab's title to "Basmati Rice (5kg)" and the address to `/en/products/basmati-rice-5kg`; the page is not loaded again. Back restores the 1 kg size.
+
+### Best value
+
+"Best value" (in German "Günstigster Grundpreis") stands in the note line of the size that costs least per kilogram, litre or piece. `bestValueOf` in `src/features/catalogue/best-value.ts` reads the price per unit the API states with every size (`pricing.basePrice`) and compares; it works no price out.
+
+| The sizes of the product | "Best value" |
+| --- | --- |
+| One size | None |
+| Sizes priced in different units (`basePrice.per` differs: a bag by the kilogram, a bottle by the litre) | None |
+| Two or more sizes share the lowest `basePrice.amount` | None |
+| One size has the lowest `basePrice.amount` | On that size, while it is the chosen one and can be ordered |
+
+Only the sizes that can be ordered now are compared (`PackSizeNote` filters by the fresh `ordering` before it asks `bestValueOf`): a sold-out size is no offer, so the cheapest per unit of the others reads "Best value".
+
+**Worked example.** Basmati Rice in 1 kg at `599` per kg and in 5 kg at `400` per kg: `400` is the lowest and no other size has it, so the 5 kg size reads "Best value" and the 1 kg size does not. Were both `400` per kg, neither would.
+
+### The amount on the button
+
+Before the size is in the cart the button names what the chosen number costs: the price of the chosen size as the page has it, times the number (`pricing.price × number`). It is the one figure the product page multiplies, and it is for the eye only: it is hidden from screen readers and nothing is sent with it. What the customer pays is the bill the API works out for the cart ([Cart and bill](../business-logic/cart-and-bill.md)).
+
+**Worked example.** The 5 kg size at `1999` with the number 3: `1999 × 3 = 5997`, so the button reads "Add to cart · €59.97" where the row is 32 rem wide or more, and in German "In den Warenkorb · 59,97 €".
 
 ### Price, stock and limits
 
@@ -84,9 +159,12 @@ Back and forward move between the sizes that were looked at, still without a req
 | "Only N left" | `ordering.remaining` is 10 or fewer | The API counts; the threshold is the shop's |
 | "At most {count} per order" | `maxQuantity` is below `remaining`: the product's own limit caps the quantity, not the stock (`cappedByLimit`) | The API sets, the browser compares |
 | "Minimum order: {count}" | `minQuantity` is above 1 | The API sets |
-| The first press of "Add to cart" | Puts the minimum quantity into the cart; the stepper goes up to `maxQuantity` | The API sets, the browser applies |
+| The number of the buying row | Starts at `minQuantity` and goes up to `maxQuantity`; a number chosen before the fresh stock arrived is brought back inside the two (`clampToOrdering`) | The API sets, the browser applies |
+| "Add to cart" in the buying row | Puts the chosen number into the cart | The browser |
+| "Add to cart" in the phone bar | Puts `minQuantity` into the cart; its stepper goes up to `maxQuantity` | The API sets, the browser applies |
+| "Best value" | See [above](#best-value) | The API states the prices per unit, the browser compares |
 
-**Worked example.** `ordering: { canOrder: true, minQuantity: 1, maxQuantity: 12, remaining: 37 }` shows "In stock" and "At most 12 per order". With `remaining: 8, maxQuantity: 8` it shows "Only 8 left" and no limit line.
+**Worked example.** `ordering: { canOrder: true, minQuantity: 1, maxQuantity: 12, remaining: 37 }` shows "In stock" and "At most 12 per order", and the number runs from 1 to 12. With `remaining: 8, maxQuantity: 8` it shows "Only 8 left" and no limit line.
 
 ### Delivery and payment
 
@@ -100,11 +178,17 @@ Every number comes from the settings; nothing is promised that the API does not 
 | No free-delivery amount, a fee of 0 | "Free delivery across Germany" | None |
 | The settings cannot be read | "Delivery across Germany" | None |
 
-The second row is always "Secure payment at checkout", "Card or PayPal on the secure page of Stripe" and the four marks. With the mock the first row reads "Free delivery across Germany" and "Free from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
+The second row is always "Secure payment at checkout", "Card or PayPal on the secure page of Stripe" and the four marks (`PaymentMarks` with `look="pill"`). With the mock the first row reads "Free delivery across Germany" and "Free from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
 
-### Related products
+### The three rows under the product
 
-"More from {category}" asks for the products of the product's own category (the last breadcrumb); when that holds nothing else, for those of its top-level category. It asks for 13 products with `view=product`, takes this product out and shows up to 12.
+| Row | Holds | Its link |
+| --- | --- | --- |
+| "More from {category}" | The products of the product's own category (the last breadcrumb); when that holds nothing else, those of its top-level category. It asks for 13 products with `view=product`, takes this product out and shows up to 12 | "View all" to that category |
+| "Popular items" | The products the admin marked as featured, or, while none is, the first of the catalogue (`popularProducts`, as on the [home page](home.md)); without this product | "View all" to all products |
+| "Popular categories" | Every parent category with at least one product, in the admin's order (`CategoryTiles`) | "See all" to `/en/categories` · `/de/kategorien` |
+
+The order is fixed. A row without content is left out. The API knows no popularity: "popular" is the admin's choice of featured products and the admin's order of the categories.
 
 ## Data and API
 
@@ -125,38 +209,47 @@ browser  GET /v1/store/products/{slug}                 when the page opens: fres
 
 The page is not built ahead of time: it is rendered at the first visit and kept for 300 seconds (`revalidate = 300`).
 
-**How stock stays current on a cached page.** A cached page can be five minutes old, and nothing is reserved before a payment. `PackSizes` therefore asks the API for the product when the page opens (one request for all sizes) and takes two things from the answer for every size: its `ordering` (button, stock line, limits, the picker's "Sold out") and its pictures (`currentGalleryOf`: the API deletes a picture's file when the admin replaces it). Until the answer is there the page shows what it was rendered with. The name, the texts and the prices stay those of the page; the cart and the checkout always price with the API ([Cart and bill](../business-logic/cart-and-bill.md)).
+**How stock stays current on a cached page.** A cached page can be five minutes old, and nothing is reserved before a payment. `PackSizes` therefore asks the API for the product when the page opens (one request for all sizes) and takes two things from the answer for every size: its `ordering` (the buying row, the note line, limits, the picker's "Sold out") and its pictures (`currentGalleryOf`: the API deletes a picture's file when the admin replaces it). Until the answer is there the page shows what it was rendered with. The name, the texts and the prices stay those of the page; the cart and the checkout always price with the API ([Cart and bill](../business-logic/cart-and-bill.md)).
 
 **For search engines.** The title names the pack size of the address (`productPageTitle`); the description is the admin's, else the short description, else the beginning of the description, else a sentence of the shop. Structured data: a `ProductGroup` with one `Product` per size (address, item number, price, in stock or out of stock, its own pictures) and a `BreadcrumbList`. More in [SEO](../architecture/seo.md).
 
 ## Behaviour
 
-- **Gallery.** A thumbnail is a button "Picture 2 of 3" and shows its picture in the large tile; the chosen one is ringed in leaf. The first picture loads at once; the main pictures of the other sizes are fetched when the page is idle (not on a connection that asks to save data), so a change of size shows its picture at once. A size without a picture never shows the picture of another size.
-- **Picker.** The chosen segment is the white thumb of the bar and carries `aria-current="page"`; a reduced size shows its price per unit in red.
-- **Folding texts.** Both are native `details`, closed when the page opens, and in the HTML whether open or not.
+- **Layout.** From `md` the two columns are `minmax(0,1.04fr) minmax(0,1fr)`. The box of the pictures is `position: sticky` at `top-header` ([responsive layout](../design-system/responsive-layout.md)): its cell is as tall as the column beside it, so the box travels with the window until that column ends. Below `md` one column, and nothing sticks.
+- **Gallery.** A thumbnail is a button "Picture 2 of 3" with `aria-pressed`, and shows its picture in the large tile; the arrows are buttons "Previous picture" and "Next picture". The counter is for the eye; the pressed thumbnail says the same. "Zoom" is a button with `aria-pressed`, and Escape lets go. The picture grows and shrinks in 300 ms. The main pictures of the other sizes are fetched when the page is idle (not on a connection that asks to save data), so a change of size shows its picture at once. A size without a picture never shows the picture of another size.
+- **Picker.** The list is named "Pack size". The chosen capsule carries `aria-current="page"`; the white thumb slides to it in 420 ms. A reduced size shows its price per unit in red. From `sm` a track of few sizes is only as wide as they need (7 rem each); below `sm` it takes the width of the column. Every capsule keeps at least 5.5 rem, and a track of many sizes scrolls sideways.
+- **Buying row.** The stepper is a group "Quantity of {name}" with "One less" and "One more"; before the size is in the cart, minus is switched off at the minimum. The button is named "Add to cart: {name}" whatever it shows. The pill "In your cart" rises once when it takes the button's place.
+- **Tabs.** `role="tablist"` named "Product information", with `tab` and `tabpanel`. One tab is in the tab order; Arrow Left and Arrow Right move to the neighbour and around the ends, Home and End to the first and the last, and the pane follows the focus. A pane takes the focus itself (`tabindex="0"`), since it holds text and no controls, and rises as it appears.
 - **Add to cart.** The picture flies into the cart as from a card ([Product card](product-card.md)); "Added" is spoken.
 
 ## Not built
 
-- Reviews or stars of a product: customers review orders ([Reviews](reviews.md)).
+- Reviews or stars of a product, and a tab for them: customers review orders ([Reviews](reviews.md)), and the API has no reviews of a product.
 - A nutrition table: nutrition is the admin's plain text.
-- Zoom or a full-screen view of the pictures; videos.
-- A quantity field before adding: the button adds the minimum, the stepper changes it.
+- A separate large view of the pictures (a lightbox, full screen); zoom on a touch screen; videos.
+- Typing a quantity: the number has no field.
+- A line "{count} in your cart": the pill in the button's place says that the size is in the cart, the number says how many.
+- The amount on the button of the phone bar, and a number chosen before adding there: that button adds the minimum.
+- Folding sections for the texts: they are tabs.
 - The product's `highlights`, which the API sends and the page does not show.
 - The GTIN on the page (it is in the structured data only), share buttons, "recently viewed".
-- A page per brand: the brand chip is text.
+- A page per brand: the brand is text in "Product details".
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(shop)/products/[slug]/page.tsx` | The page: reads the product, redirects, lays out the regions, metadata and structured data, related and popular rows |
-| `src/components/catalogue/product-purchase.tsx` | `PackSizes` (the chosen size, fresh stock and pictures) and the parts that follow it: `PackSizeGallery`, `PackSizeHeadline`, `PackSizeDiscount`, `PackSizePrice`, `PackSizePicker`, `PackSizeSku`, `PackSizeWishlist`, `ProductPurchase` |
-| `src/components/catalogue/product-gallery.tsx` | `ProductGallery` and `usePicturesAhead` |
+| `src/app/[locale]/(shop)/products/[slug]/page.tsx` | The page: reads the product, redirects, lays out the regions, puts the tabs together (`Facts` for a list of names and values), metadata and structured data, the three rows |
+| `src/components/catalogue/product-purchase.tsx` | `PackSizes` (the chosen size, fresh stock and pictures) and the parts that follow it: `PackSizeGallery`, `PackSizeHeadline`, `PackSizePrice`, `PackSizePicker`, `PackSizeNote`, `PackSizeSku`, `PackSizeWishlist`, `BuyControls`, `ProductPurchase` |
+| `src/components/catalogue/product-gallery.tsx` | `ProductGallery` (the box, the arrows, the counter, the zoom), `GALLERY_SIZES`, `ZOOM_SIZES` and `usePicturesAhead` |
+| `src/components/catalogue/product-tabs.tsx` | `ProductTabs`: the texts of the product as tabs |
 | `src/components/catalogue/purchase-info.tsx` | `PurchaseInfo`: delivery and payment |
-| `src/components/catalogue/payment-marks.tsx` | The four payment marks as drawings |
-| `src/components/catalogue/add-to-cart.tsx`, `src/components/catalogue/price.tsx` | The button with its stepper and pill; the price block |
-| `src/components/catalogue/breadcrumbs.tsx`, `src/components/catalogue/category-tiles.tsx`, `src/components/home/product-row.tsx`, `src/components/ui/disclosure.tsx` | Shared parts: breadcrumbs, "Shop by category", the rows, the folding texts |
+| `src/components/catalogue/payment-marks.tsx` | The four payment marks as drawings, as chips or as pills |
+| `src/components/catalogue/add-to-cart.tsx` | The pill of a size that cannot be ordered; the button with its stepper in the phone bar |
+| `src/components/catalogue/wishlist-button.tsx` | The heart at the end of the buying row (`look="row"`) |
+| `src/components/ui/quantity-stepper.tsx` | The number of the buying row (`size="lg"`, `look="field"`) |
+| `src/features/catalogue/best-value.ts` | `bestValueOf` |
+| `src/components/catalogue/breadcrumbs.tsx`, `src/components/catalogue/category-tiles.tsx`, `src/components/home/product-row.tsx` | Shared parts: breadcrumbs, "Popular categories", the rows |
 | `src/lib/catalogue/pictures.ts` | `packSizesOf`, `galleryOf`, `currentGalleryOf`, `mainPicturesOfOtherSizes`, `srcSetOf` |
 | `src/features/catalogue/availability.ts` | `orderingReason`, `fewLeft`, `cappedByLimit` |
 | `src/lib/seo/title.ts` | `productPageTitle` |

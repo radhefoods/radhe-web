@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -116,6 +117,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       <PasswordField
         id="reset-password"
         label={t("newPassword")}
+        icon={<Lock />}
         name="password"
         autoComplete="new-password"
         required
@@ -134,6 +136,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       <PasswordField
         id="reset-password-repeat"
         label={t("repeatPassword")}
+        icon={<Lock />}
         name="passwordRepeat"
         autoComplete="new-password"
         required

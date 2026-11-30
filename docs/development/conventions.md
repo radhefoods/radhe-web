@@ -55,7 +55,7 @@ The full map is in [architecture/overview.md](../architecture/overview.md). The 
 
 ## 5. What not to do
 
-- Do not calculate a price, a tax, a fee, a weight or a count of boxes in the browser, and do not replace an answer of the API by a fixed value.
+- Do not calculate a price, a tax, a fee, a weight or a count of boxes in the browser, and do not replace an answer of the API by a fixed value. The one figure that is multiplied for the eye, the amount on the button of the product page, is described with its limits in [prices and availability](../business-logic/prices-and-availability.md#the-amount-on-the-button-of-the-product-page); nothing that is charged or sent may follow it.
 - Do not remove a loading, empty or error state to make a design simpler.
 - Do not commit `.env.local`, screenshots with personal data, or generated folders (`.next`, `test-results`).
 - Do not edit a copy in `docs/reference/backend/` to match the shop, and do not touch the backend's repository from here.

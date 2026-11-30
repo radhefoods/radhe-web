@@ -15,6 +15,7 @@ import { api } from "@/lib/api/browser";
 import type { RewardTransaction } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
+import { AccountHeading } from "./account-heading";
 
 export const REWARD_HISTORY_QUERY_KEY = [
   "account",
@@ -98,6 +99,7 @@ const sectionTitle = "font-display text-ink text-xl";
  */
 export function RewardsView() {
   const t = useTranslations("rewards");
+  const tAccount = useTranslations("account");
   const locale = useLocale() as Locale;
   const query = useMyRewards();
   const history = useRewardHistory();
@@ -110,12 +112,11 @@ export function RewardsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("intro")}</p>
-      </header>
+      <AccountHeading
+        title={t("title")}
+        section={tAccount("nav.coins")}
+        intro={t("intro")}
+      />
 
       {query.error && !mine ? (
         <ErrorAlert

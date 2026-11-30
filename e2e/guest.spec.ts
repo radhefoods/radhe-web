@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MOCK, createAccount, discountCode } from "./helpers";
+import { MOCK, cartControl, createAccount, discountCode } from "./helpers";
 
 // Ordering without an account (doc 20): the guest checkout and the guest
 // order page the emails and the way back from Stripe lead to.
@@ -101,7 +101,7 @@ test.describe("a guest orders", () => {
       page.getByRole("link", { name: "Request a return" }),
     ).toHaveCount(0);
     // The browser's cart did its work.
-    await expect(page.getByRole("link", { name: "Cart, empty" })).toBeVisible();
+    await expect(cartControl(page, "Cart, empty")).toBeVisible();
 
     // The token is kept for the tab: the page opens without it too.
     await page.goto("/en/guest/orders/RF-1085");
@@ -133,9 +133,7 @@ test.describe("a guest orders", () => {
     await expect(
       page.getByRole("textbox", { name: "Email address" }),
     ).toHaveValue("priya@example.com");
-    await expect(
-      page.getByRole("link", { name: /Cart, 1 item/ }),
-    ).toBeVisible();
+    await expect(cartControl(page, /Cart, 1 item/)).toBeVisible();
   });
 
   test("the way back from Stripe without paying, and giving the order up", async ({
@@ -161,9 +159,7 @@ test.describe("a guest orders", () => {
       page.getByRole("button", { name: "Pay €17.98 now" }).first(),
     ).toBeVisible();
     // Nothing paid: the cart is still there for a new order.
-    await expect(
-      page.getByRole("link", { name: /Cart, 1 item/ }),
-    ).toBeVisible();
+    await expect(cartControl(page, /Cart, 1 item/)).toBeVisible();
 
     await page.getByRole("button", { name: "Cancel order" }).click();
     await page

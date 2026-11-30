@@ -1,8 +1,10 @@
+import { ChevronLeft, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CheckoutView } from "@/components/checkout/checkout-view";
 import { getSettings } from "@/features/catalogue/data";
 import { localeOf } from "@/i18n/locale";
+import { Link } from "@/i18n/navigation";
 
 type Props = PageProps<"/[locale]/checkout">;
 
@@ -19,10 +21,25 @@ export default async function CheckoutPage({ params }: Props) {
     getSettings(),
   ]);
   return (
-    // As wide as the pill of the header above it. The page's title is for
-    // screen readers and the tab: the header says where the customer is.
-    <div className="mx-auto w-full max-w-[72.5rem] px-3 pt-5 sm:px-6 sm:pt-6">
+    // The page's title is for screen readers and the tab. Above the two
+    // columns stand the way back to the cart and the word that this is the
+    // secure checkout, which the checkout's own header said until the
+    // page took the header of the shop (owner, 2026-11-30).
+    <div className="mx-auto w-full max-w-[72.5rem] px-3 pt-4 sm:px-6 sm:pt-5">
       <h1 className="sr-only">{t("title")}</h1>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <Link
+          href="/cart"
+          className="ease-glass flex min-h-10 items-center gap-1 rounded-full bg-white/70 pr-3.5 pl-2 text-sm font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
+        >
+          <ChevronLeft aria-hidden="true" className="size-5" />
+          {t("back")}
+        </Link>
+        <p className="text-leaf-700 flex items-center gap-1.5 text-[0.8125rem] font-semibold">
+          <Lock aria-hidden="true" className="size-4" strokeWidth={2.25} />
+          {t("secure")}
+        </p>
+      </div>
       <CheckoutView
         deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
         boxBased={settings?.shipping?.boxBased ?? false}

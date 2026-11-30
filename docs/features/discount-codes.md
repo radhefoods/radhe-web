@@ -113,7 +113,7 @@ Under delivery by the box a code is taken off the goods before the boxes are cou
 | --- | --- |
 | Applying a code turns a free box into a paid one | Above the totals: "With this discount one box is no longer free. Add {amount} more to get it free again." (with several: "… {count} boxes are no longer free. Add {amount} more to get one of them free again."), the amount being the bill's `missingForNextFreeBox`. The count is `lostFreeBoxes` of the bill before and the bill after |
 | The code is removed | The note goes |
-| A free-delivery code | The card of the boxes says "Your order ships free with code {code}" and its second meter "With code {code}" |
+| A free-delivery code | The sentence under the pills of the boxes begins "Free with code {code}."; it names nothing to unlock and has no meter. The line under the row "Delivery" reads "{count} boxes, free with code {code}" for several boxes |
 
 The detail is in [shipping](shipping.md). Worked example of the count, from the backend's scenario: goods of 78.00 € free two boxes (`paidBoxes` 0); with a code of 10 % the goods count 70.20 € and the API answers `paidBoxes` 1; `1 − 0 = 1` box is no longer free.
 

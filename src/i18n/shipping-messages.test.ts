@@ -9,207 +9,140 @@ import en from "../../messages/en.json";
 // ordinal that reads wrong, or a message that does not parse, shows here
 // and not in a cart that happens to need five boxes.
 //
-// The wording of the card under the button is the owner's (2026-11-20):
-// "Your 1st box ships free", "… space available", "… to go", "2 boxes:
-// 1 free, 1 chargeable"; never "1 box free" or "1 box available".
+// The wording under the button is the owner's (2026-11-20): "ships free",
+// "… space available in the 2nd box", "Add … more to unlock free shipping
+// for the next box", "2 boxes: 1 free, 1 chargeable"; never "1 box free"
+// or "1 box available". Since 2026-11-30 every box is a pill ("Box Pills").
 
 const english = createTranslator({ locale: "en", messages: en });
 const german = createTranslator({ locale: "de", messages: de });
 const b = (chunks: string) => `<b>${chunks}</b>`;
 
-describe("what the boxes cost, in a line", () => {
+describe("the pill of a box", () => {
+  it("names one box and several, by their place", () => {
+    expect(english("shipping.boxesTitle", { count: 1 })).toBe("Your box");
+    expect(english("shipping.boxesTitle", { count: 4 })).toBe("Your boxes");
+    expect(german("shipping.boxesTitle", { count: 1 })).toBe("Ihre Box");
+    expect(german("shipping.boxesTitle", { count: 4 })).toBe("Ihre Boxen");
+    expect(english("shipping.pillBox", { number: 1 })).toBe("1st box");
+    expect(english("shipping.pillBox", { number: 2 })).toBe("2nd box");
+    expect(english("shipping.pillBox", { number: 3 })).toBe("3rd box");
+    expect(english("shipping.pillBox", { number: 11 })).toBe("11th box");
+    expect(english("shipping.pillBox", { number: 22 })).toBe("22nd box");
+    expect(german("shipping.pillBox", { number: 3 })).toBe("3. Box");
+    expect(english("shipping.separate")).toBe("Separate parcel");
+    expect(german("shipping.separate")).toBe("Eigenes Paket");
+  });
+
+  it("says that it ships free, and what it weighs of what it may weigh", () => {
+    expect(english("shipping.pillFree")).toBe("Ships free");
+    expect(german("shipping.pillFree")).toBe("Kostenlos");
+    expect(
+      english("shipping.pillWeight", { weight: "2.1 kg", max: "25 kg" }),
+    ).toBe("2.1 kg of 25 kg");
+    expect(
+      german("shipping.pillWeight", { weight: "2,1 kg", max: "25 kg" }),
+    ).toBe("2,1 kg von 25 kg");
+  });
+
+  it("counts the boxes that are not listed, and says when a weight is a guess", () => {
+    expect(english("shipping.more", { count: 10 })).toBe("… and 10 more");
+    expect(german("shipping.more", { count: 10 })).toBe("… und 10 weitere");
+    expect(english("shipping.approximate")).toBe("Weight is approximate.");
+    expect(german("shipping.approximate")).toBe("Gewicht ungefähr.");
+  });
+});
+
+describe("the sentence under the pills", () => {
+  it("says how much room is left, in the box the next goods go into", () => {
+    expect(
+      english.markup("shipping.spaceIn", {
+        count: 1,
+        number: 1,
+        room: "22.9 kg",
+        b,
+      }),
+    ).toBe("<b>22.9 kg</b> space available in your box.");
+    expect(
+      english.markup("shipping.spaceIn", {
+        count: 2,
+        number: 2,
+        room: "19.9 kg",
+        b,
+      }),
+    ).toBe("<b>19.9 kg</b> space available in the 2nd box.");
+    expect(
+      english.markup("shipping.spaceIn", {
+        count: 4,
+        number: 3,
+        room: "1 kg",
+        b,
+      }),
+    ).toBe("<b>1 kg</b> space available in the 3rd box.");
+    expect(
+      english.markup("shipping.spaceIn", {
+        count: 12,
+        number: 11,
+        room: "1 kg",
+        b,
+      }),
+    ).toBe("<b>1 kg</b> space available in the 11th box.");
+    expect(
+      german.markup("shipping.spaceIn", {
+        count: 1,
+        number: 1,
+        room: "22,9 kg",
+        b,
+      }),
+    ).toBe("<b>22,9 kg</b> Platz frei in Ihrer Box.");
+    expect(
+      german.markup("shipping.spaceIn", {
+        count: 2,
+        number: 2,
+        room: "5 kg",
+        b,
+      }),
+    ).toBe("<b>5 kg</b> Platz frei in der 2. Box.");
+  });
+
+  it("says that the box is full", () => {
+    expect(english("shipping.spaceFullIn", { count: 1, number: 1 })).toBe(
+      "Your box is full. The next item starts a new box.",
+    );
+    expect(english("shipping.spaceFullIn", { count: 3, number: 2 })).toBe(
+      "The 2nd box is full. The next item starts a new box.",
+    );
+    expect(german("shipping.spaceFullIn", { count: 1, number: 1 })).toBe(
+      "Ihre Box ist voll. Der nächste Artikel kommt in eine neue Box.",
+    );
+    expect(german("shipping.spaceFullIn", { count: 3, number: 2 })).toBe(
+      "Die 2. Box ist voll. Der nächste Artikel kommt in eine neue Box.",
+    );
+  });
+
+  it("says what is missing for the next free box", () => {
+    expect(
+      english.markup("shipping.unlock", { count: 1, amount: "€29.00", b }),
+    ).toBe("Add <b>€29.00</b> more to unlock free shipping.");
+    expect(
+      english.markup("shipping.unlock", { count: 2, amount: "€38.50", b }),
+    ).toBe("Add <b>€38.50</b> more to unlock free shipping for the next box.");
+    expect(
+      german.markup("shipping.unlock", { count: 1, amount: "29,00 €", b }),
+    ).toBe("Noch <b>29,00 €</b> bis zur kostenlosen Lieferung.");
+    expect(
+      german.markup("shipping.unlock", { count: 2, amount: "19,00 €", b }),
+    ).toBe(
+      "Noch <b>19,00 €</b>, dann wird die nächste Box kostenlos geliefert.",
+    );
+  });
+
   it("names a free-delivery code", () => {
-    expect(english("shipping.statusByCode", { code: "FREESHIP" })).toBe(
-      "Your order ships free with code FREESHIP",
+    expect(english("shipping.byCode", { code: "FREESHIP" })).toBe(
+      "Free with code FREESHIP.",
     );
-    expect(german("shipping.statusByCode", { code: "FREESHIP" })).toBe(
-      "Ihre Bestellung wird mit dem Code FREESHIP kostenlos geliefert",
-    );
-  });
-
-  it("speaks of one box", () => {
-    expect(english("shipping.statusOneFree")).toBe("Your box ships free");
-    expect(english("shipping.statusOnePaid", { fee: "€4.99" })).toBe(
-      "Your box ships for €4.99",
-    );
-    expect(german("shipping.statusOneFree")).toBe(
-      "Ihre Box wird kostenlos geliefert",
-    );
-    expect(german("shipping.statusOnePaid", { fee: "4,99 €" })).toBe(
-      "Ihre Box wird für 4,99 € geliefert",
-    );
-  });
-
-  it("speaks of several boxes: all free, none free, the first free", () => {
-    expect(english("shipping.statusAllFree", { count: 2 })).toBe(
-      "Both boxes ship free",
-    );
-    expect(english("shipping.statusAllFree", { count: 3 })).toBe(
-      "All 3 boxes ship free",
-    );
-    expect(
-      english("shipping.statusNoneFree", { count: 2, perBox: "€4.99" }),
-    ).toBe("Your 2 boxes ship for €4.99 each");
-    expect(english("shipping.statusSomeFree", { free: 1 })).toBe(
-      "Your 1st box ships free",
-    );
-    expect(english("shipping.statusSomeFree", { free: 3 })).toBe(
-      "Your first 3 boxes ship free",
-    );
-    expect(german("shipping.statusAllFree", { count: 2 })).toBe(
-      "Beide Boxen werden kostenlos geliefert",
-    );
-    expect(german("shipping.statusAllFree", { count: 3 })).toBe(
-      "Alle 3 Boxen werden kostenlos geliefert",
-    );
-    expect(
-      german("shipping.statusNoneFree", { count: 2, perBox: "4,99 €" }),
-    ).toBe("Ihre 2 Boxen werden für je 4,99 € geliefert");
-    expect(german("shipping.statusSomeFree", { free: 1 })).toBe(
-      "Ihre 1. Box wird kostenlos geliefert",
-    );
-    expect(german("shipping.statusSomeFree", { free: 3 })).toBe(
-      "Ihre ersten 3 Boxen werden kostenlos geliefert",
-    );
-  });
-});
-
-describe("the two meters", () => {
-  it("names the box the next goods go into, by its place", () => {
-    expect(english("shipping.spaceLabel", { count: 1, number: 1 })).toBe(
-      "Space in your box",
-    );
-    expect(english("shipping.spaceLabel", { count: 2, number: 1 })).toBe(
-      "Space in the 1st box",
-    );
-    expect(english("shipping.spaceLabel", { count: 2, number: 2 })).toBe(
-      "Space in the 2nd box",
-    );
-    expect(english("shipping.spaceLabel", { count: 4, number: 3 })).toBe(
-      "Space in the 3rd box",
-    );
-    expect(english("shipping.spaceLabel", { count: 12, number: 11 })).toBe(
-      "Space in the 11th box",
-    );
-    expect(english("shipping.spaceLabel", { count: 30, number: 22 })).toBe(
-      "Space in the 22nd box",
-    );
-    expect(german("shipping.spaceLabel", { count: 1, number: 1 })).toBe(
-      "Platz in Ihrer Box",
-    );
-    expect(german("shipping.spaceLabel", { count: 2, number: 2 })).toBe(
-      "Platz in der 2. Box",
-    );
-  });
-
-  it("says how much room is left, or that the box is full", () => {
-    expect(english.markup("shipping.spaceValue", { room: "19.9 kg", b })).toBe(
-      "<b>19.9 kg</b> available",
-    );
-    expect(english.markup("shipping.spaceFull", { b })).toBe(
-      "<b>Full.</b> The next item starts a new box.",
-    );
-    expect(german.markup("shipping.spaceValue", { room: "19,9 kg", b })).toBe(
-      "<b>19,9 kg</b> frei",
-    );
-    expect(german.markup("shipping.spaceFull", { b })).toBe(
-      "<b>Voll.</b> Der nächste Artikel kommt in eine neue Box.",
-    );
-  });
-
-  it("says how far the next free box is", () => {
-    expect(english("shipping.nextLabel", { count: 1 })).toBe("Free shipping");
-    expect(english("shipping.nextLabel", { count: 2 })).toBe("Next free box");
-    expect(english.markup("shipping.nextValue", { amount: "€5.87", b })).toBe(
-      "<b>€5.87</b> to go",
-    );
-    expect(english("shipping.nextReached")).toBe("Reached");
-    expect(english("shipping.nextByCode", { code: "FREESHIP" })).toBe(
-      "With code FREESHIP",
-    );
-    expect(german("shipping.nextLabel", { count: 1 })).toBe(
-      "Kostenlose Lieferung",
-    );
-    expect(german("shipping.nextLabel", { count: 2 })).toBe(
-      "Nächste kostenlose Box",
-    );
-    expect(german.markup("shipping.nextValue", { amount: "5,87 €", b })).toBe(
-      "Noch <b>5,87 €</b>",
-    );
-    expect(german("shipping.nextReached")).toBe("Erreicht");
-    expect(german("shipping.nextByCode", { code: "FREESHIP" })).toBe(
-      "Mit Code FREESHIP",
-    );
-  });
-});
-
-describe("the closing line of the card", () => {
-  it("counts the boxes the order uses", () => {
-    expect(
-      english("shipping.usesOne", { weight: "2.1 kg", max: "25 kg" }),
-    ).toBe("Your order fits in one box: 2.1 kg of 25 kg.");
-    expect(english("shipping.usesParcel")).toBe(
-      "Your order ships as a parcel of its own.",
-    );
-    expect(english("shipping.usesAllFree", { count: 2 })).toBe(
-      "Your order uses 2 boxes, both free.",
-    );
-    expect(english("shipping.usesAllFree", { count: 4 })).toBe(
-      "Your order uses 4 boxes, all free.",
-    );
-    expect(
-      english("shipping.usesNoneFree", { count: 2, perBox: "€4.99" }),
-    ).toBe("Your order uses 2 boxes, €4.99 each.");
-    expect(
-      english("shipping.usesSomeFree", { count: 2, free: 1, paid: 1 }),
-    ).toBe("Your order uses 2 boxes: 1 free, 1 chargeable.");
-    expect(english("shipping.usesByCode", { count: 2 })).toBe(
-      "Your order uses 2 boxes.",
-    );
-    expect(german("shipping.usesOne", { weight: "2,1 kg", max: "25 kg" })).toBe(
-      "Ihre Bestellung passt in eine Box: 2,1 kg von 25 kg.",
-    );
-    expect(german("shipping.usesParcel")).toBe(
-      "Ihre Bestellung wird als eigenes Paket geliefert.",
-    );
-    expect(german("shipping.usesAllFree", { count: 2 })).toBe(
-      "Ihre Bestellung braucht 2 Boxen, beide kostenlos.",
-    );
-    expect(german("shipping.usesAllFree", { count: 4 })).toBe(
-      "Ihre Bestellung braucht 4 Boxen, alle kostenlos.",
-    );
-    expect(
-      german("shipping.usesNoneFree", { count: 2, perBox: "4,99 €" }),
-    ).toBe("Ihre Bestellung braucht 2 Boxen für je 4,99 €.");
-    expect(
-      german("shipping.usesSomeFree", { count: 2, free: 1, paid: 1 }),
-    ).toBe("Ihre Bestellung braucht 2 Boxen: 1 kostenlos, 1 kostenpflichtig.");
-    expect(german("shipping.usesByCode", { count: 2 })).toBe(
-      "Ihre Bestellung braucht 2 Boxen.",
-    );
-  });
-
-  it("says what the boxes that are not free cost", () => {
-    expect(english("shipping.extraOne", { number: 2, fee: "€4.99" })).toBe(
-      "The 2nd box costs €4.99.",
-    );
-    expect(english("shipping.extraOne", { number: 3, fee: "€4.99" })).toBe(
-      "The 3rd box costs €4.99.",
-    );
-    expect(english("shipping.extraSeveral", { paid: 1, perBox: "€4.99" })).toBe(
-      "1 box costs €4.99.",
-    );
-    expect(english("shipping.extraSeveral", { paid: 2, perBox: "€4.99" })).toBe(
-      "2 boxes cost €4.99 each.",
-    );
-    expect(german("shipping.extraOne", { number: 2, fee: "4,99 €" })).toBe(
-      "Die 2. Box kostet 4,99 €.",
-    );
-    expect(german("shipping.extraSeveral", { paid: 1, perBox: "4,99 €" })).toBe(
-      "1 Box kostet 4,99 €.",
-    );
-    expect(german("shipping.extraSeveral", { paid: 2, perBox: "4,99 €" })).toBe(
-      "2 Boxen kosten je 4,99 €.",
+    expect(german("shipping.byCode", { code: "FREESHIP" })).toBe(
+      "Kostenlos mit Code FREESHIP.",
     );
   });
 
@@ -247,34 +180,6 @@ describe("the closing line of the card", () => {
     expect(german("shipping.lostByCoins", { count: 2, amount: "1,95 €" })).toBe(
       "Mit diesen Coins sind 2 Boxen nicht mehr kostenlos. Noch 1,95 €, dann ist eine davon wieder kostenlos.",
     );
-  });
-});
-
-describe("the boxes, one by one", () => {
-  it("names one box and several", () => {
-    expect(english("shipping.boxesTitle", { count: 1 })).toBe("Your box");
-    expect(english("shipping.boxesTitle", { count: 4 })).toBe("Your boxes");
-    expect(german("shipping.boxesTitle", { count: 1 })).toBe("Ihre Box");
-    expect(german("shipping.boxesTitle", { count: 4 })).toBe("Ihre Boxen");
-    expect(english("shipping.box", { number: 3 })).toBe("Box 3");
-    expect(german("shipping.box", { number: 3 })).toBe("Box 3");
-    expect(english("shipping.separate")).toBe("Separate parcel");
-    expect(german("shipping.separate")).toBe("Eigenes Paket");
-  });
-
-  it("opens the list, with the weight of the order", () => {
-    expect(english("shipping.details")).toBe("Box by box");
-    expect(english("shipping.totalWeight", { weight: "25.1 kg" })).toBe(
-      "25.1 kg in total",
-    );
-    expect(german("shipping.details")).toBe("Box für Box");
-    expect(german("shipping.totalWeight", { weight: "25,1 kg" })).toBe(
-      "25,1 kg insgesamt",
-    );
-    expect(english("shipping.more", { count: 10 })).toBe("… and 10 more");
-    expect(german("shipping.more", { count: 10 })).toBe("… und 10 weitere");
-    expect(english("shipping.approximate")).toBe("Weight is approximate.");
-    expect(german("shipping.approximate")).toBe("Gewicht ungefähr.");
   });
 });
 

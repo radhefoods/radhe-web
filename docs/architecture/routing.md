@@ -101,7 +101,7 @@ A folder in round brackets groups pages under one layout and is not part of the 
 | – | `src/app/[locale]/layout.tsx` | The root layout: `<html lang>`, texts, providers, cookie notice. `generateStaticParams` names `en` and `de` |
 | `(shop)` | `src/app/[locale]/(shop)/layout.tsx` | Header, footer, tab bar, the cart bar of phones; reads categories, settings and the published legal pages |
 | `(shop)/account` | `src/app/[locale]/(shop)/account/layout.tsx` | The account's navigation and its guard, inside the shop frame |
-| `(checkout)` | `src/app/[locale]/(checkout)/layout.tsx` | A header pill with the logo, the way back to the cart and the language switch; nothing leads away from the order |
+| `(checkout)` | `src/app/[locale]/(checkout)/layout.tsx` | The header of the shop, without footer, tab bar and cart bar; reads categories and settings for the header |
 | `(plain)` | `src/app/[locale]/(plain)/layout.tsx` | The logo only: no navigation, no cart, no language switch. The pages behind the links of emails that need no sign-in |
 | `styleguide` | none of its own | Under the root layout alone; the page writes its own `<main>` |
 
@@ -160,7 +160,7 @@ A page gets its addresses from its row in `src/i18n/routing.ts`; without a row i
 
 ## How an address changes with the language
 
-`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` links to the same page in the other language.
+`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx`, which stands in the header and in the footer, links to the same page in the other language.
 
 | Page | The other address |
 | --- | --- |

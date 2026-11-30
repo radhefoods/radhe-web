@@ -28,7 +28,17 @@ export interface TextFieldProps extends Omit<
    * the input either way.
    */
   look?: "plain" | "float";
+  /**
+   * A small icon at the start of a plain field, for the eye only (the
+   * sign-in pages, 2026-11-30): it takes the leaf while the field has the
+   * focus.
+   */
+  icon?: ReactNode;
 }
+
+/** The icon at the start of a field; its field makes room with `pl-11`. */
+export const fieldIcon =
+  "text-ink-subtle group-focus-within/field:text-leaf-600 pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center transition-colors duration-200 [&>svg]:size-[1.125rem]";
 
 /** The label of a floating field: in the middle at rest, small at the top when in use. */
 const floatingLabel =
@@ -45,6 +55,7 @@ export function TextField({
   error,
   inputRef,
   look = "plain",
+  icon,
   className,
   ...props
 }: TextFieldProps) {
@@ -76,14 +87,30 @@ export function TextField({
           <label htmlFor={id} className="text-sm font-semibold">
             {label}
           </label>
-          <input
-            id={id}
-            ref={inputRef}
-            className={controlStyles}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
-            {...props}
-          />
+          {icon ? (
+            <div className="group/field relative">
+              <span aria-hidden="true" className={fieldIcon}>
+                {icon}
+              </span>
+              <input
+                id={id}
+                ref={inputRef}
+                className={cn(controlStyles, "pl-11")}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={describedBy}
+                {...props}
+              />
+            </div>
+          ) : (
+            <input
+              id={id}
+              ref={inputRef}
+              className={controlStyles}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy}
+              {...props}
+            />
+          )}
         </>
       )}
       {error ? (

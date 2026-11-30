@@ -903,7 +903,7 @@ export function CheckoutView({
           foot of the screen. */}
       <aside
         aria-labelledby="checkout-summary"
-        className="flex min-w-0 flex-col gap-3.5 lg:sticky lg:top-[5.5rem]"
+        className="lg:top-header flex min-w-0 flex-col gap-3.5 lg:sticky"
       >
         <div className="glass-strong animate-rise flex flex-col rounded-2xl p-5 [animation-delay:120ms] sm:p-6">
           <PanelHead
@@ -1178,25 +1178,24 @@ export function CheckoutView({
             "lg",
             "mt-4 hidden min-h-14 text-[1.0625rem] font-bold lg:inline-flex",
           )}
+          {/* The boxes of the order, under the button (owner, 2026-11-30:
+              "Box Pills"): quiet, and dimmed with the totals while a
+              change is on its way. Nothing under the flat fee. */}
+          {shipping && shipping.requiredBoxes > 0 && (
+            <BoxShipping
+              shipping={shipping}
+              code={freeDeliveryCode}
+              className={cn(
+                "mt-4 transition-opacity duration-200",
+                billQuery.isFetching && "opacity-50",
+              )}
+            />
+          )}
           <PaymentMarks
             label={tProduct("info.paymentMethods")}
             className="mt-4 justify-center"
           />
         </div>
-
-        {/* The boxes of the order, under the button (owner, 2026-11-24):
-            quiet, and dimmed with the totals while a change is on its way.
-            Nothing under the flat fee. */}
-        {shipping && shipping.requiredBoxes > 0 && (
-          <BoxShipping
-            shipping={shipping}
-            code={freeDeliveryCode}
-            className={cn(
-              "animate-rise transition-opacity duration-200 [animation-delay:180ms]",
-              billQuery.isFetching && "opacity-50",
-            )}
-          />
-        )}
       </aside>
 
       {/* Below `lg`: the total and the one button, in reach of the thumb
@@ -1307,11 +1306,8 @@ function CheckoutSkeleton({ boxes }: { boxes: boolean }) {
         <Skeleton className="h-36 rounded-2xl" />
         <Skeleton className="h-72 rounded-2xl" />
       </div>
-      {/* With the boxes of the order a second card stands under the summary. */}
-      <div className="flex flex-col gap-3.5">
-        <Skeleton className="h-96 rounded-2xl" />
-        {boxes && <Skeleton className="h-36 rounded-xl" />}
-      </div>
+      {/* With the boxes of the order the summary is taller. */}
+      <Skeleton className={cn("rounded-2xl", boxes ? "h-[30.5rem]" : "h-96")} />
     </div>
   );
 }

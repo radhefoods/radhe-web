@@ -1,13 +1,13 @@
 "use client";
 
-import { Search, ShoppingBag, Store, User } from "lucide-react";
+import { Search, ShoppingCart, Store, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { useCart } from "@/features/cart/cart";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-import { AccountDot } from "./account-link";
-import { CartBadge } from "./cart-link";
+import { AccountDot } from "./account-menu";
+import { CartBadge } from "./cart-menu";
 
 type Href = ComponentProps<typeof Link>["href"];
 
@@ -95,7 +95,7 @@ export function TabBar() {
           ariaLabel={t("cartWithCount", { count: ready ? units : 0 })}
           target
         >
-          <ShoppingBag aria-hidden="true" className={icon} />
+          <ShoppingCart aria-hidden="true" className={icon} />
           <CartBadge className="-top-1.5 right-0.5" />
         </Tab>
         <Tab

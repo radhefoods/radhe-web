@@ -20,7 +20,10 @@ A component never removes it. Where the standard outline would be cut or lost, i
 | A text field | The border turns leaf and the outline stays, at `outline-offset-1` | `src/components/ui/field.tsx` |
 | The eye button inside a password field | The outline is drawn inside the button (`outline-offset-[-3px]`) | `src/components/ui/password-field.tsx` |
 | A linked banner in a clipped, rounded box | Inside the picture (`outline-offset-[-4px]`) | `src/components/home/hero-carousel.tsx` |
-| The search field | A quieter outline (`leaf-600` at 40%, offset 0) with a white fill and a deeper shadow | `src/components/shell/search-form.tsx` |
+| The search field of the header | A slim outline of `prism-violet` (2 px, 3 px off the field) with a white fill, while the band of colour on its rim comes to full strength | `src/components/shell/search-form.tsx` |
+| The boxes of an emailed code | The input lies unseen over the boxes and has no outline of its own; the box that takes the next digit draws the mark: a leaf line of 2 px inside it, a soft leaf ring of 4 px around it, on white | `src/components/ui/code-field.tsx` |
+| The link on the green cover of the sign-in pages | The outline is white (`focus-visible:outline-white`) | `src/components/auth/auth-page.tsx` |
+| The search field of the blog | A quieter outline (`leaf-600` at 40%, offset 0) with a white fill and a deeper shadow | `src/components/blog/blog-listing.tsx` |
 | An input that is invisible over its drawing (a star, a switch) | The label draws the outline: `has-focus-visible:outline-*` | `src/components/account/star-picker.tsx` |
 | A panel that takes focus only to keep itself open | `outline-none` with `tabIndex={-1}`; it is not a tab stop | `src/components/shell/category-nav.tsx` |
 
@@ -32,9 +35,11 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | --- | --- | --- |
 | Skip link | The first element of `body`: `sr-only` until focused, then fixed at the top left; it leads to `#main` | `src/app/[locale]/layout.tsx` |
 | `main` | Every frame renders one `<main id="main">` | `src/app/[locale]/(shop)/layout.tsx` |
-| Header and footer | `header` and `footer` elements | `src/components/shell/header.tsx` |
-| The promise strip above the header | A `section` with a name: every part of the page belongs to a landmark | `src/components/shell/header.tsx` |
-| Navigations | Each `nav` has its own name: categories, tab bar, language, breadcrumb, pages, each column of the footer, the account | `src/components/shell/footer.tsx` |
+| Header and footer | `header` and `footer` elements | `src/components/shell/header-bar.tsx` |
+| The announcement band above the header | A `section` with a name ("Good to know"): every part of the page belongs to a landmark. Folded away, it is `inert` | `src/components/shell/announcement-bar.tsx` |
+| Navigations | Each `nav` has its own name: categories, tab bar, language, breadcrumb, pages, each link column of the footer, the account, the trail of an account page ("You are here") | `src/components/shell/footer.tsx` |
+| A control a page shows twice | One is the landmark: the language switch of the footer is a `div role="group"` named like the header's `nav` (`landmark={false}`), so a page has one navigation "Switch language" | `src/components/shell/locale-switcher.tsx` |
+| A block that would share a region's name | No landmark: the band "News from Radhe Foods" of the footer is a plain block with a heading, since the profile page has a section of that name | `src/components/shell/footer.tsx` |
 | Search | `role="search"` with a name, since a page can hold a second search (the blog's) | `src/components/shell/search-form.tsx` |
 | Complementary regions | `aside` with a name: the summary of the cart, the cookie notice, the cart bar of phones | `src/components/cart/cart-view.tsx` |
 | Sections | `aria-labelledby` pointing at their heading, or `aria-label` | `src/components/home/product-row.tsx` |
@@ -47,19 +52,25 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Cards follow the page | `ProductCard` takes `headingLevel`: `h3` by default (under the `h2` of a row), `h2` in the product lists, whose cards follow the page's `h1` | `src/components/catalogue/product-card.tsx` |
 | A folding section is a heading | `Disclosure` takes `headingLevel` (`h2` or `h3`) | `src/components/ui/disclosure.tsx` |
 | Texts written by the admin | `LegalText` can step every heading down one level (`demoteHeadings`), so a `#` in a text never becomes a second `h1` | `src/components/legal/legal-text.tsx` |
-| A panel whose title is not shown | An `sr-only` heading | `src/components/cart/box-shipping.tsx` |
+| A part whose title is not shown | An `sr-only` heading that names its region: the boxes of an order ("Your boxes"), "Delivery and payment" on the product page | `src/components/cart/box-shipping.tsx`, `src/components/catalogue/purchase-info.tsx` |
+| The product headline | One `h1`: the name, and the pack size after it in a quieter tone, as part of the same heading | `PackSizeHeadline` in `src/components/catalogue/product-purchase.tsx` |
 
 ## Names and labels
 
 | Pattern | How | File |
 | --- | --- | --- |
-| Fields | A real `label` bound by `htmlFor`, also in the floating look; hint and error bound by `aria-describedby`; `aria-invalid` on a refused field | `src/components/ui/field.tsx` |
-| Icon-only controls | `aria-label` on the control, the icon `aria-hidden` | `src/components/shell/cart-link.tsx` |
+| Fields | A real `label` bound by `htmlFor`, also in the floating look; hint and error bound by `aria-describedby`; `aria-invalid` on a refused field; an icon at the start of a field is `aria-hidden` | `src/components/ui/field.tsx` |
+| A field drawn as several boxes | One input with one label ("Code"); the boxes are a drawing and `aria-hidden` | `src/components/ui/code-field.tsx` |
+| Icon-only controls | `aria-label` on the control, the icon `aria-hidden` | `src/components/shell/cart-menu.tsx` |
+| A control that shows initials | The badge is `aria-hidden`; the button is named "Your account, {first name}" | `src/components/shell/account-menu.tsx` |
 | Controls repeated per product | The label names the product: "Add to cart: Chakki Atta (5kg)", "Quantity of …", "Save to wishlist: …" | `src/components/catalogue/add-to-cart.tsx` |
 | Counts on icons | The badge is `aria-hidden`; the link's label carries the count | `src/components/shell/wishlist-link.tsx` |
 | A link whose visible text is short | `aria-label` naming the list: "See all Rice" | `src/components/home/product-row.tsx` |
 | A second link to the same page | The picture of a card is `aria-hidden` and out of the tab order (`tabIndex={-1}`); the name is the one link. What the picture's badge says is repeated as `sr-only` text | `src/components/catalogue/product-card.tsx` |
-| Meaning carried by colour or a strike | `sr-only` words: "Current price:", "Regular price:", "Line total:" | `src/components/catalogue/price.tsx` |
+| Meaning carried by colour or a strike | `sr-only` words: "Current price:", "Regular price:", "Line total:" | `src/components/catalogue/price.tsx`; `PackSizePrice` on the product page |
+| A control whose words change with the room it has | The spoken name stays whole: the button of the product page's buying row is "Add to cart: {name}" whether it shows the short word, an icon or an amount, and the amount is `aria-hidden` | `src/components/catalogue/product-purchase.tsx` |
+| A control that shows words, or an icon alone where it is narrow | An `aria-label` that begins with the words on it, so that it can be spoken to: the pill of "Notify me" on a card is "Notify me when {name} is back", and "We'll email you. Cancel the notification for {name}" while the customer waits | `src/components/catalogue/notify-me.tsx` |
+| A meter that repeats a text | `aria-hidden`: the line along a pill of the boxes and the meter towards the next free box; the counter "01 / 03" on the product page's picture, which the pressed thumbnail says too | `src/components/cart/box-shipping.tsx`, `src/components/catalogue/product-gallery.tsx` |
 | Drawings | `role="img"` with a label that carries the whole meaning: "4.6 out of 5, 12 reviews" | `src/components/reviews/rating-stars.tsx` |
 | A tip under an icon | Radix `Tooltip`: read as the control's description, never its only name | `src/components/ui/tooltip.tsx` |
 | The current item | `aria-current="page"` on links of navigations, breadcrumbs and pages; `aria-current="true"` on the chosen language and the shown slide | `src/components/ui/pagination.tsx` |
@@ -71,8 +82,8 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | --- | --- | --- |
 | A message on the page | `Alert`: `role="alert"` for `bad` and `warn`, `role="status"` for `info` and `good` | `src/components/ui/alert.tsx` |
 | A refused field | The error is a `role="alert"`: a form that refuses on "submit" leaves the focus on the button | `src/components/ui/field.tsx` |
-| An action whose control disappears | A `role="status"` that is always in the tree and whose text changes: "Added" for 1.5 s after the tap, since the button the reader was on is gone | `src/components/catalogue/add-to-cart.tsx` |
-| A toggle | The same for "Saved" and "Removed", beside `aria-pressed` | `src/components/catalogue/wishlist-button.tsx` |
+| An action whose control disappears | A `role="status"` that is always in the tree and whose text changes: "Added" for 1.5 s after the tap, since the button the reader was on is gone | `src/components/catalogue/add-to-cart.tsx`; `BuyControls` in `src/components/catalogue/product-purchase.tsx` |
+| A toggle | The same for "Saved" and "Removed", beside `aria-pressed`; the pill of "Notify me" on a card says "You will not be notified about this product." after a request was taken back, and is `aria-busy` while its call is on its way | `src/components/catalogue/wishlist-button.tsx`, `src/components/catalogue/notify-me.tsx` |
 | A number that changes | `aria-live="polite"` on the number of the stepper | `src/components/ui/quantity-stepper.tsx` |
 | A region that is being recalculated | `aria-busy` on the totals, with an `sr-only` `role="status"` saying "updating" | `src/components/cart/cart-view.tsx` |
 | A result count | `role="status"` on "N products" of a list | `src/components/catalogue/filters/listing-controls.tsx` |
@@ -85,18 +96,23 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 
 | Component | Keys and behaviour | File |
 | --- | --- | --- |
-| Category bar | Enter or Space on an item opens its panel (`aria-expanded`, `aria-controls`); Left, Right, Home and End move along the bar; Down goes into the panel; Tab walks its links; Escape closes and returns the focus to the item; leaving the item closes. Closed panels are `hidden` but in the HTML | `src/components/shell/category-nav.tsx` |
-| Search | A `combobox` with a `listbox`: Down and Up walk the entries (`aria-activedescendant`, the focus stays in the field), Enter opens the chosen one or sends the form, Escape folds the list, leaving the form closes it. Without scripts it is a plain form | `src/components/shell/search-form.tsx` |
+| Category bar | Enter or Space on an item opens its menu (`aria-expanded`, `aria-controls`); Left, Right, Home and End move along the bar; Down goes into the menu; Tab walks its links; Escape closes and returns the focus to the item; leaving the item closes. Closed menus are `hidden` but in the HTML | `src/components/shell/category-nav.tsx` |
+| The account and the cart of the header | A button with `aria-haspopup` and `aria-expanded` (and `aria-controls` while its panel is there); Enter or Space opens the panel, a `group` with a name, which follows the button in the page, so Tab walks into it; Escape closes and returns the focus to the button; the focus leaving the button and its panel closes | `src/components/shell/use-popover.ts` |
+| Search | A `combobox` with a `listbox`: Down and Up walk the entries (`aria-activedescendant`, the focus stays in the field), Enter opens the chosen one or sends the form, Escape folds the list, leaving the form closes it. "/" leads to the field from anywhere on the page, unless something is being typed. Without scripts it is a plain form | `src/components/shell/search-form.tsx` |
 | `Sheet` | A modal dialog (Radix): the focus moves in and stays in, Escape closes, and the focus returns to the control that opened it, also when that is not its `trigger` | `src/components/ui/sheet.tsx` |
 | Menu button | `aria-haspopup="dialog"`, `aria-expanded`; the groups inside are buttons with `aria-expanded` and `aria-controls`, and a folded group is `inert` | `src/components/shell/mobile-menu-panel.tsx` |
 | Filter pill | A native `details`: the `summary` is the button; Escape closes and returns the focus to it; one panel is open at a time; boxes and radios are native inputs | `src/components/catalogue/filters/facet-popover.tsx` |
 | `Disclosure` | A native `details`: Enter or Space; works without scripts | `src/components/ui/disclosure.tsx` |
-| `QuantityStepper` | A named `group` of two buttons around the number; a button at its limit is `disabled`; at the minimum, minus is renamed "Remove" | `src/components/ui/quantity-stepper.tsx` |
+| `QuantityStepper` | A named `group` of two buttons around the number; a button at its limit is `disabled`; at the minimum, minus is renamed "Remove", or is `disabled` where nothing is to be removed (`removeAtMin={false}`: the number of the product page before the size is in the cart) | `src/components/ui/quantity-stepper.tsx` |
+| The tabs of the product page | `role="tablist"` with a name ("Product information"), `tab` and `tabpanel`. One tab is in the tab order (`tabIndex` 0, the others -1); Arrow Right and Arrow Left move to the next and the one before and around the ends, Home and End to the first and the last; the pane follows the focus. Each tab names its pane (`aria-controls`) and each pane its tab (`aria-labelledby`); a pane that is not chosen is `hidden`; a pane takes the focus itself (`tabIndex={0}`), since it holds text and no controls | `src/components/catalogue/product-tabs.tsx` |
+| The gallery of the product page | The thumbnails are buttons "Picture 2 of 3" with `aria-pressed`; the arrows are buttons "Previous picture" and "Next picture" and go around the ends; "Zoom" is a button with `aria-pressed`, shown only where a pointer hovers, and Escape lets go of the enlarged picture | `src/components/catalogue/product-gallery.tsx` |
 | Star rating | Five native radios drawn as stars in a `fieldset` with a `legend`: the arrow keys move between them | `src/components/account/star-picker.tsx` |
-| Toggles | `aria-pressed` on the heart, the eye of a password field and the thumbnails of the gallery | `src/components/catalogue/product-gallery.tsx` |
+| The code of the sign-up | One native input under six drawn boxes: typing, Backspace, pasting and the suggestion of a phone (`autocomplete="one-time-code"`) work as in any field | `src/components/ui/code-field.tsx` |
+| The account's navigation | Links, with "Sign out" as a button at their end (`disabled` and `aria-busy` while it runs); the open page carries `aria-current="page"` | `src/components/account/account-shell.tsx` |
+| Toggles | `aria-pressed` on the heart, the eye of a password field, the thumbnails and "Zoom" of the gallery, and the pill of "Notify me" on a card | `src/components/catalogue/product-gallery.tsx` |
 | Carousel | `aria-roledescription="carousel"` with slides as named groups; only the shown slide can be tabbed into (`inert` on the others); the dots are buttons; autoplay waits while the focus is inside and stops once the visitor turned a slide | `src/components/home/hero-carousel.tsx` |
 | Pack sizes | Links with `aria-current="page"`, so a size opens in a new tab like any link | `src/components/catalogue/product-purchase.tsx` |
-| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the lines of the checkout, the list of boxes, wide tables of a legal text | `src/components/checkout/checkout-view.tsx` |
+| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the lines of the checkout, the pills of the boxes of an order once there are more than six (`src/components/cart/box-shipping.tsx`), wide tables of a legal text | `src/components/checkout/checkout-view.tsx` |
 | What stops an order | The first refused field takes the focus, or the missing part scrolls into view; the consent box is bound to its error | `src/components/checkout/checkout-view.tsx` |
 
 ## Target sizes
@@ -104,13 +120,22 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Control | Size |
 | --- | --- |
 | `Button` | 44, 48 or 52 px high (`sm`, `md`, `lg`) |
-| Fields | 48 px high; 56 px in the floating look |
-| Icon links of the header, the menu button, page numbers, arrows of a row, filter pills, a star of the picker | 44 px |
+| The buying row of the product page: the button, the pill "In your cart", the heart | 54 px high; the heart 54 px wide |
+| A capsule of the pack sizes on the product page; the link at the foot of its "Delivery and payment" | 56 px high, at least 88 px wide; 60 px high, as wide as the card |
+| Fields | 48 px high; 56 px in the floating look; the row of boxes of a code 56 px (62 px from `sm`) |
+| The button of the footer's band; the link on the cover of the sign-in pages | 50 px; 48 px (52 px from `lg`) |
+| The tools of the header (wishlist, account, cart), the menu button, page numbers, arrows of a row, filter pills, a star of the picker, a tab of the product page, minus and plus of its buying row (44 px high, 38 to 44 px wide) | 44 px |
 | A tab of the tab bar | 56 px high, a quarter of the width |
-| The basket of a card, the close button of a sheet | 40 px |
-| The heart of a card, the heart and the bin of a cart line, the close button of a toast | 36 px |
+| The way back to the top of the footer | 42 px |
+| The arrows on the picture of the product page | 42 px |
+| The basket of a card, the pill of "Notify me" on a card (40 px high; a circle of 40 px where it is the bell alone), the close button of a sheet, an item of the category bar, an entry of the account's navigation (42 px in its sidebar), "View order" beside the greeting of the account | 40 px |
+| The heart of a card, the heart and the bin of a cart line, the close button of a toast, the cross and the button of the search field (the button 40 px from `lg`), a line of a menu of the category bar, a link of the footer | 36 px |
 | Buttons of the stepper | 36 px (`md`), 32 px (`sm`, the cart line), 28 px (`xs`, and `card` on a product card) |
-| An item of the language switch | 32 px high, at least 36 px wide |
+| An item of the language switch | 36 px in the header (`toggle`); 32 px high and at least 36 px wide as a segmented control (`pill`) |
+| A thumbnail of the product page's gallery | 58 px in the row under the picture, about 72 px in the strip beside it |
+| The close button of the panel of the header's cart | 34 px |
+| "Zoom" on the picture of the product page | 32 px high; a click on the picture does the same |
+| The cross of the announcement band, the bin of a line in the panel of the header's cart | 30 px |
 | A dot of the carousel | 24 px |
 
 The controls a customer uses most are 44 px or more; the smallest in this table is 24 px. A box or a radio is smaller by itself and stands inside its `label`, which is the target (a row of at least 40 px in the filters).
@@ -143,11 +168,11 @@ Texts and addresses per language are in [architecture/internationalization.md](.
 
 ## Without scripts
 
-The search is a plain form that leads to the list; the filters are a form of native inputs with an "Apply" button in `noscript`; the pages of a list are links; folding sections are native `details`; every link of the category bar is in the HTML the server sends.
+The search is a plain form that leads to the list; the filters are a form of native inputs with an "Apply" button in `noscript`; the pages of a list are links; folding sections are native `details`; every link of the category bar is in the HTML the server sends. The texts of every tab of the product page are in that HTML too, but only the first tab shows until the script of the tabs runs; the pack sizes are links and lead to their own pages.
 
 ## What the tests cover
 
-`e2e/accessibility.spec.ts` runs in both Playwright projects (`desktop`: 1280 by 800; `phone`: Pixel 7). `expectNoBarriers` runs axe with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` and `best-practice` and fails on any violation.
+`e2e/accessibility.spec.ts` runs in both Playwright projects (`desktop`: 1280 by 800; `phone`: Pixel 7). `expectNoBarriers` runs axe with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` and `best-practice` and fails on any violation. It scrolls to the top of the page first: further down, the header that stays at the top of the window lies over whatever has scrolled under it, and axe counts a button under one of the header's controls as a target that is too small.
 
 | Group | What is scanned |
 | --- | --- |
@@ -160,7 +185,7 @@ The search is a plain form that leads to the list; the filters are a form of nat
 | Other test | What it proves |
 | --- | --- |
 | The skip link | The first Tab stop is "Skip to content", it is in view, and Enter leads to `#main` |
-| Add to cart by keyboard | Enter on the button of a product page adds it; the stepper in the button's place can be reached and used |
+| Add to cart by keyboard | Enter on the button of a product page adds it; the number beside it, now the cart's own, can be reached and used |
 | Visible focus | Each of the first twelve Tab stops of the home page has an outline |
 | Reduced motion | On the orders page no animation runs endlessly or longer than 50 ms |
 
@@ -172,7 +197,10 @@ The three keyboard tests run on the wide screen only.
 | --- | --- |
 | Screen readers | No test listens; whether an announcement is heard, and heard once, is checked by hand |
 | What axe cannot decide | The test asserts `violations` only; findings axe returns as needing review are not looked at |
-| Most open states | The panel of the category bar, the search dropdown, the phone menu, tooltips, toasts and the sheets of the account are not scanned while open |
+| Most open states | The menus of the category bar, the panels of the account and of the cart in the header, the search dropdown, the phone menu, tooltips, toasts and the sheets of the account are not scanned while open |
+| The focus mark of the header's search field | Its outline is `prism-violet`, not the leaf outline of the shop: by the values of the tokens 4.25 : 1 against white and 3.88 : 1 against the canvas (the glass of the bar around it is white at 60 to 82 % over the page). No test measures the contrast of a focus mark |
+| The cover of the sign-in pages | Its ground is a gradient with a reflection across it, which axe returns as needing review. By the values of the tokens white stands at 6.5 : 1 on the lightest green of the gradient and at 10.3 : 1 on `leaf-900`; the reflection lightens the upper left corner further |
+| The steps of a form | The code step of the sign-up and its note "Your account is ready." are not scanned; the sign-up page is scanned as it opens |
 | The guest checkout | The checkout is scanned signed in; the choice between sign-in and guest and the guest's forms are not |
 | Error and loading states | Refused forms, failed requests and skeletons are not scanned |
 | Some pages | The account's pages for reviews, reports, referrals and coins, the public reviews page, the order page of a guest and the unsubscribe page are not in the lists |

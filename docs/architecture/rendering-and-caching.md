@@ -35,7 +35,7 @@ Pages do not call `serverApi` themselves (two exceptions below); they call a rea
 | `getCategories` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | `[]` |
 | `loadCategories` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | Throws |
 | `getCategory`, `getProduct` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | `null` for "not found"; else throws |
-| `listProducts`, `getProductFacets` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | Throws; the rows of the home page, the cart page and the product page catch it and leave the row out |
+| `listProducts`, `getProductFacets` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | Throws; the rows of the home page and of the product page catch it and leave the row out |
 | `getBanners` | `src/features/catalogue/data.ts` | Not kept (`cache: "no-store"`) | – | `[]` |
 | `getFaqs` | `src/features/content/data.ts` | 300 s | `content` | Throws |
 | `listBlogPosts` | `src/features/content/data.ts` | 300 s | `content` | Throws |
@@ -69,14 +69,14 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 | `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal`, `/legal/shipping`, `/legal/refund-policy` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
 | `/how-it-works`, `/legal/cookies` | – | Built per language, renewed after 300 s | The rules of the coins; a file |
 | `/cart` | – | Built per language, renewed after 300 s | The settings; the cart itself is the browser's |
-| `/checkout` | – | Built per language, renewed after 300 s | Settings (the delivery estimate, whether delivery is by the box) |
+| `/checkout` | – | Built per language, renewed after 300 s | Settings (the delivery estimate, whether delivery is by the box); its layout reads categories and settings for the header |
 | `/wishlist`, `/forgot-password`, `/account`, `/account/orders`, `/account/invoices`, `/account/addresses`, `/account/profile`, `/account/referrals`, `/account/reviews`, `/account/coins`, `/account/reports` | – | Built per language: the frame and an empty shell | Nothing of their own |
 | `/sign-in`, `/sign-up`, `/reset-password` | Reads `searchParams` | At every request | Nothing of their own |
 | `/account/orders/[orderNumber]`, `/guest/orders/[orderNumber]` | Reads `searchParams` | At every request | Settings (the delivery estimate) |
 | `/account/orders/[orderNumber]/return`, `/account/orders/[orderNumber]/report`, `/account/reports/[issueNumber]`, `/unsubscribe/[token]` | – (a placeholder without `generateStaticParams`) | When asked for | Nothing of their own |
 | `/styleguide` | – | Built per language, renewed after 300 s | A list of products for the sample cards |
 
-Every page inside the shop frame also carries what `src/app/[locale]/(shop)/layout.tsx` reads: categories, settings and the published legal pages. Addresses and files are in [routing](routing.md).
+Every page inside the shop frame also carries what `src/app/[locale]/(shop)/layout.tsx` reads: categories, settings and the published legal pages. The checkout carries the categories and the settings its layout reads for the same header. Addresses and files are in [routing](routing.md).
 
 The home page is rendered at every request on purpose: a page kept on top of kept data showed a price change later than the category pages did; rendered each time, both lag by the same 300 s at most ([decision log](../decisions/decision-log.md), "Home page, second look").
 
@@ -103,7 +103,8 @@ The session lives in httpOnly cookies of the API, and the refresh cookie travels
 | The checkout | `src/components/checkout/checkout-view.tsx` | The bill, the addresses and the legal versions, asked for again when the page opens |
 | The account and the guest order | `src/components/account` | Everything, with the session or the order's token |
 | The unsubscribe page | `src/components/public/unsubscribe-view.tsx` | One call with the token of the address |
-| Suggestions of the search | `src/components/shell/search-form.tsx` | Products and brands as the visitor types |
+| Suggestions of the search | `src/components/shell/search-form.tsx` | Products and brands as the visitor types; the categories are matched in the browser against the tree the server put into the page |
+| The panels of the header | `src/components/shell/account-menu-panel.tsx`, `src/components/shell/cart-menu-panel.tsx` | While open: the account's overview for a customer; the bill of the cart |
 | The further cards of a home page row | `src/components/home/category-row.tsx` | The next page of the row's query, as the visitor nears its end |
 | Stock and pictures of a product page | `PackSizes` in `src/components/catalogue/product-purchase.tsx` | The product once more, when the page opens |
 
@@ -134,7 +135,8 @@ The API decides prices and stock ([prices and availability](../business-logic/pr
 | --- | --- | --- |
 | A card on a list or a row from the server | From the server's answer; not asked for again | From the server's answer; not asked for again. A card can be a few minutes behind |
 | The further cards of a home page row | The API's at the moment the browser asked | The same |
-| The search dropdown | The API's, kept 60 s in the browser (300 s for the suggestions of an empty field) | – |
+| The search dropdown | The API's, kept 60 s in the browser (300 s for the suggestions of an empty field) | From the same answer: an entry says "Sold out", "Currently not available" or "Only N left" |
+| The panel of the header's cart | The API's bill, as on the cart page | The bill names the lines that cannot be ordered |
 | The product page | Those of the kept page | Asked for again when the page opens: the `ordering` of every pack size and the pictures come from that answer (query `product-ordering`, kept 30 s) |
 | The cart | Always the API's bill | The bill names the lines that cannot be ordered |
 | The checkout | The bill asked for again when the page opens; the order is sent with the total the customer sees | The API refuses an order whose total, lines or legal versions changed, and the page says which ([checkout](../features/checkout.md)) |

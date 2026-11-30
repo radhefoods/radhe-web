@@ -8,33 +8,44 @@ Icons come from `lucide-react`, imported by name in the file that uses them (`im
 
 | Size | Class | Used for |
 | --- | --- | --- |
+| 13 px | `size-[0.8125rem]` | The check of "Ships free" in a pill of `BoxShipping` |
 | 14 px | `size-3.5` | Inside the slim steppers, the cross of an applied-filter chip, the scroll hint of the checkout |
-| 16 px | `size-4` | Beside a line of text: promises of the header, chevrons, arrows of links, the glyph of a status pill |
-| 18 px | `size-[18px]` or `size-[1.125rem]` | The heart, the bin of a cart line, the glass of the search field, the lock of "Buy now" |
-| 20 px | `size-5` | Inside buttons and round controls: close, the arrows of `Pagination` and of a row, the eye of a password field, the basket of a card |
-| 24 px | `size-6` | The icon links of the header, the menu button, the tabs of the tab bar |
+| 15 px | `size-[0.9375rem]` | The promises of the announcement band, the chevrons of the category bar, the icons of the chips in the search dropdown, the glass of "Zoom" on the product page's picture, the check of the pill of "Notify me" on a card |
+| 16 px | `size-4` | Beside a line of text: the promise at the end of the category bar, chevrons, arrows of links, the glyph of a status pill, the truck of the delivery estimate and the sign of a limit on the product page; the bell of the pill of "Notify me" on a card |
+| 17 px | `size-[1.0625rem]` | The icons of the tabs of the product page, from `lg` |
+| 18 px | `size-[18px]` or `size-[1.125rem]` | The heart of `WishlistButton` on a card and on a cart line, the bin of a cart line, the icon of a category in a menu of the header and in the search dropdown, the lock of "Buy now", the icon at the start of a field (`fieldIcon`), the icons and the arrow on the cover of the sign-in pages, the arrow of the way back to the top; on the product page minus and plus of the buying row, the arrow of "In your cart" and the arrow at the foot of "Delivery and payment" |
+| 19 px | `size-[1.1875rem]` | The icons of the entries in the sidebar of the account; the cart in the button of the product page's buying row and the check of "In your cart" |
+| 20 px | `size-5` | Inside buttons and round controls: close, the arrows of `Pagination` and of a row, the eye of a password field, the basket of a card; the glass of the search field; the icons of the figures of the account's overview; on the product page the arrows on the picture, the heart of the buying row and the icons in the medallions of "Delivery and payment" |
+| 22 px | `size-[1.375rem]` | The tools of the header: the heart, the person, the cart |
+| 24 px | `size-6` | The menu button, the tabs of the tab bar |
 | 28 px and more | `size-7`, `size-8`, `size-10` | The stars of the `StarPicker`, the bag of the empty cart, the sign of an empty list |
 
 | Stroke width | Where |
 | --- | --- |
 | The library's default | Most icons |
-| `2.25` | Hearts, the chevron of `Disclosure`, the lock, the arrow of the checkout button, the small glyphs of the search dropdown |
-| `2.5` | Small glyphs in a round control: the button of the search field, the arrow of a category card |
-| `2.1` | The basket of a card |
-| `1.9` | The package of `BoxShipping` |
+| `2.25` | Hearts, the chevron of `Disclosure`, the lock, the arrow of the checkout button, the small glyphs of the search dropdown, the crosses of the search field and of the announcement band, the arrows of the footer and of the cover of the sign-in pages; on the product page the arrows on the picture, the glass of "Zoom", the cart of the button and the arrows of "In your cart" and of "Delivery and payment" |
+| `2.75` | Checks that confirm: "Ships free" in a pill of `BoxShipping`, "In your cart" on the product page, "We'll email you" in the pill of "Notify me" on a card |
+| `2.5` | Small glyphs in a round control: the button of the blog's search field, the arrow of a category card |
+| `2.4` | The arrow in the button of the search field |
+| `2.2` | The bell of the pill of "Notify me" on a card |
+| `2.1` | The basket of a card, the glass of the search field |
 | `3` | The small ticks of the order page (`src/components/account/order-detail.tsx`) |
 | `0` | Filled stars (`fill-current`); the empty stars of the `StarPicker` use `1.5` |
 
 A saved heart and a filled star are the same icon with `fill-current`.
+
+### The icon of a category
+
+The API gives a category a picture, not an icon. `CategoryIcon` (`src/components/catalogue/category-icon.tsx`) draws one of twenty icons of the library for a category or for a group of the navigation; which one, the shop decides by the words of the category's English slug (`categoryIconKey` in `src/features/catalogue/category-icon.ts`), and a slug it does not know gets a tag. The table of words and icons is in [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules). The icon is decoration (`aria-hidden`): the name stands beside it. It shows in the menus of the category bar and beside the categories of the search dropdown.
 
 ### Icons and screen readers
 
 | Case | Pattern | Example |
 | --- | --- | --- |
 | An icon beside a text | `aria-hidden="true"` on the icon | `src/components/shell/header.tsx` |
-| An icon-only control | `aria-hidden="true"` on the icon, `aria-label` on the link or button | `src/components/shell/cart-link.tsx` |
+| An icon-only control | `aria-hidden="true"` on the icon, `aria-label` on the link or button | `src/components/shell/cart-menu.tsx` |
 | A drawing that carries meaning | `role="img"` with `aria-label` on the wrapper, its parts hidden | `src/components/reviews/rating-stars.tsx` |
-| A count on an icon | The badge is `aria-hidden`; the control's label carries the number | `CartBadge` in `src/components/shell/cart-link.tsx` |
+| A count on an icon | The badge is `aria-hidden`; the control's label carries the number | `CartBadge` in `src/components/shell/cart-menu.tsx` |
 
 No icon in the shop is exposed to assistive technology on its own.
 
@@ -52,12 +63,12 @@ The component is a plain `img` (`sizes="100px"`, `width={240}`, `height={144}`, 
 
 | Place | Height classes |
 | --- | --- |
-| Header of the shop | `h-11 md:h-12 lg:h-15` |
-| Footer | `h-12 sm:h-14` |
-| Checkout frame | `h-9 md:h-10` |
+| Header of the shop and of the checkout | `h-11` |
+| Footer | `h-11` |
 | Plain frame (email links) | `h-10 md:h-11` |
+| The cover of the sign-in pages, from `lg` | `h-[2.125rem]` (34 px), on a white plate |
 
-The files are drawn for light backgrounds: the logo stands on white, glass or mist, never on the dark band. In the header and the frames it is wrapped in a link to the home page that carries its own spoken name (`nav.logoHome`).
+The files are drawn for light backgrounds: the logo stands on white, glass or mist, never on the dark band, and on the green cover of the sign-in pages only on its white plate. In the header and the plain frame it is wrapped in a link to the home page that carries its own spoken name (`nav.logoHome`); in the footer and on the cover it is a picture alone.
 
 The sources are in `logo/`, outside what the shop serves:
 
@@ -85,7 +96,7 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 
 ## Payment marks
 
-`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows Visa, Mastercard, American Express and PayPal as small inline SVGs in the brands' own colours, so no file of a card scheme is hosted. Each mark is a `role="img"` with the brand's name; the list takes a spoken name (`label`). Each sits in a white chip of 48 by 32 px (`h-8 w-12`, `rounded-lg`, a hairline ring). These brand colours are the only colours in the shop outside the tokens. Used under the buying part of the product page and under the button of the checkout; which methods the shop accepts is in [features/payments.md](../features/payments.md).
+`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows Visa, Mastercard, American Express and PayPal as small inline SVGs in the brands' own colours, so no file of a card scheme is hosted. Each mark is a `role="img"` with the brand's name; the list takes a spoken name (`label`). Each sits in a white chip of 48 by 32 px (`h-8 w-12`, `rounded-lg`, a hairline ring), or with `look="pill"` in a white pill of 54 by 34 px (`h-[2.125rem] w-[3.375rem]`, `rounded-full`). These brand colours are the only colours in the shop outside the tokens. Used as pills in "Delivery and payment" on the product page, and as chips in the summary of the checkout and at the foot of the footer; which methods the shop accepts is in [features/payments.md](../features/payments.md).
 
 ## Product pictures
 
@@ -105,10 +116,13 @@ The picture is `object-contain` on a white tile with padding, never cropped, and
 | --- | --- | --- |
 | A card in a grid | `(min-width: 1344px) 268px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw` | Square, `rounded-lg`, `p-3`; the first four of a grid load at once |
 | A card in a row | `(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw` | The same |
-| The gallery of the product page | `(min-width: 1344px) 566px, (min-width: 1024px) 42vw, (min-width: 768px) 46vw, 92vw` | Square `surface`, `rounded-2xl`; thumbnails 80 px (96 px from `sm`) |
+| The gallery of the product page (`GALLERY_SIZES` in `src/components/catalogue/product-gallery.tsx`) | `(min-width: 1344px) 500px, (min-width: 1024px) 38vw, (min-width: 768px) 44vw, 88vw` | A white square with corners of 22 px and a hairline, inside the glass box of the pictures; the first picture of a size loads at once |
+| The same picture enlarged (`ZOOM_SIZES`) | `(min-width: 1344px) 1000px, 76vw` | The same tile; the picture is drawn at twice its size, so the browser takes the file that is sharp at that width. Set only once the customer zooms |
+| A thumbnail of the gallery | `76px` | 58 px in the row under the picture; from `lg` as wide as the strip at its left (76 px less its padding); corners of 14 px |
 | A cart line | `80px` | 64 px on phones, 76 px from `sm`, `rounded-md` |
 | A checkout line | `56px` | 56 px, `rounded-lg` |
-| A search entry | `44px` | 44 px, `rounded-lg` |
+| A search entry | `52px` | 52 px, `rounded-sm` |
+| A line of the header's cart | `54px` | 54 px, `rounded-sm` |
 
 The largest width named is that of the page's container (84 rem, 1344 px): beyond it a card stays as wide as it is.
 

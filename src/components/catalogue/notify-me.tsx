@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
@@ -13,20 +13,20 @@ import {
 import type { Id, StockAlertAsked } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { AddToCart } from "./add-to-cart";
-import { cardSlot } from "./card-slot";
+import { cardSlot, notifySlot } from "./card-slot";
 
 // "Notify me" (doc 26), where "Add to cart" would stand for a pack size
 // that cannot be ordered: a block under the "Sold out" pill of the product
 // page and a button in the bar that page keeps above the tab bar on phones
-// (`notify-me-panel.tsx`), and a round bell in the price row of a product
-// card (here). A signed-in customer asks with one tap; a visitor gets a
+// (`notify-me-panel.tsx`), and a pill with a bell in the price row of a
+// product card (here). A signed-in customer asks with one tap; a visitor gets a
 // small form (the address and a box to tick, `notify-me-form.tsx`), in
 // place on the product page and in a panel that slides over the page from
 // a card (`notify-me-sheet.tsx`). Nothing is shown while the shop does not
 // offer the emails (`useStockAlerts().offered`).
 //
 // This file is what every product card carries: the state of a control and
-// the bell. The form and the panel are not in it.
+// the pill. The form and the panel are not in it.
 
 /** What one control is doing and has to say, per pack size. */
 export interface NotifyLocal {
@@ -208,16 +208,23 @@ function loadPanel(): Promise<Panel> {
 }
 
 /**
- * "Notify me" on a product card whose size cannot be ordered: a round bell
- * in the slot of the price row, where the basket stands otherwise. It
- * fills when the customer waits, and a second tap takes the request back,
- * like the heart of the wishlist. A visitor gets the form in a panel that
- * slides over the page; the panel, with the form and the dialog code
- * behind it, is fetched when the bell is first touched, focused or pointed
- * at, not with every card (as the phone menu fetches its panel). When the
- * API answers that the size can be ordered again, the basket takes the
- * bell's place (`data-back-again` lets the card drop its "Sold out" pill
- * and the grey of its picture).
+ * "Notify me" on a product card whose size cannot be ordered (owner,
+ * 2026-11-30: "Notify Pill", design N02 of the Product Card Lab; a round
+ * bell before): a white pill outlined in leaf, with a bell and the words,
+ * where the basket stands otherwise. It says what it does and, once the
+ * customer waits, what happened ("We'll email you" behind a check, on pale
+ * leaf); a second tap takes the request back, like the heart of the
+ * wishlist. Under the pointer the bell rings. The pill is wider than the
+ * basket: where it has no room beside the price it stands under it; on a
+ * narrow card it is set a little smaller, and on the narrowest (in German,
+ * whose word is longer, already on a phone 360 px wide) it is the bell
+ * alone. A visitor gets the form in a
+ * panel that slides over the page; the panel, with the form and the dialog
+ * code behind it, is fetched when the pill is first touched, focused or
+ * pointed at, not with every card (as the phone menu fetches its panel).
+ * When the API answers that the size can be ordered again, the basket
+ * takes the pill's place (`data-back-again` lets the card drop its "Sold
+ * out" pill and the grey of its picture).
  */
 export function NotifyMeBell({
   variantId,
@@ -248,7 +255,7 @@ export function NotifyMeBell({
   }
   if (!control.offered) return null;
 
-  // Touching or focusing the bell starts the download; the tap that
+  // Touching or focusing the pill starts the download; the tap that
   // follows usually finds it ready.
   const warmUp = () => void loadPanel().catch(() => {});
   const tap = async () => {
@@ -263,35 +270,56 @@ export function NotifyMeBell({
   };
 
   return (
-    <div className={cardSlot}>
+    <div className={notifySlot}>
       <button
         ref={bell}
         type="button"
         aria-pressed={waiting !== null}
         aria-busy={local.busy || undefined}
+        // The words on the pill lead its name, so that it can be spoken to.
         aria-label={
-          waiting ? t("cancelNamed", { name }) : t("notifyNamed", { name })
+          waiting
+            ? `${t("waitingShort")}. ${t("cancelNamed", { name })}`
+            : t("notifyNamed", { name })
         }
         onPointerEnter={warmUp}
         onTouchStart={warmUp}
         onFocus={warmUp}
         onClick={() => void tap()}
         className={cn(
-          "text-leaf-700 ring-leaf-600/15 hover:shadow-lift ease-glass grid size-10 shrink-0 place-items-center rounded-full ring-1 transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.94]",
-          waiting ? "bg-leaf-100" : "bg-leaf-50 hover:bg-leaf-100",
+          "group/notify ease-glass inline-flex h-10 max-w-full min-w-10 shrink-0 items-center justify-center rounded-full pr-3.5 pl-[0.6875rem] whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.96] @max-[10.25rem]:pr-2.5 @max-[10.25rem]:pl-2 @max-[8.25rem]:pr-0 @max-[8.25rem]:pl-0 [&:lang(de)]:@max-[9.25rem]:pr-0 [&:lang(de)]:@max-[9.25rem]:pl-0",
+          waiting
+            ? "bg-leaf-50 text-leaf-800 shadow-[inset_0_0_0_1px_var(--color-leaf-200)]"
+            : "text-leaf-700 hover:bg-leaf-50 bg-white shadow-[inset_0_0_0_1.5px_var(--color-leaf-600)]",
         )}
       >
-        {local.busy ? (
-          <Spinner className="size-4.5" />
-        ) : waiting ? (
-          <BellRing
-            aria-hidden="true"
-            className="animate-count-pop size-5 fill-current"
-            strokeWidth={2.1}
-          />
-        ) : (
-          <Bell aria-hidden="true" className="size-5" strokeWidth={2.1} />
-        )}
+        {/* Mounted afresh when the answer changes, so the pill pops once. */}
+        <span
+          key={waiting ? "waiting" : "idle"}
+          className={cn(
+            "inline-flex min-w-0 items-center gap-1.5 @max-[10.25rem]:gap-1",
+            (waiting || local.cancelled) && "animate-count-pop",
+          )}
+        >
+          {local.busy ? (
+            <Spinner className="size-4" />
+          ) : waiting ? (
+            <Check
+              aria-hidden="true"
+              className="size-[0.9375rem] shrink-0"
+              strokeWidth={2.75}
+            />
+          ) : (
+            <Bell
+              aria-hidden="true"
+              className="group-hover/notify:animate-wiggle size-4 shrink-0"
+              strokeWidth={2.2}
+            />
+          )}
+          <span className="truncate text-[0.8125rem] leading-none font-semibold @max-[10.25rem]:text-xs @max-[10.25rem]:leading-none @max-[8.25rem]:hidden [&:lang(de)]:@max-[9.25rem]:hidden">
+            {waiting ? t("waitingShort") : t("notifyShort")}
+          </span>
+        </span>
       </button>
       {/* Always in the tree, so that the change of its text is read out. */}
       <span role="status" className="sr-only">

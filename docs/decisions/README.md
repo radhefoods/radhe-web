@@ -6,6 +6,7 @@ Why the shop is the way it is. The [decision log](decision-log.md) records what 
 
 - One section per round of decisions, headed by its topic and its date. A new section goes at the top of the file, under the introduction.
 - A section is a table: the decision, and the reason. The owner's own words are quoted where they set a rule.
+- A round that is built in parts has one subsection per part, added to its section when the part is built (the section of 2026-11-30).
 - A section is not rewritten when the shop changes later: a later decision gets its own section and says what it replaces. The log is a record, so it names files and paths as they were on its day ([old paths](../archive/README.md#old-paths)).
 - What was deliberately not built, and what the API could not do, is written down too: it answers the question before it is asked again.
 
@@ -17,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-11-30 | The designs chosen from the labs, built part by part (part 1: the header, the search and the header of the checkout; part 2: the footer; part 3: the sign-in pages; part 4: the account; part 5: the boxes of an order in the summary; part 6: the product page; part 7: "Notify me" and a sold-out product card). Every part is built |
 | 2026-11-25 | The basket of a product card opens and says "Add" |
 | 2026-11-24 | The cart and the checkout in the chosen designs, the boxes under the button |
 | 2026-10-31 | Liquid glass · Product page after a layout reference |

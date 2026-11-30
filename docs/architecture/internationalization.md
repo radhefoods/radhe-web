@@ -64,7 +64,7 @@ Every page with both addresses is listed in [routing.md](routing.md).
 
 ## The language switch
 
-`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE as a segmented control, in the header (`src/components/shell/header.tsx`) and in the frame of the checkout. It keeps the customer on the same page:
+`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE in the header (`src/components/shell/header.tsx`), which the checkout shares: as two words, the current one on grey (`look="toggle"`). The footer shows it a second time, as a segmented control (`look="pill"`) and as a group instead of a navigation (`landmark={false}`), so a page has one navigation named "Switch language". It keeps the customer on the same page:
 
 | Page | Where the other language's address comes from |
 | --- | --- |
@@ -93,27 +93,27 @@ The API does not translate its error messages. The shop translates the `code` wi
 
 ## The texts
 
-`messages/en.json` and `messages/de.json` hold every text of the interface in 36 namespaces with the same keys.
+`messages/en.json` and `messages/de.json` hold every text of the interface in 38 namespaces with the same keys.
 
 | Namespace | Holds |
 | --- | --- |
 | `site` | The name of the shop and its tagline |
 | `language` | The names of the two languages |
 | `common` | The skip link, "close", "try again", the search field and its dropdown, "Tax included.", the general error |
-| `nav` | Header, tab bar, the groups of the category navigation, the spoken labels of account, cart and wishlist |
-| `product` | The add-to-cart control and the stepper, why a size cannot be ordered, the heart of the wishlist, the product page, delivery and payment beside the button (`info`) |
+| `nav` | Header, tab bar, the groups of the category navigation, the spoken labels of account, cart and wishlist, the announcement band (`announcements`, `hideAnnouncements`), the account's panel of the header (`menu`, whose three lines on what an account is for also stand on the cover of the sign-in pages) |
+| `product` | The add-to-cart control and the stepper, why a size cannot be ordered, the heart of the wishlist, the product page with its gallery (`gallery`), its buying row (`addCompact`, `inCart`, `inCartNamed`), "Best value" (`bestValue`), its tabs (`tabs`, `ingredientsAndAllergens`) and the row "Popular items" (`popularTitle`), delivery and payment under the buying row (`info`) |
 | `catalogue` | Lists: titles, intro texts, descriptions for search engines, pagination, empty lists, the page of all categories |
 | `filters` | The filter panel and the sorting |
 | `home` | The home page: hero, steps, rows, the carousel, the delivery card |
-| `footer` | The footer |
+| `footer` | The footer: the headings and links of its columns, the band about the news (`newsTitle`, `newsText`, `newsCta`, `newsHint`), the way back to the top (`toTop`) |
 | `cart` | The cart page, the rows of the bill, the problems of a line (`issue`) |
-| `shipping` | The boxes of a bill (delivery by the box) |
+| `shipping` | The boxes of a bill (delivery by the box): the pills of the boxes and the sentence under them, the line under the row "Delivery", the notes on a lost free box |
 | `wishlist` | The wishlist page and its lists |
-| `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields |
+| `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields, the cover of their frame (`cover`) |
 | `address` | The address form |
 | `checkout` | The checkout |
 | `legal` | The version line of a legal text and the descriptions of the six legal pages |
-| `account` | The frame of the account and its overview |
+| `account` | The frame of the account with the groups of its navigation (`groups`) and the trail of a page (`trail`), its overview, the notifications page |
 | `orders` | Orders: list, detail, statuses, cancelling, the guest order (`guest`) |
 | `payment` | The payment of an order and the way back from the payment page |
 | `documents` | Invoices and credit notes |
@@ -127,7 +127,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `help` | "How it works" (`howItWorks`) and "Delivery and payment" (`delivery`) |
 | `faq`, `blog` | The fixed texts of the FAQ and the blog; their content comes from the API |
 | `unsubscribe` | The page behind the unsubscribe link |
-| `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages; the two pages behind the links of its emails |
+| `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
 | `staticLegal` | The titles of the legal pages read from `content/legal` and the note on an unfinished template |
 | `cookieNotice`, `invitation` | The cookie notice; the note about a referral code |
 | `notFound` | The 404 page |
@@ -157,8 +157,8 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | Feature | Example | Where |
 | --- | --- | --- |
 | Placeholders | `"searchAll": "View all results for “{q}”"` | Throughout |
-| Plurals | `{count, plural, one {# day} other {# days}}`, with `=0` for "empty" in the spoken labels of cart and wishlist | 56 texts in English, 54 in German |
-| Ordinals | `{number, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}` | Two English texts of `shipping` ("the 2nd box"); German writes `{number}.` |
+| Plurals | `{count, plural, one {# day} other {# days}}`, with `=0` for "empty" in the spoken labels of cart and wishlist | 55 texts in English, 53 in German |
+| Ordinals | `{number, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}` | Three English texts of `shipping` (`pillBox`, `spaceIn`, `spaceFullIn`: "2nd box", "in the 2nd box"); German writes `{number}.` |
 | Tags | `<b>`, `<em>` and the like, rendered with `t.rich` or `t.markup` | The hero's title, the bill, the boxes, the checkout, the profile, the sign-up, the referral note |
 
 No `select` is used. Numbers that come from the API are formatted by the shop's own functions before they go into a text.

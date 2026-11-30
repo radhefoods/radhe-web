@@ -17,7 +17,8 @@ The shop keeps no global store. What the API knows is held in TanStack Query's c
 | The language | The address; the cookie `NEXT_LOCALE` for a request without a language | `src/proxy.ts` |
 | The open order attempt, the token of a guest order | `sessionStorage` | `src/lib/checkout/order-attempt.ts`, `src/lib/orders/guest-token.ts` |
 | A referral code from a link | `localStorage` | `src/lib/referral/referral-code.ts` |
-| What is typed into a form, an open menu or sheet | The component (`useState`, `react-hook-form` for the address form) | The component |
+| What is typed into a form, an open menu, panel or sheet, the folded announcement band, the scrolled look of the header; on the product page the chosen picture and whether it is enlarged, the chosen tab, and the number to add before the size is in the cart | The component (`useState`, `react-hook-form` for the address form) | The component |
+| Which side of the sign-in pages was left last, and when (the cover slides only on the way from one side to the other) | A variable of the module, in the memory of the page: gone with a reload | `src/components/auth/auth-cover.tsx` |
 
 ## Providers and contexts
 
@@ -77,7 +78,7 @@ A key carries the language where the answer holds translated text.
 | `["wishlist", "preview", locale, entries]` | A visitor's list with its products (`POST /v1/store/wishlist/preview`) | 30 s | `src/features/wishlist/wishlist.tsx` |
 | `["wishlists"]`, `["wishlist", "named", id, locale]` | A customer's lists; one named list | 30 s | `src/features/wishlist/wishlists.ts` |
 | `["stock-alerts", locale]` | The pack sizes a customer waits for (`GET /v1/store/me/stock-alerts`), asked while "Notify me" is offered and a control or the account page needs it | 30 s | `src/features/stock-alerts/list-cache.ts` (the key), `src/features/stock-alerts/stock-alerts.tsx` |
-| `["account", "overview"]` | The counts and tiles of the account | 30 s | `src/features/account/overview.ts` |
+| `["account", "overview"]` | The counts and figures of the account; the account's panel of the header reads the same entry while it is open | 30 s | `src/features/account/overview.ts` |
 | `["account", "rewards"]`, `["account", "rewards", "history"]` | The coins; their history, page by page | 30 s; at once | `src/features/account/rewards.ts`, `src/components/account/rewards-view.tsx` |
 | `["account", "referral"]` | The referral code and the invitations | 30 s | `src/components/account/referral-view.tsx` |
 | `["account", "reviews"]`, `["account", "reviewable"]`, `["orderReview", orderNumber, locale]` | The customer's reviews, the orders still to review, the review of one order | At once | `src/features/reviews/reviews.ts` |
@@ -185,4 +186,5 @@ Components see neither side: `useCart` gives quantities and one `setQuantity`, `
 | --- | --- |
 | A persisted query cache | A reload asks the API again; nothing of a customer is written to storage |
 | A draft of the checkout | The guest's email address, the typed address and the choice of the guest checkout are component state: a reload starts the page over |
+| Recent searches; that the announcement band was folded away | Nothing is stored: the search keeps no history, and a reload shows the band again |
 | A global store | No Redux, Zustand or similar; the two contexts and the query cache are all there is |

@@ -22,7 +22,11 @@ export default async function ForgotPasswordPage({ params }: Props) {
   await localeOf(params);
   const t = await getTranslations("auth");
   return (
-    <AuthPage title={t("forgotTitle")} intro={t("forgotIntro")}>
+    <AuthPage
+      title={t("forgotTitle")}
+      intro={t("forgotIntro")}
+      switchHref="/sign-up"
+    >
       <AreaMessages area="signIn">
         <ForgotPasswordForm />
       </AreaMessages>

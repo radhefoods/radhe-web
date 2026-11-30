@@ -192,7 +192,7 @@ Every other code is shown as its sentence.
 | `AUTH_TOKEN_INVALID`, `CUSTOMER_NOT_FOUND` (on `GET /v1/store/me`) | `src/features/session/session.ts` | Nobody is signed in: the hint is removed, no error |
 | `CATEGORY_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `BLOG_POST_NOT_FOUND`, `NOT_FOUND` | `src/features/catalogue/data.ts`, `src/features/content/data.ts` | The 404 page |
 | `LEGAL_DOCUMENT_NOT_FOUND`, `BAD_REQUEST` | `src/features/legal/data.ts` | The page counts as not published |
-| `NOT_FOUND` (on the overview) | `src/components/account/overview.tsx` | An API without the overview: the tiles are left out |
+| `NOT_FOUND` (on the overview) | `src/components/account/overview.tsx` | An API without the overview: the figures and the side column are left out |
 | `CUSTOMER_EMAIL_TAKEN` | `src/components/auth/sign-up-form.tsx` | Says so at the email field, with a link to the sign-in |
 | `CUSTOMER_EMAIL_TAKEN` | `src/components/checkout/checkout-view.tsx` (guest) | Goes to the sign-in with the email filled in and the way back to the checkout |
 | `PASSWORD_TOO_WEAK` | `src/components/auth/sign-up-form.tsx`, `src/components/auth/reset-password-form.tsx` | A text at the password field, which is emptied and focused |

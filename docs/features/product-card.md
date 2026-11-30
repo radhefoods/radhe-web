@@ -5,7 +5,7 @@ The card that stands for one pack size of a product in every list and row of the
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-16 (one card per pack size); the basket that opens since 2026-11-25 |
+| **Since** | 2026-10-16 (one card per pack size); the basket that opens since 2026-11-25; the pill of "Notify me" since 2026-11-30 |
 | **Pages** | The product lists, the rows of the home page and of the product page, the wishlist |
 | **Code** | `src/components/catalogue/product-card.tsx`, `src/components/catalogue/add-to-cart.tsx`, `src/components/catalogue/price.tsx`, `src/components/catalogue/product-image.tsx`, `src/features/cart/fly-to-cart.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) for the data; [Cart](../api/endpoints.md#cart) and [Wishlist](../api/endpoints.md#wishlist) for its two controls |
@@ -26,7 +26,7 @@ A solid white card with soft corners. Its parts from top to bottom:
 | 4 | Pill, bottom right of the tile | "Sold out" or "Currently not available" with an icon | The size cannot be ordered |
 | 5 | Brand | A small tracked line in capitals | The product has a brand |
 | 6 | Name | The product's name and, in a quieter tone, the pack size in brackets: "Guava / Jamfal (500g)". A link to the product page. Two lines, kept even when one would do | Always |
-| 7 | Price row | The price, the regular price struck through when reduced, the price per unit under it; at the right end the basket, or the stepper in its place | The basket and stepper only when the size can be ordered. For a size that cannot, the bell of "Notify me" stands in the same slot while the shop offers it ([back-in-stock emails](back-in-stock.md)); otherwise the slot is not there |
+| 7 | Price row | The price, the regular price struck through when reduced, the price per unit under it; at the right end the basket, or the stepper in its place | The basket and stepper only when the size can be ordered. For a size that cannot, the pill of "Notify me" stands in the basket's place while the shop offers it ([back-in-stock emails](back-in-stock.md#on-a-product-card)); otherwise nothing stands there |
 
 Nothing else is on a card: other pack sizes, the description and the delivery promise are on the [product page](product-page.md).
 
@@ -49,7 +49,7 @@ A page that opens with the size already in the cart shows the stepper at once, w
 | --- | --- |
 | Can be ordered | Parts 1 to 3 and 5 to 7 |
 | Few left | The wheat badge, and the same words for screen readers |
-| Sold out, or switched off | The picture at 40 % and grey, the pill on the tile, no discount badge, no basket; price and name stay. While "Notify me" is offered, its bell in the basket's slot |
+| Sold out, or switched off | The picture at 40 % and grey, the pill on the tile, no discount badge, no basket; price and name stay. While "Notify me" is offered, its pill in the basket's place: a bell and "Notify me", or a check and "We'll email you" once the customer waits |
 | "Notify me" learnt that the size can be ordered again | The basket in the slot, the picture in colour, no pill ([back-in-stock emails](back-in-stock.md#what-the-api-refuses)) |
 | No picture, or its file cannot be loaded | The Radhe mark ghosted on the tile with "coming soon" |
 | Adding fails (cart full, the API refuses) | A red message at the top of the window; see [Cart](cart.md) |
@@ -79,6 +79,8 @@ The card is a container (`@container`) and decides by its own width, as it stand
 | Narrower than 14 rem | The price on a line of its own; the slot under it, the full width, its content at the right |
 
 The slot is as large with the basket in it as with the stepper, so the price neither moves nor wraps differently when the stepper opens.
+
+A card whose size cannot be ordered has no basket. The pill of "Notify me" is wider than the basket and has a slot of its own (`notifySlot`): at the right end of the price row from 14 rem, on a row of its own under the price where the two do not fit side by side or the card is narrower, and the bell alone on the narrowest cards. The widths are in [back-in-stock emails](back-in-stock.md#on-a-product-card).
 
 ### When the basket opens
 
@@ -121,7 +123,8 @@ Both links of a card (the tile and the name) are `IntentLink`: the product page 
 | After the press | "Added", through a status region, for 1.5 s |
 | The stepper | A group "Quantity of {name}" with "One less", "One more" and, at the minimum, "Remove from cart"; the number is announced as it changes |
 | The heart | A toggle "Save to wishlist: {name}" or "Remove from wishlist: {name}"; "Saved to your wishlist" is spoken |
-| The pill | Plain text, not a button |
+| The pill of the reason ("Sold out") | Plain text, not a button |
+| The pill of "Notify me" | A toggle "Notify me when {name} is back"; while the customer waits "We'll email you. Cancel the notification for {name}" |
 
 **Many cards.** A list holds seventy and more controls. Each reads only its own number from the cart and its own answer from the wishlist and renders again only when that changes (`memo`).
 
@@ -140,9 +143,9 @@ Both links of a card (the tile and the name) are `IntentLink`: the product page 
 | File | What it is |
 | --- | --- |
 | `src/components/catalogue/product-card.tsx` | `ProductCard`: the layout, the badges, the name, the price row with its slot |
-| `src/components/catalogue/add-to-cart.tsx` | `AddToCart`: the basket (`look="card"`), the full button of the product page, the stepper, the pill; `measureRoom` |
-| `src/components/catalogue/card-slot.ts` | `cardSlot`: the classes of the slot at the end of the price row |
-| `src/components/catalogue/notify-me.tsx` | `NotifyMeBell`: the bell of "Notify me" in the slot ([back-in-stock emails](back-in-stock.md)) |
+| `src/components/catalogue/add-to-cart.tsx` | `AddToCart`: the basket (`look="card"`), the full button of the product page's phone bar, the stepper, the pill; `measureRoom` |
+| `src/components/catalogue/card-slot.ts` | `cardSlot`: the classes of the slot at the end of the price row; `notifySlot`: those of the slot of the pill of "Notify me" |
+| `src/components/catalogue/notify-me.tsx` | `NotifyMeBell`: the pill of "Notify me" in the basket's place ([back-in-stock emails](back-in-stock.md)) |
 | `src/components/catalogue/price.tsx` | `Price`: price, regular price, price per unit |
 | `src/components/catalogue/product-image.tsx` | `ProductImage`: the picture in three widths, and the mark for none or a broken one |
 | `src/components/catalogue/wishlist-button.tsx` | `WishlistButton`: the heart |

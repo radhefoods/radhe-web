@@ -8,7 +8,7 @@ import type { Bill, BillShipping, Cents } from "@/lib/api/types";
 
 /**
  * The case the delivery of a bill is in, in the order of the document's
- * table; the card under the checkout button (`BoxShipping`) words it.
+ * table; the pills under the button of the summary (`BoxShipping`) word it.
  * Every number in it is one the API sent.
  */
 export type ShippingMessage =

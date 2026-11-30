@@ -4,7 +4,10 @@ import { AuthPage } from "@/components/auth/auth-page";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
-import { parseReturnTo } from "@/lib/navigation/return-to";
+import {
+  DEFAULT_RETURN_TARGET,
+  parseReturnTo,
+} from "@/lib/navigation/return-to";
 import { isReferralCode } from "@/lib/referral/referral-code";
 
 type Props = PageProps<"/[locale]/sign-up">;
@@ -29,9 +32,16 @@ export default async function SignUpPage({ params, searchParams }: Props) {
 
   return (
     <AuthPage
+      side="up"
       title={t("signUpTitle")}
       intro={
         returnTo === "/checkout" ? t("signUpCheckoutNote") : t("signUpIntro")
+      }
+      // The way to "Sign in" keeps the page the customer wanted.
+      switchHref={
+        returnTo === DEFAULT_RETURN_TARGET
+          ? "/sign-in"
+          : { pathname: "/sign-in", query: { returnTo } }
       }
     >
       <AreaMessages area="signIn">

@@ -16,7 +16,7 @@ Recipes, kitchen tips and news that Radhe Foods writes in the admin panel, shown
 
 ## What the customer sees
 
-The blog is reached from the help column of the footer ("Blog"). The header has no link to it.
+The blog is reached from the column "Shop" of the footer ("Blog"). The header has no link to it.
 
 ### The list pages
 

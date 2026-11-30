@@ -23,7 +23,7 @@ The wishlist keeps products for later. A heart on every product saves it; the wi
 | Where | Look | What it saves |
 | --- | --- | --- |
 | The top corner of the picture of a product card (`src/components/catalogue/product-card.tsx`) | A small round button of soft glass (`tile`) | The product, without a pack size |
-| The corner of the picture on the product page (`PackSizeWishlist` in `src/components/catalogue/product-purchase.tsx`) | A larger round button of glass (`box`) | The product with the pack size that is chosen on the page |
+| The end of the buying row of the product page, after the number and the button (`PackSizeWishlist` in `src/components/catalogue/product-purchase.tsx`) | A round button as high as the button beside it, 54 px: white with the outline of a field, pale red with a red outline once the product is saved (`row`) | The product with the pack size that is chosen on the page |
 | The end of a line of the cart, beside the bin (`src/components/cart/cart-view.tsx`) | A quiet round button (`plain`) | The product with the pack size of the line; the line stays in the cart |
 
 A tap toggles the heart at once: it fills red and pops when the product is saved, and empties when it is taken off. The button is a toggle for assistive technology (`aria-pressed`), named "Save to wishlist: {name}" or "Remove from wishlist: {name}"; after a tap a screen reader hears "Saved to your wishlist" or "Removed from your wishlist" once.
@@ -34,7 +34,7 @@ When a save does not go through, the heart turns back and a toast says why for e
 
 ### The heart of the header
 
-For everyone, signed in or not: a heart that leads to the wishlist page, with the number of saved products in a wheat bubble ("99+" above 99) and a spoken label that carries the count ("Wishlist, 1 product", "Wishlist, empty"). For a customer the number is that of the default list. The account's navigation and its overview link to the same page ([account](account.md)).
+For everyone, signed in or not: a heart that leads to the wishlist page, with the number of saved products at its corner, white on leaf ("99+" above 99), and a spoken label that carries the count ("Wishlist, 1 product", "Wishlist, empty"). For a customer the number is that of the default list. The account's panel of the header, the account's navigation and its overview link to the same page ([header](header-navigation-footer.md#the-accounts-panel), [account](account.md)).
 
 ### The wishlist page of a visitor
 
@@ -157,7 +157,7 @@ Every answer of a list endpoint is the whole list and replaces the cached one. A
 | `src/components/wishlist/wishlist-item-actions.tsx` | `WishlistItemActions`: "Move to …", "Copy to …", "Remove from this list" |
 | `src/components/catalogue/wishlist-button.tsx` | `WishlistButton`, the heart |
 | `src/components/catalogue/wishlist-problem.tsx` | The toast for a save that failed |
-| `src/components/shell/wishlist-link.tsx` | The heart of the header and its bubble |
+| `src/components/shell/wishlist-link.tsx` | The heart of the header and its count |
 | `src/features/wishlist/wishlist.tsx` | `WishlistProvider`, `useWishlist` (the default list for both kinds of visitor, the hand-over on sign-in), `useWishlistProducts` |
 | `src/features/wishlist/wishlists.ts` | The named lists: `useWishlists`, `useNamedWishlist`, `useWishlistsRefresh`, `useStoreWishlist` |
 | `src/lib/wishlist/guest-wishlist.ts` | The visitor's list in `localStorage`: limits, `sanitizeWishlist`, `saveProduct`, `removeProduct` |

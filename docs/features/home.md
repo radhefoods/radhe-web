@@ -27,7 +27,7 @@ The regions in reading order. A region without data is left out; the page never 
 | 4 | One row per category | `CategoryRow` in `src/components/home/category-row.tsx` | `GET /v1/store/products` per category | The category's first page holds a card |
 | 5 | "What our customers say" | `CustomerReviews` in `src/components/home/customer-reviews.tsx` | `GET /v1/store/reviews` | A review is published |
 
-The frame around the page (promise strip, header, footer, tab bar) is described in [Header, navigation and footer](header-navigation-footer.md). The home page has no trust items of its own: the three promises stand in the strip above the header.
+The frame around the page (announcement band, header, footer, tab bar) is described in [Header, navigation and footer](header-navigation-footer.md). The home page has no trust items of its own: the three promises stand in the band above the header.
 
 ### 1. The hero
 
@@ -136,7 +136,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 
 ## Not built
 
-- An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md)).
+- An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md); the news of the shop have a band in the footer of every page, which leads to the profile, see [Header, navigation and footer](header-navigation-footer.md#footer)).
 - Arrows or a pause button on the carousel: dots and swipe only.
 - Personal recommendations or "recently viewed": "Popular right now" is the same for everyone.
 - A popularity ranking of categories: the order is the admin's; the API knows none.
@@ -148,7 +148,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | `src/app/[locale]/(shop)/page.tsx` | The page: reads everything, decides hero and regions, metadata and structured data |
 | `src/components/home/hero-carousel.tsx` | The banner carousel: track, drag, dots, autoplay |
 | `src/components/home/delivery-promise-card.tsx` | The ticket of the hero band |
-| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with heading, link and arrows, shared with the product page and the cart |
+| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with heading, link and arrows, shared with the product page |
 | `src/components/home/category-row.tsx` | A row that fetches its further pages in the browser |
 | `src/components/home/customer-reviews.tsx` | The reviews section; `HOME_REVIEWS` is 3 |
 | `src/components/catalogue/category-tiles.tsx` | The row of category cards |

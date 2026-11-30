@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { signupCode } from "./helpers";
+import { cartControl, signupCode } from "./helpers";
 
 const MOCK = "http://localhost:3000";
 const PASSWORD = "Mangoes-in-May-2026";
@@ -29,11 +29,21 @@ test.describe("the category navigation", () => {
       name: "Categories",
       exact: true,
     });
-    // "All products", then the groups of the catalogue; a category that
-    // is the only one of its group stands in the bar as itself.
+    // The groups of the catalogue; a category that is the only one of its
+    // group stands in the bar as itself. "All categories" is the last
+    // item: its menu lists every group and leads on to all products.
+    const everything = nav.getByRole("button", { name: "All categories" });
+    await expect(everything).toHaveAttribute("aria-expanded", "false");
+    await everything.click();
+    await expect(everything).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      nav.getByRole("group", { name: "Rice, Flour & Dal" }),
+    ).toContainText("Pulses & Lentils");
     await expect(
       nav.getByRole("link", { name: "All products" }),
     ).toHaveAttribute("href", "/en/products");
+    await everything.click();
+    await expect(everything).toHaveAttribute("aria-expanded", "false");
     const staples = nav.getByRole("button", { name: "Rice, Flour & Dal" });
     const snacks = nav.getByRole("button", { name: "Snacks & Drinks" });
     await expect(staples).toHaveAttribute("aria-expanded", "false");
@@ -693,17 +703,17 @@ test.describe("finding products", () => {
   }) => {
     test.skip(isMobile, "the panel of wide screens");
     await page.goto("/en/products");
-    await expect(page.getByText("22 products")).toBeVisible();
+    await expect(page.getByText("22 products", { exact: true })).toBeVisible();
 
     // Two brands are "any of them"; the counts say what each would leave.
     await page.getByText("Brand", { exact: true }).click();
     await page.getByLabel("MDH").check();
     await expect(page).toHaveURL(/brand=MDH/);
-    await expect(page.getByText("3 products")).toBeVisible();
+    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Amul")).toBeEnabled();
     await page.getByLabel("Amul").check();
     await expect(page).toHaveURL(/brand=MDH&brand=Amul/);
-    await expect(page.getByText("4 products")).toBeVisible();
+    await expect(page.getByText("4 products", { exact: true })).toBeVisible();
     await expect(card(page, "Pure Ghee (500ml)")).toBeVisible();
     await expect(card(page, "Basmati Rice")).toHaveCount(0);
     // The one that was ticked keeps the focus.
@@ -719,11 +729,11 @@ test.describe("finding products", () => {
     ]);
     await applied.getByRole("link", { name: "Remove filter: Amul" }).click();
     await expect(page).toHaveURL(/brand=MDH$/);
-    await expect(page.getByText("3 products")).toBeVisible();
+    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
 
     await applied.getByRole("link", { name: "Clear all filters" }).click();
     await expect(page).toHaveURL(/\/en\/products$/);
-    await expect(page.getByText("22 products")).toBeVisible();
+    await expect(page.getByText("22 products", { exact: true })).toBeVisible();
   });
 
   test("the offers switch narrows the list and the sorting reorders it", async ({
@@ -734,7 +744,7 @@ test.describe("finding products", () => {
     await page.goto("/en/products");
     await page.getByLabel("Offers").check();
     await expect(page).toHaveURL(/onSale=1/);
-    await expect(page.getByText("3 products")).toBeVisible();
+    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
     await page.getByText(/^Sort by:/).click();
     await page.getByLabel("Price: low to high").check();
     await expect(page).toHaveURL(/sort=price_asc/);
@@ -762,7 +772,7 @@ test.describe("finding products", () => {
       })
       .click();
     await expect(page).toHaveURL(/\/en\/products\?brand=MDH$/);
-    await expect(page.getByText("3 products")).toBeVisible();
+    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
   });
 
   test("a list shows only the filters its products support, in German too", async ({
@@ -780,7 +790,7 @@ test.describe("finding products", () => {
     // The box of the filter, not a button of a card that names "(400g)".
     await page.getByRole("checkbox", { name: "400g" }).check();
     await expect(page).toHaveURL(/packSize=400g/);
-    await expect(page.getByText("2 Produkte")).toBeVisible();
+    await expect(page.getByText("2 Produkte", { exact: true })).toBeVisible();
     // The matching size stands for its product.
     await expect(
       card(page, "Kurkuma, gemahlen").getByRole("heading"),
@@ -819,7 +829,7 @@ test.describe("finding products", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spices");
     // The count names products; the cards are the pack sizes (one per
     // size in rounds, the way the category is set in the admin).
-    await expect(page.getByText("4 products")).toBeVisible();
+    await expect(page.getByText("4 products", { exact: true })).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(7);
     await expect(card(page, "Garam Masala")).toBeVisible();
     await expect(card(page, "Cumin Seeds (100g)")).toBeVisible();
@@ -848,9 +858,7 @@ test.describe("the cart of a visitor", () => {
     await expect(quantity).toContainText("1");
     await quantity.getByRole("button", { name: "One more" }).click();
     await expect(quantity).toContainText("2");
-    await expect(
-      page.getByRole("link", { name: "Cart, 2 items" }).first(),
-    ).toBeAttached();
+    await expect(cartControl(page, "Cart, 2 items").first()).toBeAttached();
 
     await page.reload();
     await expect(
@@ -968,6 +976,15 @@ test.describe("the cart of a visitor", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await thumbnails.getByRole("button", { name: "Picture 2 of 3" }).click();
     await expect(photo).toHaveAttribute("alt", "Back of the 400 g bag");
+    // The arrows on the picture turn to the next and the one before, and
+    // around the ends.
+    const third = thumbnails.getByRole("button", { name: "Picture 3 of 3" });
+    await tile.getByRole("button", { name: "Next picture" }).click();
+    await expect(third).toHaveAttribute("aria-pressed", "true");
+    await tile.getByRole("button", { name: "Next picture" }).click();
+    await expect(photo).toHaveAttribute("alt", "Turmeric Powder (400 g)");
+    await tile.getByRole("button", { name: "Previous picture" }).click();
+    await expect(third).toHaveAttribute("aria-pressed", "true");
 
     // The 1 kg bag has no picture: the mark of the shop, no thumbnails,
     // and never the picture of another size.
@@ -997,10 +1014,14 @@ test.describe("the cart of a visitor", () => {
       ),
     ).toBe(true);
 
-    // The heart and the flight into the cart keep their tile.
+    // The heart of the wishlist stands in the buying row (2026-11-30;
+    // in the corner of the picture before), and follows the size.
     await expect(
-      tile.getByRole("button", { name: /Turmeric Powder \(100g\)/ }),
+      main.getByRole("button", {
+        name: "Save to wishlist: Turmeric Powder (100g)",
+      }),
     ).toBeVisible();
+    await expect(tile.getByRole("button", { name: /wishlist/ })).toHaveCount(0);
 
     // In German, opened on the size without a picture, then to one with.
     await page.goto("/de/produkte/kurkuma-gemahlen-1kg");
@@ -1197,13 +1218,13 @@ test.describe("the cart of a visitor", () => {
     );
   });
 
-  test("the product page: stock chip, limits, accordions, more from the category, the categories", async ({
+  test("the product page: stock, limits, tabs, more from the category, popular items, the categories", async ({
     page,
     isMobile,
   }) => {
     await page.goto("/en/products/aloo-bhujia-400g");
     const main = page.getByRole("main");
-    // Under the button: the stock and the delivery estimate of the settings.
+    // Under the sizes: the stock and the delivery estimate of the settings.
     await expect(main.getByText("In stock", { exact: true })).toBeVisible();
     await expect(main.getByText("2 to 4 working days")).toBeVisible();
     await expect(page.getByText("At most 12 per order")).toBeVisible();
@@ -1227,46 +1248,122 @@ test.describe("the cart of a visitor", () => {
       await expect(methods.getByRole("img", { name })).toBeVisible();
     }
 
-    // The details fold out on a tap.
-    const details = main.getByText("Product details", { exact: true });
+    // The texts are tabs (owner, 2026-11-30): the details open on a tap.
+    const tabs = main.getByRole("tablist", { name: "Product information" });
+    const details = tabs.getByRole("tab", { name: "Product details" });
+    await expect(details).toHaveAttribute("aria-selected", "false");
     await expect(main.getByText("Item number")).toBeHidden();
     await details.click();
+    await expect(details).toHaveAttribute("aria-selected", "true");
     await expect(main.getByText("Item number")).toBeVisible();
+    await expect(
+      main.getByRole("tabpanel", { name: "Product details" }),
+    ).toContainText("Item number");
 
-    // More from the category, as a row with the way to the whole category;
-    // then the categories of the shop.
+    // Three rows close the page (owner, 2026-11-30): more from the
+    // category, with the way to the whole category; the popular products;
+    // the popular categories, as on the home page.
     const related = page.getByRole("region", { name: /^More from / });
     await expect(related.getByRole("article").first()).toBeVisible();
     await expect(
       related.getByRole("link", { name: /^View all / }),
     ).toHaveAttribute("href", /\/en\/category\//);
-    const categories = page.getByRole("region", { name: "Shop by category" });
+    const popular = page.getByRole("region", { name: "Popular items" });
+    await expect(popular.getByRole("article").first()).toBeVisible();
+    // The product of the page is not among them.
+    await expect(
+      popular.getByRole("heading", { name: /^Aloo Bhujia/ }),
+    ).toHaveCount(0);
+    const categories = page.getByRole("region", {
+      name: "Popular categories",
+    });
     await expect(
       categories.getByRole("link", { name: /Rice/ }).first(),
     ).toHaveAttribute("href", "/en/category/rice");
     if (!isMobile) {
       await expect(
-        categories.getByRole("link", { name: "All products" }),
+        popular.getByRole("link", { name: "See all products" }),
       ).toHaveAttribute("href", "/en/products");
+      await expect(
+        categories.getByRole("link", { name: "See all categories" }),
+      ).toHaveAttribute("href", "/en/categories");
     }
+    // In this order.
+    await expect(
+      main.locator("#product-related, #product-popular, #product-categories"),
+    ).toHaveText([/^More from /, "Popular items", "Popular categories"]);
 
-    // "About this product" is closed at first and opens on a tap.
+    // "About this product" is the tab that is open at first; another tab
+    // takes its place, and it comes back on a tap.
     await page.goto("/en/products/basmati-rice-1kg");
     const about = page.getByRole("main").getByText("Biryani");
+    await expect(about).toBeVisible();
+    const riceTabs = page.getByRole("main").getByRole("tablist");
+    await riceTabs.getByRole("tab", { name: "Product details" }).click();
     await expect(about).toBeHidden();
+    // The arrow keys move between the tabs.
+    await page.keyboard.press("Home");
+    await expect(
+      riceTabs.getByRole("tab", { name: "About this product" }),
+    ).toBeFocused();
+    await expect(about).toBeVisible();
+    // The button of the page puts its product into the cart.
     await page
       .getByRole("main")
-      .getByText("About this product", { exact: true })
-      .click();
-    await expect(about).toBeVisible();
-    await page
-      .getByRole("button", { name: "Add to cart: Aloo Bhujia (400g)" })
+      .getByRole("button", { name: "Add to cart: Basmati Rice (1kg)" })
       .filter({ visible: true })
       .first()
       .click();
+    await expect(cartControl(page, "Cart, 1 item").first()).toBeAttached();
+  });
+
+  test("the buying row of the product page: a number, the button, then the number of the cart", async ({
+    page,
+  }) => {
+    await page.goto("/en/products/chakki-atta-5kg");
+    const main = page.getByRole("main");
+    const quantity = main
+      .getByRole("group", { name: "Quantity of Chakki Atta (5kg)" })
+      .first();
+    const add = main
+      .getByRole("button", { name: "Add to cart: Chakki Atta (5kg)" })
+      .first();
+    const inCart = main.getByRole("link", {
+      name: "In your cart: Chakki Atta (5kg). View cart",
+    });
+
+    // Before the size is in the cart, the number is chosen on the page:
+    // nothing is put into the cart by it.
+    await expect(quantity).toContainText("1");
     await expect(
-      page.getByRole("link", { name: "Cart, 1 item" }).first(),
-    ).toBeAttached();
+      quantity.getByRole("button", { name: "One less" }),
+    ).toBeDisabled();
+    await quantity.getByRole("button", { name: "One more" }).click();
+    await expect(quantity).toContainText("2");
+    await expect(inCart).toHaveCount(0);
+    await expect(cartControl(page, "Cart, 2 items")).toHaveCount(0);
+
+    // The button puts that many into the cart; its place then leads to
+    // the cart, and the number is the cart's own.
+    await add.click();
+    await expect(cartControl(page, "Cart, 2 items").first()).toBeAttached();
+    await expect(inCart).toHaveAttribute("href", "/en/cart");
+    await quantity.getByRole("button", { name: "One more" }).click();
+    await expect(quantity).toContainText("3");
+    await expect(cartControl(page, "Cart, 3 items").first()).toBeAttached();
+
+    // Still so when the page is opened again.
+    await page.reload();
+    await expect(quantity).toContainText("3");
+    await expect(inCart).toBeVisible();
+
+    // Down to nothing: the button is back, and the number starts at one.
+    await quantity.getByRole("button", { name: "One less" }).click();
+    await quantity.getByRole("button", { name: "One less" }).click();
+    await quantity.getByRole("button", { name: "Remove from cart" }).click();
+    await expect(add).toBeVisible();
+    await expect(inCart).toHaveCount(0);
+    await expect(quantity).toContainText("1");
   });
 });
 

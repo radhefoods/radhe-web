@@ -32,10 +32,11 @@ type Href = ComponentProps<typeof Link>["href"];
  * turn asked for at the end goes on as soon as they (or their placeholders)
  * arrive.
  *
- * The product page sets its rows larger (`heading="lg"`) and shows the
- * link as a glass pill with an arrow (`linkLook="pill"`), after the
- * owner's layout reference of 2026-10-31; the home page keeps the text
- * link and the smaller heading.
+ * The product page shows the link as a glass pill with an arrow
+ * (`linkLook="pill"`), after the owner's layout reference of 2026-10-31;
+ * the home page keeps the text link. The headings are of one size on both
+ * (owner, 2026-11-30: the product page design of the lab; larger on the
+ * product page before).
  */
 export function ProductRow({
   id,
@@ -46,7 +47,6 @@ export function ProductRow({
   linkLabel,
   labels,
   more,
-  heading = "md",
   linkLook = "text",
   children,
 }: {
@@ -61,8 +61,6 @@ export function ProductRow({
   labels: { back: string; forward: string };
   /** Whether cards beyond the children exist, and how to ask for them. */
   more?: { hasMore: boolean; load: () => void };
-  /** The size of the heading: the home page's, or the product page's. */
-  heading?: "md" | "lg";
   /** The link to the full list: text, or a glass pill with an arrow. */
   linkLook?: "text" | "pill";
   children: ReactNode;
@@ -142,12 +140,7 @@ export function ProductRow({
         <div className="min-w-0">
           <h2
             id={id}
-            className={cn(
-              "font-display text-ink",
-              heading === "lg"
-                ? "text-[1.875rem] sm:text-[2.25rem] lg:text-[2.5rem]"
-                : "text-[1.625rem] sm:text-3xl",
-            )}
+            className="font-display text-ink text-[1.625rem] sm:text-3xl"
           >
             {title}
           </h2>

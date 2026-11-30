@@ -30,44 +30,67 @@ Each is a background, a blur of what is behind (`backdrop-filter` and `-webkit-b
 
 `--shadow-glass` is the white hairline along the top edge, a faint inner edge, a faint outline and a soft fall; its layers are in [README.md](README.md). The shadow is part of the utility and not a border, so `rounded-*` and `border-*` stay free. A hover class such as `hover:bg-white/85` wins over the utility's background.
 
+Three more are the glass of the header and of what hangs out of it. They are whiter than the five above, because menus and panels full of links lie over the page:
+
+| Utility | Background | Blur | Shadow | Without `backdrop-filter` |
+| --- | --- | --- | --- | --- |
+| `glass-bar` | `rgb(255 255 255 / 0.6)`, with a 300 ms transition of the background | `blur(26px) saturate(1.5)` | `--shadow-header` | `rgb(255 255 255 / 0.96)` |
+| `glass-menu` | `rgb(255 255 255 / 0.93)` | `blur(30px) saturate(1.6)` | `--shadow-menu` | `rgb(255 255 255 / 0.98)` |
+| `glass-pop` | `rgb(255 255 255 / 0.9)` | `blur(28px) saturate(1.6)` | `--shadow-pop` | `rgb(255 255 255 / 0.98)` |
+
+Of the three only `glass-pop` sets `corner-shape: squircle`. Four utilities add light to a pane without being a surface themselves; each draws on a pseudo-element that takes no click:
+
+| Utility | What it draws | For |
+| --- | --- | --- |
+| `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The pane of the footer, the greeting of the account's overview, the box of the pictures on the product page |
+| `glass-light` | A round light of 340 px that follows the pointer: the pane sets `--lx` and `--ly` in pixels from its top left corner; until then the light rests near the upper left (`::before`, under the content) | The dropdown of the search |
+| `prism-rim` | A band of colour two pixels wide along the rim: mint, sky, lilac, rose, gold and mint again, at 55 % at rest; with the focus inside, at full strength and flowing (`::after`, over the content) | The search field |
+| `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content) | The dropdown of the search |
+
+The prism colours are in [README.md](README.md#prism-the-search-only).
+
 ### Where each is used
 
 | Utility | Meant for | Used by |
 | --- | --- | --- |
-| `glass` | The default panel | The footer panel (`src/components/shell/footer.tsx`), the pill header of the checkout (`src/app/[locale]/(checkout)/layout.tsx`), the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the panels of the checkout (`Panel` in `src/components/checkout/checkout-view.tsx`), `BoxShipping`, the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons, the heart on the product picture, the account navigation from `lg` |
-| `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie notice, the phone bars of cart, checkout and product page, the panel of a filter pill, the auth card, the panels of the account, the legal pages, review cards, `PurchaseInfo` |
-| `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the numbers of `Pagination`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, the track of the pack-size bar, chips, the account navigation on phones |
+| `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account the sidebar from `lg`, the head of a page (`AccountHeading`) and the greeting of the overview, the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the panels of the checkout (`Panel` in `src/components/checkout/checkout-view.tsx`), the box of the pictures on the product page (`ProductGallery`), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
+| `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie notice, the phone bars of cart, checkout and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
+| `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the numbers of `Pagination`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
 | `glass-dark` | White text on dark | `Tooltip`, the dots of `HeroCarousel` |
 | `glass-leaf` | A leaf tint: a reached goal, a chosen tile | The styleguide only; no page of the shop uses it |
+| `glass-bar` | The bar of a header | The plate behind the header of the shop (`HeaderBar` in `src/components/shell/header-bar.tsx`), which turns to `bg-white/82` once the page is scrolled; the header of the plain frame (`src/app/[locale]/(plain)/layout.tsx`) |
+| `glass-menu` | What opens over the page and is full of links | The menus of the category bar (`src/components/shell/category-nav.tsx`) |
+| `glass-pop` | A panel that hangs from one control | The panels of the account and of the cart (`src/components/shell/account-menu.tsx`, `src/components/shell/cart-menu.tsx`), the dropdown of the search (`src/components/shell/search-form.tsx`) |
 
 ### Glass written without the utilities
 
-A few surfaces are frosted by hand, because their values differ from the five strengths:
+A few surfaces are frosted by hand, because their values differ from the strengths above:
 
 | Surface | Classes | File |
 | --- | --- | --- |
-| The header of the shop | `bg-white/95 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/65` with `shadow-header`; the promise strip above it `bg-white/40` | `src/components/shell/header.tsx` |
-| The header of the plain frame | The same classes | `src/app/[locale]/(plain)/layout.tsx` |
-| The search field | `bg-white/60`, white under the pointer and with the focus, its own three-layer shadow | `src/components/shell/search-form.tsx` |
-| The search dropdown | `bg-white/95 backdrop-blur-2xl backdrop-saturate-150` with `shadow-float` | `src/components/shell/search-form.tsx` |
+| The search field | `bg-white/70`, `bg-white/85` under the pointer and white with the focus, a white hairline along its top and a soft fall; `prism-rim` on its frame | `src/components/shell/search-form.tsx` |
+| The announcement band above the header | No glass: a gradient from `leaf-300` at 32 % through `wheat-400` at 60 % and back | `src/components/shell/announcement-bar.tsx` |
+| The tabs of the product page | The bar `bg-white/66`, the pane `bg-white/56`, both with `backdrop-blur-[22px] backdrop-saturate-150`, a white hairline along the top, a hairline around and a soft fall | `src/components/catalogue/product-tabs.tsx` |
+| "Delivery and payment" on the product page | `bg-white/72` without a blur, a white hairline along the top, a hairline around and a soft fall; its foot `bg-white/50` | `src/components/catalogue/purchase-info.tsx` |
+| The track of the pack sizes on the product page | No glass: recessed, `ink` at 6 % with a shadow inside; the thumb is solid white with a shadow of its own | `PackSizePicker` in `src/components/catalogue/product-purchase.tsx` |
+| "Zoom" on the picture of the product page | `bg-white/86 backdrop-blur-sm`, a hairline around | `src/components/catalogue/product-gallery.tsx` |
 | The `ghost` button on the dark band | `bg-white/10 backdrop-blur-md`, a white border at 40% | `src/components/ui/button.tsx` |
 | The dimmed page behind a sheet | `bg-ink/35 backdrop-blur-sm` | `src/components/ui/sheet.tsx` |
-| The dimmed page behind the search | `bg-ink/30 backdrop-blur-[2px]` | `src/components/shell/search-form.tsx` |
-| The dimmed page behind a category panel | `bg-ink/20`, no blur | `src/components/shell/category-nav.tsx` |
+| The dimmed page behind the search | `bg-ink/30`, no blur | `src/components/shell/search-form.tsx` |
+| The dimmed page behind a menu of the category bar and behind a panel of the header | `bg-ink/24`, no blur | `src/components/shell/category-nav.tsx`, `PageDim` in `src/components/shell/page-dim.tsx` |
 
-Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the account row of the checkout, the address tiles, the free-delivery tile).
+Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the account row of the checkout, the address tiles, the free-delivery tile, the figures of the account's overview and its pill of the order on its way, the round button at the foot of the footer, the pills of the boxes of an order in the summaries of cart and checkout).
 
 ## What stays solid white
 
 | Surface | How | Why |
 | --- | --- | --- |
 | Product cards, category cards, post cards | `surface`: `background: var(--color-white)`, `--shadow-card`, squircle corners | No blur, so the picture, the name and the price stay crisp; the same edge and fall as the glass, so the two sit well together |
-| The large picture of the product page and its thumbnails | `surface` on the tile, `bg-white` on the thumbnails | Packshots are shot on white |
+| The large picture of the product page and its thumbnails | `bg-white` with a hairline on the tile and on the thumbnails, inside the glass box of the pictures | Packshots are shot on white |
 | The picture tile inside a card | `bg-white` | The same |
-| Pictures inside glass panels (cart line, checkout line, search entry) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
-| The panel of the category bar (mega menu) | `bg-white` with `shadow-float` | A wide panel of small text over the dimmed page |
+| Pictures inside glass panels (cart line, checkout line, search entry, a line of the header's cart) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |
-| The thumb of a segmented control (language switch, active tab, account navigation) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
+| The thumb of a segmented control (the `pill` look of the language switch, the active tab, the chosen pack size of the product page, the open page in the row of pills of the account's navigation) | `bg-white` with a small shadow; in the sidebar of the account the open page is `bg-white/86` | The chosen item stands on the frosted track |
 
 Glass is for the chrome only. Too much of it is slow on phones and hard to read, which is why a list of cards is never a list of blurred panels.
 
@@ -75,26 +98,30 @@ Glass is for the chrome only. Too much of it is slow on phones and hard to read,
 
 | Utility | What it sets | Used for |
 | --- | --- | --- |
-| `leaf-gradient` | `background-image: linear-gradient(180deg, var(--color-leaf-500) 0%, var(--color-leaf-600) 100%)` | The one action: the `primary` button, the basket of a card, the solid stepper, the current page of `Pagination`, the `green` chip, the button of the search field, the cart bar of phones, count badges of the filters |
+| `leaf-gradient` | `background-image: linear-gradient(180deg, var(--color-leaf-500) 0%, var(--color-leaf-600) 100%)` | The one action: the `primary` button, the basket of a card, the solid stepper, the current page of `Pagination`, the `green` chip, the button of the blog's search field, the cart bar of phones, count badges of the filters |
 | `leaf-gradient-deep` | The same from `leaf-600` to `leaf-700` | The `pay` button: paying is good news, the deeper leaf |
 | `hero-band` | `position: relative`, `overflow: hidden`, `linear-gradient(118deg, leaf-900 0%, moss 52%, olive 100%)`; `::before` weaves two `repeating-linear-gradient`s of white at 4.5% (1 px every 6 px, both directions); `::after` is a 40 rem circle at `top: -16rem`, `right: -14rem` glowing `rgb(235 217 180 / 0.3)`; children sit above (`position: relative`) | The dark band of the home page while no banner is live (`src/app/[locale]/(shop)/page.tsx`), and the styleguide |
+| `leaf-cover` | `position: relative`, `isolation: isolate`, `overflow: hidden`, white text; `linear-gradient(155deg, …)` from `leaf-600` mixed with `leaf-900` (70 to 30) to `leaf-900`; a white hairline inside its top and its edge; `::before` lays a reflection across it (118deg: white at 20 %, clear from 34 % to 70 %, white at 10 %), under the children | The cover of the sign-in pages (`src/components/auth/auth-page.tsx`) |
 
 On `hero-band` the text is white, the eyebrow and the highlighted phrase are `wheat-400`, and the two buttons are `wheat` and `ghost`. The logo files are drawn for light grounds and are not placed on it.
+
+On `leaf-cover` the text is white, the logo stands on a white plate, the link is a pill of translucent white with a white ring, and its focus outline is white.
 
 ## Layering
 
 | Fact | Consequence |
 | --- | --- |
-| An element with `backdrop-filter` holds its `position: fixed` children | `SuccessToast` renders on `document.body` through a portal, so a frosted ancestor cannot pin it; the dims of the search and of the category bar do the same |
+| An element with `backdrop-filter` holds its `position: fixed` children | `SuccessToast` renders on `document.body` through a portal, so a frosted ancestor cannot pin it; the dims of the search, of the category bar and of the header's panels (`PageDim`) do the same |
+| A blurred element is all that a blur inside it can work on | The glass of the header is a plate behind its content (a `span` with `glass-bar` in `HeaderBar`), not the `header` itself: the menus, the panels and the dropdown that hang out of the header blur the page, each with its own utility |
 | Glass needs something behind it | Panels sit on the page with its gradients, not on other opaque panels; glass on glass is kept to small controls (`glass-soft` chips inside a `glass` card) |
 | The shadows already draw the edge | A glass panel carries no border; hairlines inside it are `border-ink/8` or `divide-white/70` |
 
 ## Rules for a surface
 
-1. A surface that shows products in a list is `surface`. A surface of the chrome is one of the five glass utilities; choose by content, not by taste: `glass-strong` for text and numbers and for whatever floats over the page, `glass` for a panel at rest, `glass-soft` for a small control.
+1. A surface that shows products in a list is `surface`. A surface of the chrome is one of the glass utilities; choose by content, not by taste: `glass-strong` for text and numbers and for whatever floats over the page, `glass` for a panel at rest, `glass-soft` for a small control; in the header `glass-menu` for a menu as wide as the bar and `glass-pop` for a panel that hangs from one control.
 2. Do not write `backdrop-blur-*` by hand for a panel; the utilities carry the fallback for browsers without `backdrop-filter`.
-3. A floating surface (fixed or absolute over content) adds `shadow-float`; a card that rises under the pointer uses `hover:shadow-lift`.
-4. Corners come from the radius scale: `rounded-2xl` for a panel, `rounded-3xl` for a sheet or a page-wide panel, `rounded-full` for a pill.
+3. A floating surface (fixed or absolute over content) adds `shadow-float`; a card that rises under the pointer uses `hover:shadow-lift`. `glass-bar`, `glass-menu` and `glass-pop` carry their shadow themselves.
+4. Corners come from the radius scale: `rounded-2xl` for a panel, `rounded-3xl` for a sheet or a page-wide panel, `rounded-full` for a pill. The parts built after a chosen design keep the radii of that design ([README.md](README.md#spacing-radii-shadows)).
 5. Pictures stand on a white tile, also inside glass.
-6. Text on glass is `ink`, `ink-muted` or `ink-subtle`; white text only on `glass-dark`, `leaf-gradient` or `hero-band`.
+6. Text on glass is `ink`, `ink-muted` or `ink-subtle`; white text only on `glass-dark`, `leaf-gradient`, `leaf-cover` or `hero-band`.
 7. A strength, a tint or a blur that the table above does not hold is a change of the look: ask the owner first ([README.md](README.md)).

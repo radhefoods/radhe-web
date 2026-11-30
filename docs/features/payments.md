@@ -73,14 +73,15 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 
 ### The payment marks
 
-`PaymentMarks` in `src/components/catalogue/payment-marks.tsx` shows four small white chips: Visa, Mastercard, American Express and PayPal. They are drawn in the component as SVG in the brands' colours, each an image named for screen readers; no file of a card scheme is hosted. **The list is written in the shop, not read from the API or from Stripe.**
+`PaymentMarks` in `src/components/catalogue/payment-marks.tsx` shows four small white chips, or four white pills with `look="pill"`: Visa, Mastercard, American Express and PayPal. They are drawn in the component as SVG in the brands' colours, each an image named for screen readers; no file of a card scheme is hosted. **The list is written in the shop, not read from the API or from Stripe.**
 
 | Where | With |
 | --- | --- |
-| The checkout's summary, under "Buy now" | The spoken name "Accepted payment methods" |
-| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`) | "Secure payment at checkout" and "Card or PayPal on the secure page of Stripe" |
+| The checkout's summary, under "Buy now" and under the boxes of an order priced by the box | The spoken name "Accepted payment methods" |
+| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`), as pills | "Secure payment at checkout" and "Card or PayPal on the secure page of Stripe" |
+| The foot of the footer, on every page of the shop (`src/components/shell/footer.tsx`) | The spoken name "Accepted payment methods" |
 
-Other places say the same in words: the cart ("You pay in the next step, by card or PayPal."), the strip above the header ("Secure payment at checkout"), the ticket card of the home page ("Card or PayPal, at checkout").
+Other places say the same in words: the cart ("You pay in the next step, by card or PayPal."), the band above the header ("Secure payment at checkout"), the ticket card of the home page ("Card or PayPal, at checkout").
 
 ## Rules
 

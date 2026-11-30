@@ -40,11 +40,11 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | | |
 | --- | --- |
 | [Home page](features/home.md) | The banners, the delivery promise, popular products and categories, a row per category, what customers say |
-| [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the header, the category bar with its panels, the menu and tab bar on phones, the footer, the cookie notice |
-| [Search](features/search.md) | The search field with its live dropdown, and the results |
+| [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the announcement band, the header with the panels of account and cart, the category bar with its menus, the menu and tab bar on phones, the footer, the cookie notice |
+| [Search](features/search.md) | The search field with its live dropdown of products, categories and brands, and the results |
 | [Catalogue](features/catalogue.md) | Product lists, categories, brands, filters, sorting, pages |
 | [Product card](features/product-card.md) | The card of every list, with its basket that opens and says "Add" |
-| [Product page](features/product-page.md) | Gallery, pack sizes, price, stock, add to cart, related products |
+| [Product page](features/product-page.md) | Gallery, pack sizes, price, stock, the buying row, the texts as tabs, related and popular products |
 
 **Buying**
 
@@ -52,7 +52,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | --- | --- |
 | [Wishlist](features/wishlist.md) | The heart, the wishlist of a visitor and the lists of a customer |
 | [Back-in-stock emails](features/back-in-stock.md) | "Notify me" for a pack size that cannot be ordered, the two pages its emails link to, the list in the account |
-| [Cart](features/cart.md) | The cart page, the summary, the cart in the header |
+| [Cart](features/cart.md) | The cart page, the summary, the cart of the header with its panel |
 | [Checkout](features/checkout.md) | Ordering as a customer or as a guest, the address, the consent, "Buy now" |
 | [Shipping](features/shipping.md) | The flat delivery fee with its free-delivery hint, and delivery by the box |
 | [Discount codes](features/discount-codes.md) | Codes at the checkout |
@@ -62,8 +62,8 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 
 | | |
 | --- | --- |
-| [Authentication](features/authentication.md) | Sign-up with an emailed code, sign-in, password reset, sign-out |
-| [Account](features/account.md) | The overview, the profile, saved addresses, closing the account |
+| [Authentication](features/authentication.md) | Sign-up with an emailed code, sign-in, password reset, sign-out; the frame the four pages share |
+| [Account](features/account.md) | The sidebar and the head of every account page, the overview, the profile, saved addresses, closing the account |
 | [Orders](features/orders.md) | Order history, the order page with its progress, invoices, the guest's order page |
 | [Returns and problem reports](features/returns-and-reports.md) | Sending goods back; reporting what went wrong with a delivery |
 | [Rewards](features/rewards.md) | Loyalty coins: earning, the balance, redeeming at the checkout |
@@ -86,7 +86,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | | |
 | --- | --- |
 | [Index of the rules](business-logic/README.md) | Every rule the browser applies, with the document that explains it, and what the API decides instead |
-| [Prices and availability](business-logic/prices-and-availability.md) | How prices, discounts, prices per unit, names and pack sizes are shown; what can be ordered and in which quantity |
+| [Prices and availability](business-logic/prices-and-availability.md) | How prices, discounts, prices per unit, names and pack sizes are shown; which pack size is the best value; what can be ordered and in which quantity |
 | [The cart and the bill](business-logic/cart-and-bill.md) | The guest's cart, the customer's cart, the rows of the bill, line issues |
 | [Forms and validation](business-logic/forms-and-validation.md) | Every form with its rules and messages |
 

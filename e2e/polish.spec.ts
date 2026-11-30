@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, MOCK } from "./helpers";
+import { cartControl, createAccount, MOCK } from "./helpers";
 
 const DEMO = "demo@radhefoods.de";
 
@@ -26,7 +26,7 @@ test.describe("a change of the cart that fails", () => {
     }, full);
     await page.goto("/en/products");
     // The count of the cart shows once the page is alive: only then a tap counts.
-    await expect(page.getByRole("link", { name: /100 items/ })).toBeVisible();
+    await expect(cartControl(page, /100 items/).first()).toBeVisible();
     await page
       .getByRole("button", { name: "Add to cart: Chakki Atta (5kg)" })
       .click();
@@ -176,7 +176,7 @@ test.describe("on a phone", () => {
   }) => {
     test.skip(!isMobile, "The tab bar exists on small screens only.");
     const bar = page.getByRole("navigation", { name: "Quick navigation" });
-    const dot = bar.locator("span.bg-leaf-600");
+    const dot = bar.locator("[data-account-dot]");
 
     await page.goto("/en");
     await expect(bar).toBeVisible();

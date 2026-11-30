@@ -100,13 +100,18 @@ const MARKS = [
   { key: "paypal", Mark: PayPal },
 ] as const;
 
-/** The four marks in a row of small white chips. */
+/**
+ * The four marks in a row of small white chips, or of white pills
+ * (`pill`: in the delivery and payment card of the product page).
+ */
 export function PaymentMarks({
   label,
+  look = "chip",
   className,
 }: {
   /** The spoken name of the list: "Accepted payment methods". */
   label: string;
+  look?: "chip" | "pill";
   className?: string;
 }) {
   return (
@@ -117,7 +122,12 @@ export function PaymentMarks({
       {MARKS.map(({ key, Mark }) => (
         <li
           key={key}
-          className="ring-ink/8 flex h-8 w-12 items-center justify-center rounded-lg bg-white px-1 shadow-[0_1px_2px_rgb(23_33_27/0.05)] ring-1"
+          className={cn(
+            "flex items-center justify-center bg-white px-1 ring-1",
+            look === "pill"
+              ? "ring-ink/9 h-[2.125rem] w-[3.375rem] rounded-full px-2.5 shadow-[0_1px_2px_rgb(23_33_27/0.06)]"
+              : "ring-ink/8 h-8 w-12 rounded-lg shadow-[0_1px_2px_rgb(23_33_27/0.05)]",
+          )}
         >
           <Mark />
         </li>

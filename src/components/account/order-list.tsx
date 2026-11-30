@@ -10,6 +10,7 @@ import { ordersQueryKey } from "@/features/orders/orders";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api/browser";
 import { OrderCard } from "./order-bits";
+import { AccountHeading } from "./account-heading";
 
 /** The orders of the customer, newest first, 25 at a time (doc 0.8). */
 export function useOrders() {
@@ -48,9 +49,7 @@ export function OrderList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-ink text-3xl sm:text-4xl">
-        {t("title")}
-      </h1>
+      <AccountHeading title={t("title")} section={tAccount("nav.orders")} />
       {query.error && orders.length === 0 ? (
         <ErrorAlert
           error={query.error}

@@ -20,7 +20,7 @@ Where a visitor learns how the shop works and what delivery costs, and every way
 
 | Place | Links |
 | --- | --- |
-| The help column of the footer | "How it works", "Delivery and payment", "FAQ", "Blog", "Your account" |
+| The help column of the footer | "How it works", "Delivery and payment", "FAQ", "Your account" |
 | The hero of the home page | "How it works" |
 | The product page (`src/components/catalogue/purchase-info.tsx`) | "Delivery and payment" |
 
@@ -102,7 +102,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | Return request | Built, for signed-in customers, within the return window. See [Returns and reports](returns-and-reports.md) |
 | Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it: not the footer, not an error page, not the account |
 | WhatsApp | No button and no chat. `NEXT_PUBLIC_FEATURE_WHATSAPP=true` shows, in the profile of the account, a WhatsApp number and the consent "Yes, tell me by WhatsApp when my order is on its way." (`src/components/account/profile-view.tsx`). That is a choice about messages from Radhe Foods, not a way to write to it. See [Account](account.md) |
-| The footer | The logo, one sentence about the shop, the three link columns, the copyright line and "All prices include tax." No address, phone number or email address |
+| The footer | The band about the news, the logo with one sentence about the shop, the four link columns, the copyright line, "All prices include tax.", the payment marks, the language and the way back to the top ([footer](header-navigation-footer.md#footer)). No email address, phone number, opening hours or postal address, and no social profiles: the shop publishes none |
 | The legal notice | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
 | The reference of an error | An unexpected error shows "Reference for our support: {requestId}", a number to quote; no address stands beside it. See [Error pages](error-pages.md) |
 

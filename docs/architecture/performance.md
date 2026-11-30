@@ -9,12 +9,13 @@ The image optimiser of Next.js is not used: `next/image` appears nowhere, and `n
 | Measure | Detail | Source |
 | --- | --- | --- |
 | `srcset` of the three files | The addresses are used exactly as the API gives them; the browser picks one | `srcSetOf` in `src/lib/catalogue/pictures.ts`; `src/components/catalogue/product-image.tsx` |
-| `sizes` names the real width | The page stops growing at 84 rem, so the value ends in a fixed pixel width (a card `228px` or `268px`, the product page's picture `566px`): on a wide screen a `vw` value would ask for the next larger file | `imageSizes` of `src/components/catalogue/product-card.tsx`; `GALLERY_SIZES` in `src/components/catalogue/product-gallery.tsx` |
+| `sizes` names the real width | The page stops growing at 84 rem, so the value ends in a fixed pixel width (a card `228px` or `268px`, the product page's picture `500px`): on a wide screen a `vw` value would ask for the next larger file | `imageSizes` of `src/components/catalogue/product-card.tsx`; `GALLERY_SIZES` in `src/components/catalogue/product-gallery.tsx` |
 | `width` and `height` on every picture | The place is kept before the file arrives; nothing shifts | The same files |
 | `loading="lazy"` and `decoding="async"` by default | A picture below the fold is fetched when it comes near | `ProductImage` |
 | The first pictures at once | `priority` loads eagerly with `fetchPriority="high"`: the first four cards of a list or of the wishlist, the first three posts of the blog, the first picture of the product gallery, the featured picture of an article | `src/components/catalogue/product-grid.tsx`, `src/components/blog/blog-listing.tsx`, `src/components/blog/post-image.tsx` |
 | At once, but not first | `priority="eager"` loads eagerly without the high priority: the first four cards of "Popular right now" on the home page, where the banner heads the page | `src/app/[locale]/(shop)/page.tsx` |
 | The first banner | Eager and `fetchPriority="high"`; the other slides are lazy. The slide keeps the ratio of its picture | `src/components/home/hero-carousel.tsx` |
+| The large file only for the zoom | The picture of the product page is asked for at the width it is shown. Only when a customer enlarges it are its `sizes` set to twice that width (`ZOOM_SIZES`), so the browser fetches the file that is sharp at that width then, and not with every visit | `ProductGallery` in `src/components/catalogue/product-gallery.tsx` |
 | The pictures of the other pack sizes | Fetched once the page has loaded and the browser is idle, at low priority, with the `srcset` and `sizes` of the gallery, so a change of size shows its picture at once. Not on a connection that asks to save data or reports 2G | `usePicturesAhead` in `src/components/catalogue/product-gallery.tsx` |
 | A picture whose file is gone | The Radhe mark stands in, instead of a second request or a broken picture | `ProductImage`, `isBroken` |
 | The logo and the icons | Small files in the sizes they are shown at (160, 240 and 480 px), with a `srcset` | `src/components/shell/logo.tsx`; the files of `public/brand` |
@@ -39,8 +40,10 @@ Pages, layouts and most components are server components: their code and their t
 | Server component | Its client islands |
 | --- | --- |
 | The product card (`src/components/catalogue/product-card.tsx`) | The link (`IntentLink`), the picture (for the fallback of a broken file), the heart, the add-to-cart control |
-| The header (`src/components/shell/header.tsx`) | Search, category navigation, account, wishlist and cart icons, the language switch, the menu button |
-| The product page | `PackSizes` and the parts that follow the chosen pack size |
+| The header (`src/components/shell/header.tsx`) | The announcement band (its fold), the bar (its scrolled look), search, category navigation, the wishlist heart, the account and the cart with their panels, the language switch, the menu button |
+| The footer (`src/components/shell/footer.tsx`) | The language switch and the way back to the top (`BackToTop`) |
+| The frame of the sign-in pages (`src/components/auth/auth-page.tsx`) | The form of the page, and `AuthCover`, which only moves the cover: its words are rendered on the server |
+| The product page | `PackSizes` and the parts that follow the chosen pack size; `ProductTabs`, which only chooses the pane: the texts of every tab are rendered on the server and handed to it |
 | A list of products (`src/components/catalogue/product-listing.tsx`) | The controls of the filters |
 | A row of the home page | The row's scrolling; `CategoryRow` fetches further pages only as the visitor turns towards its end (`src/components/home/category-row.tsx`) |
 
@@ -56,7 +59,8 @@ Pages, layouts and most components are server components: their code and their t
 | What | How | Source |
 | --- | --- | --- |
 | The panel of the phone menu, with the dialog code behind it | A dynamic `import()` when the menu button is first touched, focused or pointed at; the tap that follows usually finds it ready. A failed download is tried again with the next tap | `src/components/shell/mobile-menu.tsx`, `src/components/shell/mobile-menu-panel.tsx` |
-| The panel a product card opens for a visitor who taps "Notify me", with its form and the dialog code | The same way, when a bell is first touched, focused or pointed at. A card carries the bell alone; a signed-in customer asks with the tap and never fetches the panel | `src/components/catalogue/notify-me.tsx`, `src/components/catalogue/notify-me-sheet.tsx` |
+| The panel a product card opens for a visitor who taps "Notify me", with its form and the dialog code | The same way, when the pill of "Notify me" is first touched, focused or pointed at. A card carries the pill alone; a signed-in customer asks with the tap and never fetches the panel | `src/components/catalogue/notify-me.tsx`, `src/components/catalogue/notify-me-sheet.tsx` |
+| The panels of the account and of the cart in the header | The same way, when the tool is first pointed at, focused or pressed. A download that failed closes the panel and is tried again with the next press. A panel asks for its data (the account's overview, the bill of the cart) only while it is open | `src/components/shell/account-menu.tsx` with `src/components/shell/account-menu-panel.tsx`, `src/components/shell/cart-menu.tsx` with `src/components/shell/cart-menu-panel.tsx` |
 
 These are the only splits made by hand. `next/dynamic` and `React.lazy` are not used; beyond this, Next.js splits the code by route.
 
@@ -80,7 +84,7 @@ These are the only splits made by hand. `next/dynamic` and `React.lazy` are not 
 | No "who is here" for a visitor | Without the sign-in hint the browser does not ask `GET /v1/store/me` | `src/features/session/session.ts` |
 | The cart with the session | A browser that signed in before asks for the cart together with the session, not one round trip later; calls that find the access cookie lapsed share one refresh | `src/features/cart/cart.tsx`, `src/lib/api/session-transport.ts` |
 | Quick taps as one request | Plus and minus are collected for 300 ms per pack size | `DEBOUNCE_MS` in `src/features/cart/cart.tsx` |
-| The search waits for a pause | 250 ms without typing before the API is asked; an answer is fresh for a minute, the suggestions of the empty field for five | `src/components/shell/search-form.tsx` |
+| The search waits for a pause | 250 ms without typing before the API is asked; an answer is fresh for a minute, the suggestions of the empty field for five. The categories it suggests cost no request: they are matched against the tree the page already holds | `src/components/shell/search-form.tsx`, `src/features/catalogue/category-search.ts` |
 | Defaults of the browser's cache | An answer is fresh for 30 seconds; a failed query is asked again twice at most, and only when asking again can help | `createQueryClient` in `src/features/providers.tsx` |
 
 ## Fewer renders

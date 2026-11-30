@@ -1,6 +1,6 @@
 # Components
 
-The base components live in `src/components/ui`: fourteen files that know nothing about products, carts or orders, and that every feature builds on. Each takes a `className` that is merged last (`cn`, `src/lib/cn.ts`). The second part of this document lists the building blocks outside that folder that several features share. Colours, radii and shadows are in [README.md](README.md), the glass utilities in [liquid-glass.md](liquid-glass.md), the animations in [motion.md](motion.md).
+The base components live in `src/components/ui`: fifteen files that know nothing about products, carts or orders, and that every feature builds on. Each takes a `className` that is merged last (`cn`, `src/lib/cn.ts`). The second part of this document lists the building blocks outside that folder that several features share. Colours, radii and shadows are in [README.md](README.md), the glass utilities in [liquid-glass.md](liquid-glass.md), the animations in [motion.md](motion.md).
 
 ## Button
 
@@ -83,12 +83,38 @@ Which status takes which tone is decided in the features (`ChipTone` is imported
 | `error` | Shown instead of the hint; marks the field invalid |
 | `inputRef` | The input itself, to focus it |
 | `look` | `plain` (default): the label above the field. `float`: the label rests inside the field and rises to its top edge with the focus or a value (the checkout) |
+| `icon` | A small icon at the start of a `plain` field, for the eye only (`aria-hidden`); the field makes room for it (`pl-11`). The floating look shows none |
 
 The control is `min-h-12` (`float`: `min-h-14`), `rounded-md`, 16 px text, a 1.5 px border in `line-strong` on `bg-white/90`. Hover darkens the border; the focus turns it leaf and keeps the standard outline; `aria-invalid` turns it red on `red-50`; disabled is `bg-cloud/70`. With an error the input carries `aria-invalid` and `aria-describedby`, and the message is a `role="alert"` in `red-800`. The floating look works on `:placeholder-shown`, which is why it sets a blank placeholder itself.
 
+The icon is 18 px, `ink-subtle`, and turns `leaf-600` while its field has the focus (`fieldIcon`, the class string `PasswordField` shares). The forms of the sign-in pages use it.
+
 ## PasswordField
 
-`src/components/ui/password-field.tsx`: a `TextField` for passwords with an eye button inside the field that shows the characters. The button is a toggle (`aria-pressed`) with the texts `common.showPassword` and `common.hidePassword`; `autoComplete` comes from the form (`current-password` or `new-password`). Props as `TextField`, without `look` and `type`. Used by the sign-in, sign-up and reset forms and by the deletion of an account.
+`src/components/ui/password-field.tsx`: a `TextField` for passwords with an eye button inside the field that shows the characters. The button is a toggle (`aria-pressed`) with the texts `common.showPassword` and `common.hidePassword`; `autoComplete` comes from the form (`current-password` or `new-password`). Props as `TextField` (`icon` among them), without `look` and `type`. Used by the sign-in, sign-up and reset forms and by the deletion of an account.
+
+## CodeField
+
+`src/components/ui/code-field.tsx`: the digits of an emailed code as a row of boxes. It is one input, not one per box: the input lies over the row and shows nothing itself (transparent text and caret, no outline), and the boxes under it, hidden from screen readers, draw what it holds. So a code can be pasted, a phone offers it from its message, a screen reader announces one field with one label, and Backspace does what it does in any field.
+
+| Prop | Meaning |
+| --- | --- |
+| `id` | Required; also the base of the ids of hint and error |
+| `label` | A real `label` of the input, above the boxes |
+| `value`, `onChange` | The digits and their setter; whatever is not a digit is dropped, and no more than `length` are kept |
+| `length` | The number of boxes; `6` by default |
+| `hint`, `error` | As `TextField`: the error stands in the hint's place as a `role="alert"` and marks the input `aria-invalid` |
+| `autoFocus` | Puts the focus into the field when it appears |
+
+The input is named `code` and carries `inputMode="numeric"`, `autoComplete="one-time-code"`, `pattern="[0-9]*"` and `maxLength`; its text is 16 px, so iOS does not zoom.
+
+| State | The boxes |
+| --- | --- |
+| At rest | 56 px high (62 px from `sm`), `bg-white/78`, a hairline inside, the digit in 26 px semibold numerals |
+| The field has the focus | The box that takes the next digit (the last one when the code is whole) turns white, rises 2 px and carries the focus mark: a leaf line of 2 px inside it and a soft leaf ring of 4 px around it. While a digit is still missing, a leaf caret blinks in it (`animate-caret`) |
+| With an error | Every box has a red line of 2 px, and the row shakes once when the error appears (`animate-shake`) |
+
+Used by the code step of the sign-up ([features/authentication.md](../features/authentication.md)).
 
 ## QuantityStepper
 
@@ -99,11 +125,11 @@ The control is `min-h-12` (`float`: `min-h-14`), `rounded-md`, 16 px text, a 1.5
 | `value`, `onChange` | The quantity and its setter | – |
 | `min`, `max` | Plus is disabled at `max`; `max: null` is no limit | `1`, `null` |
 | `removeAtMin` | At the minimum, minus becomes a bin that calls `onChange(0)`. Off where a separate remove button exists: minus then stops | `true` |
-| `size` | `xs` (28 px buttons), `sm` (32 px), `md` (36 px), `card` (28 px buttons and a narrow number, for the price row of a product card) | `md` |
-| `look` | `solid`: the leaf pill that takes the place of "Add to cart". `outline`: a `glass-soft` pill for a line of the cart | `solid` |
+| `size` | `xs` (28 px buttons), `sm` (32 px), `md` (36 px), `lg` (44 px buttons in a pill 54 px high, for the buying row of the product page; the buttons narrow to 38 px where that row is narrow), `card` (28 px buttons and a narrow number, for the price row of a product card) | `md` |
+| `look` | `solid`: the leaf pill that takes the place of "Add to cart". `outline`: a `glass-soft` pill for a line of the cart. `field`: a white pill with the outline of a field, beside the button of the product page | `solid` |
 | `labels` | `quantity` (the name of the group), `increase`, `decrease`, `remove` | – |
 
-It fills the width its parent gives (`w-full`); the caller sets the width. The group is a `role="group"` named by `labels.quantity`; the number is an `aria-live="polite"` region and pops on every change. Used by `AddToCart`, the cart line, the return request and the report of a problem.
+It fills the width its parent gives (`w-full`); the caller sets the width. The group is a `role="group"` named by `labels.quantity`; the number is an `aria-live="polite"` region and pops on every change. Used by `AddToCart`, the buying row of the product page (`BuyControls`), the cart line, the return request and the report of a problem.
 
 ## Sheet
 
@@ -121,7 +147,7 @@ Focus stays inside and Escape closes it. Body and footer add `env(safe-area-inse
 
 ## Tooltip
 
-`src/components/ui/tooltip.tsx`: a small `glass-dark` pill under a control (Radix `Tooltip`, `side="bottom"`, 8 px away, opens after 350 ms), on hover and on keyboard focus, never on touch. The control keeps its own spoken label; the tip is its description. `children` must take a ref. Used by the icon links of the header.
+`src/components/ui/tooltip.tsx`: a small `glass-dark` pill under a control (Radix `Tooltip`, `side="bottom"`, 8 px away, opens after 350 ms), on hover and on keyboard focus, never on touch. The control keeps its own spoken label; the tip is its description. `children` must take a ref. Used by the wishlist heart of the header.
 
 ## Disclosure
 
@@ -134,7 +160,7 @@ Focus stays inside and Escape closes it. Body and footer add `env(safe-area-inse
 | `look` | `card` (a `glass` card, `rounded-xl`) or `row` (a flat row between hairlines that stacks with its neighbours) | `card` |
 | `headingLevel` | `h2` or `h3`: the title is a heading of the page | `h2` |
 
-The chevron sits in a 32 px circle and turns when open; the content glides where the browser can animate `details` (`disclosure-fold`). Used by the product page and the FAQ.
+The chevron sits in a 32 px circle and turns when open; the content glides where the browser can animate `details` (`disclosure-fold`). Used by the FAQ alone, with `look="row"`; the texts of the product page are tabs (`ProductTabs`, below).
 
 ## Pagination
 
@@ -161,28 +187,39 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 
 | Building block | File | What it is | Used by |
 | --- | --- | --- | --- |
-| `Logo` | `src/components/shell/logo.tsx` | The wordmark, see [icons-and-images.md](icons-and-images.md) | Header, footer, the checkout and plain frames |
-| `iconControl` | `src/components/shell/icon-control.ts` | The classes of a round 44 px icon link | Wishlist, account and cart links of the header |
+| `Logo` | `src/components/shell/logo.tsx` | The wordmark, see [icons-and-images.md](icons-and-images.md) | Header, footer, the plain frame, the cover of the sign-in pages |
+| `iconControl`, `countBadge` | `src/components/shell/icon-control.ts` | The classes of a tool of the header: a round hit area 44 px high that takes a breath of grey under the pointer and while its panel is open. The classes of the count at its corner: white numerals on leaf behind a ring of white | The wishlist, the account and the cart of the header; the count also on the cart tab of phones |
+| `usePopover`, `PageDim` | `src/components/shell/use-popover.ts`, `src/components/shell/page-dim.tsx` | When a panel that hangs from a tool opens and closes; the dimmed page behind it | The panels of the account and of the cart in the header, see [features/header-navigation-footer.md](../features/header-navigation-footer.md#how-a-panel-opens-and-closes) |
+| `Avatar` | `src/components/shell/account-menu.tsx` | The round leaf badge with a customer's initials; `size`: `sm` (32 px, the header), `lg` (46 px, a panel or the sidebar), `xl` (64 px, beside a greeting) | The account of the header and its panel; the sidebar and the overview of the account |
+| `CategoryIcon` | `src/components/catalogue/category-icon.tsx` | The icon the shop gives a category or a group, see [icons-and-images.md](icons-and-images.md#the-icon-of-a-category) | The menus of the category bar, the dropdown of the search |
+| `LocaleSwitcher` | `src/components/shell/locale-switcher.tsx` | EN and DE; `look`: `toggle` (two words, the current one on grey) or `pill` (a segmented control, the default); `landmark`: a `nav` (the default), or with `false` a `div role="group"` of the same name, for the second switch of a page | The header (`toggle`), the footer (`pill`, as a group) |
 | `ProblemToast`, `SuccessToast` | `src/components/shell/problem-toast.tsx`, `src/components/shell/success-toast.tsx` | A frosted message at the top of the window: a failure (stays until closed, `role="alert"`), or a saved change (gone after 4 s, `role="status"`) | Cart and wishlist problems; the profile |
 | `PageError` | `src/components/shell/page-error.tsx` | The page that could not be loaded, with "Try again" | The `error.tsx` of the three frames |
-| `ProductCard` | `src/components/catalogue/product-card.tsx` | A product in a list, see [features/product-card.md](../features/product-card.md) | Lists, rows, the wishlist, the cart's suggestions |
+| `ProductCard` | `src/components/catalogue/product-card.tsx` | A product in a list, see [features/product-card.md](../features/product-card.md) | Lists, the rows of the home page and of the product page, the wishlist, the notifications of the account |
 | `ProductGrid` | `src/components/catalogue/product-grid.tsx` | Cards in a grid; `wide` adds a fifth column | Product lists, the wishlist, the styleguide |
-| `ProductRow`, `ProductRowItem` | `src/components/home/product-row.tsx` | A heading, a link and a row of cards that scrolls sideways with arrows | Home page, product page, cart page, `CategoryTiles` |
-| `CategoryCard`, `CategoryTiles` | `src/components/catalogue/category-card.tsx`, `src/components/catalogue/category-tiles.tsx` | A category as one card; the row of them | Home page, product page, the page of all categories |
-| `Price` | `src/components/catalogue/price.tsx` | The price, the struck regular price and the price per unit; `size`: `md`, `lg`, `xl` | Cards, the product page |
+| `ProductRow`, `ProductRowItem` | `src/components/home/product-row.tsx` | A heading, a link and a row of cards that scrolls sideways with arrows. The heading is of one size wherever the row stands; `linkLook`: `text` (the default) or `pill` | Home page, product page, `CategoryTiles` |
+| `CategoryCard`, `CategoryTiles` | `src/components/catalogue/category-card.tsx`, `src/components/catalogue/category-tiles.tsx` | A category as one card; the row of them, with `href` for where its link leads (all products unless told) | Home page, product page, the page of all categories |
+| `Price` | `src/components/catalogue/price.tsx` | The price of a card: the price, the struck regular price, and under them the price per unit. One size, no options | Cards. The product page sets its own price line (`PackSizePrice`) |
 | `ProductImage` | `src/components/catalogue/product-image.tsx` | A product picture with its fallback | Cards, gallery, cart, checkout, search |
-| `AddToCart` | `src/components/catalogue/add-to-cart.tsx` | Button, then stepper; `look`: `button` or `card` | Cards, the product page and its phone bar |
-| `WishlistButton` | `src/components/catalogue/wishlist-button.tsx` | The heart; `look`: `tile`, `box`, `plain` | Cards, the product picture, cart lines |
+| `ProductGallery` | `src/components/catalogue/product-gallery.tsx` | The pictures of one pack size in a glass box: the large picture on white, thumbnails, arrows, a counter, and a zoom in place for a pointer that hovers | The product page ([features/product-page.md](../features/product-page.md#the-gallery)) |
+| `ProductTabs` | `src/components/catalogue/product-tabs.tsx` | Texts as tabs: a bar of capsules on glass, the chosen one in leaf, and one glass pane. `tabs`: a `key` (`about`, `ingredients`, `nutrition`, `details`, which picks the icon), a `title` and a `body` each; `label` names the bar. Every pane is in the HTML and hidden unless chosen | The product page ([features/product-page.md](../features/product-page.md#the-tabs)) |
+| `AddToCart` | `src/components/catalogue/add-to-cart.tsx` | Button, then stepper; the pill of a size that cannot be ordered; `look`: `button` or `card` | Cards, the phone bar of the product page, the pill of the product page's buying row |
+| `WishlistButton` | `src/components/catalogue/wishlist-button.tsx` | The heart; `look`: `tile` (36 px on glass, the default), `row` (54 px, white with the outline of a field, pale red once saved), `plain` (36 px, quiet) | Cards (`tile`), the buying row of the product page (`row`), cart lines (`plain`) |
+| `NotifyMeBell` | `src/components/catalogue/notify-me.tsx` | The pill of "Notify me" on a card: a bell and the words, a check and "We'll email you" once the customer waits; the bell alone on the narrowest cards | Cards of a size that cannot be ordered ([features/back-in-stock.md](../features/back-in-stock.md#on-a-product-card)) |
 | `IntentLink` | `src/components/catalogue/intent-link.tsx` | A link prefetched on hover, touch or focus, not when it scrolls into view | Product and category cards |
 | `Breadcrumbs` | `src/components/catalogue/breadcrumbs.tsx` | Home, the categories, the page itself | Category pages, the product page |
-| `PaymentMarks` | `src/components/catalogue/payment-marks.tsx` | The four accepted marks | The product page, the checkout |
+| `PaymentMarks` | `src/components/catalogue/payment-marks.tsx` | The four accepted marks; `look`: `chip` (white chips of 48 by 32 px, the default) or `pill` (white pills of 54 by 34 px) | The checkout and the footer (`chip`), "Delivery and payment" on the product page (`pill`) |
+| `PurchaseInfo` | `src/components/catalogue/purchase-info.tsx` | "Delivery and payment" as one white glass card: two rows with round leaf medallions, and a link on a tinted foot | The product page |
 | `pill`, `pillIdle`, `pillActive`, `FacetPopover` | `src/components/catalogue/filters/facet-popover.tsx` | The filter pill and its panel | The filter row and its phone buttons |
-| `BillTotals`, `FreeDeliveryProgress` | `src/components/cart/bill-summary.tsx` | The rows of a bill; the bar towards free delivery | Cart, checkout, the order page |
-| `BoxShipping` | `src/components/cart/box-shipping.tsx` | The boxes of an order | Cart, checkout |
+| `BillTotals` | `src/components/cart/bill-summary.tsx` | The rows of a bill | Cart, checkout, the order page |
+| `FreeDeliveryProgress` | `src/components/cart/free-delivery-progress.tsx` | The bar towards free delivery | The cart page, the panel of the header's cart |
+| `BoxShipping` | `src/components/cart/box-shipping.tsx` | The boxes of an order as a row of pills, with one sentence and a thin meter under them; it has no surface of its own and stands inside a summary ([features/shipping.md](../features/shipping.md#delivery-by-the-box-the-pills)) | The summaries of the cart and of the checkout |
 | `AddressForm` | `src/components/checkout/address-form.tsx` | The fields of an address; `look` as `TextField` | Checkout, the address book |
 | `RatingStars` | `src/components/reviews/rating-stars.tsx` | Five stars filled to the decimal, `role="img"` with a spoken label | Review cards and summary, the home page, the account |
 | `OrderStatusChips`, `OrderCard`, `AddressBlock`, `DocumentRow` | `src/components/account/order-bits.tsx` | The repeated parts of the account's lists | Orders, invoices, addresses, the overview |
 | `LegalText` | `src/components/legal/legal-text.tsx` | A Markdown text in the type of the shop, HTML not rendered | Legal pages, FAQ answers, blog articles |
-| `AuthPage`, `authLink` | `src/components/auth/auth-page.tsx` | The title and the one frosted card of the sign-in pages | Sign-in, sign-up, forgot and reset |
+| `AccountHeading` | `src/components/account/account-heading.tsx` | The head of an account page: a pane of glass with the trail or the page's way back, the `h1`, something beside it and a line under it | Every page of the account but the overview; the order page of a guest |
+| `AuthPage`, `AuthCover` | `src/components/auth/auth-page.tsx`, `src/components/auth/auth-cover.tsx` | The slab of the sign-in pages: the page with its form on one half, the green cover with the way to the other page on the other; `side` says which half holds the form | Sign-in, sign-up, forgot and reset |
+| `authLink` | `src/components/auth/auth-link.ts` | The look of a link inside a form of the sign-in pages | The sign-in, sign-up and forgot forms |
 
 Before a feature writes a control of its own, look here: a second pill, heart, stepper or price would be a second look.

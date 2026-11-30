@@ -56,6 +56,7 @@ import {
   productTitle,
 } from "@/lib/format/product-name";
 import { PhotoPicker } from "./photo-picker";
+import { AccountHeading } from "./account-heading";
 
 const PROBLEM_ICON: Record<IssueProblem, ReactNode> = {
   damaged: <PackageX aria-hidden="true" className="size-5" />,
@@ -259,10 +260,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
   if (!issues.window.possible) {
     return (
       <div className="flex flex-col gap-4">
-        {back}
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("reportTitle")}
-        </h1>
+        <AccountHeading back={back} title={t("reportTitle")} />
         <Alert tone="info">
           {issues.window.until && Date.parse(issues.window.until) < now
             ? t("windowClosed")
@@ -279,21 +277,19 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
       noValidate
       className="flex flex-col gap-5"
     >
-      {back}
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-ink text-3xl sm:text-4xl">
-            {t("reportTitle")}
-          </h1>
-          {days !== null && (
+      <AccountHeading
+        back={back}
+        title={t("reportTitle")}
+        intro={t("reportIntro")}
+        aside={
+          days !== null && (
             <Chip tone="leaf">
               <Clock aria-hidden="true" className="size-3.5" />
               {t("daysLeft", { days })}
             </Chip>
-          )}
-        </div>
-        <p className="text-ink-muted max-w-2xl">{t("reportIntro")}</p>
-      </header>
+          )
+        }
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-4">
@@ -527,7 +523,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
           </Step>
         </div>
 
-        <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <div className="lg:top-header flex flex-col gap-4 lg:sticky">
           <section
             aria-labelledby="report-summary"
             className="bg-wheat-100/80 ring-wheat-800/12 flex flex-col gap-3 rounded-2xl p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] ring-1"

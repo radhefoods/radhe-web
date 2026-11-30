@@ -23,11 +23,11 @@ What all forms share:
 
 ## The text field
 
-`TextField` in `src/components/ui/field.tsx` is the one text input of the shop: a label, the input, and under it either the hint or the error. The text is 16 px, so iOS does not zoom into a field. `PasswordField` (`src/components/ui/password-field.tsx`) is the same with a button that shows or hides the characters.
+`TextField` in `src/components/ui/field.tsx` is the text input of the shop: a label, the input, and under it either the hint or the error. The text is 16 px, so iOS does not zoom into a field. `PasswordField` (`src/components/ui/password-field.tsx`) is the same with a button that shows or hides the characters. `CodeField` (`src/components/ui/code-field.tsx`) is the field of the emailed code of the sign-up: one input drawn as six boxes, which keeps digits only, six at most ([components](../design-system/components.md#codefield)).
 
 | `look` | Where | How it looks |
 | --- | --- | --- |
-| `plain` (the default) | The account, the sign-in pages | The label above a white field of 48 px |
+| `plain` (the default) | The account, the sign-in pages | The label above a white field of 48 px; on the sign-in pages with a small icon at its start |
 | `float` | The checkout: the guest's email address and the address form | The label rests inside a field of 56 px and rises to its top edge, smaller, as soon as the field has the focus or a value; it is leaf-coloured while the field has the focus. It stays a real `label` of the input. The field keeps an invisible placeholder of one blank, by which the label knows whether the field is empty |
 
 A refused field has a red outline and a pale red ground in both looks.
@@ -51,7 +51,7 @@ A password may hold any characters, spaces included; no digit or capital is aske
 | Form | Fields and their checks |
 | --- | --- |
 | Sign-up | First name and last name: `checkName`. Email: `checkEmail`. Password: `checkPassword`. Referral code: below |
-| The code of the sign-up | Exactly six digits after spaces are removed: "Please enter the six digits." |
+| The code of the sign-up | Exactly six digits: "Please enter the six digits." The field itself drops whatever is not a digit and keeps six at most (`CodeField`) |
 | Sign-in | Email: `checkEmail`. Password: `checkPasswordPresent` (the API knows the password's rules) |
 | Forgot password | Email: `checkEmail` |
 | New password | Password: `checkPassword`. Repetition: equal to the password, "The passwords do not match." The repetition is a check of the page alone; the API gets one password |

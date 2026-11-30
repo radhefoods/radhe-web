@@ -26,11 +26,20 @@
     "searchRecommended": "Für Sie empfohlen",
     "searchPopular": "Gerade beliebt",
     "searchProducts": "Produkte",
-    "searchBrand": "Marke",
     "searchFor": "Nach „{q}“ suchen",
     "searchError": "Die Suche ist gerade nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.",
     "errorTitle": "Das hat nicht geklappt",
-    "errorText": "Wir konnten diese Seite nicht laden. Bitte versuchen Sie es gleich noch einmal."
+    "errorText": "Wir konnten diese Seite nicht laden. Bitte versuchen Sie es gleich noch einmal.",
+    "searchCategories": "Kategorien",
+    "searchBrands": "Marken",
+    "searchPopularCategories": "Beliebte Kategorien",
+    "searchBrowse": "In einer Kategorie stöbern",
+    "searchNothingHint": "Prüfen Sie die Schreibweise oder versuchen Sie ein kürzeres oder allgemeineres Wort.",
+    "searchClear": "Suche leeren",
+    "searchIn": "in {parent}",
+    "searchHintMove": "bewegen",
+    "searchHintOpen": "öffnen",
+    "searchHintClose": "schließen"
   },
   "nav": {
     "categories": "Kategorien",
@@ -58,7 +67,27 @@
     "cartWithCount": "Warenkorb, {count, plural, =0 {leer} one {# Artikel} other {# Artikel}}",
     "logoHome": "Radhe Foods, zur Startseite",
     "switchTo": "Sprache wechseln",
-    "signIn": "Anmelden"
+    "signIn": "Anmelden",
+    "announcements": "Gut zu wissen",
+    "hideAnnouncements": "Diese Zeile ausblenden",
+    "accountOf": "Ihr Konto, {name}",
+    "menu": {
+      "welcome": "Willkommen bei Radhe Foods",
+      "welcomeText": "Melden Sie sich an, um Ihre Bestellungen, Adressen und Merklisten zu sehen.",
+      "createAccount": "Konto anlegen",
+      "benefitOrders": "Ihre Bestellungen und Rechnungen an einem Ort",
+      "benefitWishlist": "Ihre Merklisten auf jedem Gerät",
+      "benefitAddresses": "Ihre Adressen an der Kasse schon zur Hand",
+      "overview": "Übersicht",
+      "orders": "Bestellungen",
+      "ordersOpen": "{count} offen",
+      "addresses": "Adressen",
+      "referrals": "Freunde einladen",
+      "profile": "Profil",
+      "coins": "{count, plural, one {# Coin} other {# Coins}}",
+      "coinsHint": "An der Kasse einlösen",
+      "signOut": "Abmelden"
+    }
   },
   "product": {
     "addToCart": "In den Warenkorb",
@@ -102,11 +131,13 @@
     "sku": "Artikelnummer",
     "related": "Mehr aus {category}",
     "relatedAll": "Alle in {category} ansehen",
-    "categoriesTitle": "Nach Kategorie einkaufen",
     "productCount": "{count, plural, =0 {Noch keine Produkte} one {# Produkt} other {# Produkte}}",
     "gallery": {
       "label": "Bilder",
-      "picture": "Bild {index} von {count}"
+      "picture": "Bild {index} von {count}",
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "zoom": "Vergrößern"
     },
     "info": {
       "title": "Lieferung und Zahlung",
@@ -119,7 +150,14 @@
       "paymentText": "Karte oder PayPal auf der sicheren Seite von Stripe",
       "paymentMethods": "Akzeptierte Zahlungsarten",
       "more": "Alles zu Lieferung und Zahlung"
-    }
+    },
+    "popularTitle": "Beliebte Produkte",
+    "tabs": "Produktinformationen",
+    "ingredientsAndAllergens": "Zutaten und Allergene",
+    "bestValue": "Günstigster Grundpreis",
+    "addCompact": "In den Korb",
+    "inCart": "Im Warenkorb",
+    "inCartNamed": "Im Warenkorb: {name}. Warenkorb ansehen"
   },
   "catalogue": {
     "breadcrumb": "Sie sind hier",
@@ -260,7 +298,12 @@
     "refund": "Rückerstattung",
     "cookies": "Cookies",
     "faq": "FAQ",
-    "blog": "Blog"
+    "blog": "Blog",
+    "newsTitle": "Neuigkeiten von Radhe Foods",
+    "newsText": "Neue Produkte und Angebote per E-Mail. Sie schalten sie in Ihrem Profil ein und aus.",
+    "newsCta": "Im Profil auswählen",
+    "newsHint": "Sie können sie jederzeit abschalten, dort oder über den Link in jeder dieser E-Mails.",
+    "toTop": "Nach oben"
   },
   "cart": {
     "title": "Ihr Warenkorb",
@@ -305,30 +348,6 @@
   },
   "shipping": {
     "boxesTitle": "{count, plural, one {Ihre Box} other {Ihre Boxen}}",
-    "statusByCode": "Ihre Bestellung wird mit dem Code {code} kostenlos geliefert",
-    "statusOneFree": "Ihre Box wird kostenlos geliefert",
-    "statusOnePaid": "Ihre Box wird für {fee} geliefert",
-    "statusAllFree": "{count, plural, =2 {Beide Boxen werden kostenlos geliefert} other {Alle # Boxen werden kostenlos geliefert}}",
-    "statusNoneFree": "Ihre {count} Boxen werden für je {perBox} geliefert",
-    "statusSomeFree": "{free, plural, one {Ihre 1. Box wird kostenlos geliefert} other {Ihre ersten # Boxen werden kostenlos geliefert}}",
-    "spaceLabel": "{count, plural, one {Platz in Ihrer Box} other {Platz in der {number}. Box}}",
-    "spaceValue": "<b>{room}</b> frei",
-    "spaceFull": "<b>Voll.</b> Der nächste Artikel kommt in eine neue Box.",
-    "nextLabel": "{count, plural, one {Kostenlose Lieferung} other {Nächste kostenlose Box}}",
-    "nextValue": "Noch <b>{amount}</b>",
-    "nextReached": "Erreicht",
-    "nextByCode": "Mit Code {code}",
-    "usesOne": "Ihre Bestellung passt in eine Box: {weight} von {max}.",
-    "usesParcel": "Ihre Bestellung wird als eigenes Paket geliefert.",
-    "usesAllFree": "Ihre Bestellung braucht {count} Boxen, {count, plural, =2 {beide} other {alle}} kostenlos.",
-    "usesNoneFree": "Ihre Bestellung braucht {count} Boxen für je {perBox}.",
-    "usesSomeFree": "Ihre Bestellung braucht {count} Boxen: {free} kostenlos, {paid} kostenpflichtig.",
-    "usesByCode": "Ihre Bestellung braucht {count} Boxen.",
-    "extraOne": "Die {number}. Box kostet {fee}.",
-    "extraSeveral": "{paid, plural, one {# Box kostet {perBox}.} other {# Boxen kosten je {perBox}.}}",
-    "details": "Box für Box",
-    "totalWeight": "{weight} insgesamt",
-    "box": "Box {number}",
     "separate": "Eigenes Paket",
     "more": "… und {count} weitere",
     "approximate": "Gewicht ungefähr.",
@@ -339,7 +358,14 @@
     "summaryNoneFree": "{count, plural, one {# Box} other {# Boxen}} für je {perBox}",
     "summaryWithCode": "{count, plural, one {# Box} other {# Boxen}}, kostenlos mit Code {code}",
     "withCode": "mit Code {code}",
-    "regularFee": "Reguläre Lieferkosten"
+    "regularFee": "Reguläre Lieferkosten",
+    "pillBox": "{number}. Box",
+    "pillFree": "Kostenlos",
+    "pillWeight": "{weight} von {max}",
+    "byCode": "Kostenlos mit Code {code}.",
+    "spaceIn": "{count, plural, one {<b>{room}</b> Platz frei in Ihrer Box.} other {<b>{room}</b> Platz frei in der {number}. Box.}}",
+    "spaceFullIn": "{count, plural, one {Ihre Box ist voll.} other {Die {number}. Box ist voll.}} Der nächste Artikel kommt in eine neue Box.",
+    "unlock": "{count, plural, one {Noch <b>{amount}</b> bis zur kostenlosen Lieferung.} other {Noch <b>{amount}</b>, dann wird die nächste Box kostenlos geliefert.}}"
   },
   "wishlist": {
     "metaTitle": "Merkliste",
@@ -399,7 +425,9 @@
     "consent": "Ich bin einverstanden, eine E-Mail zu erhalten, sobald dieser Artikel wieder verfügbar ist.",
     "consentRequired": "Bitte setzen Sie das Häkchen, damit wir Ihnen schreiben dürfen.",
     "back": "Jetzt nicht",
-    "done": "Fertig"
+    "done": "Fertig",
+    "notifyShort": "Benachrichtigen",
+    "waitingShort": "Wir melden uns"
   },
   "auth": {
     "metaTitle": "Anmelden",
@@ -417,7 +445,6 @@
     "fieldInvalid": "Bitte prüfen Sie dieses Feld.",
     "signIn": "Anmelden",
     "forgot": "Passwort vergessen?",
-    "noAccount": "Neu hier?",
     "createAccount": "Konto anlegen",
     "signUpMetaTitle": "Konto anlegen",
     "signUpTitle": "Konto anlegen",
@@ -429,7 +456,6 @@
     "nameTooLong": "Bitte verwenden Sie höchstens 80 Zeichen.",
     "legalNote": "Wie wir mit Ihren Daten umgehen, steht in unserer <privacy>Datenschutzerklärung</privacy>.",
     "create": "Konto anlegen",
-    "haveAccount": "Sie haben schon ein Konto?",
     "emailTaken": "Mit dieser E-Mail-Adresse gibt es bereits ein Konto.",
     "emailTakenSignIn": "Anmelden",
     "emailTakenForgot": "Passwort vergessen?",
@@ -486,7 +512,13 @@
     "resetDoneText": "Bitte melden Sie sich mit Ihrem neuen Passwort an.",
     "resetInvalidTitle": "Dieser Link ist nicht mehr gültig",
     "resetInvalidText": "Ein Link gilt einmal und 60 Minuten lang, und ein neuerer Link ersetzt ihn. Fordern Sie einen neuen an und verwenden Sie die letzte E-Mail.",
-    "requestNewLink": "Neuen Link anfordern"
+    "requestNewLink": "Neuen Link anfordern",
+    "cover": {
+      "inTitle": "Neu bei Radhe Foods?",
+      "inText": "Legen Sie in einer Minute ein Konto an: Ihr Name, Ihre E-Mail-Adresse und ein Passwort.",
+      "upTitle": "Schon bei uns?",
+      "upText": "Melden Sie sich an, um Ihre Bestellungen, Ihre Adressen und Ihre Merkliste zu sehen."
+    }
   },
   "address": {
     "firstName": "Vorname",
@@ -658,7 +690,6 @@
     "overview": {
       "eyebrow": "Namaste",
       "memberSince": "Mitglied seit {date}",
-      "editProfile": "Profil bearbeiten",
       "orders": "Bestellungen",
       "ordersOpen": "{count, plural, =0 {Nichts unterwegs} one {# unterwegs} other {# unterwegs}}",
       "invoices": "Rechnungen",
@@ -680,7 +711,9 @@
       "copied": "Link kopiert",
       "referralCounts": "{registered} angemeldet · {qualified} bestellt",
       "referralAll": "Alle Einladungen",
-      "referralNote": "Die erste gelieferte Bestellung eines Freundes bringt Ihnen Coins."
+      "referralNote": "Die erste gelieferte Bestellung eines Freundes bringt Ihnen Coins.",
+      "onItsWay": "Bestellung {orderNumber} ist unterwegs",
+      "viewOrder": "Bestellung ansehen"
     },
     "greeting": "Hallo {name}",
     "greetingPlain": "Hallo",
@@ -705,6 +738,12 @@
       "cancelNamed": "Benachrichtigung für {name} abbestellen",
       "gone": "Nicht mehr im Sortiment",
       "goneText": "Dieser Artikel ist nicht mehr in unserem Sortiment."
+    },
+    "trail": "Sie sind hier",
+    "groups": {
+      "shop": "Einkauf",
+      "rewards": "Vorteile",
+      "you": "Ihre Daten"
     }
   },
   "orders": {

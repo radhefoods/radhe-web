@@ -1,7 +1,14 @@
 "use client";
 
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import type { ApiImage } from "@/lib/api/types";
 import { srcSetOf } from "@/lib/catalogue/pictures";
 import { cn } from "@/lib/cn";
@@ -9,11 +16,14 @@ import { ProductImage } from "./product-image";
 
 /**
  * How wide the large picture is shown. The page is at most 84 rem wide:
- * beyond it the picture stays 566 px, and "46vw" would ask for the
- * 1600 px file.
+ * beyond it the picture stays 500 px, and a share of the window would ask
+ * for the 1600 px file.
  */
 const GALLERY_SIZES =
-  "(min-width: 1344px) 566px, (min-width: 1024px) 42vw, (min-width: 768px) 46vw, 92vw";
+  "(min-width: 1344px) 500px, (min-width: 1024px) 38vw, (min-width: 768px) 44vw, 88vw";
+
+/** The same picture enlarged: twice as wide, so the large file is used. */
+const ZOOM_SIZES = "(min-width: 1344px) 1000px, 76vw";
 
 /** How long a browser without `requestIdleCallback` is given to settle. */
 const SETTLE_MS = 2000;
@@ -73,25 +83,33 @@ export function usePicturesAhead(images: ApiImage[]): void {
   }, [images]);
 }
 
+/** A round arrow on the large picture: the picture before, the next one. */
+const arrow =
+  "text-ink ease-glass absolute top-1/2 z-2 grid size-[2.625rem] -translate-y-1/2 place-items-center rounded-full bg-white/92 shadow-[0_0_0_1px_rgb(23_33_27/0.09),0_8px_16px_-8px_rgb(23_33_27/0.35)] transition-transform duration-200 hover:scale-108 active:scale-95";
+
 /**
  * The pictures of one pack size of a product (owner, 2026-10-19; per pack
- * size since 2026-11-11, doc VARIANT_IMAGES): one large picture on a
- * white tile (white since 2026-10-23, as the packshots are shot), and
- * under it a strip of thumbnails when there are several, each a button
- * that shows its picture in the large tile. Set after the owner's layout
- * reference of 2026-10-31: the thumbnails are white tiles of their own,
- * the chosen one ringed in leaf, and the top corner of the picture holds
- * the heart of the wishlist (`corner`). The first picture is the page's
- * main picture and loads at once; the tile is the `data-fly-source` of
- * the add button (its first child is the picture, as the flight expects).
- * A size without a picture shows the Radhe mark and no thumbnails, never
- * the picture of another size.
+ * size since 2026-11-11, doc VARIANT_IMAGES), since 2026-11-30 in a glass
+ * box of their own that stays in view while the product information
+ * scrolls (the page sets that; not on a phone): the large picture on a
+ * white tile (white since 2026-10-23, as the packshots are shot) and the
+ * thumbnails as white tiles beside it, on the left from `lg` and in a row
+ * under it below that, the chosen one ringed in leaf. With several
+ * pictures the tile carries two round arrows and says which picture of how
+ * many it shows ("01 / 04"). Where there is a pointer that hovers, the
+ * picture can be enlarged in place: a click on it or on "Zoom" doubles it
+ * around the pointer and fetches the large file, the pointer moves it, and
+ * a second click, Escape or leaving the tile lets go.
+ *
+ * The first picture is the page's main picture and loads at once; the tile
+ * is the `data-fly-source` of the add button (its first child is the
+ * picture, as the flight expects). A size without a picture shows the
+ * Radhe mark and no thumbnails, never the picture of another size.
  */
 export function ProductGallery({
   sizeId,
   images,
   fallbackLabel,
-  corner,
   className,
 }: {
   /** The pack size the pictures belong to. */
@@ -100,75 +118,190 @@ export function ProductGallery({
   images: ApiImage[];
   /** The caption under the mark when the size has no picture. */
   fallbackLabel: string;
-  /** What stands in the top right corner of the picture: the heart. */
-  corner?: ReactNode;
   className?: string;
 }) {
   const t = useTranslations("product");
   // The chosen picture is kept with the size it belongs to. Another size
   // starts at its own first picture, and so does this one when the
   // customer comes back to it: the choice is dropped with the size.
-  const [chosen, setChosen] = useState({ sizeId, index: 0 });
-  if (chosen.sizeId !== sizeId) setChosen({ sizeId, index: 0 });
+  const [chosen, setChosen] = useState({ sizeId, index: 0, zoomed: false });
+  if (chosen.sizeId !== sizeId) {
+    setChosen({ sizeId, index: 0, zoomed: false });
+  }
   const index = chosen.sizeId === sizeId ? chosen.index : 0;
+  const zoomed = chosen.sizeId === sizeId && chosen.zoomed;
+  const count = images.length;
   const shown = images[index] ?? images[0] ?? null;
+  const show = (position: number) =>
+    setChosen({ sizeId, index: (position + count) % count, zoomed: false });
+  const zoom = (next: boolean) => setChosen({ sizeId, index, zoomed: next });
+
+  /** Where the pointer is on the tile: the point the picture grows around. */
+  const aim = (event: PointerEvent<HTMLDivElement> | MouseEvent) => {
+    const tile = event.currentTarget as HTMLElement;
+    const box = tile.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const y = ((event.clientY - box.top) / box.height) * 100;
+    tile.style.setProperty("--zx", `${Math.max(0, Math.min(100, x))}%`);
+    tile.style.setProperty("--zy", `${Math.max(0, Math.min(100, y))}%`);
+  };
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
+    <div
+      className={cn(
+        "glass glass-sheen rounded-[1.625rem] p-3 md:rounded-[1.75rem] md:p-3.5 lg:rounded-[2.125rem] lg:p-5",
+        className,
+      )}
+    >
       <div
-        data-fly-source=""
-        className="surface relative aspect-square overflow-hidden rounded-2xl p-6 sm:p-8 lg:p-10"
+        className={cn(
+          "grid gap-3",
+          count > 1 && "lg:grid-cols-[4.75rem_minmax(0,1fr)]",
+        )}
       >
-        <ProductImage
-          key={shown?.id ?? "none"}
-          image={shown}
-          sizes={GALLERY_SIZES}
-          priority={shown !== null && shown === images[0]}
-          fallbackLabel={fallbackLabel}
-        />
-        {corner && (
-          <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
-            {corner}
+        <div
+          data-fly-source=""
+          data-zoomed={zoomed || undefined}
+          className={cn(
+            "group/pic relative aspect-square overflow-hidden rounded-[1.375rem] bg-white p-5 shadow-[0_0_0_1px_rgb(23_33_27/0.06)] sm:p-6 lg:p-8",
+            count > 1 && "lg:col-start-2 lg:row-start-1",
+            shown &&
+              (zoomed
+                ? "[@media(hover:hover)]:cursor-zoom-out"
+                : "[@media(hover:hover)]:cursor-zoom-in"),
+          )}
+          onPointerMove={zoomed ? aim : undefined}
+          onPointerLeave={zoomed ? () => zoom(false) : undefined}
+          onKeyDown={
+            zoomed
+              ? (event: KeyboardEvent) => {
+                  if (event.key === "Escape") zoom(false);
+                }
+              : undefined
+          }
+          onClick={(event) => {
+            // The picture itself, with a mouse: a finger zooms with two.
+            if (!shown || (event.target as HTMLElement).closest("button")) {
+              return;
+            }
+            if (!window.matchMedia("(hover: hover)").matches) return;
+            aim(event);
+            zoom(!zoomed);
+          }}
+        >
+          <ProductImage
+            key={shown?.id ?? "none"}
+            image={shown}
+            sizes={zoomed ? ZOOM_SIZES : GALLERY_SIZES}
+            priority={shown !== null && shown === images[0]}
+            fallbackLabel={fallbackLabel}
+            className="ease-glass origin-[var(--zx,50%)_var(--zy,50%)] transition-transform duration-300 group-data-zoomed/pic:scale-200"
+          />
+          {count > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label={t("gallery.previous")}
+                onClick={() => show(index - 1)}
+                className={cn(arrow, "left-3")}
+              >
+                <ChevronLeft
+                  aria-hidden="true"
+                  className="size-5"
+                  strokeWidth={2.25}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label={t("gallery.next")}
+                onClick={() => show(index + 1)}
+                className={cn(arrow, "right-3")}
+              >
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-5"
+                  strokeWidth={2.25}
+                />
+              </button>
+              <span
+                aria-hidden="true"
+                className="text-ink-subtle absolute bottom-3.5 left-4 z-2 text-[0.78125rem] tracking-[0.04em] tabular-nums"
+              >
+                <b className="text-ink font-bold">
+                  {String(index + 1).padStart(2, "0")}
+                </b>{" "}
+                / {String(count).padStart(2, "0")}
+              </span>
+            </>
+          )}
+          {shown && (
+            <button
+              type="button"
+              aria-pressed={zoomed}
+              onClick={() => zoom(!zoomed)}
+              className="text-ink-muted hover:text-ink absolute right-3 bottom-3 z-2 hidden min-h-8 items-center gap-1.5 rounded-full bg-white/86 px-2.5 text-xs font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)] backdrop-blur-sm transition-colors duration-200 [@media(hover:hover)]:inline-flex"
+            >
+              {zoomed ? (
+                <ZoomOut
+                  aria-hidden="true"
+                  className="size-[0.9375rem]"
+                  strokeWidth={2.25}
+                />
+              ) : (
+                <ZoomIn
+                  aria-hidden="true"
+                  className="size-[0.9375rem]"
+                  strokeWidth={2.25}
+                />
+              )}
+              {t("gallery.zoom")}
+            </button>
+          )}
+        </div>
+
+        {count > 1 && (
+          // Beside the picture the strip is as tall as the picture and
+          // scrolls inside: many pictures never stretch the box.
+          <div className="relative lg:col-start-1 lg:row-start-1">
+            <ul
+              aria-label={t("gallery.label")}
+              className="no-scrollbar flex gap-2.5 overflow-x-auto p-0.5 lg:absolute lg:inset-0 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
+            >
+              {images.map((image, position) => {
+                const current = image === shown;
+                return (
+                  <li key={image.id} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-label={t("gallery.picture", {
+                        index: position + 1,
+                        count,
+                      })}
+                      aria-pressed={current}
+                      onClick={() => show(position)}
+                      className={cn(
+                        "ease-glass block size-[3.625rem] overflow-hidden rounded-[0.875rem] bg-white p-1.5 transition-[box-shadow,opacity,transform] duration-200 active:scale-95 lg:size-auto lg:w-full",
+                        current
+                          ? "shadow-[0_0_0_2px_var(--color-leaf-600)]"
+                          : "opacity-75 shadow-[0_0_0_1px_rgb(23_33_27/0.09)] hover:-translate-y-0.5 hover:opacity-100",
+                      )}
+                    >
+                      <span className="block aspect-square">
+                        <ProductImage
+                          image={image}
+                          alt=""
+                          sizes="76px"
+                          fallbackLabel=""
+                        />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </div>
-
-      {images.length > 1 && (
-        <ul
-          aria-label={t("gallery.label")}
-          className="no-scrollbar flex gap-3 overflow-x-auto"
-        >
-          {images.map((image, position) => {
-            const current = image === shown;
-            return (
-              <li key={image.id} className="shrink-0">
-                <button
-                  type="button"
-                  aria-label={t("gallery.picture", {
-                    index: position + 1,
-                    count: images.length,
-                  })}
-                  aria-pressed={current}
-                  onClick={() => setChosen({ sizeId, index: position })}
-                  className={cn(
-                    "ease-glass block size-20 overflow-hidden rounded-xl bg-white p-2 ring-1 transition-[box-shadow,transform] duration-200 active:scale-95 sm:size-24",
-                    current
-                      ? "ring-leaf-600 shadow-[0_0_0_3px_rgb(21_122_75/0.15)]"
-                      : "ring-ink/8 shadow-card hover:ring-ink/20",
-                  )}
-                >
-                  <ProductImage
-                    image={image}
-                    alt=""
-                    sizes="96px"
-                    fallbackLabel=""
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </div>
   );
 }

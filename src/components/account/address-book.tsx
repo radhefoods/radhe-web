@@ -19,6 +19,7 @@ import { ADDRESSES_QUERY_KEY } from "@/features/orders/orders";
 import { api } from "@/lib/api/browser";
 import type { Address, AddressList, Id } from "@/lib/api/types";
 import { AddressBlock } from "./order-bits";
+import { AccountHeading } from "./account-heading";
 
 const ADDRESS_LIMIT = 10;
 
@@ -71,12 +72,11 @@ export function AddressBook() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="text-ink-muted">{t("intro")}</p>
-      </header>
+      <AccountHeading
+        title={t("title")}
+        section={tAccount("nav.addresses")}
+        intro={t("intro")}
+      />
 
       {query.error && !addresses ? (
         <ErrorAlert

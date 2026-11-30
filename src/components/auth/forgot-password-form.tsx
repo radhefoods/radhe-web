@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -15,7 +16,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { fieldProblems } from "@/lib/api/errors";
-import { authLink } from "./auth-page";
+import { authLink } from "./auth-link";
 
 /**
  * "Forgot password?" (doc 1, `POST /v1/store/auth/password/forgot`): the
@@ -91,6 +92,7 @@ export function ForgotPasswordForm() {
       <TextField
         id="forgot-email"
         label={t("email")}
+        icon={<Mail />}
         type="email"
         name="email"
         autoComplete="email"

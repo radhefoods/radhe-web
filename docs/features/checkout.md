@@ -5,7 +5,7 @@ The checkout turns a cart into an order. On one page the customer says who order
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The guest checkout: 2026-11-01. The page as it is: 2026-11-24 |
+| **Since** | October 2026 (the day is not recorded). The guest checkout: 2026-11-01. The page as it is: 2026-11-24. Under the header of the shop, and the boxes of an order inside the summary: 2026-11-30 |
 | **Pages** | `/en/checkout` · `/de/kasse`; the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}` (the same path in both languages) |
 | **Code** | `src/app/[locale]/(checkout)`, `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx`, `src/components/checkout`, `src/features/checkout`, `src/lib/checkout`, `src/components/account/guest-order.tsx` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart), [Addresses](../api/endpoints.md#addresses), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
@@ -18,7 +18,11 @@ The checkout turns a cart into an order. On one page the customer says who order
 
 ### The frame
 
-The checkout has a layout of its own (`src/app/[locale]/(checkout)/layout.tsx`): a pill of glass at the head of the page with the logo, a lock with "Secure checkout", "Back to the cart" and the language switch. No navigation, no search, no footer, no tab bar. The page's `h1`, "Checkout", is for screen readers and the tab; the page is not for search engines.
+The checkout stands under the header of the shop. Its layout (`src/app/[locale]/(checkout)/layout.tsx`) renders the same `Header` as every shop page, with the same categories and the same delivery promise ([Header, navigation and footer](header-navigation-footer.md)), and after the page the toast for a change of the cart that failed (`CartProblem`), since a line can be removed in the cart of the header. It has no footer, no tab bar and no cart bar: below the header nothing leads away from placing the order, and the foot of a phone's window belongs to "Buy now".
+
+Above the two columns the page itself shows "Back to the cart", a link to the cart page, and "Secure checkout" behind a lock. The page's `h1`, "Checkout", is for screen readers and the tab; the page is not for search engines.
+
+Below `md` the header shows neither the account nor the cart (on the shop's pages they are tabs of the tab bar); "Back to the cart" is the way to the cart there.
 
 ### Who can check out
 
@@ -65,9 +69,8 @@ At the checkout the labels rest inside the fields and rise when a field has the 
 | 7 | Alerts | Whatever stops or changed the order (the tables below) |
 | 8 | Consent | A checkbox: "I have read and accept the Terms and Conditions, and I have read the Privacy Policy.", the two names as links that open in a new tab |
 | 9 | "Buy now" | With a lock; below `lg` it is in the pill at the foot of the screen instead |
-| 10 | Payment marks | Visa, Mastercard, American Express, PayPal ([payments](payments.md)) |
-
-Under the card stands the card of the boxes when the bill is priced by the box.
+| 10 | The boxes of the order | For a bill priced by the box: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
+| 11 | Payment marks | Visa, Mastercard, American Express, PayPal ([payments](payments.md)) |
 
 ### Loading, empty and error states
 
@@ -76,7 +79,7 @@ Under the card stands the card of the boxes when the bill is priced by the box.
 | The bill, the addresses or the legal versions are on their way | Grey placeholders in the shape of the page |
 | One of them could not be read | "We could not load your checkout." with the error's text and a retry of all three |
 | Nothing to order (no lines, or a guest with an empty cart) | "There is nothing to order", "Your cart is empty.", "Back to the shop" |
-| The bill is being read again | The totals, the pill's total and the box card dim; "Buy now" is switched off |
+| The bill is being read again | The totals, the pill's total and the boxes of the order dim; "Buy now" is switched off |
 
 ## Rules
 
@@ -159,7 +162,8 @@ From there on: [payments.md](payments.md).
 
 | When | Call | Notes |
 | --- | --- | --- |
-| The page is rendered | `GET /v1/store/settings` on the server | The delivery estimate; the size of the placeholder |
+| The page is rendered | `GET /v1/store/settings` on the server | The delivery estimate; the size of the placeholder; the delivery promise of the header |
+| The page is rendered | `GET /v1/store/categories` on the server | For the header: its category bar, its phone menu and the categories its search suggests |
 | The page opens | `GET /v1/store/me` | Who is here |
 | A customer | `GET /v1/store/cart`, `GET /v1/store/me/addresses`, `GET /v1/store/legal` | The bill and the legal versions are always asked afresh |
 | A guest | `POST /v1/store/cart/preview` with the browser's cart and the code, `GET /v1/store/legal` | Asked again when the cart or the code changes |
@@ -181,7 +185,7 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 
 ## Behaviour
 
-- **Layout.** 1160 px wide at most, like the header pill. Below `lg` one column: who orders, the address, the order, the boxes.
+- **Layout.** 1160 px wide at most, narrower than the header above it. Below `lg` one column: who orders, the address, the order with its boxes.
 - **The pill.** Below `lg` "Total, tax included", the total and "Buy now" are fixed at the foot of the screen. One of the two buttons is on the screen at a time; the other is `display: none`, so assistive technology meets one.
 - **Keyboard and screen reader.** The list of lines can be focused, since it scrolls. The messages of a failed check are alerts; the consent's message is tied to the checkbox. The quantity on a picture is hidden from screen readers, which hear "2 ×" before the name instead.
 
@@ -197,13 +201,14 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 | Saving a guest's address or email address for the next visit | – |
 | Coins for a guest | `RedeemCoins` is rendered for customers only |
 | A confirmation page of the checkout, or steps on separate pages | One page; the order page is where the customer lands |
+| A header of its own, without the navigation | The checkout shares the header of the shop, with its search, its categories, the account and the cart ([decision log](../decisions/decision-log.md), section "The designs chosen from the labs, built part by part (2026-11-30)") |
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(checkout)/layout.tsx` | The frame: the header pill, the texts of the area |
-| `src/app/[locale]/(checkout)/checkout/page.tsx` | The page: the title, the settings handed to the view |
+| `src/app/[locale]/(checkout)/layout.tsx` | The frame: the header of the shop, the texts of the area, `CartProblem` |
+| `src/app/[locale]/(checkout)/checkout/page.tsx` | The page: the title, "Back to the cart" and "Secure checkout", the settings handed to the view |
 | `src/app/[locale]/(checkout)/error.tsx` | The error page of the area |
 | `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the chooser, the panels, the summary, `place()`, every alert, the pill |
 | `src/components/checkout/address-form.tsx` | `AddressForm` in its two uses, `saved` and `order`, and `AddressFormHandle` |

@@ -1,8 +1,15 @@
 /**
- * The icon-only controls of the header (wishlist, account, cart): a round
- * 44 px hit area around a 24 px icon that turns to frosted white under the
- * pointer and takes the leaf, and presses down a touch (owner, 2026-10-16:
- * minimal, no pills; glass since 2026-10-31).
+ * The tools of the header (wishlist, account, cart): a round 44 px hit
+ * area that takes a breath of grey under the pointer and
+ * while its panel is open, and presses down a touch (owner, 2026-11-30:
+ * header "Frosted Bar"; icon-only and minimal since 2026-10-16).
  */
 export const iconControl =
-  "relative grid size-11 shrink-0 place-items-center rounded-full text-ink transition-[background-color,color,transform,box-shadow] duration-200 ease-glass hover:bg-white/70 hover:text-leaf-700 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.05)] active:scale-95";
+  "relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2.5 text-ink transition-[background-color,color,transform] duration-200 ease-glass hover:bg-ink/7 aria-expanded:bg-ink/7 active:scale-[0.94]";
+
+/**
+ * The count at the corner of a tool: white numerals on leaf, parted from
+ * the icon by a ring of white.
+ */
+export const countBadge =
+  "bg-leaf-600 pointer-events-none absolute top-px right-0 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-[0.3125rem] text-[0.6875rem] leading-none font-bold text-white tabular-nums shadow-[0_0_0_2px_rgb(255_255_255/0.92)]";

@@ -12,9 +12,10 @@ const ANNOUNCED_FOR_MS = 1500;
 
 /**
  * The heart that saves a product to the wishlist (doc 16): on the top
- * corner of a card's tile (`tile`), beside "Add to cart" on the product
- * page (`box`), where it also remembers the pack size that is open, or at
- * the end of a line of the cart (`plain`). The
+ * corner of a card's tile (`tile`), at the end of the buying row of the
+ * product page (`row`, as high as the button beside it; it also remembers
+ * the pack size that is open), or at the end of a line of the cart
+ * (`plain`). The
  * heart fills red when the product is saved; a tap toggles it at once, and
  * the store talks to the API (or to local storage) and turns it back when
  * the call fails. The change is spoken once.
@@ -41,7 +42,7 @@ interface WishlistButtonProps {
   /** The name with the size, for the spoken labels. */
   name: string;
   /** `plain`: a quiet round button of a cart line, beside the bin. */
-  look?: "tile" | "box" | "plain";
+  look?: "tile" | "row" | "plain";
   className?: string;
 }
 
@@ -93,7 +94,12 @@ const WishlistHeart = memo(function WishlistHeart({
             ? "glass-soft hover:shadow-lift size-9 hover:bg-white"
             : look === "plain"
               ? "text-ink-muted size-9 hover:bg-red-50"
-              : "glass size-12 hover:bg-white/90 sm:size-13",
+              : cn(
+                  "size-[3.375rem]",
+                  saved
+                    ? "bg-red-50 shadow-[inset_0_0_0_1.5px_rgb(191_60_29/0.35)]"
+                    : "bg-white/80 shadow-[inset_0_0_0_1.5px_var(--color-line-strong)] hover:shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]",
+                ),
           saved && "text-red-600",
           className,
         )}
@@ -103,7 +109,7 @@ const WishlistHeart = memo(function WishlistHeart({
           // Mounted afresh when it fills, so the heart pops once.
           key={saved ? "saved" : "plain"}
           className={cn(
-            look === "box" ? "size-5" : "size-[18px]",
+            look === "row" ? "size-5" : "size-[18px]",
             saved && "animate-count-pop fill-current",
           )}
           strokeWidth={2.25}

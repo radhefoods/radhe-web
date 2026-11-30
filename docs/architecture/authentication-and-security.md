@@ -68,8 +68,8 @@ When `GET /v1/store/me` fails for another reason (network, a `500`), the state i
 | Event | What the shop does |
 | --- | --- |
 | Sign-in or a verified sign-up | The API sets the cookies. `signedIn(customer)` sets the hint and the session query; when the customer is another one than the one in memory, `forgetCachedData` runs first |
-| Sign-out on this device | `SignOutButton` in `src/components/account/sign-out.tsx`: `POST /v1/store/auth/logout`, hint removed, then `window.location.assign` to the home page. A full load empties the memory, and the account page cannot redirect to the sign-in meanwhile |
-| Sign-out on all devices | The same button with `everywhere`: `POST /v1/store/auth/logout-all`. An access cookie on another device stays valid until it runs out (15 minutes at most); its next refresh is refused |
+| Sign-out on this device | `useSignOut` in `src/features/session/sign-out.ts`, used by the navigation of the account (`src/components/account/account-shell.tsx`), by `SignOutButton` of the profile (`src/components/account/sign-out.tsx`) and by the account's panel of the header: `POST /v1/store/auth/logout`, hint removed, then `window.location.assign` to the home page. A full load empties the memory, and the account page cannot redirect to the sign-in meanwhile |
+| Sign-out on all devices | The same hook with `everywhere`, from the profile's button: `POST /v1/store/auth/logout-all`. An access cookie on another device stays valid until it runs out (15 minutes at most); its next refresh is refused |
 | Account closed | `src/components/account/delete-account.tsx`: `POST /v1/store/me/delete` with the password, then as sign-out |
 | Refresh refused | See "Refresh": the page stays, the customer's data leaves the memory, guarded pages lead to the sign-in |
 

@@ -500,7 +500,10 @@ test.describe("the blog", () => {
     expect(data.author.name).toBe("Vrushabh");
     expect(data.datePublished).toBe("2026-10-20T08:00:00.000Z");
     // The language switch goes to the German slug.
-    await page.getByRole("link", { name: "Deutsch" }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Deutsch" })
+      .click();
     await expect(page).toHaveURL(/\/de\/blog\/das-perfekte-dal$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Das perfekte Dal",

@@ -44,7 +44,7 @@ Each of the three frames has an `error.tsx`, and all three are the same componen
 | File | Frame around the message |
 | --- | --- |
 | `src/app/[locale]/(shop)/error.tsx` | Header and footer of the shop |
-| `src/app/[locale]/(checkout)/error.tsx` | The pill header of the checkout |
+| `src/app/[locale]/(checkout)/error.tsx` | The header of the shop, without the footer |
 | `src/app/[locale]/(plain)/error.tsx` | The logo header of the unsubscribe page |
 
 | Region | Content |
@@ -68,7 +68,7 @@ The server of the shop waits 10 seconds for an answer of the API (`API_TIMEOUT_M
 
 | Reader | On failure | Result for the visitor |
 | --- | --- | --- |
-| The frame of the shop: categories (`getCategories`) | An empty list | The header without the category bar, the footer's shop column with "All products" only |
+| The frame of the shop: categories (`getCategories`) | An empty list | The header without the category bar, the footer without its column "Popular categories" |
 | The frame: settings (`getSettings`) | `null` | No free-delivery line in the header; "Delivery and payment" shows its fallback sentences |
 | The frame: published legal pages (`getPublishedLegal`) | `null` | The footer links terms, withdrawal, privacy, cookies and imprint |
 | The chips of the blog (`getBlogCategories`, `getBlogTags`) | Empty lists | The blog without those rows |
