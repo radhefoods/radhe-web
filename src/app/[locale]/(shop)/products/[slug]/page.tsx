@@ -360,10 +360,7 @@ export default async function ProductPage({ params }: Props) {
       />
 
       <PackSizes product={product}>
-        <div
-          data-fly-scope=""
-          className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] md:gap-7 lg:gap-12 xl:gap-16"
-        >
+        <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] md:gap-7 lg:gap-12 xl:gap-16">
           {/* The cell is as tall as the column beside it: the box of the
               pictures stays under the header until that column ends. */}
           <div className="min-w-0">

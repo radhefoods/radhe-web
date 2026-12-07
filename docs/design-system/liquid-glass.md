@@ -44,7 +44,6 @@ Of the three only `glass-pop` sets `corner-shape: squircle`. Four utilities add 
 | --- | --- | --- |
 | `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The pane of the footer, the greeting of the account's overview, the box of the pictures on the product page |
 | `glass-light` | A round light of 340 px that follows the pointer: the pane sets `--lx` and `--ly` in pixels from its top left corner; until then the light rests near the upper left (`::before`, under the content) | The dropdown of the search |
-| `prism-rim` | A band of colour two pixels wide along the rim: mint, sky, lilac, rose, gold and mint again, at 55 % at rest; with the focus inside, at full strength and flowing (`::after`, over the content) | The search field |
 | `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content) | The dropdown of the search |
 
 The prism colours are in [README.md](README.md#prism-the-search-only).
@@ -60,7 +59,7 @@ The prism colours are in [README.md](README.md#prism-the-search-only).
 | `glass-leaf` | A leaf tint: a reached goal, a chosen tile | The styleguide only; no page of the shop uses it |
 | `glass-bar` | The bar of a header | The plate behind the header of the shop (`HeaderBar` in `src/components/shell/header-bar.tsx`), which turns to `bg-white/82` once the page is scrolled; the header of the plain frame (`src/app/[locale]/(plain)/layout.tsx`) |
 | `glass-menu` | What opens over the page and is full of links | The menus of the category bar (`src/components/shell/category-nav.tsx`) |
-| `glass-pop` | A panel that hangs from one control | The panels of the account and of the cart (`src/components/shell/account-menu.tsx`, `src/components/shell/cart-menu.tsx`), the dropdown of the search (`src/components/shell/search-form.tsx`) |
+| `glass-pop` | A panel that hangs from one control | The panel of the account (`src/components/shell/account-menu.tsx`), the dropdown of the search (`src/components/shell/search-form.tsx`) |
 
 ### Glass written without the utilities
 
@@ -68,7 +67,7 @@ A few surfaces are frosted by hand, because their values differ from the strengt
 
 | Surface | Classes | File |
 | --- | --- | --- |
-| The search field | `bg-white/70`, `bg-white/85` under the pointer and white with the focus, a white hairline along its top and a soft fall; `prism-rim` on its frame | `src/components/shell/search-form.tsx` |
+| The search field | `bg-white/80`, `bg-white/90` under the pointer and white with the focus, a hairline around it (`ink` at 12 %) that becomes one leaf line of 2 px with the focus, and a soft fall. No rim of colours since 2026-12-07 (`prism-rim` is gone) | `src/components/shell/search-form.tsx` |
 | The announcement band above the header | No glass: a gradient from `leaf-300` at 32 % through `wheat-400` at 60 % and back | `src/components/shell/announcement-bar.tsx` |
 | The tabs of the product page | The bar `bg-white/66`, the pane `bg-white/56`, both with `backdrop-blur-[22px] backdrop-saturate-150`, a white hairline along the top, a hairline around and a soft fall | `src/components/catalogue/product-tabs.tsx` |
 | "Delivery and payment" on the product page | `bg-white/72` without a blur, a white hairline along the top, a hairline around and a soft fall; its foot `bg-white/50` | `src/components/catalogue/purchase-info.tsx` |

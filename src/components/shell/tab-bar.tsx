@@ -7,7 +7,7 @@ import { useCart } from "@/features/cart/cart";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { AccountDot } from "./account-menu";
-import { CartBadge } from "./cart-menu";
+import { CartBadge } from "./cart-link";
 
 type Href = ComponentProps<typeof Link>["href"];
 
@@ -23,7 +23,7 @@ function Tab({
   active: boolean;
   label: string;
   ariaLabel?: string;
-  /** The icon pill is where a product lands when added (fly-to-cart). */
+  /** The icon pill bobs when a product is added (`leaf-burst.ts`). */
   target?: boolean;
   children: ReactNode;
 }) {

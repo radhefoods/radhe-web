@@ -28,7 +28,7 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 
 ### The flat fee: the hint on free delivery
 
-`FreeDeliveryProgress` (`src/components/cart/free-delivery-progress.tsx`) opens the cart's summary and stands under the lines in the panel of the header's cart ([cart](cart.md#the-panel-of-the-headers-cart)). It shows nothing while the shop has no free tier (`delivery.freeFrom` or `delivery.missingForFree` is `null`).
+`FreeDeliveryProgress` (`src/components/cart/free-delivery-progress.tsx`) opens the cart's summary. It shows nothing while the shop has no free tier (`delivery.freeFrom` or `delivery.missingForFree` is `null`).
 
 | `delivery.missingForFree` | Sentence | Bar |
 | --- | --- | --- |

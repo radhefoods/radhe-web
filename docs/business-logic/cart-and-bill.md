@@ -2,7 +2,7 @@
 
 A cart is a list of pack sizes with a quantity each. A visitor's cart is kept in the browser, a customer's cart by the API. A bill is the API's answer to a cart: the lines with their prices, the delivery, the discounts and the total. **The browser adds nothing up that is charged**: every price, line total, fee, discount, VAT figure and total on a page is a field of the bill, printed as it came. The few things the browser does compute are listed in [What the browser computes](#what-the-browser-computes), each with its formula and an example. The rules behind the figures are the API's: [reference/backend/store-api.md](../reference/backend/store-api.md), section 8.
 
-The pages that show a bill: [the cart](../features/cart.md), [the checkout](../features/checkout.md) and, for an order, [the order page](../features/orders.md). The panel of the header's cart shows the lines, the delivery and the total of the same bill ([cart](../features/cart.md#the-panel-of-the-headers-cart)).
+The pages that show a bill: [the cart](../features/cart.md), [the checkout](../features/checkout.md) and, for an order, [the order page](../features/orders.md).
 
 ## The guest cart
 
@@ -198,6 +198,5 @@ The customer then presses "Buy now" again with the bill that is on the screen. A
 | `src/features/cart/savings.test.ts` | Their unit tests |
 | `src/components/cart/bill-summary.tsx` | `BillTotals` |
 | `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress` |
-| `src/components/shell/cart-menu-panel.tsx` | `CartMenuPanel`: the bill in the panel of the header's cart |
 | `src/lib/api/types.ts` | `Bill`, `BillLine`, `Totals`, `CartLineIssue`, `Ordering` |
 | `src/lib/format/money.ts` | `formatMoney`: cents to "€19.99" or "19,99 €", without a float between |

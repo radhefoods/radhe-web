@@ -15,7 +15,7 @@
     "hidePassword": "Hide password",
     "retry": "Try again",
     "search": "Search",
-    "searchPlaceholder": "Search for rice, dal, spices …",
+    "searchPlaceholder": "Search 2500+ products",
     "menu": "Menu",
     "viewAll": "View all",
     "priceNote": "Tax included.",
@@ -36,10 +36,7 @@
     "searchBrowse": "Browse a category",
     "searchNothingHint": "Check the spelling, or try a shorter or more general word.",
     "searchClear": "Clear the search",
-    "searchIn": "in {parent}",
-    "searchHintMove": "to move",
-    "searchHintOpen": "to open",
-    "searchHintClose": "to close"
+    "searchIn": "in {parent}"
   },
   "nav": {
     "categories": "Categories",
@@ -59,7 +56,6 @@
       "home": "Home & Care",
       "other": "More categories"
     },
-    "groupSummary": "{categories, plural, one {# category} other {# categories}}, {products, plural, one {# product} other {# products}}",
     "account": "Account",
     "cart": "Cart",
     "wishlist": "Wishlist",
@@ -92,7 +88,6 @@
   "product": {
     "addToCart": "Add to cart",
     "addNamed": "Add to cart: {name}",
-    "addShort": "Add",
     "addShortNamed": "Add to cart: {name}",
     "added": "Added",
     "quantityNamed": "Quantity of {name}",
@@ -109,6 +104,7 @@
     "badge": {
       "fewLeft": "Only {count} left"
     },
+    "deal": "Deal",
     "maxPerOrder": "At most {count} per order",
     "minPerOrder": "Minimum order: {count}",
     "noPicture": "coming soon",

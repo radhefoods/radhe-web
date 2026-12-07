@@ -19,7 +19,7 @@ import { LocaleAlternates } from "@/components/shell/locale-switcher";
 import { buttonStyles } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { useCart } from "@/features/cart/cart";
-import { flyToCart } from "@/features/cart/fly-to-cart";
+import { leafBurst } from "@/features/cart/leaf-burst";
 import {
   cappedByLimit,
   fewLeft,
@@ -44,11 +44,7 @@ import {
   packSizesOf,
 } from "@/lib/catalogue/pictures";
 import { cn } from "@/lib/cn";
-import {
-  formatBasePrice,
-  formatDiscount,
-  formatMoney,
-} from "@/lib/format/money";
+import { formatBasePrice, formatMoney } from "@/lib/format/money";
 import {
   formatPackSize,
   formatProductName,
@@ -56,6 +52,7 @@ import {
 } from "@/lib/format/product-name";
 import { productPageTitle } from "@/lib/seo/title";
 import { AddToCart } from "./add-to-cart";
+import { DealBadge } from "./deal-badge";
 import { useNotifyControl } from "./notify-me";
 import { NotifyMeBarButton, NotifyMePanel } from "./notify-me-panel";
 import { ProductGallery, usePicturesAhead } from "./product-gallery";
@@ -270,7 +267,7 @@ export function PackSizeHeadline({ className }: { className?: string }) {
 
 /**
  * The price of the chosen size: what it costs, large; when reduced, the
- * regular price crossed out and the discount as a red chip; and beside
+ * regular price crossed out and the badge of the cards (`DealBadge`); and beside
  * them the note ("Tax included.", owner, 2026-11-30). The price per
  * kilogram, litre or piece stands in every capsule of the size picker
  * right below; a product that comes in one size has no picker, so its
@@ -312,9 +309,10 @@ export function PackSizePrice({
           <s className="text-ink-subtle text-[1.0625rem] font-medium">
             {formatMoney(pricing.regularPrice, locale)}
           </s>
-          <span className="self-center rounded-full bg-red-50 px-2 py-[0.1875rem] text-[0.78125rem] leading-snug font-bold text-red-800">
-            {formatDiscount(pricing.discountPercent, locale)}
-          </span>
+          <DealBadge
+            percent={pricing.discountPercent}
+            className="self-center"
+          />
         </>
       )}
       {(alone || note) && (
@@ -555,7 +553,7 @@ function BuyControls({
   const add = (event: MouseEvent<HTMLButtonElement>) => {
     cart.setQuantity(variantId, wanted);
     setJustAdded(true);
-    flyToCart(event.currentTarget);
+    leafBurst(event.currentTarget);
     setAnnounced(t("added"));
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAnnounced(""), ANNOUNCED_FOR_MS);

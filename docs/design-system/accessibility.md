@@ -20,7 +20,7 @@ A component never removes it. Where the standard outline would be cut or lost, i
 | A text field | The border turns leaf and the outline stays, at `outline-offset-1` | `src/components/ui/field.tsx` |
 | The eye button inside a password field | The outline is drawn inside the button (`outline-offset-[-3px]`) | `src/components/ui/password-field.tsx` |
 | A linked banner in a clipped, rounded box | Inside the picture (`outline-offset-[-4px]`) | `src/components/home/hero-carousel.tsx` |
-| The search field of the header | A slim outline of `prism-violet` (2 px, 3 px off the field) with a white fill, while the band of colour on its rim comes to full strength | `src/components/shell/search-form.tsx` |
+| The search field of the header | One leaf line of 2 px along the edge of the field, in the place of its hairline, with a white fill (`leaf-600` on white, 5.3 : 1 by the values of the tokens). The outline itself is transparent, so a screen that draws no shadows (forced colours) still shows it. Until 2026-12-07 the mark was a violet outline around a band of colours | `src/components/shell/search-form.tsx` |
 | The boxes of an emailed code | The input lies unseen over the boxes and has no outline of its own; the box that takes the next digit draws the mark: a leaf line of 2 px inside it, a soft leaf ring of 4 px around it, on white | `src/components/ui/code-field.tsx` |
 | The link on the green cover of the sign-in pages | The outline is white (`focus-visible:outline-white`) | `src/components/auth/auth-page.tsx` |
 | The search field of the blog | A quieter outline (`leaf-600` at 40%, offset 0) with a white fill and a deeper shadow | `src/components/blog/blog-listing.tsx` |
@@ -61,7 +61,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | --- | --- | --- |
 | Fields | A real `label` bound by `htmlFor`, also in the floating look; hint and error bound by `aria-describedby`; `aria-invalid` on a refused field; an icon at the start of a field is `aria-hidden` | `src/components/ui/field.tsx` |
 | A field drawn as several boxes | One input with one label ("Code"); the boxes are a drawing and `aria-hidden` | `src/components/ui/code-field.tsx` |
-| Icon-only controls | `aria-label` on the control, the icon `aria-hidden` | `src/components/shell/cart-menu.tsx` |
+| Icon-only controls | `aria-label` on the control, the icon `aria-hidden` | `src/components/shell/cart-link.tsx` |
 | A control that shows initials | The badge is `aria-hidden`; the button is named "Your account, {first name}" | `src/components/shell/account-menu.tsx` |
 | Controls repeated per product | The label names the product: "Add to cart: Chakki Atta (5kg)", "Quantity of …", "Save to wishlist: …" | `src/components/catalogue/add-to-cart.tsx` |
 | Counts on icons | The badge is `aria-hidden`; the link's label carries the count | `src/components/shell/wishlist-link.tsx` |
@@ -74,7 +74,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Drawings | `role="img"` with a label that carries the whole meaning: "4.6 out of 5, 12 reviews" | `src/components/reviews/rating-stars.tsx` |
 | A tip under an icon | Radix `Tooltip`: read as the control's description, never its only name | `src/components/ui/tooltip.tsx` |
 | The current item | `aria-current="page"` on links of navigations, breadcrumbs and pages; `aria-current="true"` on the chosen language and the shown slide | `src/components/ui/pagination.tsx` |
-| Decoration | `aria-hidden="true"`: icons, skeletons, the ghost of the flight, grab handles, dims | `src/components/ui/skeleton.tsx` |
+| Decoration | `aria-hidden="true"`: icons, skeletons, the leaves of the add button, grab handles, dims | `src/components/ui/skeleton.tsx` |
 
 ## Messages that are announced
 
@@ -198,7 +198,6 @@ The three keyboard tests run on the wide screen only.
 | Screen readers | No test listens; whether an announcement is heard, and heard once, is checked by hand |
 | What axe cannot decide | The test asserts `violations` only; findings axe returns as needing review are not looked at |
 | Most open states | The menus of the category bar, the panels of the account and of the cart in the header, the search dropdown, the phone menu, tooltips, toasts and the sheets of the account are not scanned while open |
-| The focus mark of the header's search field | Its outline is `prism-violet`, not the leaf outline of the shop: by the values of the tokens 4.25 : 1 against white and 3.88 : 1 against the canvas (the glass of the bar around it is white at 60 to 82 % over the page). No test measures the contrast of a focus mark |
 | The cover of the sign-in pages | Its ground is a gradient with a reflection across it, which axe returns as needing review. By the values of the tokens white stands at 6.5 : 1 on the lightest green of the gradient and at 10.3 : 1 on `leaf-900`; the reflection lightens the upper left corner further |
 | The steps of a form | The code step of the sign-up and its note "Your account is ready." are not scanned; the sign-up page is scanned as it opens |
 | The guest checkout | The checkout is scanned signed in; the choice between sign-in and guest and the guest's forms are not |

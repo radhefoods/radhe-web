@@ -104,7 +104,7 @@ The session lives in httpOnly cookies of the API, and the refresh cookie travels
 | The account and the guest order | `src/components/account` | Everything, with the session or the order's token |
 | The unsubscribe page | `src/components/public/unsubscribe-view.tsx` | One call with the token of the address |
 | Suggestions of the search | `src/components/shell/search-form.tsx` | Products and brands as the visitor types; the categories are matched in the browser against the tree the server put into the page |
-| The panels of the header | `src/components/shell/account-menu-panel.tsx`, `src/components/shell/cart-menu-panel.tsx` | While open: the account's overview for a customer; the bill of the cart |
+| The panel of the header's account | `src/components/shell/account-menu-panel.tsx` | While open: the account's overview for a customer |
 | The further cards of a home page row | `src/components/home/category-row.tsx` | The next page of the row's query, as the visitor nears its end |
 | Stock and pictures of a product page | `PackSizes` in `src/components/catalogue/product-purchase.tsx` | The product once more, when the page opens |
 

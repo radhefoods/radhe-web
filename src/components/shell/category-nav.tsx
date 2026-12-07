@@ -56,22 +56,25 @@ const item =
 const chevron =
   "ease-glass size-[0.9375rem] shrink-0 opacity-60 transition-transform duration-300 group-data-[open]/item:rotate-180";
 
-/* A line of a menu: a name and, quietly, how many products. It leans a
-   touch to the right under the pointer. */
+/* A line of a menu: a name alone (no count of products since 2026-12-07).
+   It leans a touch to the right under the pointer. */
 const subLink =
-  "ease-glass text-ink-muted hover:text-ink hover:bg-leaf-300/22 focus-visible:bg-leaf-300/22 focus-visible:text-ink aria-[current=page]:bg-leaf-50/90 aria-[current=page]:text-leaf-700 flex min-h-9 items-center justify-between gap-2.5 rounded-[0.625rem] px-2 py-1 text-sm transition-[background-color,color,padding] duration-200 hover:pl-3";
+  "ease-glass text-ink-muted hover:text-ink hover:bg-leaf-300/22 focus-visible:bg-leaf-300/22 focus-visible:text-ink aria-[current=page]:bg-leaf-50/90 aria-[current=page]:text-leaf-700 flex min-h-9 items-center rounded-[0.625rem] px-2 py-1 text-sm transition-[background-color,color,padding] duration-200 hover:pl-3";
 
-const count = "text-ink-subtle shrink-0 text-xs font-semibold tabular-nums";
-
-/* The head of a column: an icon, a name, a count, over a hairline. */
+/* The head of a column: an icon and a name, over a hairline. */
 const columnHead =
   "border-ink/9 flex items-center gap-[0.5625rem] border-b pb-[0.5625rem] text-[0.9375rem]";
 
+/* The columns of a menu: as many as fit, each no wider than its names
+   need, and the row of them in the middle of the page (owner,
+   2026-12-07; they were spread over its whole width before). */
+const menuColumns =
+  "grid justify-center gap-x-10 gap-y-[1.375rem] grid-cols-[repeat(auto-fit,minmax(11.5rem,15rem))]";
+
 /**
  * One parent category in a menu: its icon and name as the link to its
- * page, over a hairline, and its sub-categories under it. A block with
- * room to spare (a menu of two categories) sets them in columns. The two
- * parts stand on the rows of the menu's grid, so the hairlines of a row of
+ * page, over a hairline, and its sub-categories under it. The two parts
+ * stand on the rows of the menu's grid, so the hairlines of a row of
  * blocks stay in one line when one name needs two.
  */
 function CategoryBlock({
@@ -101,12 +104,9 @@ function CategoryBlock({
         <span className="min-w-0 flex-1 font-bold tracking-[-0.01em]">
           {category.name}
         </span>
-        <span aria-hidden="true" className={count}>
-          {category.productCount}
-        </span>
       </Link>
       {category.children.length > 0 && (
-        <ul className="-mx-2 columns-[12rem] gap-x-6 self-start">
+        <ul className="-mx-2 self-start">
           {category.children.map((child) => (
             <li key={child.id} className="break-inside-avoid pb-px">
               <Link
@@ -116,9 +116,6 @@ function CategoryBlock({
                 className={subLink}
               >
                 {child.name}
-                <span aria-hidden="true" className={count}>
-                  {child.productCount}
-                </span>
               </Link>
               {child.children.length > 0 && (
                 <ul className="border-ink/9 mb-1 ml-2.5 border-l-2 pl-1">
@@ -133,9 +130,6 @@ function CategoryBlock({
                         className={subLink}
                       >
                         {grandchild.name}
-                        <span aria-hidden="true" className={count}>
-                          {grandchild.productCount}
-                        </span>
                       </Link>
                     </li>
                   ))}
@@ -186,7 +180,7 @@ function ItemShell({
   control: ReactNode;
   /** The columns of the menu. */
   children?: ReactNode;
-  /** The line under them: what the menu holds, and a way on. */
+  /** The line under them: a way on. */
   foot?: ReactNode;
 }) {
   return (
@@ -221,7 +215,7 @@ function ItemShell({
           >
             <div className="container-page pt-[1.625rem] pb-5">
               {children}
-              <div className="border-ink/9 text-ink-muted mt-5 flex items-center justify-between gap-4 border-t pt-3.5 text-[0.84375rem]">
+              <div className="border-ink/9 text-ink-muted mt-5 flex items-center justify-center gap-4 border-t pt-3.5 text-[0.84375rem]">
                 {foot}
               </div>
             </div>
@@ -339,26 +333,15 @@ function BarItem({
         )
       }
       foot={
-        <>
-          <p>
-            {t("groupSummary", {
-              categories: parents.length,
-              products: parents.reduce(
-                (sum, category) => sum + category.productCount,
-                0,
-              ),
-            })}
-          </p>
-          <Link
-            href="/categories"
-            aria-current={pathname === "/categories" ? "page" : undefined}
-            onClick={onNavigate}
-            className={footLink}
-          >
-            {t("allCategories")}
-            <FootArrow />
-          </Link>
-        </>
+        <Link
+          href="/categories"
+          aria-current={pathname === "/categories" ? "page" : undefined}
+          onClick={onNavigate}
+          className={footLink}
+        >
+          {t("allCategories")}
+          <FootArrow />
+        </Link>
       }
     >
       <div className="flex flex-col gap-6">
@@ -374,12 +357,12 @@ function BarItem({
               {captioned && (
                 <p
                   id={captionId}
-                  className="text-leaf-800 mb-2.5 text-[0.71875rem] font-bold tracking-[0.09em] uppercase"
+                  className="text-leaf-800 mb-2.5 text-center text-[0.71875rem] font-bold tracking-[0.09em] uppercase"
                 >
                   {labelOf(section.id)}
                 </p>
               )}
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-[1.625rem] gap-y-[1.375rem]">
+              <div className={menuColumns}>
                 {section.categories.map((category) => (
                   <CategoryBlock
                     key={category.id}
@@ -398,14 +381,13 @@ function BarItem({
 }
 
 /**
- * "All categories", the last item of the bar: one menu with every group
- * side by side, each a column of its categories with their product
- * counts (`sectionsOf`), and at its foot the way to the whole range. The
- * sub-categories are in the menus of the groups, not here.
+ * "All categories", the first item of the bar (owner, 2026-12-07; the last
+ * one before): one menu with every group side by side, each a column of
+ * its categories (`sectionsOf`), and at its foot the way to the whole
+ * range. The sub-categories are in the menus of the groups, not here.
  */
 function AllItem({
   items,
-  categories,
   open,
   panelId,
   currentSlug,
@@ -413,7 +395,6 @@ function AllItem({
   onNavigate,
 }: {
   items: NavItem[];
-  categories: Category[];
   open: boolean;
   panelId: string;
   currentSlug: string | null;
@@ -431,9 +412,6 @@ function AllItem({
         className={subLink}
       >
         {category.name}
-        <span aria-hidden="true" className={count}>
-          {category.productCount}
-        </span>
       </Link>
     </li>
   );
@@ -461,29 +439,18 @@ function AllItem({
         </button>
       }
       foot={
-        <>
-          <p>
-            {t("groupSummary", {
-              categories: categories.length,
-              products: categories.reduce(
-                (sum, category) => sum + category.productCount,
-                0,
-              ),
-            })}
-          </p>
-          <Link
-            href="/products"
-            aria-current={pathname === "/products" ? "page" : undefined}
-            onClick={onNavigate}
-            className={footLink}
-          >
-            {t("allProducts")}
-            <FootArrow />
-          </Link>
-        </>
+        <Link
+          href="/products"
+          aria-current={pathname === "/products" ? "page" : undefined}
+          onClick={onNavigate}
+          className={footLink}
+        >
+          {t("allProducts")}
+          <FootArrow />
+        </Link>
       }
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-[1.625rem] gap-y-[1.375rem]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(10.5rem,13.5rem))] justify-center gap-x-8 gap-y-[1.375rem]">
         {sectionsOf(items).map((section) => {
           // A catalogue without groups is one list, without a head.
           if (section.id === null) {
@@ -527,16 +494,16 @@ function AllItem({
 /**
  * The category bar of wide screens, one row whatever the catalogue holds
  * (owner, 2026-11-11), in the look of the header "Frosted Bar" (owner,
- * 2026-11-30, design 01 of the Glass System Lab): the groups of `navItems`
- * from the left, a handful of labels that each open a menu, and "All
- * categories" as the last of them; what the header wants to say beside
- * them (`end`) stands at the right. A menu is a sheet of glass as wide as
- * the header that drops flush out of its foot: the group's categories side
- * by side, each with its icon as the link to its page over its
- * sub-categories and their product counts, and at its foot the way to the
- * page of all categories. The menu of "All categories" lists every group
- * in a column and leads on to all products, which the bar itself named
- * first until then (owner, 2026-10-21). A category that stands alone is a
+ * 2026-11-30, design 01 of the Glass System Lab), set in the middle of the
+ * page since 2026-12-07: "All categories" first, then the groups of
+ * `navItems`, a handful of labels that each open a menu. A menu is a sheet
+ * of glass as wide as the header that drops flush out of its foot: the
+ * group's categories side by side in the middle of it, each with its icon
+ * as the link to its page over its sub-categories, and at its foot the way
+ * to the page of all categories. No menu counts products or categories
+ * (owner, 2026-12-07). The menu of "All categories" lists every group in a
+ * column and leads on to all products, which the bar itself named first
+ * until 2026-11-30 (owner, 2026-10-21). A category that stands alone is a
  * link with a chevron for its menu. Below 80 rem the last groups share
  * one item, "More", their categories under the names of their groups.
  *
@@ -555,12 +522,9 @@ function AllItem({
 export function CategoryNav({
   categories,
   className,
-  end,
 }: {
   categories: Category[];
   className?: string;
-  /** Stands at the right end of the bar, where there is room for it. */
-  end?: ReactNode;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -726,11 +690,18 @@ export function CategoryNav({
       aria-label={t("categories")}
       className={cn("relative overflow-x-clip", className)}
     >
-      <div className="container-page flex h-[3.125rem] items-center justify-between gap-4">
-        <ul
-          onKeyDown={onBarKeyDown}
-          className="-ml-[0.6875rem] flex items-stretch gap-x-0.5"
-        >
+      <div className="container-page flex h-[3.125rem] items-center justify-center">
+        <ul onKeyDown={onBarKeyDown} className="flex items-stretch gap-x-1">
+          {withAll && (
+            <AllItem
+              items={items}
+              open={openKey === ALL}
+              panelId={panelId(ALL)}
+              currentSlug={currentSlug}
+              events={events}
+              onNavigate={close}
+            />
+          )}
           {items.map((entry, index) =>
             barItem(
               entry,
@@ -741,19 +712,7 @@ export function CategoryNav({
             ),
           )}
           {narrow.more && barItem(narrow.more, "xl:hidden")}
-          {withAll && (
-            <AllItem
-              items={items}
-              categories={categories}
-              open={openKey === ALL}
-              panelId={panelId(ALL)}
-              currentSlug={currentSlug}
-              events={events}
-              onNavigate={close}
-            />
-          )}
         </ul>
-        {end}
       </div>
 
       {/* The page behind, dimmed while a menu is open; the header stays

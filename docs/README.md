@@ -43,7 +43,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the announcement band, the header with the panels of account and cart, the category bar with its menus, the menu and tab bar on phones, the footer, the cookie notice |
 | [Search](features/search.md) | The search field with its live dropdown of products, categories and brands, and the results |
 | [Catalogue](features/catalogue.md) | Product lists, categories, brands, filters, sorting, pages |
-| [Product card](features/product-card.md) | The card of every list, with its basket that opens and says "Add" |
+| [Product card](features/product-card.md) | The card of every list, with its round trolley button, its deal badge and the leaves of the tap |
 | [Product page](features/product-page.md) | Gallery, pack sizes, price, stock, the buying row, the texts as tabs, related and popular products |
 
 **Buying**

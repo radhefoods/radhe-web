@@ -21,6 +21,7 @@ import { CategoryIcon } from "@/components/catalogue/category-icon";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Spinner } from "@/components/ui/spinner";
 import { fewLeft, orderingReason } from "@/features/catalogue/availability";
+import { relevantBrands } from "@/features/catalogue/brand-search";
 import { categoryIconKey } from "@/features/catalogue/category-icon";
 import {
   fold,
@@ -32,7 +33,7 @@ import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import type { Category, ProductSummary } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatBasePrice, formatMoney } from "@/lib/format/money";
+import { formatMoney } from "@/lib/format/money";
 import {
   brandOf,
   formatPackSize,
@@ -43,10 +44,14 @@ import {
 const SUGGEST_DELAY_MS = 250;
 /** How many products the panel shows for the words typed. */
 const PRODUCTS = 4;
-/** How many search terms, categories and brands stand beside them. */
+/** How many search terms and categories stand beside them. */
 const TERMS = 4;
 const CATEGORIES = 3;
-const BRANDS = 3;
+/**
+ * The most brands beside them. Which brands, and whether any, is decided
+ * by `relevantBrands`: this is a ceiling, not a number to fill.
+ */
+const BRANDS = 4;
 /** The products of the empty field: the featured ones, and the popular. */
 const RECOMMENDED = 4;
 const POPULAR = 4;
@@ -287,37 +292,38 @@ const eyebrow =
 
 const beatOf = (beat: number) => ({ "--i": beat }) as CSSProperties;
 
-/* A key of the keyboard, drawn: the "/" in the field, the arrows of the hint. */
-const keycap =
-  "text-ink-muted grid h-6 min-w-6 shrink-0 place-items-center rounded-[0.4375rem] bg-white/60 px-[0.4375rem] font-sans text-xs leading-none font-semibold shadow-[inset_0_0_0_1px_rgb(23_33_27/0.09),0_1px_0_rgb(23_33_27/0.09)]";
-
 /**
- * The product search (owner, 2026-11-30: "Prism Edge", design 12 of the
- * Glass System Lab): a field of glass with softly rounded corners whose
- * rim carries a band of colour that wakes and flows while the focus is in
- * it; the icon at its start, and at its end the key that leads to it ("/"),
- * the cross that empties it and the leaf button that sends it. A plain
- * form that leads to the product list with `?q=`, so it works before any
- * script has loaded; Enter and the button both send it.
+ * The product search (owner, 2026-11-30: design 12 of the Glass System
+ * Lab; made plainer on 2026-12-07): a white field with softly rounded
+ * corners and a hairline around it, which becomes one leaf line while the
+ * focus is in it (no band of colours and no second outline any more, and
+ * no key drawn in it); the icon at its start, and at its end the cross
+ * that empties it and the leaf button that sends it. A plain form that
+ * leads to the product list with `?q=`, so it works before any script has
+ * loaded; Enter and the button both send it.
  *
  * With the focus in the field the page behind dims and a panel of glass
  * unfolds under the field, flush with its two edges (owner, 2026-10-28
- * and 2026-10-29), with the same rim and a light that follows the
- * pointer. While the field is empty: the popular products and the first
- * categories of the shop on the left, the products the admin marked as
- * featured on the right. From two characters on: on the left the search
- * terms the words so far lead to, the categories whose names they begin
- * (matched in the browser against the tree the header has anyway) and the
- * brands from the facets of the same words; on the right up to four
- * products the API finds (`GET /v1/store/products?q=…`, one request per
- * pause of 250 ms) and the way to all of them. Words that find nothing
- * offer three categories to browse instead.
+ * and 2026-10-29), with a light that follows the pointer. It is never
+ * taller than the room under the header. While the field is empty: the
+ * popular products and the first categories of the shop on the left, the
+ * products the admin marked as featured on the right. From two characters
+ * on: on the left the search terms the words so far lead to, the
+ * categories whose names they begin (matched in the browser against the
+ * tree the header has anyway) and the brands that belong to the search
+ * (`relevantBrands`: those being typed and those that stand out among the
+ * products found; none where none does); on the right up to four products
+ * the API finds (`GET /v1/store/products?q=…`, one request per pause of
+ * 250 ms) with their price, and the way to all of them. A long name takes
+ * a second line instead of being cut. Words that find nothing offer three
+ * categories to browse instead.
  *
  * Each change of content fades out, the panel glides to its new height,
  * and the new entries appear one beat after another; a click outside,
  * Escape and every way out of it fold the panel up again. Arrow keys walk
- * the entries, Enter opens the chosen one, "/" anywhere on the page leads
- * to the field; the reduced-motion preference stills it all. Only the
+ * the entries and Enter opens the chosen one (said nowhere on the screen
+ * since 2026-12-07; the single key "/" that led to the field went with its
+ * sign); the reduced-motion preference stills it all. Only the
  * newest answer is ever shown: the answers are keyed by the words they
  * were asked for.
  *
@@ -346,9 +352,12 @@ export function SearchForm({
   const [value, setValue] = useState(defaultValue ?? "");
   const [open, setOpen] = useState(false);
   /** The entry the arrow keys stand on, for the content it was chosen in. */
-  const [chosen, setChosen] = useState<{ key: string; index: number } | null>(
-    null,
-  );
+  const [chosen, setChosen] = useState<{
+    key: string;
+    index: number;
+    /** Chosen with the arrow keys, not by the pointer passing over it. */
+    byKeys: boolean;
+  } | null>(null);
 
   const q = useDebounced(value.trim(), SUGGEST_DELAY_MS);
   const asked = open && q.length >= MIN_QUERY && q.length <= MAX_QUERY;
@@ -411,10 +420,7 @@ export function SearchForm({
             browse: categories.slice(0, BROWSE),
           };
         }
-        const brands = (brandFacets ?? [])
-          .map((brand) => brandOf(brand.value))
-          .filter((brand): brand is string => brand !== null)
-          .slice(0, BRANDS);
+        const brands = relevantBrands(brandFacets ?? [], q, BRANDS);
         return {
           kind: "results",
           key: `results:${q}`,
@@ -468,42 +474,20 @@ export function SearchForm({
   const active =
     content !== null && chosen?.key === content.key ? chosen.index : -1;
   const listId = `${id}-suggestions`;
-  const setActive = (index: number) => {
-    if (content) setChosen({ key: content.key, index });
+  const setActive = (index: number, byKeys: boolean) => {
+    if (content) setChosen({ key: content.key, index, byKeys });
   };
 
-  // The entry the keys stand on stays in view of a scrolling panel.
+  // The entry the keys stand on stays in view of a scrolling panel. An
+  // entry under the pointer is in view already: scrolling for it would
+  // move the list under the pointer and cut its top off.
+  const keyed = chosen?.byKeys === true;
   useEffect(() => {
-    if (active < 0) return;
+    if (active < 0 || !keyed) return;
     document
       .getElementById(optionId(id, active))
       ?.scrollIntoView({ block: "nearest" });
-  }, [id, active]);
-
-  // "/" anywhere on the page leads to the field, unless something is
-  // being typed somewhere.
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-      const from = event.target;
-      if (
-        from instanceof HTMLElement &&
-        (from.isContentEditable ||
-          ["INPUT", "TEXTAREA", "SELECT"].includes(from.tagName))
-      ) {
-        return;
-      }
-      const field = input.current;
-      // Only the field that is on show (the page may hold a hidden one).
-      if (!field || field.offsetParent === null) return;
-      event.preventDefault();
-      field.focus();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [id, active, keyed]);
 
   function close() {
     setOpen(false);
@@ -552,6 +536,7 @@ export function SearchForm({
           : active < 0
             ? count - 1
             : (active - 1 + count) % count,
+        true,
       );
       return;
     }
@@ -587,7 +572,7 @@ export function SearchForm({
     role: "option" as const,
     "aria-selected": active === index,
     onClick: leave,
-    onMouseEnter: () => setActive(index),
+    onMouseEnter: () => setActive(index, false),
     style: beatOf(beat),
     className: cn("reveal-stagger group/option", className),
   });
@@ -640,32 +625,24 @@ export function SearchForm({
               {brand}
             </span>
           )}
-          <span className="truncate font-semibold">
+          <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
             {formatProductName(product.name)}{" "}
             <span className="text-ink-muted font-medium">
               ({formatPackSize(product.packSize)})
             </span>
           </span>
-          <span className="text-ink-muted truncate text-[0.8125rem] tabular-nums">
-            {formatBasePrice(product.pricing.basePrice, locale)}
-            {gone ? (
-              <>
-                {" · "}
-                <span className="font-semibold text-red-800">
-                  {tProduct(`reason.${gone}`)}
-                </span>
-              </>
-            ) : (
-              left !== null && (
-                <>
-                  {" · "}
-                  <span className="text-wheat-800 font-semibold">
-                    {tProduct("badge.fewLeft", { count: left })}
-                  </span>
-                </>
-              )
-            )}
-          </span>
+          {/* A line of its own only where there is something to say. */}
+          {gone ? (
+            <span className="truncate text-[0.8125rem] font-semibold text-red-800">
+              {tProduct(`reason.${gone}`)}
+            </span>
+          ) : (
+            left !== null && (
+              <span className="text-wheat-800 truncate text-[0.8125rem] font-semibold">
+                {tProduct("badge.fewLeft", { count: left })}
+              </span>
+            )
+          )}
         </span>
         <span className="flex shrink-0 flex-col items-end tabular-nums">
           <span
@@ -729,7 +706,7 @@ export function SearchForm({
         }
         className="text-prism-blue size-[1.125rem] shrink-0"
       />
-      <span className="min-w-0 flex-1 truncate">
+      <span className="line-clamp-2 min-w-0 flex-1 leading-snug">
         {highlight(category.name, words)}
         {parent && (
           <span className="text-ink-muted text-[0.8125rem]">
@@ -885,20 +862,22 @@ export function SearchForm({
       categoryRow(match, words, index++, beat++),
     );
     const brandsHead = brands.length > 0 ? beat++ : 0;
-    const brandChips = brands.map((brand) => {
+    const brandRows = brands.map((brand) => {
       const at = index++;
       return (
         <Link
           key={brand}
           href={brandHref(brand)}
-          {...option(at, beat++, chipLook(at))}
+          {...option(at, beat++, rowLook(at))}
         >
           <Tag
             aria-hidden="true"
-            className="text-prism-violet size-[0.9375rem] shrink-0"
+            className="text-prism-violet size-[1.0625rem] shrink-0"
             strokeWidth={2.25}
           />
-          <span>{highlight(brand, words)}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {highlight(brand, words)}
+          </span>
         </Link>
       );
     });
@@ -929,7 +908,7 @@ export function SearchForm({
               t("searchBrands"),
               t("searchBrands"),
               brandsHead,
-              <div className={chips}>{brandChips}</div>,
+              <div className={rows}>{brandRows}</div>,
             )}
         </div>
         <div className={column}>
@@ -1013,8 +992,6 @@ export function SearchForm({
     );
   }
 
-  const walkable = entries.length > 0;
-
   return (
     <form
       ref={wrapper}
@@ -1034,7 +1011,7 @@ export function SearchForm({
       // (phones).
       className={cn("relative z-50", className)}
     >
-      <div className="prism-rim group/field relative rounded-[1.25rem]">
+      <div className="relative">
         <label htmlFor={id} className="sr-only">
           {t("search")}
         </label>
@@ -1072,10 +1049,13 @@ export function SearchForm({
           aria-activedescendant={
             present && active >= 0 ? optionId(id, active) : undefined
           }
-          className="placeholder:text-ink-muted ease-glass focus-visible:outline-prism-violet h-12 w-full rounded-[1.25rem] border-0 bg-white/70 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,height] duration-300 hover:bg-white/85 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-offset-[3px] lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
+          // The focus is one leaf line along the edge of the field, in
+          // the place of the hairline; the outline stays for a screen
+          // that draws no shadows (forced colours).
+          className="placeholder:text-ink-muted ease-glass h-12 w-full rounded-[1.25rem] border-0 bg-white/80 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_0_0_1px_rgb(23_33_27/0.12),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,box-shadow,height] duration-300 hover:bg-white/90 focus-visible:bg-white focus-visible:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_26px_50px_-32px_rgb(23_33_27/0.4)] focus-visible:outline-hidden lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
         />
         <div className="absolute inset-y-0 right-2 z-2 flex items-center gap-1.5">
-          {value ? (
+          {value && (
             <button
               type="button"
               aria-label={t("searchClear")}
@@ -1092,16 +1072,6 @@ export function SearchForm({
                 strokeWidth={2.25}
               />
             </button>
-          ) : (
-            <kbd
-              aria-hidden="true"
-              className={cn(
-                keycap,
-                "group-focus-within/field:hidden max-lg:hidden",
-              )}
-            >
-              /
-            </kbd>
           )}
           <button
             type="submit"
@@ -1151,7 +1121,9 @@ export function SearchForm({
         >
           <div
             ref={measure}
-            className="max-h-[min(70dvh,41rem)] scrollbar-thin overflow-y-auto overscroll-contain"
+            // As tall as the room under the header at most, so that
+            // its foot never leaves the window.
+            className="max-h-[min(calc(100dvh-var(--spacing-header)-1rem),41rem)] scrollbar-thin overflow-y-auto overscroll-contain"
           >
             <div
               key={content.key}
@@ -1165,26 +1137,6 @@ export function SearchForm({
               >
                 {body}
               </div>
-              {walkable && (
-                <p
-                  aria-hidden="true"
-                  className="border-ink/9 text-ink-subtle mt-1 hidden flex-wrap gap-x-[1.125rem] gap-y-1.5 border-t px-3 pt-2.5 pb-1 text-[0.78125rem] lg:flex"
-                >
-                  <span className="flex items-center gap-[0.3125rem]">
-                    <kbd className={keycap}>↑</kbd>
-                    <kbd className={keycap}>↓</kbd>
-                    {t("searchHintMove")}
-                  </span>
-                  <span className="flex items-center gap-[0.3125rem]">
-                    <kbd className={keycap}>Enter</kbd>
-                    {t("searchHintOpen")}
-                  </span>
-                  <span className="flex items-center gap-[0.3125rem]">
-                    <kbd className={keycap}>Esc</kbd>
-                    {t("searchHintClose")}
-                  </span>
-                </p>
-              )}
             </div>
           </div>
         </div>

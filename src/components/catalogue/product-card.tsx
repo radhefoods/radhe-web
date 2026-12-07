@@ -1,10 +1,8 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { fewLeft, orderingReason } from "@/features/catalogue/availability";
 import { IntentLink } from "./intent-link";
-import type { Locale } from "@/i18n/routing";
 import type { ProductSummary } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatDiscount } from "@/lib/format/money";
 import {
   brandOf,
   formatPackSize,
@@ -13,6 +11,7 @@ import {
 } from "@/lib/format/product-name";
 import { AddToCart } from "./add-to-cart";
 import { cardSlot } from "./card-slot";
+import { DealBadge } from "./deal-badge";
 import { NotifyMeBell } from "./notify-me";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
@@ -26,29 +25,30 @@ const badge =
  * A solid white card with soft corners that lifts under the pointer
  * (2026-10-31: no glass here, so the picture, the name and the price stay
  * crisp). The picture on white, as the packshots are shot (owner,
- * 2026-10-23), the discount and "only N left" badges in its top left
- * corner, the heart of the wishlist in its top right corner (doc 16);
- * under the tile the brand as a small tracked line (owner, 2026-10-19;
- * nothing when the admin left none), the name with the size (the size in
- * a quieter tone), then the last row: the price with the regular price
- * crossed out when reduced and the price per unit, and at its end the
- * round basket that adds the size, where the stepper unfolds in its place
- * (owner, 2026-10-28, evening), both at the end of one slot, so that the
- * price keeps its width and its place whichever is shown (owner,
- * 2026-10-29). The slot is the room the price leaves in the row: the
- * basket opens into it and says "Add" (owner, 2026-11-25), and moves
- * nothing as it does. A card narrower than 14 rem (phones, the home page's rows
- * on small tablets) has no room for both side by side: there the price
- * has a line of its own and the slot stands under it, at the right; the
- * card decides by its own width (a container query), as it stands in
- * grids and rows of every width. Nothing else (owner, 2026-10-16): the
- * other sizes are chosen on the product page. The name keeps two lines
- * whether it needs them or not, so the prices and the baskets of a row
- * line up (owner, 2026-10-18). A size that cannot be ordered shows its
- * picture greyed and a quiet pill on the tile, and no basket; while the
- * shop offers "Notify me" (doc 26), the pill of that stands in the
- * basket's place (owner, 2026-11-30: "Notify Pill", with its words). The tile is the `data-fly-source` of the add button: its
- * picture flies into the cart.
+ * 2026-10-23); in its top left corner the badge of a reduced price
+ * (`DealBadge`: a deep red pill with a flame and the discount, crossed by
+ * a band of light; owner, 2026-12-07) and "only N left", in its top right
+ * corner the heart of the wishlist (doc 16); under the tile the brand as a
+ * small tracked line (owner, 2026-10-19; nothing when the admin left
+ * none), the name with the size (the size in a quieter tone), then the
+ * last row: the price with the regular price crossed out when reduced and
+ * the price per unit, and at its end the round trolley that adds the size
+ * (owner, 2026-12-07: "Trolley Roll"), where the stepper unfolds in its
+ * place, both at the end of one slot, so that the price keeps its width
+ * and its place whichever is shown (owner, 2026-10-29). The slot is the
+ * room the price leaves in the row. A card narrower than 14 rem (phones,
+ * the home page's rows on small tablets) has no room for both side by
+ * side: there the price has a line of its own and the slot stands under
+ * it, at the right; the card decides by its own width (a container
+ * query), as it stands in grids and rows of every width. Nothing else
+ * (owner, 2026-10-16): the other sizes are chosen on the product page.
+ * The name keeps two lines whether it needs them or not, so the prices
+ * and the buttons of a row line up (owner, 2026-10-18). A size that
+ * cannot be ordered shows its picture greyed and a quiet pill on the
+ * tile, and no add button; while the shop offers "Notify me" (doc 26),
+ * the pill of that stands in the button's place (owner, 2026-11-30:
+ * "Notify Pill", with its words). On the tap of the add button leaves
+ * burst from it (`leaf-burst.ts`).
  */
 export function ProductCard({
   product,
@@ -68,7 +68,6 @@ export function ProductCard({
   priority?: boolean | "eager";
 }) {
   const t = useTranslations("product");
-  const locale = useLocale() as Locale;
   const href = {
     pathname: "/products/[slug]" as const,
     params: { slug: product.slug },
@@ -81,16 +80,12 @@ export function ProductCard({
   const Heading = headingLevel;
 
   return (
-    <article
-      data-fly-scope=""
-      className="group surface hover:shadow-lift ease-glass @container relative flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1"
-    >
+    <article className="group surface hover:shadow-lift ease-glass @container relative flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1">
       <div className="relative">
         <IntentLink
           href={href}
           tabIndex={-1}
           aria-hidden="true"
-          data-fly-source=""
           className="relative block aspect-square overflow-hidden rounded-lg bg-white p-3"
         >
           <ProductImage
@@ -108,9 +103,7 @@ export function ProductCard({
           {(onSale || left !== null) && (
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
               {onSale && (
-                <span className={cn(badge, "bg-red-600 text-white")}>
-                  {formatDiscount(product.pricing.discountPercent, locale)}
-                </span>
+                <DealBadge percent={product.pricing.discountPercent} />
               )}
               {left !== null && (
                 <span className={cn(badge, "bg-wheat-100 text-wheat-800")}>
@@ -165,28 +158,27 @@ export function ProductCard({
         {left !== null && (
           <span className="sr-only">{t("badge.fewLeft", { count: left })}</span>
         )}
-        {/* The last row: the price, and after it a slot for the basket and
-            for the stepper that unfolds in its place, both at its right
-            end. The price is as wide as its figures and gives way only
-            when the row is too narrow for it and the stepper (the slot is
-            never narrower than the stepper); the slot has the rest of the
-            row whatever stands in it, so the price neither moves nor
-            wraps differently when the stepper opens (owner, 2026-10-29:
-            the card must look the same before and after), and the basket
-            that opens to the left (owner, 2026-11-25) has all the room
-            there is and none of the price's. On a card narrower than
-            14 rem the slot moves under the price as a row of its own. */}
+        {/* The last row: the price, and after it a slot for the add
+            button and for the stepper that unfolds in its place, both at
+            its right end. The price is as wide as its figures and gives
+            way only when the row is too narrow for it and the stepper (the
+            slot is never narrower than the stepper); the slot has the rest
+            of the row whatever stands in it, so the price neither moves
+            nor wraps differently when the stepper opens (owner,
+            2026-10-29: the card must look the same before and after). On
+            a card narrower than 14 rem the slot moves under the price as a
+            row of its own. */}
         <div
           className={cn(
             "mt-auto flex flex-col gap-2 pt-1 @min-[14rem]:flex-row @min-[14rem]:items-end @min-[14rem]:justify-between @min-[14rem]:gap-1.5",
-            // The pill of "Notify me" is wider than the basket: where it
+            // The pill of "Notify me" is wider than the add button: where it
             // has no room beside the price, it takes a row of its own.
             unorderable && "@min-[14rem]:flex-wrap",
           )}
         >
           <Price pricing={product.pricing} className="min-w-0" />
           {unorderable ? (
-            // The pill of "Notify me" (doc 26) in the basket's place; no
+            // The pill of "Notify me" (doc 26) in the add button's place; no
             // slot at all while the shop does not offer the emails.
             <NotifyMeBell variantId={product.variantId} name={title} />
           ) : (

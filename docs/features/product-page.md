@@ -24,7 +24,7 @@ From `md` two columns: on the left the pictures in a glass box of their own, kep
 | 2 | Gallery | The large picture of the chosen size on a white tile; thumbnails beside or under it, two arrows and a counter on it; "Zoom" ([the gallery](#the-gallery)) | Thumbnails, arrows and counter with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
 | 3 | Headline | The name, and the chosen size after it in a quieter tone: "Basmati Rice (5kg)" | Always |
 | 4 | Subtitle | The product's `subtitle`, else its `shortDescription` | When there is one |
-| 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the discount as a red chip ("−20%"); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." | Always |
+| 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the deal badge of the cards (a deep red pill with a flame, "Deal −20%", `DealBadge`; a pale chip with the percentage until 2026-12-07); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." | Always |
 | 6 | Pack sizes | Capsules on a recessed track, one per size, each with the size and its price per unit; a white thumb lies under the chosen one | The product has 2 or more sizes |
 | 7 | Note line | "In stock", or "Only N left" in wheat; "Best value" when no other size costs less per unit; the delivery estimate of the settings behind a truck | The size can be ordered; each part when there is one |
 | 8 | Buying row | The number, the button "Add to cart", the heart of the wishlist ([the buying row](#the-buying-row)) | The size can be ordered; else a pill "Sold out" or "Currently not available" with the heart beside it, and under the row "Notify me" while the shop offers it ([back-in-stock emails](back-in-stock.md)) |
@@ -60,7 +60,7 @@ A click on the picture or on "Zoom" doubles the picture around the pointer and a
 | | Before the size is in the cart | Once it is in the cart |
 | --- | --- | --- |
 | The number | Chosen on the page, from the minimum to the most that can be ordered. Nothing is sent | The quantity of the cart itself: every tap changes the cart at once. At the minimum, minus becomes "Remove from cart" |
-| The button's place | "Add to cart · {amount}": puts that many into the cart. The picture flies into the cart icon and "Added" is spoken | A pale green pill "In your cart" with an arrow, a link to the cart page (spoken: "In your cart: {name}. View cart") |
+| The button's place | "Add to cart · {amount}": puts that many into the cart. Leaves burst from the button, the cart icon bobs and "Added" is spoken | A pale green pill "In your cart" with an arrow, a link to the cart page (spoken: "In your cart: {name}. View cart") |
 | The heart | Saves the product with the chosen size to the [wishlist](wishlist.md) | The same |
 
 Each size has a number of its own: another size starts at its minimum. Taking the size out of the cart with the stepper brings the button back.
@@ -220,7 +220,7 @@ The page is not built ahead of time: it is rendered at the first visit and kept 
 - **Picker.** The list is named "Pack size". The chosen capsule carries `aria-current="page"`; the white thumb slides to it in 420 ms. A reduced size shows its price per unit in red. From `sm` a track of few sizes is only as wide as they need (7 rem each); below `sm` it takes the width of the column. Every capsule keeps at least 5.5 rem, and a track of many sizes scrolls sideways.
 - **Buying row.** The stepper is a group "Quantity of {name}" with "One less" and "One more"; before the size is in the cart, minus is switched off at the minimum. The button is named "Add to cart: {name}" whatever it shows. The pill "In your cart" rises once when it takes the button's place.
 - **Tabs.** `role="tablist"` named "Product information", with `tab` and `tabpanel`. One tab is in the tab order; Arrow Left and Arrow Right move to the neighbour and around the ends, Home and End to the first and the last, and the pane follows the focus. A pane takes the focus itself (`tabindex="0"`), since it holds text and no controls, and rises as it appears.
-- **Add to cart.** The picture flies into the cart as from a card ([Product card](product-card.md)); "Added" is spoken.
+- **Add to cart.** Leaves burst from the button as on a card ([Product card](product-card.md#behaviour)); "Added" is spoken.
 
 ## Not built
 

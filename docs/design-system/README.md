@@ -20,7 +20,7 @@ The reasons for the system as it stands are in the decision log, sections "Liqui
 | --- | --- |
 | [liquid-glass.md](liquid-glass.md) | The page background, every glass utility, what is glass and what stays white, the rules for a surface |
 | [components.md](components.md) | Every component of `src/components/ui` and the shared building blocks of the features |
-| [motion.md](motion.md) | Every animation and transition, the flight into the cart, the reduced-motion rule |
+| [motion.md](motion.md) | Every animation and transition, the leaves of the add button, the reduced-motion rule |
 | [icons-and-images.md](icons-and-images.md) | The icon set, the logo and the brand icon, payment marks, product pictures and their placeholders |
 | [responsive-layout.md](responsive-layout.md) | Breakpoints in use, grids, the container queries of the card and of the product page's buying row, phones, sticky and fixed elements |
 | [accessibility.md](accessibility.md) | Focus, landmarks, labels, live regions, keyboard patterns, target sizes, what the tests cover |
@@ -63,7 +63,7 @@ These are read by the utilities of [liquid-glass.md](liquid-glass.md), not writt
 | `leaf-100` | `#c9e8d5` | Styleguide only |
 | `leaf-200` | `#9fd6b6` | Styleguide only |
 | `leaf-300` | `#6fbd93` | The start of the free-delivery bar (`FreeDeliveryProgress`); as a wash (22 to 35 %) the open item of the category bar, a line of its menus under the pointer and the two ends of the announcement band |
-| `leaf-400` | `#419f6f` | The top of the badge with a customer's initials (`Avatar`); the basket of the header's empty cart |
+| `leaf-400` | `#419f6f` | The top of the badge with a customer's initials (`Avatar`) |
 | `leaf-500` | `#218a59` | The top of `leaf-gradient`; the icons of the figures of the account's overview and of the open page in its sidebar |
 | `leaf-600` | `#157a4b` | The action colour: the focus outline, the foot of `leaf-gradient`, checked boxes and radios (`accent-leaf-600`), the count badges of the header and the tab bar (`countBadge`), the button of the search field, the button of the footer's band, the icons in the menus of the header, the icon of a field while it has the focus, the mark and the caret of the code box that waits for its digit, the signed-in dot, the line of `NavigationProgress`; mixed with `leaf-900`, the start of `leaf-cover` |
 | `leaf-700` | `#0f5c38` | Text on a tint, links, the hover of a link and of the button of the footer's band, the foot of `leaf-gradient-deep` and of `Avatar` |
@@ -101,14 +101,12 @@ The band of colour of the search ([features/search.md](../features/search.md)). 
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `prism-mint` | `#7ed6c4` | The rim of the field (`prism-rim`) and of the dropdown (`prism-edge`); the start of the wash under a chosen entry |
+| `prism-mint` | `#7ed6c4` | The rim of the dropdown (`prism-edge`); the start of the wash under a chosen entry |
 | `prism-sky` | `#8cc8ec` | The two rims |
 | `prism-lilac` | `#b0baf4` | The rim of the field; the mark under the letters typed (60 %); the end of the wash under a chosen entry; the circle behind the sign of "nothing found" |
-| `prism-rose` | `#f0b4d2` | The rim of the field |
-| `prism-gold` | `#f6d48c` | The rim of the field |
 | `prism-teal` | `#1f9a80` | The magnifier of a search term |
 | `prism-blue` | `#3f84c8` | The icon of a category entry |
-| `prism-violet` | `#7d6bd6` | The focus outline of the field (2 px, 3 px off it); the tag of a brand; the outline of a chosen chip |
+| `prism-violet` | `#7d6bd6` | The tag of a brand in the dropdown; the outline of a chosen chip |
 
 The brand colours of the payment marks are the only colours outside the tokens, see [icons-and-images.md](icons-and-images.md).
 

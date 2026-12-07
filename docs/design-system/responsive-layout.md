@@ -11,7 +11,6 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | `md` | 48 rem | The header sticks to the top; account and cart appear in the header, each with its panel, and the tab bar goes; the phone bars of cart and product page go; filters are a row of pills instead of a sheet; rows get their arrows; the product page has two columns, and the box of its pictures stays in view |
 | `lg` | 64 rem | The gutter grows to 2 rem; the announcement band and the category bar appear and the menu button goes; the search stands in the first row of the header, which draws together once the page is scrolled; the search dropdown has two columns and shows its key hints; cart and checkout have two columns with a summary that stays in view; the checkout's floating pill goes; the navigation of the account is a sidebar that stays in view; the sign-in pages show the form and the cover side by side; the footer has five columns; on the product page the thumbnails stand at the left of the picture, and the bar of the tabs stays in view and shows its icons |
 | `xl` | 80 rem | Rows and wide lists show five cards; every group of the category bar has its own item (below, the last ones share "More"); the overview of the account has two columns under its greeting, and its four figures stand in one row |
-| `min-[90rem]` | 90 rem | The free-delivery promise stands at the right end of the category bar (`src/components/shell/header.tsx`) |
 | `2xl` | 96 rem | The five figures of the account's overview, while the coins are on, stand in one row (three and two from `xl`) |
 
 `--breakpoint-xs` (26 rem) is defined in `@theme`; no class uses `xs:`. `2xl:` is used in that one place (`src/components/account/overview.tsx`). `src/components/cart/cart-summary-bar.tsx` asks the browser for `(max-width: 47.99rem)`, the same line as `md`, so that it does not fetch a bill on screens where it is hidden.
@@ -55,12 +54,12 @@ Two parts of the shop decide by their own width, not by the window's: the produc
 
 | Card width | The last row |
 | --- | --- |
-| Below 14 rem (two columns on a phone, rows on small tablets) | The price has a line of its own; the slot for the basket and the stepper stands under it, at the right, as wide as the card |
+| Below 14 rem (two columns on a phone, rows on small tablets) | The price has a line of its own; the slot for the add button and the stepper stands under it, at the right, as wide as the card |
 | From 14 rem (`@min-[14rem]:`) | Price and slot side by side on one baseline; the slot takes the room the price leaves (`flex-1`) |
 
-The slot is 40 px high and never narrower than the stepper (`min-w-20`, `sm:min-w-21`), so the price neither moves nor wraps differently when the stepper takes the basket's place. The stepper is 80 px wide and 32 px high on phones, 84 by 36 px from `sm`. The name always keeps two lines (`line-clamp-2 min-h-10`), so prices and baskets of a row line up.
+The slot is 40 px high and never narrower than the stepper (`min-w-20`, `sm:min-w-21`), so the price neither moves nor wraps differently when the stepper takes the add button's place. The stepper is 80 px wide and 32 px high on phones, 84 by 36 px from `sm`. The name always keeps two lines (`line-clamp-2 min-h-10`), so prices and baskets of a row line up.
 
-A card whose size cannot be ordered carries the pill of "Notify me" in the basket's place, while the shop offers it. The pill is wider than the basket and has a slot of its own (`notifySlot` in `src/components/catalogue/card-slot.ts`), and the price row of such a card may wrap:
+A card whose size cannot be ordered carries the pill of "Notify me" in the add button's place, while the shop offers it. The pill is wider than the button and has a slot of its own (`notifySlot` in `src/components/catalogue/card-slot.ts`), and the price row of such a card may wrap:
 
 | Card width | The pill of "Notify me" |
 | --- | --- |
@@ -133,7 +132,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | The search form and its dropdown | The form is `relative z-50`, so it stays above its own dim | `z-50` |
 | A menu of the category bar | Absolute, flush under the bar, as wide as the header | `z-50` |
 | The panels of the account and of the cart | Absolute, 12 px under their tool, flush with its right edge; never wider than the window less 2 rem | `z-50` |
-| The ghost of the flight into the cart | Fixed | `z-index: 50` |
+| The leaves that burst from an add button | Fixed | `z-index: 50` |
 | The header of the shop and of the checkout | `md:sticky md:top-0` | `z-40` |
 | The tab bar | Fixed, bottom | `z-40` |
 | The phone bars (cart bar, cart pill, product bar, checkout pill) | Fixed, see above | `z-30` |

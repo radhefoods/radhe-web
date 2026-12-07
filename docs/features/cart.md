@@ -5,9 +5,9 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The panel of the header's cart, and the boxes of an order inside the summary: 2026-11-30 |
-| **Pages** | `/en/cart` · `/de/warenkorb`; the panel of the header's cart on every shop page and at the checkout |
-| **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-menu.tsx`, `src/components/shell/cart-menu-panel.tsx` |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then) |
+| **Pages** | `/en/cart` · `/de/warenkorb` |
+| **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |
 | **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider` |
 | **Texts** | `cart`, `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart) |
@@ -70,7 +70,7 @@ The boxes take the place of the free-delivery hint; the two never show together.
 
 | State | What shows |
 | --- | --- |
-| Loading | Two grey rows in a frosted panel and a grey summary; a second grey card when the shop's settings say delivery is by the box, so the page does not jump |
+| Loading | Two grey rows in a frosted panel and a grey summary; a taller summary when the shop's settings say delivery is by the box, so the page does not jump |
 | Empty | A frosted panel: a bag icon, "Your cart is empty", "Put something in it: everything you add stays here until you order.", the button "Browse the range" |
 | The bill could not be read | "We could not load the prices of your cart." with the error's text and a retry. This comes before "empty": a stored cart that could not be read is not an empty one |
 | A change is on its way | The totals, the pill's total and the boxes of the order dim, the line totals fade, the checkout is switched off, a screen reader hears "Updating prices …" |
@@ -80,32 +80,10 @@ The boxes take the place of the free-delivery hint; the two never show together.
 
 | Where | What | Code |
 | --- | --- | --- |
-| Header, from `md` | A cart icon with the sum of the quantities at its corner, white on leaf ("99+" above 99); its spoken label carries the count ("Cart, 1 item", "Cart, empty"). It is where a product flies to when it is added. A press opens the panel below | `src/components/shell/cart-menu.tsx`, `src/features/cart/fly-to-cart.ts` |
+| Header, from `md` | A cart icon with the sum of the quantities at its corner, white on leaf ("99+" above 99); its spoken label carries the count ("Cart, 1 item", "Cart, empty"). It is a link: a press leads straight to the cart page in the language of the page, and nothing opens (owner, 2026-12-07). The icon bobs when a product is added | `src/components/shell/cart-link.tsx`, `src/features/cart/leaf-burst.ts` |
 | Tab bar on phones | The same count on the cart tab, which leads to the cart page | `src/components/shell/tab-bar.tsx` |
 | Bar on phones | Below `md`, as soon as something is in the cart: one slim green line above the tab bar with the count, the bill's total after a dot, and "View cart". Not on the cart page, the checkout, the sign-in page and the product page, which have a bar or a summary of their own | `src/components/cart/cart-summary-bar.tsx` |
 | Any page, the checkout too | A toast for eight seconds when a change of the cart failed: the cart is full, the product is gone, the shop cannot be reached. The cart page shows the same message in its own place | `src/components/cart/cart-problem.tsx` |
-
-### The panel of the header's cart
-
-`CartMenuPanel` (`src/components/shell/cart-menu-panel.tsx`) hangs under the cart of the header, 380 px wide: the cart at a glance. How it opens and closes is in [Header, navigation and footer](header-navigation-footer.md#how-a-panel-opens-and-closes).
-
-| Order | Part | Content |
-| --- | --- | --- |
-| 1 | Head | "Your cart", the sum of the quantities ("3 items"), and a cross that closes the panel |
-| 2 | The lines | Per pack size: the picture, the name with the size as a link to the product page, "{quantity} × {price per pack}", the line total, and a bin ("Remove {name} from the cart"). A line with an issue dims its picture and says the API's reason in red. A line whose product is gone reads "Currently not available" and has no link. A long list scrolls inside the panel |
-| 3 | The free-delivery hint | The tile of the cart page's summary (`FreeDeliveryProgress`); only for a bill that is not priced by the box |
-| 4 | "Delivery" | `totals.deliveryFee`, or "Free" in green |
-| 5 | "Total", with "Tax included." | `totals.total` |
-| 6 | The ways on | "View cart" and "Go to checkout"; the second only while `bill.canOrder`, "View cart" alone otherwise |
-
-| State | What shows |
-| --- | --- |
-| The bill could not be read | The head, "We could not load the prices of your cart." with the error's text and a retry, and "View cart". As on the cart page this comes before "empty": a stored cart that could not be read is not an empty one |
-| Empty | The head, a basket, "Your cart is empty", "Put something in it: everything you add stays here until you order.", the button "Browse the range" |
-| The first bill is on its way | The head and grey placeholders |
-| A change is on its way | The line totals and the total dim |
-
-The bin sets the quantity to 0, as on the cart page. The number of a line is the quantity the customer chose, shown at once; the amounts follow the API.
 
 ## Rules
 
@@ -119,9 +97,6 @@ The bin sets the quantity to 0, as on the cart page. The number of a line is the
 | A line the customer removed | Leaves the list at once, before the API answered | The browser |
 | The bar on phones asks for a bill | Only while it is visible (a phone, something in the cart, a page without its own summary): the preview is rate-limited | The browser (`src/components/cart/cart-summary-bar.tsx`) |
 | The total in the bar on phones | Shown only while the bill is up to date; otherwise the count alone | The browser |
-| The panel of the header asks for a bill | Only while it is open: a visitor's with the preview, a customer's is the answer of the stored cart (`useBill`) | The browser (`src/components/shell/cart-menu-panel.tsx`) |
-| The way to the checkout in the panel of the header | Shown while `canOrder` is `true`; a cart the API objects to leads to the cart page, where the marked lines are sorted out | The API decides, the browser shows |
-| The amounts of the panel of the header | Every one a field of the bill: `unitPrice`, `lineTotal`, `totals.deliveryFee`, `totals.total`. The panel adds nothing up; the length of the free-delivery bar is worked out as on the cart page | The API |
 | Guest or customer | A visitor's cart lives in the browser and is priced by the preview; a customer's is stored and answered by the API; on sign-in the first is handed to the second | [cart-and-bill.md](../business-logic/cart-and-bill.md#signing-in-and-signing-out) |
 
 The browser computes three things on the cart page: the saving of the sale prices for the rows "Subtotal" and "Discount", the length of the free-delivery bar, and the counts beside the title. The formulas and worked examples are in [cart-and-bill.md](../business-logic/cart-and-bill.md#what-the-browser-computes).
@@ -154,9 +129,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | "Save for later" | The heart of a line saves to the wishlist and leaves the line in the cart |
 | Undo after removing a line | – |
 | "Empty the cart" | The API has `DELETE /v1/store/cart`; no page calls it |
-| Changing a quantity in the panel of the header's cart | A line can be removed there; the stepper is on the cart page |
-| The panel of the header's cart on phones | Below `md` the cart tab and the slim bar lead to the cart page |
-| The boxes of an order in the panel of the header's cart | A bill priced by the box shows the row "Delivery" there; the pills of the boxes are on the cart page |
+| A panel under the cart of the header (the "mini cart") | It was there from 2026-11-30 to 2026-12-07 and showed the lines, the total and the ways on over a dimmed page. The owner asked for the cart of the header to lead straight to this page; the panel is gone ([header](header-navigation-footer.md#not-built)) |
 | A note for the delivery | Not asked anywhere |
 | Typing a quantity | The stepper has no field |
 | Reserving stock | The API reserves nothing before the payment; `ordering.remaining` can change while a product is in the cart |
@@ -168,7 +141,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/app/[locale]/(shop)/cart/page.tsx` | The page: title, count, the texts of the `shipping` namespace |
 | `src/components/cart/cart-view.tsx` | `CartView` (list, summary, pill, the states), `CartLine`, `CartCount` |
 | `src/components/cart/bill-summary.tsx` | `BillTotals`: the rows of a bill |
-| `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress`: the flat fee's hint, on the cart page and in the panel of the header's cart |
+| `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress`: the flat fee's hint of the cart page |
 | `src/components/cart/box-shipping.tsx` | `BoxShipping`: the boxes of an order as pills, inside the summary |
 | `src/components/cart/cart-summary-bar.tsx` | The slim bar on phones |
 | `src/components/cart/cart-problem.tsx` | The toast for a change that failed |
@@ -176,8 +149,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/features/cart/use-bill.ts` | `useBill`: the bill, `loading`, `updating` |
 | `src/features/cart/savings.ts` | The saving of the sale prices |
 | `src/features/cart/shipping.ts` | The case of a bill priced by the box and the length of the meter towards the next free box |
-| `src/features/cart/fly-to-cart.ts` | The flight of a picture into the cart icon |
+| `src/features/cart/leaf-burst.ts` | The leaves that burst from an add button, and the bob of the cart icon ([Product card](product-card.md)) |
 | `src/lib/cart/guest-cart.ts` | The visitor's cart in `localStorage` |
 | `src/components/ui/quantity-stepper.tsx` | The stepper |
-| `src/components/shell/cart-menu.tsx` | `CartMenu`: the cart of the header with its count (`CartBadge`), the button of the panel |
-| `src/components/shell/cart-menu-panel.tsx` | `CartMenuPanel`: the panel of the header's cart |
+| `src/components/shell/cart-link.tsx` | `CartLink`: the cart of the header, a link to this page, with its count (`CartBadge`) |

@@ -43,9 +43,9 @@ The API gives a category a picture, not an icon. `CategoryIcon` (`src/components
 | Case | Pattern | Example |
 | --- | --- | --- |
 | An icon beside a text | `aria-hidden="true"` on the icon | `src/components/shell/header.tsx` |
-| An icon-only control | `aria-hidden="true"` on the icon, `aria-label` on the link or button | `src/components/shell/cart-menu.tsx` |
+| An icon-only control | `aria-hidden="true"` on the icon, `aria-label` on the link or button | `src/components/shell/cart-link.tsx` |
 | A drawing that carries meaning | `role="img"` with `aria-label` on the wrapper, its parts hidden | `src/components/reviews/rating-stars.tsx` |
-| A count on an icon | The badge is `aria-hidden`; the control's label carries the number | `CartBadge` in `src/components/shell/cart-menu.tsx` |
+| A count on an icon | The badge is `aria-hidden`; the control's label carries the number | `CartBadge` in `src/components/shell/cart-link.tsx` |
 
 No icon in the shop is exposed to assistive technology on its own.
 

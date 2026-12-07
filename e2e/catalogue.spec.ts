@@ -30,20 +30,38 @@ test.describe("the category navigation", () => {
       exact: true,
     });
     // The groups of the catalogue; a category that is the only one of its
-    // group stands in the bar as itself. "All categories" is the last
-    // item: its menu lists every group and leads on to all products.
+    // group stands in the bar as itself. "All categories" is the first
+    // item (owner, 2026-12-07): its menu lists every group and leads on
+    // to all products.
     const everything = nav.getByRole("button", { name: "All categories" });
+    await expect(nav.locator("[data-top]").first()).toHaveText(
+      "All categories",
+    );
     await expect(everything).toHaveAttribute("aria-expanded", "false");
     await everything.click();
     await expect(everything).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      nav.getByRole("group", { name: "Rice, Flour & Dal" }),
-    ).toContainText("Pulses & Lentils");
+    const staplesGroup = nav.getByRole("group", { name: "Rice, Flour & Dal" });
+    await expect(staplesGroup).toContainText("Pulses & Lentils");
+    // A menu names categories, and counts nothing (owner, 2026-12-07).
+    await expect(staplesGroup).not.toContainText(/\d/);
+    await expect(nav).not.toContainText(/\d+ (categories|products)/);
     await expect(
       nav.getByRole("link", { name: "All products" }),
     ).toHaveAttribute("href", "/en/products");
     await everything.click();
     await expect(everything).toHaveAttribute("aria-expanded", "false");
+    // The items stand in the middle of the bar.
+    const [before, after] = await nav.evaluate((bar) => {
+      const tops = [...bar.querySelectorAll<HTMLElement>("[data-top]")].filter(
+        (top) => top.offsetParent !== null,
+      );
+      const edge = bar.getBoundingClientRect();
+      return [
+        tops[0].getBoundingClientRect().left - edge.left,
+        edge.right - tops.at(-1)!.getBoundingClientRect().right,
+      ];
+    });
+    expect(Math.abs(before - after)).toBeLessThan(8);
     const staples = nav.getByRole("button", { name: "Rice, Flour & Dal" });
     const snacks = nav.getByRole("button", { name: "Snacks & Drinks" });
     await expect(staples).toHaveAttribute("aria-expanded", "false");
@@ -84,6 +102,21 @@ test.describe("the category navigation", () => {
     // each over its sub-categories; moving down into it keeps it.
     await staples.hover();
     await expect(rice).toBeVisible();
+    // The columns of the menu stand in the middle of the page, too.
+    const [menuLeft, menuRight] = await rice.evaluate((link) => {
+      const columns = link.closest(
+        "[class*=grid-rows-subgrid]",
+      )!.parentElement!;
+      const blocks = [...columns.children].map((block) =>
+        block.getBoundingClientRect(),
+      );
+      const width = document.documentElement.clientWidth;
+      return [
+        Math.min(...blocks.map((box) => box.left)),
+        width - Math.max(...blocks.map((box) => box.right)),
+      ];
+    });
+    expect(Math.abs(menuLeft - menuRight)).toBeLessThan(8);
     await expect(staples).toHaveAttribute("aria-expanded", "true");
     await expect(rice).toHaveAttribute("href", "/en/category/rice");
     await basmati.hover();
@@ -371,136 +404,123 @@ test.describe("the shop at a glance", () => {
   });
 });
 
-/** The basket's transitions have run out: sizes can be measured. */
-async function basketSettled(basket: Locator) {
-  await basket.evaluate((button) =>
-    Promise.all(
-      button.getAnimations({ subtree: true }).map((motion) => motion.finished),
-    ),
-  );
-}
-
 /**
- * Where the basket and the figures of the price beside it stand, from the
- * card's corner (the card itself lifts under the pointer).
+ * Where the add button and the figures of the price beside it stand, from
+ * the card's corner (the card itself lifts under the pointer).
  */
-function basketAndPrice(basket: Locator) {
-  return basket.evaluate((button) => {
-    const origin = button.closest("article")!.getBoundingClientRect();
-    const price = button.parentElement!.previousElementSibling!;
+function buttonAndPrice(button: Locator) {
+  return button.evaluate((control) => {
+    const origin = control.closest("article")!.getBoundingClientRect();
+    const price = control.parentElement!.previousElementSibling!;
     const range = document.createRange();
     let right = 0;
-    let top = Infinity;
-    let bottom = 0;
     for (const line of price.children) {
       range.selectNodeContents(line);
       for (const box of range.getClientRects()) {
         if (box.width < 2) continue; // words for screen readers only
         right = Math.max(right, box.right - origin.left);
-        top = Math.min(top, box.top - origin.top);
-        bottom = Math.max(bottom, box.bottom - origin.top);
       }
     }
-    const own = button.getBoundingClientRect();
-    const label = button.lastElementChild!;
+    const own = control.getBoundingClientRect();
     return {
       card: [origin.width, origin.height].map(Math.round),
-      price: [right, top, bottom].map(Math.round),
+      priceRight: Math.round(right),
       left: own.left - origin.left,
-      right: Math.round(own.right - origin.left),
-      top: own.top - origin.top,
-      bottom: own.bottom - origin.top,
-      width: own.width,
-      label: label.getBoundingClientRect().width,
-      labelWhole: label.scrollWidth,
+      size: [own.width, own.height],
+      radius: getComputedStyle(control).borderRadius,
+      text: control.textContent ?? "",
     };
   });
 }
 
-test.describe("the basket of a product card", () => {
-  test("a circle that opens to the left and says Add, under the pointer and under the keyboard", async ({
+test.describe("the add button of a product card", () => {
+  test("a round trolley that keeps its size under the pointer and under the keyboard", async ({
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, "A touch screen has no pointer to rest on it.");
     await page.goto("/en/products");
     const khakhra = card(page, "Methi Khakhra");
-    const basket = khakhra.getByRole("button", {
+    const add = khakhra.getByRole("button", {
       name: /Add to cart: Methi Khakhra/,
     });
-    await basket.scrollIntoViewIfNeeded();
-    const rest = await basketAndPrice(basket);
-    expect(rest.width).toBe(40);
-    await expect(basket.getByText("Add", { exact: true })).toBeHidden();
+    await add.scrollIntoViewIfNeeded();
+    const rest = await buttonAndPrice(add);
+    // A circle of 40 px with an icon and no word (owner, 2026-12-07:
+    // "Trolley Roll"; it opened and said "Add" before).
+    expect(rest.size).toEqual([40, 40]);
+    expect(rest.text).toBe("");
+    await expect(add.locator("svg.lucide-shopping-cart")).toBeVisible();
+    expect(rest.left).toBeGreaterThan(rest.priceRight);
 
-    await basket.hover();
-    await expect(basket.getByText("Add", { exact: true })).toBeVisible();
-    await basketSettled(basket);
-    const open = await basketAndPrice(basket);
-    expect(open.width).toBeGreaterThan(70);
-    expect(open.label).toBeGreaterThanOrEqual(open.labelWhole);
-    // It grew to the left, and nothing else of the card moved.
-    expect(open.right).toBe(rest.right);
-    expect(open.card).toEqual(rest.card);
-    expect(open.price).toEqual(rest.price);
-    expect(open.left).toBeGreaterThan(open.price[0]);
+    if (!isMobile) {
+      await add.hover();
+      const hovered = await buttonAndPrice(add);
+      expect(hovered.size).toEqual([40, 40]);
+      expect(hovered.card).toEqual(rest.card);
+      expect(hovered.priceRight).toBe(rest.priceRight);
+      await page.mouse.move(0, 0);
+      await khakhra.getByRole("link", { name: /Methi Khakhra/ }).focus();
+      await page.keyboard.press("Tab");
+      await expect(add).toBeFocused();
+      expect((await buttonAndPrice(add)).size).toEqual([40, 40]);
+    }
 
-    await page.mouse.move(0, 0);
-    await expect(basket.getByText("Add", { exact: true })).toBeHidden();
-    await khakhra.getByRole("link", { name: /Methi Khakhra/ }).focus();
-    await page.keyboard.press("Tab");
-    await expect(basket).toBeFocused();
-    await expect(basket.getByText("Add", { exact: true })).toBeVisible();
-
-    // The tap is the one of before: the stepper takes the basket's place.
-    await page.keyboard.press("Enter");
+    // The tap: leaves burst from the button (nine of them, on a layer
+    // that takes no click and goes when they are gone), and the stepper
+    // takes the button's place.
+    await add.click();
+    const burst = page.locator("[data-leaf-burst]");
+    await expect(burst.locator("span")).toHaveCount(9);
+    await expect(burst).toHaveCSS("pointer-events", "none");
     await expect(
       khakhra.getByRole("group", { name: /Quantity of Methi Khakhra/ }),
     ).toBeVisible();
+    await expect(burst).toHaveCount(0);
+    // The khakhra is sold from two packs on: the first press puts two in.
+    await expect(cartControl(page, "Cart, 2 items").first()).toBeAttached();
   });
 
-  test("in German the longer label opens whole or not at all, and never lies on the price", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "A touch screen has no pointer to rest on it.");
-    await page.goto("/de/produkte");
-    const baskets = page
-      .getByRole("article")
-      .getByRole("button", { name: /^In den Korb: / });
-    await expect(baskets.first()).toBeVisible();
-    const count = Math.min(await baskets.count(), 8);
-    let opened = 0;
-    for (let index = 0; index < count; index++) {
-      const basket = baskets.nth(index);
-      await basket.scrollIntoViewIfNeeded();
-      await basket.hover();
-      await basketSettled(basket);
-      const open = await basketAndPrice(basket);
-      if (open.label > 0) {
-        opened++;
-        expect(open.label).toBeGreaterThanOrEqual(open.labelWhole);
-      } else {
-        expect(open.width).toBe(40);
-      }
-      const [priceRight, priceTop, priceBottom] = open.price;
-      const besideThePrice = open.top < priceBottom && open.bottom > priceTop;
-      if (besideThePrice) expect(open.left).toBeGreaterThan(priceRight);
-    }
-    expect(opened).toBeGreaterThan(0);
-  });
+  test.describe("for a customer who asked for less motion", () => {
+    test.use({ reducedMotion: "reduce" });
 
-  test("a touch screen keeps the circle", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "phones only");
-    await page.goto("/en/products");
-    const basket = card(page, "Methi Khakhra").getByRole("button", {
-      name: /Add to cart: Methi Khakhra/,
+    test("nothing bursts, and the product is in the cart all the same", async ({
+      page,
+    }) => {
+      await page.goto("/en/products");
+      const khakhra = card(page, "Methi Khakhra");
+      await khakhra
+        .getByRole("button", { name: /Add to cart: Methi Khakhra/ })
+        .click();
+      await expect(
+        khakhra.getByRole("group", { name: /Quantity of Methi Khakhra/ }),
+      ).toBeVisible();
+      await expect(page.locator("[data-leaf-burst]")).toHaveCount(0);
+      await expect(cartControl(page, "Cart, 2 items").first()).toBeAttached();
     });
-    await basket.scrollIntoViewIfNeeded();
-    await basket.hover();
-    await basketSettled(basket);
-    expect((await basketAndPrice(basket)).width).toBe(40);
-    await expect(basket.getByText("Add", { exact: true })).toBeHidden();
+  });
+
+  test("a reduced price wears the deal badge with the discount of the API", async ({
+    page,
+  }) => {
+    await page.goto("/en/products/basmati-rice-5kg");
+    // The mock sells the 5 kg bag for 19.99 instead of 24.99: 20 %.
+    const main = page.getByRole("main");
+    await expect(main.getByText("Deal −20%").first()).toBeVisible();
+    await page.goto("/en/products?onSale=1");
+    const rice = card(page, "Basmati Rice");
+    await expect(rice).toContainText("−20%");
+    const badge = rice.locator(".deal-shimmer");
+    await expect(badge).toBeVisible();
+    await expect(badge.locator("svg.lucide-flame")).toBeVisible();
+    // The band of light is a transform on a layer of its own.
+    const sheen = await badge.evaluate(
+      (pill) => getComputedStyle(pill, "::after").animationName,
+    );
+    expect(sheen).toBe("deal-sheen");
+    await page.goto("/de/produkte?onSale=1");
+    await expect(
+      page.getByRole("article").filter({ hasText: "Basmati" }).first(),
+    ).toContainText("−20 %");
   });
 });
 
@@ -945,7 +965,7 @@ test.describe("the cart of a visitor", () => {
     // 1 kg bag none (doc VARIANT_IMAGES).
     await page.goto("/en/products/turmeric-powder-100g");
     const main = page.getByRole("main");
-    const tile = main.locator("[data-fly-source]").first();
+    const tile = main.locator("[data-gallery-tile]").first();
     const photo = tile.locator('img[src*="/media/products/"]');
     const mark = tile.locator('img[src*="radhe-logo"]');
     const thumbnails = main.getByRole("list", { name: "Pictures" });
@@ -1169,7 +1189,7 @@ test.describe("the cart of a visitor", () => {
 
     await page.goto("/en/products/turmeric-powder-100g");
     const main = page.getByRole("main");
-    const tile = main.locator("[data-fly-source]").first();
+    const tile = main.locator("[data-gallery-tile]").first();
     const photo = tile.locator('img[src*="/media/products/"]');
     const mark = tile.locator('img[src*="radhe-logo"]');
 

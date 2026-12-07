@@ -42,7 +42,7 @@ On phones the bar above the tab bar shows the button "Notify me" in the place of
 
 ### On a product card
 
-At the end of the price row, where the basket stands for a size that can be ordered, `NotifyMeBell` in `src/components/catalogue/notify-me.tsx` draws a pill, 40 px high. The card itself is the card of a size that cannot be ordered, unchanged: the picture greyed, the quiet pill of the reason on the tile, no basket ([product card](product-card.md)).
+At the end of the price row, where the add button stands for a size that can be ordered, `NotifyMeBell` in `src/components/catalogue/notify-me.tsx` draws a pill, 40 px high. The card itself is the card of a size that cannot be ordered, unchanged: the picture greyed, the quiet pill of the reason on the tile, no add button ([product card](product-card.md)).
 
 | State | The pill |
 | --- | --- |
@@ -57,7 +57,7 @@ At the end of the price row, where the basket stands for a size that can be orde
 
 A refusal that is a sentence is said at the top of the window for eight seconds (`StockAlertNotice`), as the wishlist and the cart say theirs.
 
-**Where the pill stands, and how much of it shows.** The pill is wider than the basket, so the price row of such a card may wrap (`notifySlot` in `src/components/catalogue/card-slot.ts`). The card decides by its own width, the width of its content (container queries), not by the window's:
+**Where the pill stands, and how much of it shows.** The pill is wider than the add button, so the price row of such a card may wrap (`notifySlot` in `src/components/catalogue/card-slot.ts`). The card decides by its own width, the width of its content (container queries), not by the window's:
 
 | Width of the card's content | The pill |
 | --- | --- |
@@ -138,7 +138,7 @@ A request ends by itself when its email went out, so the list holds what is stil
 
 | The API answers | The control |
 | --- | --- |
-| `409 STOCK_ALERT_NOT_NEEDED` (the pack size can be ordered now) | "Good news: this product can be ordered again." at the top of the window, and "Add to cart" takes over: the product page asks for its pack sizes again; a card puts the basket into the slot with `details.ordering` of the answer, drops its pill and shows its picture in colour |
+| `409 STOCK_ALERT_NOT_NEEDED` (the pack size can be ordered now) | "Good news: this product can be ordered again." at the top of the window, and "Add to cart" takes over: the product page asks for its pack sizes again; a card puts the add button into the slot with `details.ordering` of the answer, drops its pill and shows its picture in colour |
 | `409 STOCK_ALERTS_DISABLED` (switched off since the page was made) | Every control of the page goes; the pill stays |
 | `404 PRODUCT_VARIANT_NOT_FOUND` (the pack size left the shop) | This control goes |
 | `401` (the session ended) | The visitor's form opens |
@@ -174,9 +174,9 @@ Every call is made by the browser (`api` of `src/lib/api/browser.ts`); the serve
 
 ## Behaviour
 
-- **The card.** The pill of "Notify me" stands in a slot of its own (`notifySlot`), as wide as the pill; the basket's slot (`cardSlot`) takes the room the price leaves. The table above says where the pill stands at each width.
+- **The card.** The pill of "Notify me" stands in a slot of its own (`notifySlot`), as wide as the pill; the add button's slot (`cardSlot`) takes the room the price leaves. The table above says where the pill stands at each width.
 - **Keyboard and screen reader.** The pill is a toggle (`aria-pressed`). Its spoken name begins with the words on it, so that it can be spoken to: "Notify me when {name} is back"; while the customer waits "We'll email you. Cancel the notification for {name}". It is `aria-busy` while a call is on its way. Where the pill is the bell alone, the name is the same. "You will not be notified about this product." is spoken after a request was taken back.
-- **A size that came back.** The card changes without being rendered again: the basket takes the pill's place in a slot that carries `data-back-again`, and the card's pill of the reason and the grey of its picture answer to it in CSS (`group-has-[[data-back-again]]`).
+- **A size that came back.** The card changes without being rendered again: the add button takes the pill's place in a slot that carries `data-back-again`, and the card's pill of the reason and the grey of its picture answer to it in CSS (`group-has-[[data-back-again]]`).
 - **Loaded on demand.** A card carries the pill and its state only. The panel with the form and the dialog code behind it is fetched when a pill is first touched, focused or pointed at ([performance](../architecture/performance.md#code-loaded-on-demand)); a signed-in customer never needs it.
 - **The form.** One form for the product page and the panel; the field takes the focus when the form opens; the two messages are announced when they appear.
 - **Motion.** The pill's content pops once when its answer changes (`animate-count-pop`); the bell rings under the pointer (`animate-wiggle`); the pill gives way a little when pressed.
@@ -204,7 +204,7 @@ Confirmed against the code and the backend's document:
 | `src/components/catalogue/notify-me-form.tsx` | `NotifyMeForm` (the address and the box) and `NotifyMeAsked` (what a visitor is told after it) |
 | `src/components/catalogue/notify-me-sheet.tsx` | `NotifyMeSheet`: the panel a card opens for a visitor |
 | `src/components/catalogue/stock-alert-notice.tsx` | What a card's pill has to say, at the top of the window |
-| `src/components/catalogue/card-slot.ts` | `cardSlot`, the slot of the basket, and `notifySlot`, the slot of the pill of "Notify me" |
+| `src/components/catalogue/card-slot.ts` | `cardSlot`, the slot of the add button, and `notifySlot`, the slot of the pill of "Notify me" |
 | `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-card.tsx` | Where the control is placed |
 | `src/components/public/stock-alert-links.tsx` | `StockAlertConfirmView` and `StockAlertUnsubscribeView` |
 | `src/app/[locale]/(plain)/stock-alerts/confirm/page.tsx`, `src/app/[locale]/(plain)/stock-alerts/unsubscribe/page.tsx` | The two link pages: the heading, the token of the address, the metadata |

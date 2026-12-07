@@ -102,8 +102,7 @@ const arrow =
  * a second click, Escape or leaving the tile lets go.
  *
  * The first picture is the page's main picture and loads at once; the tile
- * is the `data-fly-source` of the add button (its first child is the
- * picture, as the flight expects). A size without a picture shows the
+ * carries `data-gallery-tile` for the tests. A size without a picture shows the
  * Radhe mark and no thumbnails, never the picture of another size.
  */
 export function ProductGallery({
@@ -160,7 +159,7 @@ export function ProductGallery({
         )}
       >
         <div
-          data-fly-source=""
+          data-gallery-tile=""
           data-zoomed={zoomed || undefined}
           className={cn(
             "group/pic relative aspect-square overflow-hidden rounded-[1.375rem] bg-white p-5 shadow-[0_0_0_1px_rgb(23_33_27/0.06)] sm:p-6 lg:p-8",

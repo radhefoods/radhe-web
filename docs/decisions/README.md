@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-07 | Seven changes after the release: "All categories" first and the bar in the middle without counts; the plain search field and the brands by relevance; the trolley button, the leaves of the tap and the deal badge of a card; the cart of the header a link again |
 | 2026-11-30 | The designs chosen from the labs, built part by part (part 1: the header, the search and the header of the checkout; part 2: the footer; part 3: the sign-in pages; part 4: the account; part 5: the boxes of an order in the summary; part 6: the product page; part 7: "Notify me" and a sold-out product card). Every part is built |
 | 2026-11-25 | The basket of a product card opens and says "Add" |
 | 2026-11-24 | The cart and the checkout in the chosen designs, the boxes under the button |

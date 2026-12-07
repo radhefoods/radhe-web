@@ -15,7 +15,7 @@
     "hidePassword": "Passwort verbergen",
     "retry": "Erneut versuchen",
     "search": "Suchen",
-    "searchPlaceholder": "Reis, Dal, Gewürze suchen …",
+    "searchPlaceholder": "Über 2.500 Produkte suchen",
     "menu": "Menü",
     "viewAll": "Alle ansehen",
     "priceNote": "Inkl. MwSt.",
@@ -36,10 +36,7 @@
     "searchBrowse": "In einer Kategorie stöbern",
     "searchNothingHint": "Prüfen Sie die Schreibweise oder versuchen Sie ein kürzeres oder allgemeineres Wort.",
     "searchClear": "Suche leeren",
-    "searchIn": "in {parent}",
-    "searchHintMove": "bewegen",
-    "searchHintOpen": "öffnen",
-    "searchHintClose": "schließen"
+    "searchIn": "in {parent}"
   },
   "nav": {
     "categories": "Kategorien",
@@ -59,7 +56,6 @@
       "home": "Haushalt & Pflege",
       "other": "Weitere Kategorien"
     },
-    "groupSummary": "{categories, plural, one {# Kategorie} other {# Kategorien}}, {products, plural, one {# Produkt} other {# Produkte}}",
     "account": "Konto",
     "cart": "Warenkorb",
     "wishlist": "Merkliste",
@@ -92,7 +88,6 @@
   "product": {
     "addToCart": "In den Warenkorb",
     "addNamed": "In den Warenkorb: {name}",
-    "addShort": "In den Korb",
     "addShortNamed": "In den Korb: {name}",
     "added": "Hinzugefügt",
     "quantityNamed": "Menge von {name}",
@@ -109,6 +104,7 @@
     "badge": {
       "fewLeft": "Nur noch {count}"
     },
+    "deal": "Angebot",
     "maxPerOrder": "Höchstens {count} pro Bestellung",
     "minPerOrder": "Mindestbestellmenge: {count}",
     "noPicture": "Bild folgt in Kürze",

@@ -5,24 +5,23 @@ The search field of the header and the page of results behind it. Every visitor 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the live dropdown since 2026-10-28; the field and the dropdown as they are, with categories among the suggestions, since 2026-11-30 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the live dropdown since 2026-10-28; the dropdown as it is, with categories among the suggestions, since 2026-11-30; the plain field, the brands by relevance and no key hints since 2026-12-07 |
 | **Pages** | The field: every shop page and the checkout. The results: `/en/products?q=…` · `/de/produkte?q=…` |
-| **Code** | `src/components/shell/search-form.tsx`, `src/features/catalogue/category-search.ts`, `src/app/[locale]/(shop)/products/page.tsx`, `src/features/catalogue/listing-state.ts` |
+| **Code** | `src/components/shell/search-form.tsx`, `src/features/catalogue/category-search.ts`, `src/features/catalogue/brand-search.ts`, `src/app/[locale]/(shop)/products/page.tsx`, `src/features/catalogue/listing-state.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
 | **State** | The address bar (`q`) for the results; the typed text and the open dropdown in component state; answers in the TanStack Query cache of the tab. Nothing is stored in the browser |
 | **Texts** | `common` (the field and the dropdown), `product` (why an entry cannot be ordered, "Only {count} left", the count of a category), `catalogue` (the results page) |
-| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `src/features/catalogue/category-search.test.ts`, `src/features/catalogue/listing-state.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `src/features/catalogue/category-search.test.ts`, `src/features/catalogue/brand-search.test.ts`, `src/features/catalogue/listing-state.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7, `GET /v1/store/products`) |
 
 ## What the customer sees
 
 ### The field
 
-A field of glass with softly rounded corners in the header, with the placeholder "Search for rice, dal, spices …" and a magnifier at its start. Along its rim runs a band of colour (mint, sky, lilac, rose, gold): half asleep at rest, awake and flowing while the focus is inside. With the focus the field turns white and a violet line of 2 px stands around it, 3 px off its edge: its focus mark, in `prism-violet` ([accessibility](../design-system/accessibility.md#focus)). At its end:
+A white field with softly rounded corners in the header, with the placeholder "Search 2500+ products" (German: "Über 2.500 Produkte suchen"; the owner's words of 2026-12-07) and a magnifier at its start. A hairline runs around it. With the focus the hairline becomes one leaf line of 2 px along the edge of the field: its focus mark ([accessibility](../design-system/accessibility.md#focus)). Until 2026-12-07 a band of five colours ran along its rim and a violet line stood around it; both are gone, at the owner's word. At its end:
 
 | Element | Shown | Does |
 | --- | --- | --- |
-| The key "/" | From `lg`, while the field is empty and the focus is elsewhere | Says that "/" leads to the field from anywhere on the page |
 | A cross, "Clear the search" | While the field holds text | Empties the field and keeps the focus in it |
 | A leaf button with an arrow, "Search" | Always | Sends the form |
 
@@ -30,21 +29,20 @@ From `lg` the field stands centred between the logo and the tools, at most 42.5 
 
 ### The dropdown
 
-With the focus in the field (a click, Tab, typing, an arrow key or "/") the page behind dims and a panel of frosted glass unfolds under the field, exactly as wide as the field, with a quieter rim of colour and a light that follows the pointer. From `lg` it has two columns. What it holds:
+With the focus in the field (a click, Tab, typing or an arrow key) the page behind dims and a panel of frosted glass unfolds under the field, exactly as wide as the field, with a quieter rim of colour and a light that follows the pointer. From `lg` it has two columns. What it holds:
 
 | State | When | Left column | Right column |
 | --- | --- | --- | --- |
 | Loading | An answer is on its way | A spinner and "Searching …" | – |
 | Empty field, or one character | Fewer than 2 characters typed | "Popular right now": up to 4 of the first products of the catalogue that are not featured, shown beside featured ones only. "Popular categories": the first 6 parent categories as chips | "Recommended for you": up to 4 featured products. While none is featured: "Popular right now" with the first 4 products of the catalogue |
-| Results | 2 to 80 characters, after a pause of 250 ms | "Suggestions": up to 4 search terms; when there is none, one row "Search for “{q}”". "Categories": up to 3 categories of any level, each with its icon, "in {parent}" for a sub-category, and "{n} products". "Brands": up to 3, as chips | "Products", with the API's total beside the heading: up to 4 products, and "View all results for “{q}”" when the API has more than are shown |
+| Results | 2 to 80 characters, after a pause of 250 ms | "Suggestions": up to 4 search terms; when there is none, one row "Search for “{q}”". "Categories": up to 3 categories of any level, each with its icon, "in {parent}" for a sub-category, and "{n} products". "Brands": the brands that belong to the search, at most 4, as rows; none where none belongs (see the rules) | "Products", with the API's total beside the heading: up to 4 products, and "View all results for “{q}”" when the API has more than are shown |
 | Nothing | The API finds no product | "No products match “{q}”", "Check the spelling, or try a shorter or more general word.", and under "Browse a category" the first 3 parent categories | – |
 | Error | The request failed | "The search is not available right now. Please try again in a moment." | – |
 
 A group without entries is left out; with nothing to show for an empty field (no product and no category), no dropdown opens.
 
-A product is a row: the picture, the brand in small capitals (left out when the admin gave none or a placeholder), the name with the size, and under it the price per unit. After the price per unit, behind a dot, a size that cannot be ordered says "Sold out" or "Currently not available" in red; one of which few are left says "Only {n} left" in wheat ([prices and availability](../business-logic/prices-and-availability.md)). At the end of the row stands the price, in red with the regular price struck through when it is reduced.
+A product is a row: the picture, the brand in small capitals (left out when the admin gave none or a placeholder), and the name with the size, on two lines when one is too short for it. Only where there is something to say, a line under the name: a size that cannot be ordered says "Sold out" or "Currently not available" in red; one of which few are left says "Only {n} left" in wheat ([prices and availability](../business-logic/prices-and-availability.md)). At the end of the row stands the price, in red with the regular price struck through when it is reduced. The price per unit is not shown here (owner, 2026-12-07); it stands on the card and on the product page. The name of a category takes a second line too, instead of being cut.
 
-From `lg`, under the entries, a line names the keys: "↑ ↓ to move", "Enter to open", "Esc to close".
 
 Where each entry leads:
 
@@ -75,16 +73,33 @@ The product list ([Catalogue](catalogue.md)) with the heading "Results for “{q
 | The categories of the dropdown | Matched in the browser against the category tree the header hands to the field; see below | The browser (`matchCategories` in `src/features/catalogue/category-search.ts`) |
 | The icon of a category entry | The icon of the category ([header](header-navigation-footer.md#rules)); a sub-category whose own slug gives only the tag takes the icon of its parent | The browser |
 | "Popular categories" and "Browse a category" | The first 6 and the first 3 parent categories, in the order the API answers them | The API orders, the browser cuts |
-| The brands of the dropdown | The `brands` of the facets for the same words, in the API's order, placeholders such as "N/A" dropped (`brandOf`), the first 3 | The API counts, the browser picks |
+| The brands of the dropdown | Chosen from the `brands` of the facets for the same words by `relevantBrands`; see below. Placeholders such as "N/A" are no brands (`brandOf`) | The API counts, the browser chooses |
 | The search terms of the dropdown | Derived from the products found; see below | The browser (`termsOf`) |
 | What a product entry says about its stock | `ordering` of the entry, worded by `orderingReason` and `fewLeft` | The API decides, the browser words |
-| The key "/" | Puts the focus into the field, unless a field, a text area, a select or an editable text has the focus, or Ctrl, Alt or Meta is held | The browser |
 | Which answer shows | Only the answer for the words in the field: answers are keyed by the words they were asked for | The browser |
 | Search engines | A results page says `noindex, follow` | The browser ([SEO](../architecture/seo.md)) |
 
 **How the search terms are made.** The browser takes the names and brands of the (at most 4) products of the dropdown, splits them into words, and keeps a word when it has at least 3 characters, begins with one of the typed words (case and accents ignored) and is not the typed text itself. The words are ordered by how many products carry them; the first 4 show. The beginning that matches is marked in a term, in the name of a category and in a brand: bold, on a lilac ground.
 
 **How the categories are found.** The API has no search of categories, and the category tree is on the page already (the header's menus are drawn from it), so the names are matched without a request. A category of any level matches when every typed word begins a word of its name; case and accents are ignored, and a name is split at everything that is not a letter or a digit ("Dals & Pulses" is "dals" and "pulses"). A category without products is left out. A name that begins with the first typed word comes first, then the category with more products; the first 3 show.
+
+**How the brands are chosen.** The API answers every brand that has at least one product for the words, with the number of those products. Until 2026-12-07 the dropdown showed the first three of that list, whatever their share: there were nearly always three, and often two of them had next to nothing to do with the search. `relevantBrands` (`src/features/catalogue/brand-search.ts`) shows a brand only when it belongs:
+
+| Kind | Rule | Order |
+| --- | --- | --- |
+| A brand the customer is typing | Every typed word begins a word of the brand's name; case and accents are ignored | First, the one with more products first |
+| A brand that stands out among the products found | It has at least 2 of them, and at least half as many as the brand with the most | After those, the one with more products first |
+
+At most 4 show (`BRANDS`); the number is a ceiling, never filled up.
+
+**Worked example, the brands.** The counts are those of the shop's API on 2026-12-07.
+
+| Typed | The API's brands | Shown | Why |
+| --- | --- | --- | --- |
+| "rice" (144 products) | India Gate 16, Annam 15, MTR 9, Acecook 7, … (55 brands) | India Gate, Annam, MTR | Half of 16 is 8: MTR is in with 9, Acecook out with 7 |
+| "haldi" (94 products) | Haldiram's 87, AliBaba 1, Everest 1, … (8 brands) | Haldiram's | It is being typed, and no other brand has even 2 products. Before, "AliBaba" and "Everest" stood beside it |
+| "moong" (20 products) | Haldiram's 4, AliBaba 3, TRS 3, Annam 2, Heera 2, Nived 2, … | Haldiram's, AliBaba, TRS, Annam | Six stand out; four is the ceiling |
+| "chai", with one product each of two brands | Tata 1, Society 1 | None | One product is not enough |
 
 **Worked example, the terms.** The customer types "ma". After 250 ms the browser asks `GET /v1/store/products?q=ma&limit=4&view=product` and `GET /v1/store/products/facets?q=ma`. Suppose the API answers two products, "Garam Masala" and "Kesar Mango", with a `total` of 2. `termsOf` yields "Masala" and "Mango" (each begins with "ma", each from one product; "Garam" and "Kesar" do not begin with "ma"), shown as "**Ma**sala" and "**Ma**ngo". Had the API answered four products and a `total` of 9, the four would show with "View all results for “ma”" under them. Enter with no entry chosen leads to `/en/products?q=ma`, whose heading is "Results for “ma”".
 
@@ -117,20 +132,19 @@ The categories cost no call: the field is handed the tree the layout read for th
 
 | Key | Effect |
 | --- | --- |
-| "/" | Anywhere on the page: puts the focus into the field, which opens the dropdown (see the rules) |
 | Arrow down, arrow up | Opens the dropdown when closed; else moves through the entries in the order they are drawn, the left column before the right one, wrapping round; arrow up from the field goes to the last entry |
 | Enter | With an entry chosen: opens it. Otherwise: submits the field and leads to the results |
 | Escape | Closes the dropdown |
 
 The order of the entries: with an empty field the popular products, the category chips, the recommended products; with results the terms, the categories, the brands, the products, "View all results"; when nothing is found, the categories to browse.
 
-**Screen reader.** The field is a combobox named "Search" that controls a listbox named "Suggestions"; every entry is an option, and the chosen one is announced through `aria-activedescendant`. The headings over the groups are for the eye; the groups carry the same words as their label. "No products match …" and the error are spoken through a status region, since they are not options. The key "/" in the field and the line of key hints are hidden from speech.
+**Screen reader.** The field is a combobox named "Search" that controls a listbox named "Suggestions"; every entry is an option, and the chosen one is announced through `aria-activedescendant`. The headings over the groups are for the eye; the groups carry the same words as their label. "No products match …" and the error are spoken through a status region, since they are not options.
 
-**Motion.** The dropdown unfolds in 320 ms and glides to the height of its content, a change of content fades over 150 ms, and the entries appear one beat after another (`reveal-stagger` in `src/app/globals.css`); folded up, it leaves the page after 220 ms. The rim of the field flows while the focus is inside. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
+**Motion.** The dropdown unfolds in 320 ms and glides to the height of its content, a change of content fades over 150 ms, and the entries appear one beat after another (`reveal-stagger` in `src/app/globals.css`); folded up, it leaves the page after 220 ms. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
 
-**Sizes.** The field is 48 px high; from `lg` 54 px, and 48 px once the page is scrolled. The dropdown is at most 70 % of the window's height and never more than 41 rem; more scrolls inside it.
+**Sizes.** The field is 48 px high; from `lg` 54 px, and 48 px once the page is scrolled. The dropdown is never taller than the room under the header (the height of the window less the header's 132 px and 16 px) and never more than 41 rem; more scrolls inside it. Only an entry chosen with the arrow keys is scrolled into view: an entry under the pointer is in view already, and scrolling for it moved the list under the pointer and cut its top off (corrected on 2026-12-07).
 
-**Smaller screens.** Below `lg` the dropdown holds one column, the left groups before the right ones; the key "/" in the field and the line of key hints are not shown. The tab "Search" of the tab bar leads to the product list, where the field is at the top of the page.
+**Smaller screens.** Below `lg` the dropdown holds one column, the left groups before the right ones. The tab "Search" of the tab bar leads to the product list, where the field is at the top of the page.
 
 **Pictures.** A product without a picture shows the Radhe mark without a caption.
 
@@ -138,6 +152,8 @@ The order of the entries: with an empty field the popular products, the category
 
 - Tolerance for typing mistakes, synonyms or matches inside a word: the API matches the beginnings of words.
 - Blog posts or help pages among the suggestions. The blog has a search of its own ([Blog](blog.md)).
+- A key that leads to the field from anywhere on the page, and a line that names the keys of the dropdown. Both were there from 2026-11-30 (the key "/" and "↑ ↓ to move, Enter to open, Esc to close") and went on 2026-12-07 at the owner's word; the arrow keys, Enter and Escape work as before. The single key went with its sign: a shortcut of one character that nothing on the screen names and that cannot be switched off is a barrier for people who use speech input.
+- The price per unit in the suggestions (removed on 2026-12-07).
 - A list of recent searches: the shop keeps nothing in the browser that it does not need.
 - Popular search terms: the API has no such data. "Popular right now" and "Popular categories" are the first products and the first categories of the catalogue.
 - The words of a search in the header's field on the results page: the field starts empty on every page, and the heading names the words.

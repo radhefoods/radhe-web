@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/format/money";
 import { formatWeight } from "@/lib/format/weight";
 import { AccountMenu } from "./account-menu";
 import { AnnouncementBar } from "./announcement-bar";
-import { CartMenu } from "./cart-menu";
+import { CartLink } from "./cart-link";
 import { CategoryNav } from "./category-nav";
 import { HeaderBar } from "./header-bar";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -24,11 +24,11 @@ import { WishlistLink } from "./wishlist-link";
  * of frosted glass in two rows that stays at the top of the window: the
  * logo, the search in the middle, the language as two words, and the
  * tools (the wishlist heart with its count, the account, the cart; owner,
- * 2026-10-19: in this order); under a hairline the category bar, the
- * groups from the left with "All categories" as their last, each opening a
- * menu that drops flush out of the bar (owner, 2026-11-11), and at the
- * right the free-delivery promise where there is room for it. Once the
- * page is scrolled the glass turns milkier and the first row draws
+ * 2026-10-19: in this order; the cart is a link to the cart page, owner,
+ * 2026-12-07); under a hairline the category bar in the middle of the
+ * page, "All categories" first and then the groups, each opening a menu
+ * that drops flush out of the bar (owner, 2026-11-11 and 2026-12-07). Once
+ * the page is scrolled the glass turns milkier and the first row draws
  * together.
  *
  * On phones the search moves under the logo, the same groups sit behind
@@ -111,7 +111,7 @@ export async function Header({
             <LocaleSwitcher look="toggle" className="mr-1" />
             <WishlistLink />
             <AccountMenu className="hidden md:block" />
-            <CartMenu className="hidden md:block" />
+            <CartLink className="hidden md:inline-flex" />
             <MobileMenu categories={categories} />
           </div>
         </div>
@@ -120,17 +120,6 @@ export async function Header({
           <CategoryNav
             categories={categories}
             className="border-ink/7 hidden border-t lg:block"
-            end={
-              freeDelivery && (
-                <p className="text-ink-muted hidden items-center gap-[0.4375rem] text-[0.8125rem] font-semibold whitespace-nowrap min-[90rem]:flex">
-                  <Truck
-                    aria-hidden="true"
-                    className="text-leaf-600 size-4 shrink-0"
-                  />
-                  {freeDelivery}
-                </p>
-              )
-            }
           />
         )}
       </HeaderBar>

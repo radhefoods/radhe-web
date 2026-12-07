@@ -77,16 +77,15 @@
   --color-red-600: #bf3c1d;
   --color-red-800: #9a2f14;
 
-  /* The prism of the search (owner, 2026-11-30: "Prism Edge", design 12 of
-     the Glass System Lab): the band of colour along the rim of the field
-     and of its panel, the wash of a chosen entry and the mark under the
-     letters typed. The three darker ones tint the icons of the entries.
-     Nowhere else: the shop stays leaf, wheat and coral. */
+  /* The prism of the search panel (owner, 2026-11-30: "Prism Edge", design
+     12 of the Glass System Lab): the quiet rim of the panel, the wash of a
+     chosen entry and the mark under the letters typed. The three darker
+     ones tint the icons of the entries. Nowhere else: the shop stays leaf,
+     wheat and coral. (The field itself lost its band of colours on
+     2026-12-07, and rose and gold went with it.) */
   --color-prism-mint: #7ed6c4;
   --color-prism-sky: #8cc8ec;
   --color-prism-lilac: #b0baf4;
-  --color-prism-rose: #f0b4d2;
-  --color-prism-gold: #f6d48c;
   --color-prism-teal: #1f9a80;
   --color-prism-blue: #3f84c8;
   --color-prism-violet: #7d6bd6;
@@ -160,11 +159,14 @@
 
   /* The add-to-cart control: the stepper unfolds in the button's place,
      the count pops as it changes. Both short, and stilled by the
-     reduced-motion rule below. The flight of the picture into the cart is
-     scripted (`src/features/cart/fly-to-cart.ts`) and checks the same
-     preference itself. */
+     reduced-motion rule below. The leaves that burst from the button are
+     scripted (`src/features/cart/leaf-burst.ts`) and check the same
+     preference themselves. */
   --animate-stepper-in: stepper-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-count-pop: count-pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* The trolley of a product card's add button rolls forward and back
+     once when the pointer arrives (owner, 2026-12-07: "Trolley Roll"). */
+  --animate-trolley-roll: trolley-roll 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* The tip under an icon of the header, and the panel of sub-categories
      under an item of the category bar. */
   --animate-tooltip-in: tooltip-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -278,6 +280,19 @@
     to {
       opacity: 1;
       transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes trolley-roll {
+    0%,
+    100% {
+      transform: none;
+    }
+    35% {
+      transform: translateX(4px) rotate(-7deg);
+    }
+    70% {
+      transform: translateX(-1px);
     }
   }
 
@@ -663,55 +678,9 @@
   }
 }
 
-/* The prism of the search: a band of colour two pixels wide along the rim
-   of the field, half asleep at rest; with the focus inside it wakes and
-   flows. `prism-edge` is the quieter rim of the panel under the field,
-   which only catches two of the colours. Both are drawn above the content
-   and take no click. */
-@keyframes prism-flow {
-  to {
-    background-position: -200% 0;
-  }
-}
-
-@utility prism-rim {
-  position: relative;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    padding: 2px;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      var(--color-prism-mint),
-      var(--color-prism-sky),
-      var(--color-prism-lilac),
-      var(--color-prism-rose),
-      var(--color-prism-gold),
-      var(--color-prism-mint)
-    );
-    background-size: 200% 100%;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-    opacity: 0.55;
-    transition: opacity 300ms;
-  }
-
-  &:focus-within::after {
-    opacity: 1;
-    animation: prism-flow 3.2s linear infinite;
-  }
-}
-
+/* The quiet rim of the panel under the search field: it catches two of the
+   prism's colours. Drawn above the content; takes no click. (The field
+   itself carried a flowing band of all of them until 2026-12-07.) */
 @utility prism-edge {
   &::after {
     content: "";
@@ -756,38 +725,42 @@
   );
 }
 
-/* The basket of a product card (owner, 2026-11-25: "Expanding Orb",
-   design A09 of the Product Card Lab): a circle at rest; under the pointer
-   or the keyboard's focus it opens to the left and says "Add". Its label
-   is the `span` at its end, folded to nothing until then. It opens only
-   where the control found room for the whole label beside the price
-   (`data-roomy`, see `add-to-cart.tsx`), and a touch screen, which has no
-   pointer to rest on it, keeps the circle. */
-@utility basket-orb {
-  & > span {
-    max-width: 0;
-    overflow: hidden;
-    opacity: 0;
-    white-space: nowrap;
-    transition:
-      max-width 300ms var(--ease-glass),
-      opacity 200ms,
-      margin 300ms var(--ease-glass);
+/* The badge of a reduced price (owner, 2026-12-07: "Shimmer Deal", design
+   B20 of the Product Card Lab; `DealBadge`): a band of light crosses the
+   pill every few seconds. Only a transform moves, on a layer of its own.
+   With the reduced-motion preference there is no band at all. */
+@keyframes deal-sheen {
+  0%,
+  65% {
+    transform: translateX(-140%) skewX(-18deg);
   }
 
-  &[data-roomy="true"]:focus-visible > span {
-    max-width: 6rem;
-    margin-right: 3px;
-    margin-left: 7px;
-    opacity: 1;
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@utility deal-shimmer {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgb(255 255 255 / 0.45),
+      transparent
+    );
+    animation: deal-sheen 3.4s var(--ease-glass) infinite;
   }
 
-  @media (hover: hover) {
-    &[data-roomy="true"]:hover > span {
-      max-width: 6rem;
-      margin-right: 3px;
-      margin-left: 7px;
-      opacity: 1;
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
     }
   }
 }

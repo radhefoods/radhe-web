@@ -1,20 +1,13 @@
 "use client";
 
-import { Ban, PackageX, ShoppingBasket } from "lucide-react";
+import { Ban, PackageX, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  memo,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type SyntheticEvent,
-} from "react";
+import { memo, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { orderingReason } from "@/features/catalogue/availability";
 import { useCart } from "@/features/cart/cart";
-import { flyToCart } from "@/features/cart/fly-to-cart";
+import { leafBurst } from "@/features/cart/leaf-burst";
 import type { Id, Ordering } from "@/lib/api/types";
 import { clampToOrdering } from "@/lib/cart/guest-cart";
 import { cn } from "@/lib/cn";
@@ -23,47 +16,25 @@ import { cn } from "@/lib/cn";
 const ANNOUNCED_FOR_MS = 1500;
 
 /**
- * What the open basket of a card measures beside its label, in px: the
- * circle (40) and the label's two margins (7 and 3, `basket-orb`).
- */
-const BASKET_AROUND_LABEL = 50;
-
-/**
- * Whether the basket of a card may open: only where its whole label has
- * room in the slot the card keeps free beside the price, so that the label
- * is neither cut short nor laid over the price (the German label is three
- * times as long as the English one). Asked when the pointer or the focus
- * arrives, as the room changes with the card's width and the price.
- */
-function measureRoom(event: SyntheticEvent<HTMLButtonElement>) {
-  const button = event.currentTarget;
-  const label = button.lastElementChild;
-  const slot = button.parentElement;
-  if (!label || !slot) return;
-  button.dataset.roomy = String(
-    BASKET_AROUND_LABEL + label.scrollWidth <= slot.clientWidth,
-  );
-}
-
-/**
  * The one control that puts a pack size into the cart: a button first (a
- * full pill, or on a card the round basket at the end of the price row),
- * then minus, number, plus. On the tap the picture flies into the cart
- * (`flyToCart`), the stepper unfolds in the button's place (on a card to
- * the left, beside the price) and its number pops as it changes (owner,
- * 2026-10-16). When the size cannot be ordered (sold out, or switched
- * off) a quiet pill with an icon says so instead, so nothing looks like a
- * button. The round basket is 40 px, lit from above with a soft green
- * shadow and no white ring (owner, 2026-10-19); it stands in the card's
- * bottom right corner, level with the price, whatever the length of the
- * name (owner, 2026-10-28, evening: off the picture, a basket instead of
- * the "+"). Under the pointer or the keyboard's focus it opens to the
- * left and says "Add" (owner, 2026-11-25: "Expanding Orb", design A09 of
- * the Product Card Lab; `basket-orb` in `globals.css`); a touch screen
- * keeps the circle. The stepper that unfolds in its place is the leaf
- * pill, 32 px high (36 from `sm`) and as wide as before, at the end of
- * the slot the card keeps for the two of them, so the price beside it
- * stays where it was (owner, 2026-10-29).
+ * full pill, or on a card the round trolley at the end of the price row),
+ * then minus, number, plus. On the tap nine small leaves burst from the
+ * button (`leafBurst`; owner, 2026-12-07, "Leaf Burst"; the picture flew
+ * into the cart before, owner, 2026-10-16), the stepper unfolds in the
+ * button's place (on a card to the left, beside the price) and its number
+ * pops as it changes. When the size cannot be ordered (sold out, or
+ * switched off) a quiet pill with an icon says so instead, so nothing
+ * looks like a button. The button of a card is a leaf circle of 40 px, lit
+ * from above with a soft green shadow, with a supermarket trolley in it
+ * that rolls forward and back once when the pointer arrives (owner,
+ * 2026-12-07: "Trolley Roll", design A07 of the Product Card Lab; a
+ * basket that opened to the left and said "Add" from 2026-11-25 until
+ * then). It stands in the card's bottom right corner, level with the
+ * price, whatever the length of the name (owner, 2026-10-28). The stepper
+ * that unfolds in its place is the leaf pill, 32 px high (36 from `sm`)
+ * and as wide as before, at the end of the slot the card keeps for the
+ * two of them, so the price beside it stays where it was (owner,
+ * 2026-10-29).
  */
 export function AddToCart(props: AddToCartProps) {
   // The cart tells every control on the page about every change; this
@@ -87,7 +58,7 @@ interface AddToCartProps {
   name: string;
   ordering: Ordering | null;
   size?: "sm" | "md";
-  /** `card`: the round basket in the price row of a product card. */
+  /** `card`: the round trolley in the price row of a product card. */
   look?: "button" | "card";
   className?: string;
 }
@@ -144,7 +115,7 @@ const AddToCartControl = memo(function AddToCartControl({
   const add = (event: MouseEvent<HTMLButtonElement>) => {
     setQuantity(variantId, clampToOrdering(min, ordering));
     setUnfolds(true);
-    flyToCart(event.currentTarget);
+    leafBurst(event.currentTarget);
     setAnnounced(t("added"));
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAnnounced(""), ANNOUNCED_FOR_MS);
@@ -163,21 +134,16 @@ const AddToCartControl = memo(function AddToCartControl({
           type="button"
           aria-label={t("addShortNamed", { name })}
           onClick={add}
-          onPointerEnter={measureRoom}
-          onFocus={measureRoom}
           className={cn(
-            "basket-orb leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass inline-flex h-10 max-w-full min-w-10 shrink-0 items-center rounded-full px-2.5 text-white transition-[box-shadow,transform] duration-200 active:scale-[0.96]",
+            "group/add leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass grid size-10 shrink-0 place-items-center rounded-full text-white transition-[box-shadow,transform] duration-200 active:scale-[0.94]",
             className,
           )}
         >
-          <ShoppingBasket
+          <ShoppingCart
             aria-hidden="true"
-            className="size-5 shrink-0"
+            className="group-hover/add:animate-trolley-roll size-[1.1875rem] shrink-0"
             strokeWidth={2.1}
           />
-          <span className="text-sm leading-none font-semibold">
-            {t("addShort")}
-          </span>
         </button>
         {status}
       </>

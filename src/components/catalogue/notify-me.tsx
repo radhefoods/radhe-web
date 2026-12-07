@@ -211,18 +211,18 @@ function loadPanel(): Promise<Panel> {
  * "Notify me" on a product card whose size cannot be ordered (owner,
  * 2026-11-30: "Notify Pill", design N02 of the Product Card Lab; a round
  * bell before): a white pill outlined in leaf, with a bell and the words,
- * where the basket stands otherwise. It says what it does and, once the
+ * where the add button stands otherwise. It says what it does and, once the
  * customer waits, what happened ("We'll email you" behind a check, on pale
  * leaf); a second tap takes the request back, like the heart of the
  * wishlist. Under the pointer the bell rings. The pill is wider than the
- * basket: where it has no room beside the price it stands under it; on a
+ * add button: where it has no room beside the price it stands under it; on a
  * narrow card it is set a little smaller, and on the narrowest (in German,
  * whose word is longer, already on a phone 360 px wide) it is the bell
  * alone. A visitor gets the form in a
  * panel that slides over the page; the panel, with the form and the dialog
  * code behind it, is fetched when the pill is first touched, focused or
  * pointed at, not with every card (as the phone menu fetches its panel).
- * When the API answers that the size can be ordered again, the basket
+ * When the API answers that the size can be ordered again, the add button
  * takes the pill's place (`data-back-again` lets the card drop its "Sold
  * out" pill and the grey of its picture).
  */

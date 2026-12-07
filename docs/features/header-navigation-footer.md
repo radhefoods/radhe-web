@@ -5,12 +5,12 @@ The frame of every shop page: the band with the promises of the shop, the header
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | The original plan, before 2026-10-11 (the log gives no day); the category groups since 2026-11-11; the header as it is (the band, the frosted bar, the panels of account and cart, the menu of all categories) and the footer as it is since 2026-11-30 |
+| **Since** | The original plan, before 2026-10-11 (the log gives no day); the category groups since 2026-11-11; the header (the band, the frosted bar, the panel of the account, the menu of all categories) and the footer as it is since 2026-11-30; the category bar in the middle with "All categories" first and menus without counts, and the cart as a link to its page, since 2026-12-07 |
 | **Pages** | Every page under `src/app/[locale]/(shop)`; the header also on `/en/checkout` · `/de/kasse` |
 | **Code** | `src/app/[locale]/layout.tsx`, `src/app/[locale]/(shop)/layout.tsx`, `src/components/shell`, `src/components/catalogue/category-icon.tsx`, `src/components/catalogue/payment-marks.tsx`, `src/features/catalogue/navigation.ts`, `src/features/catalogue/category-icon.ts`, `src/features/session/sign-out.ts`, `src/lib/format/initials.ts`, `src/lib/legal/pages.ts`, `src/lib/navigation` |
-| **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel), [Cart](../api/endpoints.md#cart) (the bill, in the cart's panel) |
+| **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel) |
 | **State** | `localStorage` `rf.cookie-notice.v1` (cookie notice read); the folded band, the scrolled look, the open menu, panel and group in component state; the session and the counts of the cart and the wishlist from their stores |
-| **Texts** | `nav`, `common`, `home` (the promises; the heading of the footer's categories), `cart` and `product` (the cart's panel; the name of the footer's payment marks), `footer`, `cookieNotice`, `language`, `site` |
+| **Texts** | `nav`, `common`, `home` (the promises; the heading of the footer's categories), `product` (the name of the footer's payment marks), `footer`, `cookieNotice`, `language`, `site` |
 | **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-search.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 6 and 7), [legal-pages.md](../reference/backend/legal-pages.md) |
 
@@ -58,7 +58,7 @@ One bar of frosted glass. From `lg` the logo, the search and the tools stand in 
 | Language switch | `LocaleSwitcher` in `src/components/shell/locale-switcher.tsx`, `look="toggle"` | EN and DE as two words, the current one on grey; leads to the same page in the other language. `look="pill"`, the default, draws the two as a segmented control: [the footer's](#footer) |
 | Wishlist | `WishlistLink` in `src/components/shell/wishlist-link.tsx` | A heart for everyone, to `/en/wishlist` · `/de/merkliste`, with the count of saved products at its corner; the tooltip says "Wishlist"; under the pointer the heart turns red |
 | Account | `AccountMenu` in `src/components/shell/account-menu.tsx` | A button that opens [the account's panel](#the-accounts-panel). A visitor sees the icon of a person, a customer their initials on a round leaf badge (`Avatar`) |
-| Cart | `CartMenu` in `src/components/shell/cart-menu.tsx` | A button that opens [the cart's panel](cart.md#the-panel-of-the-headers-cart), with the count of units at its corner; the place a product's picture flies to (`data-cart-target`) |
+| Cart | `CartLink` in `src/components/shell/cart-link.tsx` | A link to the cart page in the language of the page (`/en/cart` · `/de/warenkorb`), with the count of units at its corner. A press leads straight there: no panel, no dimmed page (owner, 2026-12-07; see [the rules](#rules)). The icon bobs when a product is added (`data-cart-target`) |
 | Menu button | `MobileMenu` in `src/components/shell/mobile-menu.tsx` | Opens the category sheet |
 
 The counts are white numerals on leaf (`countBadge` in `src/components/shell/icon-control.ts`), "99+" above 99. The cart counts units, not lines. A count shows nothing while its store is still loading or the count is 0; the spoken label always carries it ("Cart, 3 items", "Cart, empty", "Wishlist, 1 product").
@@ -89,11 +89,11 @@ The coins card leads to `/account/coins`. "Sign out" signs out on this device an
 
 ### How a panel opens and closes
 
-The panels of the account and of the cart behave alike (`usePopover` in `src/components/shell/use-popover.ts`).
+The panel of the account is the one panel of the header (`usePopover` in `src/components/shell/use-popover.ts`). The cart had one too, from 2026-11-30 to 2026-12-07.
 
 | Way | Opens | Closes |
 | --- | --- | --- |
-| Press or tap | On the tool | The same press again; a press anywhere outside the tool and its panel; the cross of the cart's panel |
+| Press or tap | On the tool | The same press again; a press anywhere outside the tool and its panel |
 | Keyboard | Enter or Space on the tool | Escape (the focus returns to the tool when it was in the panel); the focus leaving the tool and its panel |
 | Following a link of the panel | – | Always; every change of page closes it too |
 
@@ -101,14 +101,14 @@ A panel hangs 12 px under its tool, flush with the tool's right edge, and the pa
 
 ### Category bar and its menus
 
-One row under a hairline, its items from the left: the items `navItems` builds from the parent categories of the API, then "All categories". At the right end of the bar, from 90 rem, stands the free-delivery promise of the band, behind a truck.
+One row under a hairline, its items in the middle of the page (owner, 2026-12-07; from the left before): "All categories" first, then the items `navItems` builds from the parent categories of the API. Nothing else stands in the bar: the free-delivery promise that stood at its right end from 90 rem is the first promise of the band above.
 
 | Item | Is | Opens |
 | --- | --- | --- |
 | A group ("Rice, Flour & Dal") | A button with a chevron | A menu with the group's categories |
 | A category that stands alone | A link to its page, with a chevron button beside it when it has sub-categories | A menu with that category |
 | "More" | A button | What no group knows; below `xl` also the groups the bar has no room for, each under its group's name |
-| "All categories" | A button with a grid icon, the last item of the bar | The menu of all categories |
+| "All categories" | A button with a grid icon, the first item of the bar (owner, 2026-12-07; the last one before) | The menu of all categories |
 
 When no group knows any category, the one item of the bar is a group named "All categories" that holds them all, and the bar has no second item of that name.
 
@@ -116,8 +116,10 @@ A menu is a sheet of frosted glass as wide as the header, flush under its foot; 
 
 | Menu | Content | Foot |
 | --- | --- | --- |
-| Of a group or a category | Each category as a block: its icon, its name and its product count as the link to its page, over a hairline, and under it its sub-categories (and theirs) with their counts | "{n} categories, {m} products" (`nav.groupSummary`), and "All categories", a link to the page of all categories |
-| Of "All categories" | One column per group, headed by the group's icon and name, with its parent categories and their product counts; what no group knows stands under "More categories"; a catalogue shown without groups is one list without a head. Sub-categories are not listed here | The same summary for the whole catalogue, and "All products", a link to `/en/products` · `/de/produkte` |
+| Of a group or a category | Each category as a block: its icon and its name as the link to its page, over a hairline, and under it its sub-categories (and theirs). The blocks stand side by side in the middle of the menu, each 11.5 to 15 rem wide | "All categories", a link to the page of all categories, in the middle |
+| Of "All categories" | One column per group, headed by the group's icon and name, with its parent categories; what no group knows stands under "More categories"; a catalogue shown without groups is one list without a head. Sub-categories are not listed here. The columns stand in the middle of the menu | "All products", a link to `/en/products` · `/de/produkte`, in the middle |
+
+No menu counts anything (owner, 2026-12-07): until then every category carried its number of products, and the foot of a menu said "{n} categories, {m} products".
 
 | Way | Opens | Closes |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ Keyboard along the bar: arrow left and right, Home and End move between the item
 
 ### Phone menu
 
-Below `lg` the menu button opens a sheet titled "Categories" (`MobileMenuPanel` in `src/components/shell/mobile-menu-panel.tsx`) with the groups and categories of the bar (`navItems`) and nothing else; the bar's last item, "All categories", is not in it:
+Below `lg` the menu button opens a sheet titled "Categories" (`MobileMenuPanel` in `src/components/shell/mobile-menu-panel.tsx`) with the groups and categories of the bar (`navItems`) and nothing else; the bar's first item, "All categories", is not in it:
 
 - A group is a row with its label and, under it, the names of its categories joined by " · ". A tap folds it open, one group at a time, and scrolls it into view: each category as a link with its count, its sub-categories as chips.
 - A category that stands alone is a row that leads to its page, with a chevron that folds out its sub-categories.
@@ -149,7 +151,7 @@ Four tabs on a floating glass bar, below `md`:
 | Cart | The cart page, with the count of units as on the header's cart | The cart |
 | Account | The account, with a green dot while a customer is signed in | Every account page |
 
-The tabs are links: on phones the account and the cart have no panel.
+The tabs are links: on phones the account has no panel, and the cart is a link at every width.
 
 ### Footer
 
@@ -199,11 +201,12 @@ The foot:
 | Which group a parent category belongs to | The first group of `NAV_GROUPS` that knows a word of the category's English slug; none: "More" | The browser (`src/features/catalogue/navigation.ts`) |
 | Six parent categories or fewer | No groups: every category is an item | The browser (`MAX_UNGROUPED`) |
 | A group with one category | Shown as that category | The browser |
-| Below `xl` (80 rem), more than five items | The first four stay, the others share "More" (`collapseTail`, `NARROW_VISIBLE`); "All categories" follows at every width. Done in CSS, both versions are in the HTML | The browser |
+| Below `xl` (80 rem), more than five items | The first four stay, the others share "More" (`collapseTail`, `NARROW_VISIBLE`); "All categories" stands before them at every width. Done in CSS, both versions are in the HTML | The browser |
 | The columns of the menu of all categories | The parent categories of the bar's items, group by group in the order of the bar; a category that stands alone in the bar is listed under its group | The browser (`sectionsOf`) |
 | Which icon a category gets | The first rule that knows a word of the category's English slug; none: a tag (table below) | The browser (`categoryIconKey` in `src/features/catalogue/category-icon.ts`) |
 | The icon of a group in the menu of all categories | `GROUP_ICON`: grain for "Rice, Flour & Dal", spices for "Spices & Pantry", snacks for "Snacks & Drinks", fresh for "Fresh & Frozen", world for "World Foods", household for "Home & Care"; a tag for "More categories" | The browser |
-| Empty categories | Listed in the bar and the phone menu with their count; left out of the footer | The browser |
+| Empty categories | Listed in the menus of the bar (without a count) and in the phone menu with their count; left out of the footer | The browser |
+| A press on the cart of the header | Follows a link to the cart page; nothing opens. The count at its corner comes from the cart's store and changes as the cart does | The browser (`CartLink`) |
 | The categories of the footer | The parent categories with `productCount > 0`, in the order the API answers them, and of those the first twelve (`stocked` and `CATEGORIES` in `src/components/shell/footer.tsx`). A category without a product is left out, as in the row of the same name on the home page; the others are one link away, behind "All categories" | The API orders and counts, the browser leaves out and cuts |
 | A visitor follows "Choose in your profile" of the footer | The frame of the account sends them to the sign-in, which leads back to the profile | The browser ([Authentication](authentication.md#a-signed-out-visitor-on-an-account-page)) |
 | The scrolled look of the header | `data-scrolled` is set once the page is scrolled past 48 px and taken off under 8 px; between the two nothing changes, so the bar does not flicker when its own change of height moves the page | The browser (`HeaderBar`) |
@@ -259,7 +262,6 @@ The API gives a category a picture, not an icon. The shop chooses the icon by th
 | `GET /v1/store/settings` | The same two | 300 s, tag `settings` | The free-delivery promise is left out |
 | `GET /v1/store/legal` | `src/app/[locale]/(shop)/layout.tsx`, on the server | See [Legal pages](legal-pages.md) | The fallback of the rules |
 | `GET /v1/store/me/overview` | The account's panel, in the browser, while a customer has it open (`useOverview`) | 30 s, the entry of the account pages | No coins card and no "open" figure; the entries stay |
-| The bill of the cart | The cart's panel, in the browser, while it is open (`useBill`) | See [Cart](cart.md#the-panel-of-the-headers-cart) | The panel says so, with a retry |
 | `POST /v1/store/auth/logout` | "Sign out" of the account's panel (`useSignOut`) | – | The error under the entry |
 
 The frame never takes a page down: the three readers of the server answer a fallback instead of throwing. The session and the counts of the cart and the wishlist come from the browser's stores ([State management](../architecture/state-management.md)).
@@ -272,7 +274,7 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 - **The glass.** The frosted glass of the bar is a plate behind its content (`glass-bar`, a `span` of `HeaderBar`), not the `header` itself: a blurred ancestor would switch off the blur of the menus and panels that hang out of it ([Liquid glass](../design-system/liquid-glass.md)).
 - **Heights.** From `lg` the first row is 76 px high (64 px once scrolled) and the category bar 50 px under its hairline; the band above is 38 px.
 - **The footer's layout.** From `lg` five columns (1.3fr 0.8fr 1fr 1.05fr 1.75fr): the logo's, "Shop", "Help", "Legal" and, widest, "Popular categories", whose links run in two columns. Below `lg` the logo stands across the pane and the four link lists in two columns; the button of the band stands under its text, and the foot wraps.
-- **Motion.** A menu drops out of the bar, a panel grows out of the corner it hangs from, the cart nods under the pointer, the band folds away in 300 ms; the reduced-motion preference stills them ([motion](../design-system/motion.md)). "Back to the top" lets the page glide to its top, and jump for a customer who asked for less motion.
+- **Motion.** A menu drops out of the bar, the account's panel grows out of the corner it hangs from, the cart nods under the pointer and bobs when a product is added, the band folds away in 300 ms; the reduced-motion preference stills them ([motion](../design-system/motion.md)). "Back to the top" lets the page glide to its top, and jump for a customer who asked for less motion.
 - **Screen reader.** The band is a region named "Good to know"; the bar is a navigation "Categories", the tab bar "Quick navigation", the language switch of the header "Switch language". The footer's switch is a group of the same name (`landmark={false}`), so a page has one navigation called "Switch language". Each link column of the footer is a navigation named by its heading; its band about the news is a plain block with a heading, not a landmark, because the profile page has a section of the same name; the payment marks are a list named "Accepted payment methods". Group buttons carry `aria-expanded` and `aria-controls`; a section of the "More" menu and a column of the menu of all categories are groups named by their caption; product counts in the menus are hidden from speech. The account and the cart are buttons with `aria-expanded`, and their panels are groups named "Account" and "Your cart". Closing the phone menu returns the focus to the menu button.
 - **Phones.** The footer keeps room at its foot for the tab bar and the bars above it.
 
@@ -283,8 +285,11 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 - A newsletter field in the footer: the shop has no sign-up for visitors; the band leads to the switch of the profile ([Email unsubscribe](email-unsubscribe.md)).
 - A notification bell in the header: the shop has no notification centre, and the API offers none.
 - Pictures of categories or of products in the menus, and a featured product in each menu: a menu is drawn from the category tree alone, and no product is read for it.
-- The panels of account and cart on phones: below `md` both are tabs of the tab bar, which lead to their pages.
-- A panel that opens under a resting pointer: the account and the cart open on a press; only the menus of the category bar open on hover.
+- The panel of the account on phones: below `md` the account is a tab of the tab bar, which leads to its page.
+- A panel under the cart of the header (the "mini cart"). It was there from 2026-11-30 to 2026-12-07: a press on the cart opened it over a dimmed page, with the lines, the total and the ways to the cart and the checkout. The owner asked for the press to lead straight to the cart page; the panel and its code are gone.
+- Counts of products or categories in the menus of the category bar (removed on 2026-12-07).
+- The free-delivery promise at the right end of the category bar (removed on 2026-12-07, when the bar moved to the middle; the band above says it).
+- A panel that opens under a resting pointer: the account opens on a press; only the menus of the category bar open on hover.
 - A memory of the folded band: a page loaded anew shows it again.
 - A choice in the cookie notice: nothing needs consent.
 - Groups or icons set by the admin: the grouping and the icons are the shop's files.
@@ -304,8 +309,7 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 | `src/components/shell/wishlist-link.tsx` | The heart with `WishlistBadge` |
 | `src/components/shell/account-menu.tsx` | `AccountMenu`, `Avatar`, and `AccountDot` of the tab bar |
 | `src/components/shell/account-menu-panel.tsx` | `AccountMenuPanel`: the panel of a visitor and of a customer |
-| `src/components/shell/cart-menu.tsx` | `CartMenu` with `CartBadge` |
-| `src/components/shell/cart-menu-panel.tsx` | `CartMenuPanel`, see [Cart](cart.md) |
+| `src/components/shell/cart-link.tsx` | `CartLink` with `CartBadge` |
 | `src/components/shell/use-popover.ts` | `usePopover`: when a panel opens and closes |
 | `src/components/shell/page-dim.tsx` | `PageDim`: the dimmed page behind a panel |
 | `src/components/shell/icon-control.ts` | `iconControl` and `countBadge`: the shared look of the tools and of their counts |
