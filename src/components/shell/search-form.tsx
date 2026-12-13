@@ -15,6 +15,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { CategoryIcon } from "@/components/catalogue/category-icon";
@@ -43,21 +44,26 @@ import {
 /** How long typing is left alone before the API is asked. */
 const SUGGEST_DELAY_MS = 250;
 /** How many products the panel shows for the words typed. */
-const PRODUCTS = 4;
+const PRODUCTS = 6;
+/**
+ * How many products are asked for with them: the search terms are read
+ * from the names found, and twice as many names know more of them.
+ */
+const ASKED = 12;
 /** How many search terms and categories stand beside them. */
-const TERMS = 4;
-const CATEGORIES = 3;
+const TERMS = 5;
+const CATEGORIES = 4;
 /**
  * The most brands beside them. Which brands, and whether any, is decided
  * by `relevantBrands`: this is a ceiling, not a number to fill.
  */
-const BRANDS = 4;
+const BRANDS = 5;
 /** The products of the empty field: the featured ones, and the popular. */
-const RECOMMENDED = 4;
-const POPULAR = 4;
+const RECOMMENDED = 6;
+const POPULAR = 6;
 /** The categories of the empty field, as chips; and those to browse. */
-const POPULAR_CATEGORIES = 6;
-const BROWSE = 3;
+const POPULAR_CATEGORIES = 8;
+const BROWSE = 4;
 /** The limits of `q` (doc 7.2). */
 const MIN_QUERY = 2;
 const MAX_QUERY = 80;
@@ -65,6 +71,12 @@ const MAX_QUERY = 80;
 const FADE_MS = 150;
 /** How long the panel takes to fold up before it leaves the page. */
 const EXIT_MS = 220;
+/** The air between the field and the panel, and under the panel (px). */
+const PANEL_GAP = 12;
+/** The panel is never lower than this, however little room there is (px). */
+const PANEL_MIN = 192;
+/** … and never taller than this, however tall the window (px). */
+const PANEL_MAX = 736;
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -130,6 +142,63 @@ function useMeasuredHeight(): [
     return () => observer.disconnect();
   }, []);
   return [ref, height];
+}
+
+/**
+ * How tall something that hangs under `anchor` may be so that its foot
+ * stays in view: the room from the foot of the anchor down to the foot of
+ * what the customer sees, which on a phone ends at the on-screen keyboard
+ * (the visual viewport) or at the tab bar that lies over the page's foot,
+ * whichever comes first, less the air above and below. Measured while
+ * `active`, again whenever the window, the keyboard or the page moves;
+ * `null` until the first measurement, and while not active.
+ */
+function useRoomBelow(
+  anchor: RefObject<HTMLElement | null>,
+  active: boolean,
+): number | null {
+  const [room, setRoom] = useState<number | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const element = anchor.current;
+      if (!element) return;
+      const view = window.visualViewport;
+      const seen = view ? view.offsetTop + view.height : window.innerHeight;
+      // The tab bar of phones; on wider screens it is not drawn (no box).
+      const bar = document.querySelector("[data-tab-bar]");
+      const barBox = bar?.getBoundingClientRect();
+      const foot =
+        barBox && barBox.height > 0 ? Math.min(seen, barBox.top) : seen;
+      const free = foot - element.getBoundingClientRect().bottom;
+      setRoom(
+        Math.min(
+          PANEL_MAX,
+          Math.max(PANEL_MIN, Math.floor(free - 2 * PANEL_GAP)),
+        ),
+      );
+    };
+    // One measurement per painted frame, however many events ask for it.
+    const ask = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    ask();
+    const view = window.visualViewport;
+    window.addEventListener("resize", ask);
+    window.addEventListener("scroll", ask, { passive: true });
+    view?.addEventListener("resize", ask);
+    view?.addEventListener("scroll", ask);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", ask);
+      window.removeEventListener("scroll", ask);
+      view?.removeEventListener("resize", ask);
+      view?.removeEventListener("scroll", ask);
+    };
+  }, [anchor, active]);
+  return active ? room : null;
 }
 
 /**
@@ -255,18 +324,19 @@ type Content =
 
 /**
  * The addresses the arrow keys can stand on, in the order the entries are
- * drawn: the left column, then the right one.
+ * drawn: the left column, then the right one, then what stands under both
+ * (the categories of the empty field, the way to all results).
  */
 function entriesOf(content: Content): Href[] {
   switch (content.kind) {
     case "default":
       return [
         ...content.popular.map(productHref),
-        ...content.categories.map(categoryHref),
         ...content.lead.map(productHref),
+        ...content.categories.map(categoryHref),
       ];
     case "results": {
-      const { q, terms, categories, brands, products, total } = content;
+      const { q, terms, categories, brands, products } = content;
       const entries: Href[] = [];
       if (terms.length === 0) entries.push(resultsHref(q));
       for (const term of terms) entries.push(resultsHref(term));
@@ -275,7 +345,8 @@ function entriesOf(content: Content): Href[] {
       }
       for (const brand of brands) entries.push(brandHref(brand));
       for (const product of products) entries.push(productHref(product));
-      if (total > products.length) entries.push(resultsHref(q));
+      // The foot of the panel: the way to all results.
+      entries.push(resultsHref(q));
       return entries;
     }
     case "nothing":
@@ -304,19 +375,26 @@ const beatOf = (beat: number) => ({ "--i": beat }) as CSSProperties;
  *
  * With the focus in the field the page behind dims and a panel of glass
  * unfolds under the field, flush with its two edges (owner, 2026-10-28
- * and 2026-10-29), with a light that follows the pointer. It is never
- * taller than the room under the header. While the field is empty: the
- * popular products and the first categories of the shop on the left, the
- * products the admin marked as featured on the right. From two characters
- * on: on the left the search terms the words so far lead to, the
- * categories whose names they begin (matched in the browser against the
- * tree the header has anyway) and the brands that belong to the search
- * (`relevantBrands`: those being typed and those that stand out among the
- * products found; none where none does); on the right up to four products
- * the API finds (`GET /v1/store/products?q=…`, one request per pause of
- * 250 ms) with their price, and the way to all of them. A long name takes
- * a second line instead of being cut. Words that find nothing offer three
- * categories to browse instead.
+ * and 2026-10-29), with a light that follows the pointer. While the field
+ * is empty: the popular products on the left, the products the admin
+ * marked as featured on the right, and under both the first categories of
+ * the shop as chips of one width. From two characters on: on the left the
+ * search terms the words so far lead to (read from the names of the first
+ * twelve products found), the categories whose names they begin (matched
+ * in the browser against the tree the header has anyway) and the brands
+ * that belong to the search (`relevantBrands`: those being typed and those
+ * that stand out among the products found; none where none does); on the
+ * right up to six products the API finds (`GET /v1/store/products?q=…`,
+ * one request per pause of 250 ms) with their price; and at the foot of
+ * the panel, where it stays while the list scrolls, the way to all
+ * results (always, since 2026-12-13: the list page shows every pack size
+ * and can be filtered). A long name takes a second line instead of being cut. Words that
+ * find nothing offer four categories to browse instead.
+ *
+ * The panel is as tall as its content, but never taller than the room
+ * under the field (owner, 2026-12-13): measured, not guessed, so that on a
+ * phone it ends above the on-screen keyboard (`useRoomBelow`). What does
+ * not fit scrolls inside it.
  *
  * Each change of content fades out, the panel glides to its new height,
  * and the new entries appear one beat after another; a click outside,
@@ -366,7 +444,7 @@ export function SearchForm({
     // One entry per product, as the default size (doc 7.2 `view`); the
     // answer's `total` tells whether there is more to see.
     queryFn: ({ signal }) =>
-      api.listProducts({ q, limit: PRODUCTS, view: "product" }, { signal }),
+      api.listProducts({ q, limit: ASKED, view: "product" }, { signal }),
     enabled: asked,
     staleTime: 60_000,
     retry: false,
@@ -411,7 +489,8 @@ export function SearchForm({
     if (!open) return null;
     if (asked) {
       if (results.data) {
-        const products = results.data.items.slice(0, PRODUCTS);
+        const found = results.data.items;
+        const products = found.slice(0, PRODUCTS);
         if (products.length === 0) {
           return {
             kind: "nothing",
@@ -425,7 +504,7 @@ export function SearchForm({
           kind: "results",
           key: `results:${q}`,
           q,
-          terms: termsOf(products, q),
+          terms: termsOf(found, q),
           categories: matchCategories(categories, q, CATEGORIES),
           brands,
           products,
@@ -469,6 +548,7 @@ export function SearchForm({
   const showing = target !== null;
   const { present, entered } = useUnfolding(showing, EXIT_MS);
   const [measure, height] = useMeasuredHeight();
+  const room = useRoomBelow(wrapper, present);
   const { content, leaving } = useCrossfade(target, FADE_MS);
   const entries = useMemo(() => (content ? entriesOf(content) : []), [content]);
   const active =
@@ -587,10 +667,10 @@ export function SearchForm({
         : "hover:bg-ink/5",
     );
 
-  /* A chip: a category or a brand as a pill of clear glass. */
+  /* A chip: a category as a pill of clear glass, as wide as its cell. */
   const chipLook = (index: number) =>
     cn(
-      "ease-glass inline-flex min-h-9 items-center gap-[0.4375rem] rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform] duration-200",
+      "ease-glass inline-flex min-h-10 items-center gap-[0.4375rem] rounded-full px-3.5 py-1 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200",
       active === index
         ? "bg-white shadow-[inset_0_0_0_1.5px_var(--color-prism-violet)]"
         : "bg-white/62 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.1)] hover:bg-white",
@@ -608,14 +688,14 @@ export function SearchForm({
         {...option(
           index,
           beat,
-          cn(rowLook(index), "min-h-[4.125rem] py-[0.4375rem] pl-2"),
+          cn(rowLook(index), "min-h-[4.375rem] py-[0.4375rem] pl-2"),
         )}
       >
-        <span className="block size-[3.25rem] shrink-0 overflow-hidden rounded-sm bg-white p-0.5 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.07)]">
+        <span className="block size-14 shrink-0 overflow-hidden rounded-sm bg-white p-0.5 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.07)]">
           <ProductImage
             image={product.image}
             alt=""
-            sizes="52px"
+            sizes="56px"
             fallbackLabel=""
           />
         </span>
@@ -633,12 +713,12 @@ export function SearchForm({
           </span>
           {/* A line of its own only where there is something to say. */}
           {gone ? (
-            <span className="truncate text-[0.8125rem] font-semibold text-red-800">
+            <span className="text-[0.8125rem] font-semibold text-red-800">
               {tProduct(`reason.${gone}`)}
             </span>
           ) : (
             left !== null && (
-              <span className="text-wheat-800 truncate text-[0.8125rem] font-semibold">
+              <span className="text-wheat-800 text-[0.8125rem] font-semibold">
                 {tProduct("badge.fewLeft", { count: left })}
               </span>
             )
@@ -725,13 +805,15 @@ export function SearchForm({
     <Link
       key={category.id}
       href={categoryHref(category)}
-      {...option(index, beat, chipLook(index))}
+      {...option(index, beat, cn(chipLook(index), "w-full min-w-0"))}
     >
       <CategoryIcon
         name={categoryIconKey(category)}
         className="text-ink-subtle size-[0.9375rem] shrink-0"
       />
-      {category.name}
+      <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">
+        {category.name}
+      </span>
     </Link>
   );
 
@@ -751,12 +833,24 @@ export function SearchForm({
   );
 
   const rows = "grid min-w-0 gap-0.5";
-  const chips = "flex flex-wrap gap-2 px-3 pt-1 pb-2";
+  /* The chips of the empty field: cells of one width, so that no row of
+     them ends ragged. */
+  const chips =
+    "grid grid-cols-2 gap-2 px-3 pt-1 pb-2 sm:grid-cols-3 lg:grid-cols-4";
+  /* Two columns from medium screens on, where the panel is wide enough for
+     them: the words narrower, the products wider. */
   const columns =
-    "grid gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]";
+    "grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]";
+  const halves = "grid gap-x-3 gap-y-1 md:grid-cols-2";
+  /* One list alone fills the panel in two columns too, the first half of
+     it on the left: no half of the panel stays empty beside it. */
+  const split =
+    "min-w-0 md:columns-2 md:gap-x-3 [&>*]:mb-0.5 [&>*]:break-inside-avoid";
   const column = "grid min-w-0 content-start gap-1.5";
 
   let body: ReactNode = null;
+  /** What stays at the foot of the panel while its list scrolls. */
+  let foot: ReactNode = null;
   if (content?.kind === "loading") {
     body = (
       <p
@@ -771,58 +865,59 @@ export function SearchForm({
     const { lead, popular: rest, categories: popularCategories } = content;
     let index = 0;
     let beat = 0;
-    const left: ReactNode[] = [];
-    if (rest.length > 0) {
-      const head = beat++;
-      left.push(
-        <Fragment key="popular">
-          {group(
-            t("searchPopular"),
-            t("searchPopular"),
-            head,
-            <div className={rows}>
-              {rest.map((product) => productRow(product, index++, beat++))}
-            </div>,
-          )}
-        </Fragment>,
-      );
-    }
-    if (popularCategories.length > 0) {
-      const head = beat++;
-      left.push(
-        <Fragment key="categories">
-          {group(
-            t("searchPopularCategories"),
-            t("searchPopularCategories"),
-            head,
-            <div className={chips}>
-              {popularCategories.map((category) =>
-                categoryChip(category, index++, beat++),
-              )}
-            </div>,
-          )}
-        </Fragment>,
-      );
-    }
+    // The products in two columns, the popular ones beside the featured
+    // ones (or, without featured ones, the popular ones in two halves);
+    // the categories under both, across the panel, so that neither column
+    // ends far above the other.
+    const both = rest.length > 0 && lead.length > 0;
+    const restHead = rest.length > 0 ? beat++ : 0;
+    const restRows = rest.map((product) =>
+      productRow(product, index++, beat++),
+    );
     const leadName = content.featured
       ? t("searchRecommended")
       : t("searchPopular");
-    const leadHead = beat++;
+    const leadHead = lead.length > 0 ? beat++ : 0;
+    const leadRows = lead.map((product) =>
+      productRow(product, index++, beat++),
+    );
+    const chipsHead = popularCategories.length > 0 ? beat++ : 0;
+    const categoryChips = popularCategories.map((category) =>
+      categoryChip(category, index++, beat++),
+    );
     body = (
-      <div className={cn(left.length > 0 && lead.length > 0 && columns)}>
-        {left.length > 0 && <div className={column}>{left}</div>}
-        {lead.length > 0 && (
-          <div className={column}>
-            {group(
-              leadName,
-              leadName,
-              leadHead,
-              <div className={rows}>
-                {lead.map((product) => productRow(product, index++, beat++))}
-              </div>,
+      <div className="grid gap-1.5">
+        {(rest.length > 0 || lead.length > 0) && (
+          <div className={cn(both && halves)}>
+            {rest.length > 0 && (
+              <div className={column}>
+                {group(
+                  t("searchPopular"),
+                  t("searchPopular"),
+                  restHead,
+                  <div className={rows}>{restRows}</div>,
+                )}
+              </div>
+            )}
+            {lead.length > 0 && (
+              <div className={column}>
+                {group(
+                  leadName,
+                  leadName,
+                  leadHead,
+                  <div className={both ? rows : split}>{leadRows}</div>,
+                )}
+              </div>
             )}
           </div>
         )}
+        {popularCategories.length > 0 &&
+          group(
+            t("searchPopularCategories"),
+            t("searchPopularCategories"),
+            chipsHead,
+            <div className={chips}>{categoryChips}</div>,
+          )}
       </div>
     );
   } else if (content?.kind === "results") {
@@ -885,7 +980,6 @@ export function SearchForm({
     const productRows = products.map((product) =>
       productRow(product, index++, beat++),
     );
-    const more = total > products.length;
     const allAt = index;
     body = (
       <div className={columns}>
@@ -921,34 +1015,34 @@ export function SearchForm({
             </>,
             t("searchProducts"),
             productsHead,
-            <div className={rows}>
-              {productRows}
-              {more && (
-                <Link
-                  href={resultsHref(words)}
-                  {...option(
-                    allAt,
-                    beat,
-                    cn(
-                      rowLook(allAt),
-                      "text-leaf-700 justify-between font-semibold",
-                    ),
-                  )}
-                >
-                  <span className="min-w-0 truncate">
-                    {t("searchAll", { q: words })}
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-[1.0625rem] shrink-0"
-                    strokeWidth={2.25}
-                  />
-                </Link>
-              )}
-            </div>,
+            <div className={rows}>{productRows}</div>,
           )}
         </div>
       </div>
+    );
+    // The way to all results is the foot of the panel whenever there are
+    // results: the list page shows every pack size, and can be filtered.
+    foot = (
+      <Link
+        href={resultsHref(words)}
+        {...option(
+          allAt,
+          beat,
+          cn(
+            rowLook(allAt),
+            "text-leaf-700 justify-center gap-2 font-semibold",
+          ),
+        )}
+      >
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {t("searchAll", { q: words })}
+        </span>
+        <ArrowRight
+          aria-hidden="true"
+          className="size-[1.0625rem] shrink-0"
+          strokeWidth={2.25}
+        />
+      </Link>
     );
   } else if (content?.kind === "nothing") {
     const browse = content.browse;
@@ -1121,21 +1215,33 @@ export function SearchForm({
         >
           <div
             ref={measure}
-            // As tall as the room under the header at most, so that
-            // its foot never leaves the window.
-            className="max-h-[min(calc(100dvh-var(--spacing-header)-1rem),41rem)] scrollbar-thin overflow-y-auto overscroll-contain"
+            // As tall as the room under the field at most (`useRoomBelow`;
+            // until it has measured, the room under the header), so that
+            // its foot never leaves the window; what does not fit scrolls
+            // inside, and an entry chosen with the keys stops clear of
+            // the foot that stays.
+            style={room === null ? undefined : { maxHeight: room }}
+            className={cn(
+              "max-h-[min(calc(100dvh-var(--spacing-header)-1rem),46rem)] scroll-pt-2 scrollbar-thin overflow-y-auto overscroll-contain",
+              foot ? "scroll-pb-16" : "scroll-pb-2",
+            )}
           >
             <div
               key={content.key}
               data-leaving={leaving || undefined}
-              className="p-2.5 transition-opacity duration-150 ease-out data-leaving:opacity-0 sm:p-3"
+              className="transition-opacity duration-150 ease-out data-leaving:opacity-0"
             >
               <div
                 id={listId}
                 role="listbox"
                 aria-label={t("searchSuggestions")}
               >
-                {body}
+                <div className="p-2.5 sm:p-3">{body}</div>
+                {foot && (
+                  <div className="border-ink/8 sticky bottom-0 z-1 border-t bg-white px-2.5 py-1.5 sm:px-3">
+                    {foot}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -75,6 +75,8 @@ export function TabBar() {
   return (
     <nav
       aria-label={t("tabBar")}
+      // Named for what must end above it (the panel of the search).
+      data-tab-bar=""
       className="glass-strong shadow-float fixed inset-x-0 bottom-0 z-40 rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex px-2 pt-1">

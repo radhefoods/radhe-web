@@ -113,7 +113,7 @@ later, in the browser   page 2, 3, … of a row, on scroll or on the forward arr
 | `GET /v1/store/reviews` | `limit=3` | See [Reviews](reviews.md) | No reviews section |
 | `GET /v1/store/products` from the browser | `rowQuery(category, page)` | Not by the shop; the API answers from its own cache | The page stays due |
 
-The page itself is rendered at every visit (`revalidate = 0`) from these cached answers, so a price on it is as old as on a category page, five minutes at most. The page of all categories sends the same row request and shares its cache entry. More in [Rendering and caching](../architecture/rendering-and-caching.md).
+The page itself is rendered at every visit (`revalidate = 0`) from these cached answers, so a price on it is as old as on a category page, five minutes at most. More in [Rendering and caching](../architecture/rendering-and-caching.md).
 
 The page carries two blocks of structured data, `Organization` and `WebSite` with the search address; see [SEO](../architecture/seo.md).
 

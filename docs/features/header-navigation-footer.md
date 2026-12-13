@@ -54,7 +54,7 @@ One bar of frosted glass. From `lg` the logo, the search and the tools stand in 
 | Element | Component | Behaviour |
 | --- | --- | --- |
 | Logo | `Logo` in `src/components/shell/logo.tsx` | 44 px high; links to the home page; spoken "Radhe Foods, to the home page" |
-| Search field | `SearchForm` | See [Search](search.md). Centred between the logo and the tools from `lg`, at most 42.5 rem wide; a full row under the logo below |
+| Search field | `SearchForm` | See [Search](search.md). Centred between the logo and the tools from `lg`, as wide as the row lets it be and at most 54 rem (owner, 2026-12-13; 42.5 rem before); a full row under the logo below |
 | Language switch | `LocaleSwitcher` in `src/components/shell/locale-switcher.tsx`, `look="toggle"` | EN and DE as two words, the current one on grey; leads to the same page in the other language. `look="pill"`, the default, draws the two as a segmented control: [the footer's](#footer) |
 | Wishlist | `WishlistLink` in `src/components/shell/wishlist-link.tsx` | A heart for everyone, to `/en/wishlist` · `/de/merkliste`, with the count of saved products at its corner; the tooltip says "Wishlist"; under the pointer the heart turns red |
 | Account | `AccountMenu` in `src/components/shell/account-menu.tsx` | A button that opens [the account's panel](#the-accounts-panel). A visitor sees the icon of a person, a customer their initials on a round leaf badge (`Avatar`) |

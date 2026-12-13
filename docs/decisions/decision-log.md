@@ -2,6 +2,30 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The page of all categories a directory, the search wider and taller (2026-12-13)
+
+The owner sent a picture of the page of all categories (the chips under "Pantry & Baking" in a column of six beside empty space) and asked for two things: "Redesign the entire All Categories page to create a clean, premium and consistent appearance", with "consistent category card dimensions, image sizes, spacing and alignment" and a presentation of the sub-categories that avoids "uneven layouts, excessive vertical space and inconsistent capsule arrangements", "without changing the existing category structure or data"; and for the search, "Increase the width of the existing search bar by utilizing more available header space", "Increase the width and maximum height of the search results dropdown", "Display more relevant products, categories, brands and search suggestions", "Reduce unnecessary white space and excessive text truncation", "Optimize the internal scrolling experience" and "Ensure the dropdown remains within the viewport", while it should "Preserve the existing search bar design".
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| The page of all categories | `CategoryDirectory`: the parent categories under the groups of the header's bar, each group a heading over cards two to a row (one on a phone), with a row of pills at the top that leads to each group. A card is a head that is one link (tile, name, tagline, count) over its sub-categories as tiles of one width, two or three to a row | The page was uneven because chips are as wide as their words: every column wrapped differently. Tiles in a grid cannot. The groups are the ones the customer knows from the bar, so the page and the menus tell one story, and nineteen cards get six landmarks |
+| "Consistent … image sizes" | Every tile is one square; it shows the category's own picture, and until the admin gives one the category's icon. No product picture stands in on this page any more | On that day eight live categories would have shown a packshot and eleven the ghosted mark. The stand-in stays in the rows of the home page and the product page, where it was asked for on 2026-10-24 |
+| A wider search field | At most 54 rem instead of 42.5, still centred between the logo and the tools | On a screen of 1440 px the field grows from 680 to 864 px; the row keeps a breath of air on both sides |
+| A wider and taller dropdown | As wide as the field as before (owner, 2026-10-29), so 864 px on a wide screen; two columns from `md` instead of `lg`; at most 46 rem tall instead of 41 | – |
+| More products, categories, brands and terms | Products 4 → 6, terms 4 → 5, categories 3 → 4, the ceiling of the brands 4 → 5, the products of the empty field 4 → 6 a column, its categories 6 → 8, the categories to browse 3 → 4. The shop asks the API for twelve products and reads the terms from all of them | The rules of what belongs to a search are untouched (`matchCategories`, `relevantBrands`, `termsOf`); they are given more room and, for the terms, more names to read |
+| Less white space, less cutting | The empty field shows its products in two columns also while nothing is featured (the live shop), and its categories as chips of one width across the panel; a chip, a stock note and the way to all results wrap instead of being cut; the picture of a product is 56 px | With one list the right half of the panel was empty |
+| Scrolling | "View all results" is the foot of the panel and stays while the list scrolls; an entry chosen with the keys stops clear of it | The most used way on was the last thing in a list that scrolls |
+| Inside the window | The height is measured (`useRoomBelow`): the room from the field to the foot of what the customer sees, which on a phone is the top of the tab bar and, with the keyboard open, the keyboard | The old rule subtracted the header from the window. On a phone the panel's foot lay under the tab bar, and the keyboard was not counted at all |
+
+| Decided on the way | |
+| --- | --- |
+| "View all results" shows whenever there are results | It showed only while the API had more than the panel. As the foot of the panel it is a fixed part of it, and the list page offers more than the panel does (every pack size, the filters). Told in the report |
+| No counts beside the sub-categories | The owner took the counts out of the menus on 2026-12-07; the card keeps the one count it had |
+| The order of the phone's dropdown is unchanged | Terms, categories and brands stand before the products below `md`, as before; not asked |
+| The page asks the API for nothing but the categories | The nineteen requests for a first product went with the stand-ins |
+
+Tests: `e2e/public.spec.ts` ("all categories") checks the head of a card, the picture and the icon, the one width of the tiles, the pills and the groups, in both languages; `e2e/catalogue.spec.ts` ("the field suggests products …") checks that the panel ends inside the window and above the tab bar and that the way to all results is in view. The runs are in [development/testing.md](../development/testing.md).
+
 ## Seven changes after the release: the bar, the search, the card, the cart (2026-12-07)
 
 A week after the designs of 2026-11-30 went live the owner sent seven pictures of the live shop and of the Product Card Lab (https://claude.ai/artifact/JSzoJszaBuMHpNe2Hf9EDC) with seven asks, and with them: "Take only the visual designs and animations from the reference artifacts, not their sample text or product data", "Preserve existing content, business logic and functionalities", "Maintain the existing Radhe Foods Liquid Glass theme". Two of the asks were questions about a cause, and their answers are in the table.

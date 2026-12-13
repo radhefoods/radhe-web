@@ -688,9 +688,23 @@ test.describe("finding products", () => {
     await expect(garam).toBeVisible();
     await expect(garam).toContainText("€2.49");
 
+    // The panel ends inside the window (on a phone above the tab bar),
+    // and the way to all results stays at its foot (owner, 2026-12-13).
+    const panel = list.locator("xpath=ancestor::*[@data-state][1]");
+    const panelBox = (await panel.boundingBox())!;
+    const seen = page.viewportSize()!.height;
+    expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(seen);
+    const tabBar = page.locator("[data-tab-bar]");
+    if (await tabBar.isVisible()) {
+      expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(
+        (await tabBar.boundingBox())!.y,
+      );
+    }
+    await expect(all).toBeInViewport();
+
     // The arrows walk the list; Enter opens the chosen product.
     const garamId = (await garam.getAttribute("id")) ?? "";
-    for (let step = 0; step < 16; step++) {
+    for (let step = 0; step < 24; step++) {
       await field.press("ArrowDown");
       if ((await field.getAttribute("aria-activedescendant")) === garamId) {
         break;

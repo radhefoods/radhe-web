@@ -164,6 +164,7 @@
     "categoriesIntro": "Alle Kategorien des Shops auf einen Blick. Wählen Sie eine, um ihre Produkte zu sehen.",
     "categoriesDescription": "Alle Kategorien von Radhe Foods: Reis, Mehl, Dal, Gewürze, Snacks und mehr, auf Lager und deutschlandweit geliefert.",
     "categoriesEmpty": "Derzeit sind keine Kategorien zu zeigen. Bitte versuchen Sie es später noch einmal.",
+    "categoriesGroups": "Gruppen der Kategorien",
     "searchTitle": "Ergebnisse für „{query}“",
     "resultCount": "{count, plural, =0 {Keine Produkte} one {# Produkt} other {# Produkte}}",
     "subcategories": "In dieser Kategorie",

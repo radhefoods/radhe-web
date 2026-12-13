@@ -164,6 +164,7 @@
     "categoriesIntro": "Every category of the shop at a glance. Pick one to see its products.",
     "categoriesDescription": "All categories of Radhe Foods: rice, flour, dal, spices, snacks and more, in stock and delivered across Germany.",
     "categoriesEmpty": "No categories to show right now. Please try again later.",
+    "categoriesGroups": "Groups of categories",
     "searchTitle": "Results for “{query}”",
     "resultCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
     "subcategories": "In this category",

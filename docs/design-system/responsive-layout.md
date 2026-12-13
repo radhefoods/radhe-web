@@ -21,7 +21,7 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | --- | --- | --- |
 | `container-page` | `width: 100%`, `max-width: 84rem`, centred; `padding-inline` 1 rem, 1.5 rem from 40 rem, 2 rem from 64 rem | Every section of the shop frame: the header bar, the category bar, pages, the footer |
 | `max-w-[72.5rem]` | A narrower page | The checkout's page, under the header of the shop |
-| `lg:max-w-[42.5rem]` | The search field, centred in the first row of the header | `src/components/shell/header.tsx` |
+| `lg:max-w-[54rem]` | The search field, centred in the first row of the header | `src/components/shell/header.tsx` |
 | `lg:max-w-[80rem]` | The dark band as a rounded tile | The home page while no banner is live |
 | `sm:container-page` | Edge to edge on phones, inside the page from `sm` | The hero carousel |
 | `max-w-[65.625rem]` | The slab of the sign-in pages (1050 px), in the middle of the page | `AuthPage` in `src/components/auth/auth-page.tsx` |
@@ -39,7 +39,7 @@ The body is a column of at least the height of the window (`flex min-h-dvh flex-
 | Product lists and search (`wide`) | 2 | 2 | 3 | 4 | 5 | `src/components/catalogue/product-listing.tsx` |
 | The wishlist | 2 | 2 | 3 | 4 | 5 | `src/components/wishlist/wishlist-view.tsx` |
 | A row (`ProductRowItem`) | 44% of the row each: two and a sliver of the third | 3 | 3 | 4 | 5 | `src/components/home/product-row.tsx` |
-| All categories | 2 | 3 | 3 | 4 | 4 | `src/app/[locale]/(shop)/categories/page.tsx` |
+| All categories (cards with their sub-categories) | 1 | 1 | 2 | 2 | 2 | `src/components/catalogue/category-directory.tsx` |
 | The blog | 1 | 2 | 2 | 3 | 3 | `src/components/blog/blog-listing.tsx` |
 
 A row bleeds into the gutter of the page on either side (`-mx-4 px-4`, `sm:-mx-6`, `lg:-mx-8`) so that a swipe on a phone runs edge to edge, snaps card by card (`snap-x snap-mandatory`, `scroll-px-*` equal to the gutter) and hides its scrollbar (`no-scrollbar`). The arrows show from `md`, and only while the row holds more than fits.
@@ -156,7 +156,7 @@ An element with `backdrop-filter` holds its fixed children; what must be fixed t
 | --- | --- |
 | `viewportFit: "cover"`, `width: "device-width"`, `initialScale: 1` | The `viewport` of `src/app/[locale]/layout.tsx` |
 | `env(safe-area-inset-bottom)` added to the padding or the offset | The tab bar, the four phone bars, the cookie notice, the body and the footer of a `Sheet` |
-| Heights in `dvh`, so the browser's own bars are counted | `min-h-dvh` on the body, `max-h-[88dvh]` on a sheet, the search dropdown (`min(70dvh, 41rem)`), a menu of the category bar (`calc(100dvh - 12rem)`), the lines in the panel of the header's cart (`min(19rem, 40dvh)`), the sidebar of the account (`calc(100dvh - 9.5rem)`) |
+| Heights in `dvh`, so the browser's own bars are counted | `min-h-dvh` on the body, `max-h-[88dvh]` on a sheet, the search dropdown (measured in pixels by `useRoomBelow`; until then `min(100dvh - 8.25rem - 1rem, 46rem)`), a menu of the category bar (`calc(100dvh - 12rem)`), the lines in the panel of the header's cart (`min(19rem, 40dvh)`), the sidebar of the account (`calc(100dvh - 9.5rem)`) |
 | 16 px text in every field | `controlStyles`: iOS does not zoom into the field |
 | `-webkit-text-size-adjust: 100%` | `html` |
 | Nothing wider than the window | The category bar clips sideways only (`overflow-x-clip`); wide tables of a legal text scroll inside their own box; long German words in headlines may break (`hyphens: auto` in `font-display`) |

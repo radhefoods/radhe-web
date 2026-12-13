@@ -5,13 +5,13 @@ The lists a visitor browses: all products, the page of a category, and the page 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory since 2026-12-13 |
 | **Pages** | `/en/products` · `/de/produkte`, `/en/category/[slug]` · `/de/kategorie/[slug]`, `/en/categories` · `/de/kategorien` |
 | **Code** | `src/app/[locale]/(shop)/products/page.tsx`, `src/app/[locale]/(shop)/category`, `src/app/[locale]/(shop)/categories`, `src/components/catalogue`, `src/features/catalogue` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
 | **State** | The address bar; nothing is stored |
 | **Texts** | `catalogue`, `filters`, `product`, `nav` |
-| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `src/features/catalogue/listing-state.test.ts`, `src/features/catalogue/facets.test.ts`, `src/features/catalogue/categories.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `e2e/public.spec.ts` ("all categories"), `src/features/catalogue/listing-state.test.ts`, `src/features/catalogue/facets.test.ts`, `src/features/catalogue/categories.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
@@ -35,7 +35,20 @@ Breadcrumbs ("Home", the categories above, the category itself, not a link), the
 
 ### The page of all categories
 
-The heading "All categories" and every parent category that holds a product, in the admin's order, as a grid of cards (two, three from `sm`, four from `lg`): picture, name, tagline, "N products". Under each card its sub-categories with products as chips. A category without a picture shows the picture of the first product of its home-page row, else the Radhe mark.
+A directory of the range (owner, 2026-12-13: "clean, premium and consistent"; `CategoryDirectory`). Under the heading "All categories" and its intro line:
+
+| Part | What it shows |
+| --- | --- |
+| A row of pills, the navigation "Groups of categories" | The groups of the header's bar ("Rice, Flour & Dal", "Spices & Pantry", …), each with its icon; a pill leads to its group further down the page (`#group-staples` and so on). On a phone the row scrolls sideways |
+| A group | Its icon and its name as a heading over a hairline, then its parent categories as cards: one to a row, two from `md` |
+| A card (`CategoryPanel`) | Its head is one link to the category: a tile of one size (64 px, 80 px on a wide card), the name, the tagline on two lines at most, "N products", and from a card of 24 rem an arrow that turns leaf under the pointer. Under a hairline the sub-categories with products, each a link |
+| The sub-categories | Tiles of one width and at least 44 px high: two to a row, three where the card is 36 rem wide (from `xl`). A long name takes a second line (German words break at a syllable); no name is cut. The cards of a row are one height |
+
+The tile of a card shows the picture the admin gave the category, cropped; until there is one, the icon of the category on a wash of leaf, the icon of the header's menus. A product's picture does not stand in here as it does in the rows of the home page: on 2026-12-13 eight of the nineteen live categories would have shown a packshot and eleven the mark, and tiles of two kinds were what made the page look patched.
+
+Before 2026-12-13 the page was a grid of the home page's cards (two, three, four to a row) with the sub-categories as chips under each. Chips are as wide as their words, so every column wrapped differently and ended at another height; under a card with six of them stood a column of chips beside empty space.
+
+A catalogue the header shows without groups (six parent categories or fewer), or one whose categories all belong to one group, is one grid of cards without pills and headings.
 
 ### States
 
@@ -118,6 +131,8 @@ A full example: `/en/products?q=dal&brand=MDH&brand=Amul&storageType=chilled&min
 | The address names a category by the slug of the other language | A permanent redirect to the slug of the page's language | The shop's server; the API answers to either slug |
 | Search engines | Searched, sorted and filtered views and a category without products say `noindex, follow`; page 2 and later of the plain list name themselves as canonical | The shop ([SEO](../architecture/seo.md)) |
 | Which categories the page of all categories shows | Those with `productCount > 0` (`shopCategories`), parents and children alike | The shop |
+| The groups of the page of all categories | Those of the header's bar, in its order, each category in the admin's order inside its group (`sectionsOf(navItems(…))`, [header](header-navigation-footer.md#rules)). A group is not a category and has no page | The shop |
+| The tile of a category on that page | Its own picture, else its icon (`categoryIconKey`) | The API gives the picture, the shop the icon |
 
 Prices, discounts and stock on the cards are the API's ([Prices and availability](../business-logic/prices-and-availability.md)).
 
@@ -166,14 +181,16 @@ A non-empty list carries an `ItemList` block of structured data, a category page
 | --- | --- |
 | `src/app/[locale]/(shop)/products/page.tsx` | "All products" and the search results |
 | `src/app/[locale]/(shop)/category/[slug]/page.tsx` | A category page: breadcrumbs, heading, sub-categories, the list |
-| `src/app/[locale]/(shop)/categories/page.tsx` | The page of all categories |
+| `src/app/[locale]/(shop)/categories/page.tsx` | The page of all categories: the heading and the categories with products |
+| `src/components/catalogue/category-directory.tsx` | `CategoryDirectory`: the pills, the groups and the cards of that page (`CategoryPanel`) |
+| `src/components/catalogue/category-picture.tsx` | `CategoryPicture`: the tile of a category (picture, stand-in, icon or mark), shared with `CategoryCard` |
 | `src/components/catalogue/product-listing.tsx` | The list: reads products and facets, empty states, pages |
 | `src/components/catalogue/filters/listing-controls.tsx` | The controls: pills, switches, sorting, chips, the sheet |
 | `src/components/catalogue/filters/facet-popover.tsx` | A pill with its panel |
 | `src/components/catalogue/filters/facet-options.tsx` | The values of a filter with their counts |
 | `src/components/catalogue/product-grid.tsx` | The grid of cards |
 | `src/components/catalogue/breadcrumbs.tsx` | The breadcrumbs |
-| `src/components/catalogue/category-card.tsx` | A category as a card |
+| `src/components/catalogue/category-card.tsx` | A category as a card of a row (home page, product page) |
 | `src/components/ui/pagination.tsx` | The page numbers, shared with the blog |
 | `src/features/catalogue/listing-state.ts` | The state of a list: parsing the address, the API query, the address of a state, applied filters, `pageWindow` |
 | `src/features/catalogue/facets.ts` | `visibleFacets`, `mergeFacets` |

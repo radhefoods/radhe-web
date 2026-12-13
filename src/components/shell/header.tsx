@@ -22,7 +22,8 @@ import { WishlistLink } from "./wishlist-link";
  * header for the checkout too). Above it a band with the promises of the
  * shop, which a customer can fold away (wide screens only). Then one bar
  * of frosted glass in two rows that stays at the top of the window: the
- * logo, the search in the middle, the language as two words, and the
+ * logo, the search in the middle (as wide as the row lets it be, up to
+ * 54 rem: owner, 2026-12-13), the language as two words, and the
  * tools (the wishlist heart with its count, the account, the cart; owner,
  * 2026-10-19: in this order; the cart is a link to the cart page, owner,
  * 2026-12-07); under a hairline the category bar in the middle of the
@@ -102,7 +103,7 @@ export async function Header({
           <SearchForm
             id="header-search"
             categories={categories}
-            className="order-last w-full lg:order-none lg:mx-auto lg:w-auto lg:max-w-[42.5rem] lg:flex-1"
+            className="order-last w-full lg:order-none lg:mx-auto lg:w-auto lg:max-w-[54rem] lg:flex-1"
           />
 
           {/* The right end: language, wishlist, account, cart; the menu
