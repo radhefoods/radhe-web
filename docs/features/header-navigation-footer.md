@@ -11,7 +11,7 @@ The frame of every shop page: the band with the promises of the shop, the header
 | **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel) |
 | **State** | `localStorage` `rf.cookie-notice.v1` (cookie notice read); the folded band, the scrolled look, the open menu, panel and group in component state; the session and the counts of the cart and the wishlist from their stores |
 | **Texts** | `nav`, `common`, `home` (the promises; the heading of the footer's categories), `product` (the name of the footer's payment marks), `footer`, `cookieNotice`, `language`, `site` |
-| **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-search.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-icon.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 6 and 7), [legal-pages.md](../reference/backend/legal-pages.md) |
 
 ## What the customer sees

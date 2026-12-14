@@ -4,14 +4,14 @@ The search field of the header and the page of results behind it. Every visitor 
 
 | | |
 | --- | --- |
-| **Status** | Implemented. The search of 2026-12-14 was not on the shop's API when this was built (see "Until the API has the route") |
+| **Status** | Implemented |
 | **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the live dropdown since 2026-10-28; the dropdown as it looks since 2026-11-30 and 2026-12-13; **the search of the API, the corrections, and the field that keeps every letter since 2026-12-14** |
 | **Pages** | The field: every shop page and the checkout. The results: `/en/products?q=…` · `/de/produkte?q=…` |
-| **Code** | `src/components/shell/search-form.tsx`, `src/features/catalogue/search-suggest.ts`, `src/lib/format/highlight.ts`, `src/app/[locale]/(shop)/products/page.tsx`, `src/components/catalogue/product-listing.tsx`, `src/features/catalogue/listing-state.ts` |
+| **Code** | `src/components/shell/search-form.tsx`, `src/lib/format/highlight.ts`, `src/app/[locale]/(shop)/products/page.tsx`, `src/components/catalogue/product-listing.tsx`, `src/features/catalogue/listing-state.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
 | **State** | The address bar (`q`) for the results; the text of the field in the field itself (it is not controlled), a tidied copy of it and the open dropdown in component state; answers in the TanStack Query cache of the tab. Nothing is stored in the browser |
 | **Texts** | `common` (the field and the dropdown), `product` (why an entry cannot be ordered, "Only {count} left", the count of a category), `catalogue` (the results page), `filters` ("Relevance") |
-| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `src/lib/format/highlight.test.ts`, `src/features/catalogue/search-suggest.test.ts`, `src/features/catalogue/listing-state.test.ts`, `mocks/server.test.ts` (the search of the mock) |
+| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `src/lib/format/highlight.test.ts`, `src/features/catalogue/listing-state.test.ts`, `mocks/server.test.ts` (the search of the mock) |
 | **Backend reference** | [search.md](../reference/backend/search.md) (all of it; sections 6, 8 and 10 are the shop's), [store-api.md](../reference/backend/store-api.md) (sections 7 and 28) |
 
 ## What the customer sees
@@ -157,11 +157,9 @@ The dropdown talks to the API from the browser; the results page is rendered on 
 
 The answer of the suggest call is keyed by the words sent, the language and the four limits. No request is repeated by itself: not after a failure, not after `429`, not when the window gets the focus back. The `signal` of the query goes to `fetch`, so the request for older words is aborted when the words change; an aborted request is not an error.
 
-### Until the API has the route
+### The API of the day it was built
 
-On 2026-12-14 the shop's API answered `404` to `GET /v1/store/search/suggest` and sent no `search` with a list: the search of that day was not deployed there yet. So that the field keeps working whichever of the two goes live first, `searchSuggestions` (`src/features/catalogue/search-suggest.ts`) asks the route, and on a `404` puts the same answer together from the two calls the field used before (`GET /v1/store/products?q=…&limit=12&view=product` and `GET /v1/store/products/facets?q=…`) with the rules of before: terms from the names found (`termsOf`), categories matched against the tree (`matchCategories`), brands that stand out (`relevantBrands`), marks on the beginnings of words, no corrections. The route is asked again after five minutes. The results page needs nothing: without `search` in the answer it shows no line.
-
-**Once the API has the route, this goes:** the second half of `search-suggest.ts`, `src/features/catalogue/category-search.ts` and `src/features/catalogue/brand-search.ts` with their tests. `fold` of `category-search.ts` is used by nothing else.
+On the morning of 2026-12-14 the shop's API answered `404` to `GET /v1/store/search/suggest`; by the time the shop was released that afternoon it had the route. For the hours between, the dropdown could put the same answer together from the two calls of before, with the browser's own matching. That went the same day: the shop has no matching, ranking or correcting of its own, and without the route the dropdown shows the error line.
 
 ## Behaviour
 
@@ -200,8 +198,7 @@ The reading order: with an empty field the popular products, the recommended pro
 
 | File | What it is |
 | --- | --- |
-| `src/components/shell/search-form.tsx` | `SearchForm`: the field, the query, the content of the dropdown, keyboard and motion; `ROOM` (how many entries are asked for), `AddressWords` (the words of the address), `Marked` (a text with its marks), `entriesOf`, `useRoomBelow` |
-| `src/features/catalogue/search-suggest.ts` | `searchSuggestions`: the call, and the answer from the old calls for an API without the route |
+| `src/components/shell/search-form.tsx` | `SearchForm`: the field, the call (`api.suggestSearch`), the content of the dropdown, keyboard and motion; `ROOM` (how many entries are asked for), `AddressWords` (the words of the address), `Marked` (a text with its marks), `entriesOf`, `useRoomBelow` |
 | `src/lib/format/highlight.ts` | `markedPieces`: a text and its ranges as plain and marked pieces; `carryRanges`: the ranges of a product name as the shop writes it ("Guava / Jamfal") |
 | `src/lib/api/store-api.ts`, `src/lib/api/types.ts` | `suggestSearch`; `SearchSuggestions`, `SearchInfo`, `SuggestLimits`, `HighlightRange` |
 | `src/components/shell/tab-bar.tsx` | Carries `data-tab-bar`, by which the dropdown finds the bar it must end above |
@@ -212,7 +209,6 @@ The reading order: with an empty field the popular products, the recommended pro
 | `src/components/catalogue/product-listing.tsx` | The list, the lines from `search`, and its empty state with the searches to try |
 | `src/components/catalogue/filters/listing-controls.tsx` | The sort menu: "Relevance" while there is a search |
 | `src/features/catalogue/listing-state.ts` | `parseListingState` reads and checks `q` and `sort`; `listingView` chooses the view |
-| `src/features/catalogue/category-search.ts`, `src/features/catalogue/brand-search.ts` | Only for an API without the route (see above) |
 | `src/components/catalogue/product-image.tsx` | The pictures of the entries |
 | `src/lib/format/product-name.ts` | The names of the entries; `brandOf` |
 | `mocks/search.ts` | The search of the mock API: a small stand-in with the answers of the real one |

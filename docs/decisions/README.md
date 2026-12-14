@@ -18,7 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
-| 2026-12-14 | The search of the API in the field and on the results page: one call for the dropdown, marks and corrections from the API, the field that keeps every letter (and what made it lose them), "Relevance", the calls of before while the API lacks the route |
+| 2026-12-14 | The search of the API in the field and on the results page: one call for the dropdown, marks and corrections from the API, the field that keeps every letter (and what made it lose them), "Relevance"; the browser's own matching removed once the API had the route |
 | 2026-12-13 | The page of all categories a directory (groups, cards of one build, sub-categories as tiles of one width, icons for tiles); the search field up to 54 rem, the dropdown larger, its height measured, "View all results" its foot |
 | 2026-12-07 | Seven changes after the release: "All categories" first and the bar in the middle without counts; the plain search field and the brands by relevance; the trolley button, the leaves of the tap and the deal badge of a card; the cart of the header a link again |
 | 2026-11-30 | The designs chosen from the labs, built part by part (part 1: the header, the search and the header of the checkout; part 2: the footer; part 3: the sign-in pages; part 4: the account; part 5: the boxes of an order in the summary; part 6: the product page; part 7: "Notify me" and a sold-out product card). Every part is built |

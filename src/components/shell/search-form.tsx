@@ -38,7 +38,6 @@ import {
   categoryIconKey,
   type CategoryIconKey,
 } from "@/features/catalogue/category-icon";
-import { searchSuggestions } from "@/features/catalogue/search-suggest";
 import { getPathname, Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
@@ -591,7 +590,7 @@ export function SearchForm({
     ],
     // The signal cancels the request when the words change under it.
     queryFn: ({ signal }) =>
-      searchSuggestions(api, sent, limits, categories, signal),
+      api.suggestSearch({ q: sent, ...limits }, { signal }),
     enabled: open && asking && sent.length >= MIN_QUERY,
     staleTime: 60_000,
     // The answer before stays on show until this one is there.
@@ -775,7 +774,7 @@ export function SearchForm({
           t("searchStatus", {
             products: products.total,
             suggestions: terms.length + found.length + brands.length,
-          }),
+          }) + (instead !== null ? "." : ""),
           instead !== null
             ? t("searchStatusDidYouMean", { query: instead })
             : null,
