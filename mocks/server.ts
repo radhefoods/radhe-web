@@ -160,6 +160,7 @@ import {
   listProducts,
   liveBanners,
   productFacets,
+  suggestSearch,
   placeholderSvg,
   productBySlug,
   productDetail,
@@ -1104,6 +1105,7 @@ const PRODUCT_QUERY_KEYS = [
 ];
 const SORTS = [
   "recommended",
+  "relevance",
   "newest",
   "price_asc",
   "price_desc",
@@ -1207,6 +1209,39 @@ route("GET", "/v1/store/products/facets", (ctx) => {
     );
   }
   return { body: result };
+});
+
+// The dropdown of the search field (doc 28.1): the query checked like the
+// API does, the numbers as upper limits.
+const SUGGEST_LIMITS = {
+  limit: [12, 6],
+  terms: [10, 5],
+  categories: [10, 4],
+  brands: [10, 4],
+} as const;
+route("GET", "/v1/store/search/suggest", (ctx) => {
+  for (const key of ctx.url.searchParams.keys()) {
+    if (key !== "q" && key !== "locale" && !(key in SUGGEST_LIMITS)) {
+      throw validationFailed(key, `property ${key} should not exist`);
+    }
+  }
+  const q = ctx.url.searchParams.get("q") ?? "";
+  if (q.trim().length < 2 || q.length > 80) {
+    throw validationFailed(
+      "q",
+      "q must be longer than or equal to 2 characters",
+    );
+  }
+  const limit = (key: keyof typeof SUGGEST_LIMITS) =>
+    intParam(ctx.url, key, 0, SUGGEST_LIMITS[key][0]) ?? SUGGEST_LIMITS[key][1];
+  return {
+    body: suggestSearch(q, ctx.locale, {
+      limit: limit("limit"),
+      terms: limit("terms"),
+      categories: limit("categories"),
+      brands: limit("brands"),
+    }),
+  };
 });
 
 // The URL of a pack size, or the base slug of a product (its default size).

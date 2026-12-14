@@ -92,7 +92,7 @@ A key carries the language where the answer holds translated text.
 | `["invoices"]` | The invoices, page by page | At once | `src/features/orders/orders.ts` |
 | `["legal", locale]` | The published legal texts with their versions, for the consent | At once | `src/components/checkout/checkout-view.tsx` |
 | `["product-ordering", productId, locale]` | A product once more: stock and pictures of the product page | 30 s | `src/components/catalogue/product-purchase.tsx` |
-| `["search-suggestions", locale, q]`, `["search-brands", locale, q]` | Products and brands for the words typed | 60 s, no retry | `src/components/shell/search-form.tsx` |
+| `["search-suggest", locale, q, limit, terms, categories, brands]` | The answer of the search for the words typed: terms, categories, brands, products | 60 s, no retry; the answer of before stays while the next is on its way | `src/components/shell/search-form.tsx` |
 | `["search-recommended", locale]`, `["search-popular", locale]` | The suggestions of an empty search field | 5 min, no retry | `src/components/shell/search-form.tsx` |
 
 `NUMBER` is the order or report number in capitals; `orderReview` alone takes the order number as the address has it. A customer's order and a guest's order never share an entry. The further pages of a home page row (`src/components/home/category-row.tsx`) are component state, not queries.

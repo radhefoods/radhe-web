@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ComponentProps } from "react";
 import { buttonStyles } from "@/components/ui/button";
@@ -81,6 +81,17 @@ export async function ProductListing({
   ]);
   // A page number beyond the last page is not a page of the shop.
   if (state.page > 1 && page.items.length === 0) notFound();
+  // How the API read the words of a search (doc 28.3): shown, never
+  // worked out here. An API from before 2026-12-14 says nothing.
+  const search = state.q ? (page.search ?? null) : null;
+  const corrected = search?.correction?.applied
+    ? search.correction.query
+    : null;
+  const instead =
+    search?.correction && !search.correction.applied
+      ? search.correction.query
+      : null;
+  const others = page.items.length === 0 ? (search?.alternatives ?? []) : [];
   const facets = scope ? mergeFacets(scope, current) : current;
   const visible = visibleFacets(scope ?? current, state);
   const baseHref = typeof base === "string" ? { pathname: base } : base;
@@ -117,6 +128,29 @@ export async function ProductListing({
 
   return (
     <section aria-label={listName}>
+      {corrected !== null && (
+        <p className="text-ink-muted -mt-2 mb-4 [overflow-wrap:anywhere]">
+          {t.rich("searchShowing", {
+            query: corrected,
+            b: (chunks) => <b className="text-ink font-bold">{chunks}</b>,
+          })}
+        </p>
+      )}
+      {instead !== null && (
+        <p className="text-ink-muted -mt-2 mb-4 [overflow-wrap:anywhere]">
+          {t.rich("searchDidYouMean", {
+            query: instead,
+            link: (chunks) => (
+              <Link
+                href={hrefOf(state, { q: instead, page: 1 })}
+                className="text-leaf-700 hover:text-leaf-800 font-bold underline underline-offset-4"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
       <AreaMessages area="catalogue">
         <ListingControls
           state={state}
@@ -139,9 +173,35 @@ export async function ProductListing({
                   {narrowed
                     ? tf("emptyText")
                     : state.q
-                      ? t("emptySearchText", { query: state.q })
+                      ? others.length > 0
+                        ? t("emptySearchAlternatives", { query: state.q })
+                        : t("emptySearchText", { query: state.q })
                       : emptyText}
                 </p>
+                {/* The shorter searches of the API that do find something. */}
+                {others.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <span className="text-ink-muted text-sm font-semibold">
+                      {t("searchTry")}
+                    </span>
+                    {others.map((other) => (
+                      <Link
+                        key={other.query}
+                        href={hrefOf(state, { q: other.query, page: 1 })}
+                        className={buttonStyles({
+                          variant: "secondary",
+                          size: "sm",
+                        })}
+                      >
+                        <Search aria-hidden="true" className="size-4" />
+                        {t("searchAlternative", {
+                          query: other.query,
+                          total: other.total,
+                        })}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   {suggestion && (
                     <Link

@@ -103,7 +103,7 @@ The session lives in httpOnly cookies of the API, and the refresh cookie travels
 | The checkout | `src/components/checkout/checkout-view.tsx` | The bill, the addresses and the legal versions, asked for again when the page opens |
 | The account and the guest order | `src/components/account` | Everything, with the session or the order's token |
 | The unsubscribe page | `src/components/public/unsubscribe-view.tsx` | One call with the token of the address |
-| Suggestions of the search | `src/components/shell/search-form.tsx` | Products and brands as the visitor types; the categories are matched in the browser against the tree the server put into the page |
+| Suggestions of the search | `src/components/shell/search-form.tsx` | The answer of the API's search as the visitor types: terms, categories, brands and products in one call. The field also reads `q` of the address (`useSearchParams`, inside a `Suspense` boundary of its own, so no page gives up its static rendering for it) |
 | The panel of the header's account | `src/components/shell/account-menu-panel.tsx` | While open: the account's overview for a customer |
 | The further cards of a home page row | `src/components/home/category-row.tsx` | The next page of the row's query, as the visitor nears its end |
 | Stock and pictures of a product page | `PackSizes` in `src/components/catalogue/product-purchase.tsx` | The product once more, when the page opens |

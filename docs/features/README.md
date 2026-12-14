@@ -19,7 +19,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | --- | --- | --- | --- |
 | [Home page](home.md) | Implemented | 2026-10 | The banners are the admin's; without a live banner a fixed band stands in their place |
 | [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30 |
-| [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they are since 2026-11-30 |
+| [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they look since 2026-11-30; the search of the API (corrections, marks, one call) since 2026-12-14, with the calls of before for as long as the API lacks the route |
 | [Catalogue](catalogue.md) | Implemented | 2026-10 | Brands are a filter of the lists; there are no brand pages |
 | [Product card](product-card.md) | Implemented | 2026-10-16 | The pill of "Notify me" on a card that cannot be ordered since 2026-11-30; the trolley button, the leaves of the tap and the deal badge since 2026-12-07 |
 | [Product page](product-page.md) | Implemented | 2026-10 | Pictures per pack size since 2026-11-11; the page as it is (the box of the pictures that stays in view, the buying row with a number, the texts as tabs, the three rows) since 2026-11-30 |

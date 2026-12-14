@@ -660,6 +660,75 @@ test.describe("finding products", () => {
     await expect(
       page.getByRole("heading", { name: "Nothing found" }),
     ).toBeVisible();
+    await expect(page.getByText("Try:")).toHaveCount(0);
+  });
+
+  test("the results page says how the API read the words, and puts the best answer first", async ({
+    page,
+    isMobile,
+  }) => {
+    const main = page.getByRole("main");
+    // A slip: the heading keeps the typed words, the line under it names
+    // the words the products are for.
+    await page.goto("/en/products?q=Basmti");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Results for “Basmti”",
+    );
+    await expect(main).toContainText("Showing results for basmati");
+    await expect(card(page, "Basmati Rice (1kg)")).toBeVisible();
+    await page.goto("/de/produkte?q=Tuwar%20Dal");
+    await expect(main).toContainText("Ergebnisse für toor dal");
+    await expect(card(page, "Toor Dal (1kg)")).toBeVisible();
+
+    // Another name of the thing finds it; nothing is said about that.
+    await page.goto("/en/products?q=Chickpeas");
+    await expect(card(page, "Chana Dal (1kg)")).toBeVisible();
+    await expect(main).not.toContainText("Showing results for");
+
+    // A pack size in the search: the product shows the card of that size.
+    await page.goto("/en/products?q=basmati%205kg");
+    await expect(card(page, "Basmati Rice (5kg)")).toBeVisible();
+    await expect(card(page, "Basmati Rice (1kg)")).toHaveCount(0);
+
+    // The best answer first without a sorting: the brand that is typed
+    // before the product that only has the word as a search keyword. The
+    // menu calls that order "Relevance"; without a search there is none.
+    await page.goto("/en/products?q=hald");
+    await expect(
+      page.getByRole("article").getByRole("heading", { level: 2 }).first(),
+    ).toHaveText(/^Aloo Bhujia/);
+    if (!isMobile) {
+      await expect(page.getByText("Sort by: Relevance")).toBeVisible();
+      await page.getByText(/^Sort by:/).click();
+      await expect(
+        page.getByRole("radio", { name: "Relevance" }),
+      ).toBeChecked();
+      await expect(
+        page.getByRole("radio", { name: "Recommended" }),
+      ).toHaveCount(0);
+      await page.getByLabel("Name A–Z").check();
+      await expect(page).toHaveURL(/q=hald&sort=name$/);
+      await page.goto("/en/products");
+      await expect(page.getByText("Sort by: Recommended")).toBeVisible();
+    }
+
+    // Words that find products of their own, while others find more: a
+    // question whose link searches for the other words.
+    await page.goto("/en/products?q=Flower");
+    await expect(card(page, "Methi Khakhra")).toBeVisible();
+    await expect(main).toContainText("Did you mean flour?");
+    await main.getByRole("link", { name: "flour", exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/products\?q=flour$/);
+    await expect(card(page, "Besan")).toBeVisible();
+
+    // Nothing for the words together: the shorter searches of the API.
+    await page.goto("/en/products?q=basmati%20chips");
+    await expect(main).toContainText("No products match “basmati chips”.");
+    await expect(main).toContainText("Try:");
+    await expect(main.getByRole("link", { name: "basmati (1)" })).toBeVisible();
+    await main.getByRole("link", { name: "chips (1)" }).click();
+    await expect(page).toHaveURL(/\/en\/products\?q=chips$/);
+    await expect(card(page, "Banana Chips")).toBeVisible();
   });
 
   test("the field suggests products while the customer types", async ({
@@ -726,9 +795,280 @@ test.describe("finding products", () => {
     await field.press("Escape");
     await expect(list).toHaveCount(0);
 
-    // A word that matches nothing says so.
+    // A word that matches nothing says so, and offers categories.
     await field.fill("zzzz");
     await expect(list).toContainText("No products match “zzzz”");
+    await expect(
+      list.getByRole("group", { name: "Browse a category" }),
+    ).toBeVisible();
+  });
+
+  test("the dropdown shows what the search of the API answers: kinds, marks, corrections", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/en");
+    const field = page.getByRole("combobox", { name: "Search" });
+    const list = page.getByRole("listbox", { name: "Suggestions" });
+    const said = page
+      .getByRole("search", { name: "Search" })
+      .getByRole("status");
+
+    // One call answers every kind; each is a group named by its heading,
+    // and a kind with nothing in it is not drawn.
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/v1/store/")) asked.push(url.pathname);
+    });
+    await field.click();
+    await expect(list.getByRole("option").first()).toBeVisible();
+    asked.length = 0;
+    await field.fill("basm");
+    const terms = list.getByRole("group", { name: "Suggestions" });
+    const categories = list.getByRole("group", { name: "Categories" });
+    const products = list.getByRole("group", { name: /^Products/ });
+    await expect(terms.getByRole("option").first()).toHaveAccessibleName(
+      "basmati",
+    );
+    await expect(
+      categories.getByRole("option", { name: /Basmati Rice in Rice/ }),
+    ).toBeVisible();
+    await expect(products.getByRole("option")).toHaveCount(1);
+    await expect(list.getByRole("group", { name: "Brands" })).toHaveCount(0);
+    expect(asked).toEqual(["/v1/store/search/suggest"]);
+    // The typed part is marked as the API says; a screen reader gets the
+    // name once and whole, and hears what arrived.
+    await expect(terms.locator("mark").first()).toHaveText("basm");
+    await expect(products.locator("mark")).toHaveText("Basm");
+    await expect(said).toHaveText("1 product, 3 suggestions");
+    // On a phone the products follow the terms; on wide screens they are
+    // the column beside the words.
+    const order = await list
+      .getByRole("group")
+      .evaluateAll((groups) =>
+        groups.map(
+          (group) =>
+            document.getElementById(group.getAttribute("aria-labelledby")!)!
+              .firstChild!.textContent,
+        ),
+      );
+    expect(order).toEqual(
+      isMobile
+        ? ["Suggestions", "Products", "Categories"]
+        : ["Suggestions", "Categories", "Products"],
+    );
+
+    // A brand that is being typed, found by a beginning in another
+    // spelling: marked whole.
+    await field.fill("Ashir");
+    const brand = list
+      .getByRole("group", { name: "Brands" })
+      .getByRole("option", { name: "Aashirvaad" });
+    await expect(brand).toBeVisible();
+    await expect(brand.locator("mark")).toHaveText("Aashirvaad");
+    await expect(
+      list.getByRole("option", { name: /AASHIRVAAD Chakki Atta/i }),
+    ).toBeVisible();
+
+    // A slip: the entries are those of the corrected word, which is
+    // marked whole; the way to all results keeps the typed words.
+    await field.fill("Basmti");
+    await expect(list).toContainText("Showing results for basmati");
+    const rice = list.getByRole("option", { name: /Basmati Rice \(1kg\)/ });
+    await expect(rice.locator("mark")).toHaveText("Basmati");
+    await expect(said).toContainText("Showing results for basmati.");
+    await expect(
+      list.getByRole("option", { name: "View all results for “Basmti”" }),
+    ).toBeVisible();
+
+    // A product found by another name of the thing carries no marks.
+    await field.fill("Chickpeas");
+    const chana = list.getByRole("option", { name: /Chana Dal/ });
+    await expect(chana).toBeVisible();
+    await expect(chana.locator("mark")).toHaveCount(0);
+
+    // A pack size in the search: the entry is that size.
+    await field.fill("basmati 5kg");
+    await expect(
+      list.getByRole("option", { name: /Basmati Rice \(5kg\)/ }),
+    ).toBeVisible();
+
+    // "Did you mean?" is the first entry the arrow keys reach.
+    await field.fill("Flower");
+    const meant = list.getByRole("option", { name: "Did you mean flour?" });
+    await expect(meant).toBeVisible();
+    await field.press("ArrowDown");
+    await expect(field).toHaveAttribute(
+      "aria-activedescendant",
+      (await meant.getAttribute("id"))!,
+    );
+    await field.press("Enter");
+    await expect(page).toHaveURL(/\/en\/products\?q=flour$/);
+    // The page arrived while the focus was elsewhere: the field takes
+    // the words of the address.
+    await expect(field).toHaveValue("flour");
+
+    // Nothing for the words together: the shorter searches of the API,
+    // each an entry; no hint about spelling, no categories.
+    await field.fill("basmati chips");
+    await expect(list).toContainText("No products match “basmati chips”");
+    const tries = list.getByRole("group", { name: "Try:" });
+    await expect(tries.getByRole("option")).toHaveText([
+      "basmati (1)",
+      "chips (1)",
+    ]);
+    await expect(list).not.toContainText("Check the spelling");
+    await tries.getByRole("option", { name: "chips (1)" }).click();
+    await expect(page).toHaveURL(/\/en\/products\?q=chips$/);
+
+    // German: the same lines in German.
+    await page.goto("/de");
+    const feld = page.getByRole("combobox", { name: "Suche" });
+    const liste = page.getByRole("listbox", { name: "Vorschläge" });
+    await feld.fill("Tuwar Dal");
+    await expect(liste).toContainText("Ergebnisse für toor dal");
+    await feld.fill("Flower");
+    await expect(
+      liste.getByRole("option", { name: "Meinten Sie flour?" }),
+    ).toBeVisible();
+  });
+
+  test("the field never loses a letter: it asks once per pause, cancels what is outdated, keeps the last answer", async ({
+    page,
+  }) => {
+    // A slow API: every answer of the search takes 700 ms, and the one
+    // for "toor" does not come at all while the test runs.
+    const sent: string[] = [];
+    const cancelled: string[] = [];
+    const wordsOf = (url: string) => new URL(url).searchParams.get("q") ?? "";
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/v1/store/search/suggest**", async (route) => {
+      const words = wordsOf(route.request().url());
+      sent.push(words);
+      await (words === "toor"
+        ? held
+        : new Promise((done) => setTimeout(done, 700)));
+      await route.continue().catch(() => undefined);
+    });
+    page.on("requestfailed", (request) => {
+      if (request.url().includes("/search/suggest")) {
+        cancelled.push(wordsOf(request.url()));
+      }
+    });
+    await page.goto("/en");
+    const field = page.getByRole("combobox", { name: "Search" });
+    const list = page.getByRole("listbox", { name: "Suggestions" });
+
+    // Typed fast: one request, for the words after the pause.
+    await field.click();
+    await field.pressSequentially("basma", { delay: 40 });
+    await expect(field).toHaveValue("basma");
+    await expect(list).toContainText("Searching …");
+    await expect(
+      list.getByRole("option", { name: /Basmati Rice \(1kg\)/ }),
+    ).toBeVisible();
+    expect(sent).toEqual(["basma"]);
+
+    // More letters while the answer of before is on show: it stays,
+    // dimmed, until the next one is there; nothing empties in between.
+    await field.pressSequentially("ti", { delay: 40 });
+    await expect(list).toHaveAttribute("aria-busy", "true");
+    await expect(
+      list.getByRole("option", { name: /Basmati Rice \(1kg\)/ }),
+    ).toBeVisible();
+    await expect(list).not.toContainText("Searching …");
+    await expect(list).not.toHaveAttribute("aria-busy", "true");
+    expect(sent).toEqual(["basma", "basmati"]);
+
+    // New words before the answer is there: the request of the old ones
+    // is cancelled, and its answer never shows.
+    await field.fill("toor");
+    await expect.poll(() => sent).toEqual(["basma", "basmati", "toor"]);
+    await field.pressSequentially(" dal", { delay: 40 });
+    await expect(
+      list.getByRole("option", { name: /Toor Dal \(1kg\)/ }),
+    ).toBeVisible();
+    expect(sent).toEqual(["basma", "basmati", "toor", "toor dal"]);
+    await expect.poll(() => cancelled).toEqual(["toor"]);
+
+    // Deleting and typing again, a blank at the end: the field is the
+    // customer's, letter for letter; only the copy that is sent is tidied.
+    for (let i = 0; i < 4; i += 1) await field.press("Backspace");
+    await field.pressSequentially("  dal ", { delay: 30 });
+    await expect(field).toHaveValue("toor  dal ");
+    await expect(
+      list.getByRole("option", { name: /Toor Dal \(1kg\)/ }),
+    ).toBeVisible();
+    // Nothing but words that stood in the field was ever asked for, and
+    // never fewer than two characters.
+    await page.waitForTimeout(400);
+    for (const words of sent) {
+      expect(words.length).toBeGreaterThanOrEqual(2);
+      expect("basmati".startsWith(words) || "toor dal".startsWith(words)).toBe(
+        true,
+      );
+    }
+    await expect(field).toHaveValue("toor  dal ");
+
+    // The keys: the arrows walk the entries and leave the text alone,
+    // End and Home go to the last and the first, Escape folds the panel
+    // up and keeps the text, a second Escape clears it, Tab leaves.
+    await field.press("ArrowDown");
+    const first = await field.getAttribute("aria-activedescendant");
+    await field.press("End");
+    await expect(field).toHaveAttribute(
+      "aria-activedescendant",
+      (await list.getByRole("option").last().getAttribute("id"))!,
+    );
+    await field.press("ArrowDown");
+    await expect(field).toHaveAttribute("aria-activedescendant", first!);
+    await field.press("End");
+    await field.press("Home");
+    await expect(field).toHaveAttribute("aria-activedescendant", first!);
+    await expect(field).toHaveValue("toor  dal ");
+    await field.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue("toor  dal ");
+    await expect(field).toHaveAttribute("aria-expanded", "false");
+    await field.press("Escape");
+    await expect(field).toHaveValue("");
+    await field.pressSequentially("da");
+    await expect(list).toBeVisible();
+    await field.press("Tab");
+    await expect(list).toHaveCount(0);
+    await expect(field).toHaveValue("da");
+    release();
+  });
+
+  test("letters typed before the script of the page has taken over stay in the field", async ({
+    page,
+  }) => {
+    // A slow connection: the scripts of the page arrive two seconds late.
+    let late = true;
+    await page.route("**/_next/static/**", async (route) => {
+      if (late && route.request().resourceType() === "script") {
+        await new Promise((done) => setTimeout(done, 2000));
+      }
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto("/en", { waitUntil: "commit" });
+    const field = page.getByRole("combobox", { name: "Search" });
+    // The field is on the page before any script runs.
+    await field.click();
+    await field.pressSequentially("bas");
+    await expect(field).toHaveValue("bas");
+    late = false;
+    // Once the script is there the panel opens for the letters typed, and
+    // not one of them is gone.
+    const list = page.getByRole("listbox", { name: "Suggestions" });
+    await expect(
+      list.getByRole("option", { name: /Basmati Rice \(1kg\)/ }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(field).toHaveValue("bas");
+    await field.pressSequentially("m");
+    await expect(field).toHaveValue("basm");
   });
 
   test("filters apply at once, live in the address and come off one by one", async ({

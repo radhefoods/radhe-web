@@ -95,7 +95,7 @@ A filter in use is always shown, so it can be taken off. While the list is narro
 
 | Thing | Rule | Decided by |
 | --- | --- | --- |
-| Sorting | `sort`: "Recommended" (the default, not written in the address), `newest` "Newest first", `price_asc` "Price: low to high", `price_desc` "Price: high to low", `discount` "Biggest saving", `name` "Name A–Z" | The API orders |
+| Sorting | `sort`: "Recommended" (the default, not written in the address; while there is a search it is called "Relevance", the API's best answer first, see [Search](search.md)), `newest` "Newest first", `price_asc` "Price: low to high", `price_desc` "Price: high to low", `discount` "Biggest saving", `name` "Name A–Z" | The API orders |
 | Page size | 24 cards (`PAGE_SIZE`) | The shop |
 | Page | `page`, left out for page 1; every filter or sorting change goes back to page 1 | The shop |
 | "N products" | The facets' `total`, which counts products | The API |
@@ -115,7 +115,7 @@ A full example: `/en/products?q=dal&brand=MDH&brand=Amul&storageType=chilled&min
 | Parameter | Accepted | Otherwise |
 | --- | --- | --- |
 | `q` | 2 to 80 characters after trimming | Shorter: ignored. Longer: cut |
-| `sort` | One of the six values | "Recommended" |
+| `sort` | One of the six values (`relevance` reads as the default) | "Recommended" |
 | `page` | A whole number from 1 to 500 | Page 1 |
 | `brand`, `tag` | Up to 20 different values of at most 80 characters | The rest is dropped |
 | `storageType` | `ambient`, `chilled`, `frozen` | Dropped |

@@ -1,15 +1,27 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpLeft, Search, SearchX, Tag, X } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  ArrowUpLeft,
+  CornerDownRight,
+  Search,
+  SearchX,
+  Tag,
+  X,
+} from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
+  Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
@@ -22,18 +34,25 @@ import { CategoryIcon } from "@/components/catalogue/category-icon";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Spinner } from "@/components/ui/spinner";
 import { fewLeft, orderingReason } from "@/features/catalogue/availability";
-import { relevantBrands } from "@/features/catalogue/brand-search";
-import { categoryIconKey } from "@/features/catalogue/category-icon";
 import {
-  fold,
-  matchCategories,
-  type CategoryMatch,
-} from "@/features/catalogue/category-search";
-import { getPathname, Link, useRouter } from "@/i18n/navigation";
+  categoryIconKey,
+  type CategoryIconKey,
+} from "@/features/catalogue/category-icon";
+import { searchSuggestions } from "@/features/catalogue/search-suggest";
+import { getPathname, Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
-import type { Category, ProductSummary } from "@/lib/api/types";
+import { ApiError } from "@/lib/api/errors";
+import type {
+  Category,
+  HighlightRange,
+  ProductSummary,
+  SearchInfo,
+  SearchSuggestions,
+  SuggestLimits,
+} from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { carryRanges, markedPieces } from "@/lib/format/highlight";
 import { formatMoney } from "@/lib/format/money";
 import {
   brandOf,
@@ -41,23 +60,26 @@ import {
   formatProductName,
 } from "@/lib/format/product-name";
 
-/** How long typing is left alone before the API is asked. */
-const SUGGEST_DELAY_MS = 250;
-/** How many products the panel shows for the words typed. */
-const PRODUCTS = 6;
+/** How long typing is left alone before the API is asked (doc 28.1). */
+const SUGGEST_DELAY_MS = 200;
+
+/** The widths of the window the panel is laid out for. */
+type Screen = "phone" | "tablet" | "desktop";
+const TABLET = "(min-width: 48rem)";
+const DESKTOP = "(min-width: 64rem)";
+
 /**
- * How many products are asked for with them: the search terms are read
- * from the names found, and twice as many names know more of them.
+ * How many entries of each kind the panel has room for, and so how many
+ * the API is asked for (doc 28.1): products, search terms, categories and
+ * brands. Upper limits; the API answers fewer, or none, and the panel
+ * never fills a kind up. On a phone the products follow the terms, so
+ * there are three terms at most.
  */
-const ASKED = 12;
-/** How many search terms and categories stand beside them. */
-const TERMS = 5;
-const CATEGORIES = 4;
-/**
- * The most brands beside them. Which brands, and whether any, is decided
- * by `relevantBrands`: this is a ceiling, not a number to fill.
- */
-const BRANDS = 5;
+const ROOM: Record<Screen, SuggestLimits> = {
+  phone: { limit: 5, terms: 3, categories: 2, brands: 2 },
+  tablet: { limit: 6, terms: 4, categories: 3, brands: 3 },
+  desktop: { limit: 8, terms: 6, categories: 4, brands: 5 },
+};
 /** The products of the empty field: the featured ones, and the popular. */
 const RECOMMENDED = 6;
 const POPULAR = 6;
@@ -71,12 +93,65 @@ const MAX_QUERY = 80;
 const FADE_MS = 150;
 /** How long the panel takes to fold up before it leaves the page. */
 const EXIT_MS = 220;
+/** How long the entries of new content take to appear one after another. */
+const REVEAL_MS = 600;
 /** The air between the field and the panel, and under the panel (px). */
 const PANEL_GAP = 12;
 /** The panel is never lower than this, however little room there is (px). */
 const PANEL_MIN = 192;
 /** … and never taller than this, however tall the window (px). */
 const PANEL_MAX = 736;
+
+/** The text as it is sent: no blanks around it, one between two words. */
+const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+
+function watchScreen(onChange: () => void): () => void {
+  const queries = [TABLET, DESKTOP].map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener("change", onChange);
+  return () => {
+    for (const query of queries) query.removeEventListener("change", onChange);
+  };
+}
+
+const readScreen = (): Screen =>
+  window.matchMedia(DESKTOP).matches
+    ? "desktop"
+    : window.matchMedia(TABLET).matches
+      ? "tablet"
+      : "phone";
+
+/** The width of the window, as one of three; on the server the widest. */
+function useScreen(): Screen {
+  return useSyncExternalStore(watchScreen, readScreen, () => "desktop");
+}
+
+/**
+ * Tells where the words of a search stand in the address: on the results
+ * page `q`, everywhere else nothing. It speaks once when the page is
+ * there and again whenever a navigation changed the page or the words,
+ * never else. It draws nothing; it is a component of its own because
+ * reading the address takes a page out of the prepared ones up to the
+ * next `Suspense`, and that must not be the header.
+ */
+function AddressWords({
+  onArrive,
+}: {
+  onArrive: (words: string, first: boolean) => void;
+}) {
+  const pathname = usePathname();
+  const q = useSearchParams().get("q") ?? "";
+  const words = pathname === "/products" ? tidy(q).slice(0, MAX_QUERY) : "";
+  const seen = useRef<string | null>(null);
+  const arrive = useEffectEvent(onArrive);
+  useEffect(() => {
+    const here = `${pathname}?${words}`;
+    if (seen.current === here) return;
+    const first = seen.current === null;
+    seen.current = here;
+    arrive(words, first);
+  }, [pathname, words]);
+  return null;
+}
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -232,52 +307,54 @@ function useCrossfade<T extends { key: string }>(
       : shown;
   return { content, leaving: stale && shown !== null };
 }
-
 /**
- * The words of the names and brands found that begin with a word typed:
- * the search terms the customer may have meant, the most frequent first,
- * never the words typed themselves.
+ * A text with the parts the API marked (doc 28.1 `highlight`): bold on a
+ * lilac ground. The marks are for the eye; a screen reader is given the
+ * text once and whole, not letter by letter.
  */
-function termsOf(products: ProductSummary[], q: string): string[] {
-  const typed = fold(q).split(/\s+/).filter(Boolean);
-  const whole = fold(q);
-  const counts = new Map<string, { text: string; n: number }>();
-  for (const product of products) {
-    const text = `${formatProductName(product.name)} ${brandOf(product.brand) ?? ""}`;
-    for (const raw of text.split(/[\s/,()]+/)) {
-      const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-      const folded = fold(word);
-      if (word.length < 3 || folded === whole) continue;
-      if (!typed.some((w) => folded.startsWith(w))) continue;
-      const entry = counts.get(folded) ?? { text: word, n: 0 };
-      entry.n += 1;
-      counts.set(folded, entry);
-    }
-  }
-  return [...counts.values()]
-    .sort((a, b) => b.n - a.n)
-    .slice(0, TERMS)
-    .map((entry) => entry.text);
+function Marked({
+  text,
+  ranges,
+}: {
+  text: string;
+  ranges: readonly HighlightRange[] | null | undefined;
+}) {
+  const pieces = markedPieces(text, ranges);
+  if (!pieces.some((piece) => piece.marked)) return text;
+  return (
+    <>
+      <span aria-hidden="true">
+        {pieces.map((piece, index) =>
+          piece.marked ? (
+            <mark
+              key={index}
+              className="bg-prism-lilac/60 rounded-[0.25rem] px-px font-bold text-inherit"
+            >
+              {piece.text}
+            </mark>
+          ) : (
+            <Fragment key={index}>{piece.text}</Fragment>
+          ),
+        )}
+      </span>
+      <span className="sr-only">{text}</span>
+    </>
+  );
 }
 
-/** The text with the beginnings that match a word typed marked. */
-function highlight(text: string, q: string): ReactNode {
-  const typed = fold(q).split(/\s+/).filter(Boolean);
-  if (typed.length === 0) return text;
-  return text.split(/(\s+)/).map((part, index) => {
-    const hit = typed.find((w) => fold(part).startsWith(w));
-    if (!hit || part.trim() === "") {
-      return <Fragment key={index}>{part}</Fragment>;
-    }
-    return (
-      <Fragment key={index}>
-        <mark className="bg-prism-lilac/60 rounded-[0.25rem] px-px font-bold text-inherit">
-          {part.slice(0, hit.length)}
-        </mark>
-        {part.slice(hit.length)}
-      </Fragment>
-    );
-  });
+/** A product of the panel: with the marks of the API when it was searched for. */
+type PanelProduct = ProductSummary & {
+  highlight?: { name: HighlightRange[]; brand: HighlightRange[] };
+};
+
+/** A category of the panel, from the suggestions or from the tree. */
+interface PanelCategory {
+  id: string;
+  slug: string;
+  name: string;
+  parent: { name: string } | null;
+  productCount: number;
+  highlight?: HighlightRange[];
 }
 
 /** The address of the full results, as Enter sends it. */
@@ -285,9 +362,9 @@ const resultsHref = (q: string) =>
   ({ pathname: "/products", query: { q } }) as const;
 const brandHref = (brand: string) =>
   ({ pathname: "/products", query: { brand } }) as const;
-const productHref = (product: ProductSummary) =>
+const productHref = (product: { slug: string }) =>
   ({ pathname: "/products/[slug]", params: { slug: product.slug } }) as const;
-const categoryHref = (category: Category) =>
+const categoryHref = (category: { slug: string }) =>
   ({ pathname: "/category/[slug]", params: { slug: category.slug } }) as const;
 
 type Href =
@@ -296,12 +373,19 @@ type Href =
   | ReturnType<typeof productHref>
   | ReturnType<typeof categoryHref>;
 
-/** What the panel shows: one of these, keyed so that a change fades. */
+/**
+ * What the panel shows: one of these. `key` names the kind, so that a
+ * change of kind fades and a new answer of the same kind takes its place
+ * without one; `id` names the very content, for the entry the keys stand
+ * on. `waiting`: a newer answer is on its way and this one is kept until
+ * it is there.
+ */
 type Content =
-  | { kind: "loading"; key: string }
+  | { kind: "loading"; key: string; id: string }
   | {
       kind: "default";
       key: string;
+      id: string;
       /** The right column: the featured products, or the popular without any. */
       lead: ProductSummary[];
       featured: boolean;
@@ -312,22 +396,41 @@ type Content =
   | {
       kind: "results";
       key: string;
-      q: string;
-      terms: string[];
-      categories: CategoryMatch[];
-      brands: string[];
-      products: ProductSummary[];
-      total: number;
+      id: string;
+      answer: SearchSuggestions;
+      waiting: boolean;
     }
-  | { kind: "nothing"; key: string; q: string; browse: Category[] }
-  | { kind: "error"; key: string; q: string };
+  | {
+      kind: "nothing";
+      key: string;
+      id: string;
+      search: SearchInfo;
+      browse: Category[];
+      waiting: boolean;
+    }
+  | { kind: "error"; key: string; id: string; busy: boolean };
+
+/** The kinds of the answer in the order they are read on a screen. */
+type Kind = "terms" | "categories" | "brands" | "products";
+const orderOn = (screen: Screen): Kind[] =>
+  screen === "phone"
+    ? // One column: the products right after the few terms.
+      ["terms", "products", "categories", "brands"]
+    : // Two columns: the words on the left, the products on the right.
+      ["terms", "categories", "brands", "products"];
+
+/** "Did you mean …?": the search the API offers beside the typed one. */
+const offered = (search: SearchInfo): string | null =>
+  search.correction && !search.correction.applied
+    ? search.correction.query
+    : null;
 
 /**
  * The addresses the arrow keys can stand on, in the order the entries are
- * drawn: the left column, then the right one, then what stands under both
- * (the categories of the empty field, the way to all results).
+ * read: with results the search the API offers instead, then each kind in
+ * the order of the screen, then the way to all results at the foot.
  */
-function entriesOf(content: Content): Href[] {
+function entriesOf(content: Content, screen: Screen): Href[] {
   switch (content.kind) {
     case "default":
       return [
@@ -336,21 +439,33 @@ function entriesOf(content: Content): Href[] {
         ...content.categories.map(categoryHref),
       ];
     case "results": {
-      const { q, terms, categories, brands, products } = content;
+      const { search, terms, categories, brands, products } = content.answer;
       const entries: Href[] = [];
-      if (terms.length === 0) entries.push(resultsHref(q));
-      for (const term of terms) entries.push(resultsHref(term));
-      for (const match of categories) {
-        entries.push(categoryHref(match.category));
+      const instead = offered(search);
+      if (instead !== null) entries.push(resultsHref(instead));
+      for (const kind of orderOn(screen)) {
+        if (kind === "terms") {
+          if (terms.length === 0) entries.push(resultsHref(search.query));
+          for (const term of terms) entries.push(resultsHref(term.text));
+        } else if (kind === "categories") {
+          for (const category of categories) {
+            entries.push(categoryHref(category));
+          }
+        } else if (kind === "brands") {
+          for (const brand of brands) entries.push(brandHref(brand.name));
+        } else {
+          for (const product of products.items) {
+            entries.push(productHref(product));
+          }
+        }
       }
-      for (const brand of brands) entries.push(brandHref(brand));
-      for (const product of products) entries.push(productHref(product));
-      // The foot of the panel: the way to all results.
-      entries.push(resultsHref(q));
+      entries.push(resultsHref(search.query));
       return entries;
     }
     case "nothing":
-      return content.browse.map(categoryHref);
+      return content.search.alternatives.length > 0
+        ? content.search.alternatives.map((other) => resultsHref(other.query))
+        : content.browse.map(categoryHref);
     default:
       return [];
   }
@@ -361,100 +476,131 @@ const optionId = (id: string, index: number) => `${id}-option-${index}`;
 const eyebrow =
   "reveal-stagger text-ink-subtle flex min-h-7 items-center gap-1.5 px-3 pt-1 pb-0.5 text-[0.71875rem] leading-4 font-bold tracking-[0.09em] uppercase";
 
-const beatOf = (beat: number) => ({ "--i": beat }) as CSSProperties;
-
 /**
- * The product search (owner, 2026-11-30: design 12 of the Glass System
- * Lab; made plainer on 2026-12-07): a white field with softly rounded
- * corners and a hairline around it, which becomes one leaf line while the
- * focus is in it (no band of colours and no second outline any more, and
- * no key drawn in it); the icon at its start, and at its end the cross
- * that empties it and the leaf button that sends it. A plain form that
- * leads to the product list with `?q=`, so it works before any script has
- * loaded; Enter and the button both send it.
+ * The product search: a white field with softly rounded corners and a
+ * hairline around it, which becomes one leaf line while the focus is in
+ * it; the icon at its start, and at its end the cross that empties it and
+ * the leaf button that sends it (owner, 2026-11-30 and 2026-12-07). A
+ * plain form that leads to the product list with `?q=`, so it works before
+ * any script has loaded; Enter and the button both send it.
+ *
+ * **The text of the field belongs to the customer.** The field is not
+ * controlled: React never writes into it, whatever renders, arrives or
+ * fails. The component only reads it, when the customer types, pastes or
+ * clears, into a copy that is tidied for sending (`words`); nothing is
+ * trimmed or cut in the field itself. Before 2026-12-14 the field was
+ * controlled by a state that began empty: what a customer typed before
+ * the script of the page had taken over was wiped by the first render
+ * after it, the one the waiting focus brought. Text is written into the
+ * field in two cases only: the customer chose to clear it, and a
+ * navigation finished while the focus was elsewhere, when the field takes
+ * the words of the results page from the address, or nothing on any other
+ * page (`AddressWords`).
  *
  * With the focus in the field the page behind dims and a panel of glass
  * unfolds under the field, flush with its two edges (owner, 2026-10-28
  * and 2026-10-29), with a light that follows the pointer. While the field
- * is empty: the popular products on the left, the products the admin
- * marked as featured on the right, and under both the first categories of
- * the shop as chips of one width. From two characters on: on the left the
- * search terms the words so far lead to (read from the names of the first
- * twelve products found), the categories whose names they begin (matched
- * in the browser against the tree the header has anyway) and the brands
- * that belong to the search (`relevantBrands`: those being typed and those
- * that stand out among the products found; none where none does); on the
- * right up to six products the API finds (`GET /v1/store/products?q=…`,
- * one request per pause of 250 ms) with their price; and at the foot of
- * the panel, where it stays while the list scrolls, the way to all
- * results (always, since 2026-12-13: the list page shows every pack size
- * and can be filtered). A long name takes a second line instead of being cut. Words that
- * find nothing offer four categories to browse instead.
+ * is empty: the popular products, the products the admin marked as
+ * featured, and under both the first categories of the shop as chips.
+ *
+ * From two characters on the panel shows what the search of the API
+ * answers (doc 28, since 2026-12-14): one call per pause in typing of
+ * 200 ms, `GET /v1/store/search/suggest`, asked for as many entries of
+ * each kind as the screen has room for (`ROOM`). The shop shows the terms,
+ * categories, brands and products as they come and in the order they come;
+ * it does not match, rank, correct or filter, and it marks the parts of a
+ * text the API marked, nothing else. A kind with nothing in it is not
+ * drawn. A corrected search says so above the entries ("Showing results
+ * for …"), a search the API offers instead is an entry of its own ("Did
+ * you mean …?"), and words that find nothing offer the shorter searches of
+ * the API, or categories to browse. The way to all results stays at the
+ * foot of the panel while its list scrolls.
+ *
+ * While an answer is on its way the last one stays, dimmed, so the panel
+ * is never emptied between two letters; "Searching …" stands alone only
+ * when there is nothing to keep. A request whose words are outdated is
+ * cancelled, and an answer is shown as the answer only for the words in
+ * the field. While an input method composes a character nothing is asked,
+ * and Enter is the input method's.
  *
  * The panel is as tall as its content, but never taller than the room
  * under the field (owner, 2026-12-13): measured, not guessed, so that on a
- * phone it ends above the on-screen keyboard (`useRoomBelow`). What does
- * not fit scrolls inside it.
- *
- * Each change of content fades out, the panel glides to its new height,
- * and the new entries appear one beat after another; a click outside,
- * Escape and every way out of it fold the panel up again. Arrow keys walk
- * the entries and Enter opens the chosen one (said nowhere on the screen
- * since 2026-12-07; the single key "/" that led to the field went with its
- * sign); the reduced-motion preference stills it all. Only the
- * newest answer is ever shown: the answers are keyed by the words they
- * were asked for.
+ * phone it ends above the on-screen keyboard (`useRoomBelow`). Arrow keys
+ * walk every entry in reading order and wrap, Home and End go to the first
+ * and the last once the keys stand on one, Enter opens the chosen entry or
+ * sends the words, Escape folds the panel up and keeps the text and a
+ * second Escape clears it, Tab leaves and folds it up. The
+ * reduced-motion preference stills the unfolding.
  *
  * Not kept: what a customer searched for before. The shop stores nothing
  * in the browser that it does not need.
  */
 export function SearchForm({
-  defaultValue,
   id,
   className,
   categories = [],
 }: {
-  defaultValue?: string;
   /** Ids must be unique on a page. */
   id: string;
   className?: string;
-  /** The category tree, for the categories the panel suggests. */
+  /** The category tree: the icons of the categories, and those to browse. */
   categories?: Category[];
 }) {
   const t = useTranslations("common");
   const tProduct = useTranslations("product");
   const locale = useLocale() as Locale;
   const router = useRouter();
+  const screen = useScreen();
   const wrapper = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState(defaultValue ?? "");
+  /** An input method is composing a character: nothing is asked meanwhile. */
+  const composing = useRef(false);
+  /** Whether the field holds any text: the cross shows. */
+  const [filled, setFilled] = useState(false);
+  /** The copy of the text that is sent: tidied, never written back. */
+  const [words, setWords] = useState("");
   const [open, setOpen] = useState(false);
   /** The entry the arrow keys stand on, for the content it was chosen in. */
   const [chosen, setChosen] = useState<{
-    key: string;
+    id: string;
     index: number;
     /** Chosen with the arrow keys, not by the pointer passing over it. */
     byKeys: boolean;
   } | null>(null);
+  /** An answer for this run of typing has been on show: it may be kept. */
+  const [live, setLive] = useState(false);
+  /** The content whose entries have appeared: later ones come at once. */
+  const [steady, setSteady] = useState<string | null>(null);
+  /** What the screen reader was told last. */
+  const [said, setSaid] = useState("");
 
-  const q = useDebounced(value.trim(), SUGGEST_DELAY_MS);
-  const asked = open && q.length >= MIN_QUERY && q.length <= MAX_QUERY;
-  const results = useQuery({
-    queryKey: ["search-suggestions", locale, q],
-    // One entry per product, as the default size (doc 7.2 `view`); the
-    // answer's `total` tells whether there is more to see.
+  const sent = useDebounced(words, SUGGEST_DELAY_MS);
+  const asking = words.length >= MIN_QUERY;
+  /** The pause is over: the words asked for are those in the field. */
+  const settled = sent === words;
+  const limits = ROOM[screen];
+  const suggestions = useQuery({
+    queryKey: [
+      "search-suggest",
+      locale,
+      sent,
+      limits.limit,
+      limits.terms,
+      limits.categories,
+      limits.brands,
+    ],
+    // The signal cancels the request when the words change under it.
     queryFn: ({ signal }) =>
-      api.listProducts({ q, limit: ASKED, view: "product" }, { signal }),
-    enabled: asked,
+      searchSuggestions(api, sent, limits, categories, signal),
+    enabled: open && asking && sent.length >= MIN_QUERY,
     staleTime: 60_000,
+    // The answer before stays on show until this one is there.
+    placeholderData: keepPreviousData,
+    // Never asked again by itself: not after a failure, not after "too
+    // many requests".
     retry: false,
-  });
-  const facets = useQuery({
-    queryKey: ["search-brands", locale, q],
-    queryFn: ({ signal }) => api.getProductFacets({ q }, { signal }),
-    enabled: asked,
-    staleTime: 60_000,
-    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const recommended = useQuery({
     queryKey: ["search-recommended", locale],
@@ -483,38 +629,53 @@ export function SearchForm({
     (popular.data !== undefined || popular.isError);
   const featured = recommended.data?.items;
   const catalogue = popular.data?.items;
-  const brandFacets = facets.data?.brands;
+
+  /** The answer on hand is the answer for the words in the field. */
+  const current =
+    asking &&
+    settled &&
+    suggestions.data !== undefined &&
+    !suggestions.isPlaceholderData;
+  // An older answer is kept only within one run of typing: once the field
+  // went back under two characters there is nothing to keep, and the
+  // words of before are not brought back for the next ones.
+  if (!asking && live) setLive(false);
+  else if (current && !live) setLive(true);
+  const answer = current || (asking && live) ? suggestions.data : undefined;
+  // Only a request for the words in the field can have failed for the
+  // customer; a cancelled one never counts.
+  const failed = asking && settled && suggestions.isError;
+  const busy =
+    suggestions.error instanceof ApiError && suggestions.error.status === 429;
 
   const target = useMemo<Content | null>(() => {
     if (!open) return null;
-    if (asked) {
-      if (results.data) {
-        const found = results.data.items;
-        const products = found.slice(0, PRODUCTS);
-        if (products.length === 0) {
+    if (asking) {
+      if (answer) {
+        const { search } = answer;
+        if (answer.products.items.length === 0) {
           return {
             kind: "nothing",
-            key: `nothing:${q}`,
-            q,
+            key: "nothing",
+            id: `nothing:${search.query}`,
+            search,
             browse: categories.slice(0, BROWSE),
+            waiting: !current,
           };
         }
-        const brands = relevantBrands(brandFacets ?? [], q, BRANDS);
         return {
           kind: "results",
-          key: `results:${q}`,
-          q,
-          terms: termsOf(found, q),
-          categories: matchCategories(categories, q, CATEGORIES),
-          brands,
-          products,
-          total: results.data.total,
+          key: "results",
+          id: `results:${search.query}`,
+          answer,
+          waiting: !current,
         };
       }
-      if (results.isError) return { kind: "error", key: `error:${q}`, q };
-      return { kind: "loading", key: "loading" };
+      if (failed) return { kind: "error", key: "error", id: "error", busy };
+      return { kind: "loading", key: "loading", id: "loading" };
     }
-    if (!defaultsSettled) return { kind: "loading", key: "loading" };
+    if (!defaultsSettled)
+      return { kind: "loading", key: "loading", id: "loading" };
     const tiles = featured ?? [];
     const seen = new Set(tiles.map((product) => product.id));
     const rest = (catalogue ?? [])
@@ -527,6 +688,7 @@ export function SearchForm({
     return {
       kind: "default",
       key: "default",
+      id: "default",
       lead: tiles.length > 0 ? tiles : rest,
       featured: tiles.length > 0,
       popular: tiles.length > 0 ? rest : [],
@@ -534,11 +696,11 @@ export function SearchForm({
     };
   }, [
     open,
-    asked,
-    q,
-    results.data,
-    results.isError,
-    brandFacets,
+    asking,
+    answer,
+    current,
+    failed,
+    busy,
     defaultsSettled,
     featured,
     catalogue,
@@ -550,13 +712,91 @@ export function SearchForm({
   const [measure, height] = useMeasuredHeight();
   const room = useRoomBelow(wrapper, present);
   const { content, leaving } = useCrossfade(target, FADE_MS);
-  const entries = useMemo(() => (content ? entriesOf(content) : []), [content]);
+  const entries = useMemo(
+    () => (content ? entriesOf(content, screen) : []),
+    [content, screen],
+  );
   const active =
-    content !== null && chosen?.key === content.key ? chosen.index : -1;
+    content !== null && chosen?.id === content.id ? chosen.index : -1;
   const listId = `${id}-suggestions`;
   const setActive = (index: number, byKeys: boolean) => {
-    if (content) setChosen({ key: content.key, index, byKeys });
+    if (content) setChosen({ id: content.id, index, byKeys });
   };
+
+  // The entries of new content appear one beat after another; once they
+  // have, an answer that takes the place of another of its kind brings
+  // its entries at once.
+  const shownKey = content?.key ?? null;
+  if (shownKey === null && steady !== null) setSteady(null);
+  useEffect(() => {
+    if (shownKey === null) return;
+    const timer = window.setTimeout(() => setSteady(shownKey), REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [shownKey]);
+  const pace = shownKey !== null && steady === shownKey ? 0 : 1;
+  const beatOf = (beat: number) => ({ "--i": beat * pace }) as CSSProperties;
+
+  // The icon of a category is the shop's own (the tree of the header): a
+  // sub-category whose own name gives none takes that of its parent.
+  const iconOf = useMemo(() => {
+    const icons = new Map<string, CategoryIconKey>();
+    const walk = (list: readonly Category[], above: CategoryIconKey | null) => {
+      for (const category of list) {
+        const own = categoryIconKey(category);
+        const icon = own === "tag" && above !== null ? above : own;
+        icons.set(category.id, icon);
+        walk(category.children, icon);
+      }
+    };
+    walk(categories, null);
+    return icons;
+  }, [categories]);
+
+  // What arrived, for a screen reader: said once it is the answer for the
+  // words in the field, and kept while the next one is on its way.
+  let announcement: string | null = "";
+  if (content?.kind === "loading") {
+    announcement = null;
+  } else if (content?.kind === "results") {
+    const {
+      search,
+      terms,
+      categories: found,
+      brands,
+      products,
+    } = content.answer;
+    const instead = offered(search);
+    announcement = content.waiting
+      ? null
+      : [
+          search.correction?.applied
+            ? t("searchStatusShowing", { query: search.correction.query })
+            : null,
+          t("searchStatus", {
+            products: products.total,
+            suggestions: terms.length + found.length + brands.length,
+          }),
+          instead !== null
+            ? t("searchStatusDidYouMean", { query: instead })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" ");
+  } else if (content?.kind === "nothing") {
+    const others = content.search.alternatives;
+    announcement = content.waiting
+      ? null
+      : `${t("searchNothing", { q: content.search.query })}. ${
+          others.length > 0
+            ? t("searchStatusTry", {
+                searches: others.map((other) => other.query).join(", "),
+              })
+            : t("searchNothingHint")
+        }`;
+  } else if (content?.kind === "error") {
+    announcement = content.busy ? t("searchBusy") : t("searchError");
+  }
+  if (announcement !== null && announcement !== said) setSaid(announcement);
 
   // The entry the keys stand on stays in view of a scrolling panel. An
   // entry under the pointer is in view already: scrolling for it would
@@ -568,6 +808,33 @@ export function SearchForm({
       .getElementById(optionId(id, active))
       ?.scrollIntoView({ block: "nearest" });
   }, [id, active, keyed]);
+
+  /** Takes note of what the field holds; the field itself is left alone. */
+  function read(element: HTMLInputElement) {
+    setFilled(element.value !== "");
+    if (!composing.current) setWords(tidy(element.value));
+  }
+
+  /**
+   * A page arrived (`AddressWords`). The first time, text that is in the
+   * field already was typed before the script took over, or put back by
+   * the browser: it is taken note of and kept. Otherwise the field takes
+   * the words of the address, unless the customer is in the field.
+   */
+  function takeAddress(q: string, first: boolean) {
+    const element = input.current;
+    if (!element) return;
+    if (first && element.value !== "") {
+      read(element);
+      // The customer is still in the field: the panel opens for the
+      // letters, as it would have with the first of them.
+      if (document.activeElement === element) setOpen(true);
+      return;
+    }
+    if (document.activeElement === element || element.value === q) return;
+    element.value = q;
+    read(element);
+  }
 
   function close() {
     setOpen(false);
@@ -586,45 +853,84 @@ export function SearchForm({
     document.getElementById(id)?.blur();
   }
 
+  /** The customer empties the field. */
+  function clear(element: HTMLInputElement) {
+    element.value = "";
+    read(element);
+    setChosen(null);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
-    // The browser's own check (two characters at least) has passed.
     event.preventDefault();
+    const q = tidy(String(new FormData(event.currentTarget).get("q") ?? ""));
+    // Blanks alone pass the browser's own check and are no search.
+    if (q.length < MIN_QUERY) return;
     leave();
-    router.push(resultsHref(value.trim()));
+    router.push(resultsHref(q));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      if (open) {
-        event.preventDefault();
-        close();
-      }
+    // The keys of an input method that is composing are its own: Enter
+    // takes a character, it does not search (229: what browsers report
+    // for such a key where `isComposing` is not set).
+    if (
+      composing.current ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
       return;
     }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (!open) {
-        setOpen(true);
+    const count = entries.length;
+    switch (event.key) {
+      case "Escape":
+        // The first folds the panel up and keeps the text; the second
+        // clears the field.
+        if (open) {
+          event.preventDefault();
+          close();
+        } else if (event.currentTarget.value !== "") {
+          event.preventDefault();
+          clear(event.currentTarget);
+        }
         return;
-      }
-      const count = entries.length;
-      if (count === 0) return;
-      // From the field, down goes to the first entry and up to the last.
-      setActive(
-        event.key === "ArrowDown"
-          ? (active + 1) % count
-          : active < 0
-            ? count - 1
-            : (active - 1 + count) % count,
-        true,
-      );
-      return;
-    }
-    if (event.key === "Enter" && open && active >= 0) {
-      event.preventDefault();
-      const href = entries[active];
-      leave();
-      if (href) router.push(href);
+      case "Tab":
+        close();
+        return;
+      case "ArrowDown":
+      case "ArrowUp":
+        event.preventDefault();
+        if (!open) {
+          setOpen(true);
+          return;
+        }
+        if (count === 0) return;
+        // From the field, down goes to the first entry and up to the last.
+        setActive(
+          event.key === "ArrowDown"
+            ? (active + 1) % count
+            : active < 0
+              ? count - 1
+              : (active - 1 + count) % count,
+          true,
+        );
+        return;
+      case "Home":
+      case "End":
+        // In the text they move the caret; among the entries, to the
+        // first and the last.
+        if (open && active >= 0 && count > 0) {
+          event.preventDefault();
+          setActive(event.key === "Home" ? 0 : count - 1, true);
+        }
+        return;
+      case "Enter":
+        if (open && active >= 0) {
+          event.preventDefault();
+          const href = entries[active];
+          leave();
+          if (href) router.push(href);
+        }
+        return;
     }
   }
 
@@ -645,8 +951,7 @@ export function SearchForm({
 
   // Every entry of the panel is an option of the one list, lit while the
   // keys or the pointer stand on it, revealed `beat` beats after the first
-  // thing in the panel. The headings over the groups are for the eye; the
-  // groups carry the same words as their label.
+  // thing in the panel.
   const option = (index: number, beat: number, className: string) => ({
     id: optionId(id, index),
     role: "option" as const,
@@ -658,7 +963,7 @@ export function SearchForm({
   });
 
   /* A row: an icon, words, and something quiet at its end. Lit, it lies
-     on a wash from mint to lilac. */
+     on a wash from mint to lilac. Never lower than a finger needs. */
   const rowLook = (index: number) =>
     cn(
       "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-[0.875rem] px-3 py-1.5 text-[0.9375rem] transition-[background-color,box-shadow] duration-150",
@@ -667,18 +972,24 @@ export function SearchForm({
         : "hover:bg-ink/5",
     );
 
-  /* A chip: a category as a pill of clear glass, as wide as its cell. */
+  /* A chip: a pill of clear glass. */
   const chipLook = (index: number) =>
     cn(
-      "ease-glass inline-flex min-h-10 items-center gap-[0.4375rem] rounded-full px-3.5 py-1 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200",
+      "ease-glass inline-flex min-h-11 items-center gap-[0.4375rem] rounded-full px-3.5 py-1 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200 sm:min-h-10",
       active === index
         ? "bg-white shadow-[inset_0_0_0_1.5px_var(--color-prism-violet)]"
         : "bg-white/62 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.1)] hover:bg-white",
     );
 
-  const productRow = (product: ProductSummary, index: number, beat: number) => {
+  /* The words the API read in place of the typed ones. */
+  const strong = (chunks: ReactNode) => (
+    <b className="text-ink font-bold">{chunks}</b>
+  );
+
+  const productRow = (product: PanelProduct, index: number, beat: number) => {
     const onSale = product.pricing.onSale;
     const brand = brandOf(product.brand);
+    const name = formatProductName(product.name);
     const gone = orderingReason(product.ordering);
     const left = fewLeft(product.ordering);
     return (
@@ -702,11 +1013,23 @@ export function SearchForm({
         <span className="grid min-w-0 flex-1 text-left leading-snug">
           {brand && (
             <span className="text-ink-subtle truncate text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
-              {brand}
+              <Marked
+                text={brand}
+                ranges={carryRanges(
+                  product.brand ?? "",
+                  brand,
+                  product.highlight?.brand,
+                )}
+              />
             </span>
           )}
+          {/* The entry is the pack size the API chose: the one a search
+              names ("rice 5kg"), else the default one. */}
           <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
-            {formatProductName(product.name)}{" "}
+            <Marked
+              text={name}
+              ranges={carryRanges(product.name, name, product.highlight?.name)}
+            />{" "}
             <span className="text-ink-muted font-medium">
               ({formatPackSize(product.packSize)})
             </span>
@@ -768,8 +1091,7 @@ export function SearchForm({
   );
 
   const categoryRow = (
-    { category, parent }: CategoryMatch,
-    words: string,
+    category: PanelCategory,
     index: number,
     beat: number,
   ) => (
@@ -779,19 +1101,15 @@ export function SearchForm({
       {...option(index, beat, rowLook(index))}
     >
       <CategoryIcon
-        name={
-          parent && categoryIconKey(category) === "tag"
-            ? categoryIconKey(parent)
-            : categoryIconKey(category)
-        }
+        name={iconOf.get(category.id) ?? "tag"}
         className="text-prism-blue size-[1.125rem] shrink-0"
       />
       <span className="line-clamp-2 min-w-0 flex-1 leading-snug">
-        {highlight(category.name, words)}
-        {parent && (
+        <Marked text={category.name} ranges={category.highlight} />
+        {category.parent && (
           <span className="text-ink-muted text-[0.8125rem]">
             {" "}
-            {t("searchIn", { parent: parent.name })}
+            {t("searchIn", { parent: category.parent.name })}
           </span>
         )}
       </span>
@@ -817,15 +1135,25 @@ export function SearchForm({
     </Link>
   );
 
-  /** A group of entries under its small heading. */
+  /** A group of entries, named by the small heading over it. */
   const group = (
-    label: ReactNode,
     name: string,
+    label: ReactNode,
     beat: number,
     children: ReactNode,
   ) => (
-    <div role="group" aria-label={name} className="grid min-w-0 content-start">
-      <p aria-hidden="true" className={eyebrow} style={beatOf(beat)}>
+    <div
+      key={name}
+      role="group"
+      aria-labelledby={`${id}-${name}`}
+      className="grid min-w-0 content-start"
+    >
+      <p
+        id={`${id}-${name}`}
+        role="presentation"
+        className={eyebrow}
+        style={beatOf(beat)}
+      >
         {label}
       </p>
       {children}
@@ -838,7 +1166,8 @@ export function SearchForm({
   const chips =
     "grid grid-cols-2 gap-2 px-3 pt-1 pb-2 sm:grid-cols-3 lg:grid-cols-4";
   /* Two columns from medium screens on, where the panel is wide enough for
-     them: the words narrower, the products wider. */
+     a product row beside the words: the words narrower, the products
+     wider. */
   const columns =
     "grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]";
   const halves = "grid gap-x-3 gap-y-1 md:grid-cols-2";
@@ -874,9 +1203,6 @@ export function SearchForm({
     const restRows = rest.map((product) =>
       productRow(product, index++, beat++),
     );
-    const leadName = content.featured
-      ? t("searchRecommended")
-      : t("searchPopular");
     const leadHead = lead.length > 0 ? beat++ : 0;
     const leadRows = lead.map((product) =>
       productRow(product, index++, beat++),
@@ -892,7 +1218,7 @@ export function SearchForm({
             {rest.length > 0 && (
               <div className={column}>
                 {group(
-                  t("searchPopular"),
+                  "popular",
                   t("searchPopular"),
                   restHead,
                   <div className={rows}>{restRows}</div>,
@@ -902,8 +1228,10 @@ export function SearchForm({
             {lead.length > 0 && (
               <div className={column}>
                 {group(
-                  leadName,
-                  leadName,
+                  "lead",
+                  content.featured
+                    ? t("searchRecommended")
+                    : t("searchPopular"),
                   leadHead,
                   <div className={both ? rows : split}>{leadRows}</div>,
                 )}
@@ -913,7 +1241,7 @@ export function SearchForm({
         )}
         {popularCategories.length > 0 &&
           group(
-            t("searchPopularCategories"),
+            "chips",
             t("searchPopularCategories"),
             chipsHead,
             <div className={chips}>{categoryChips}</div>,
@@ -922,109 +1250,169 @@ export function SearchForm({
     );
   } else if (content?.kind === "results") {
     const {
-      q: words,
+      search,
       terms,
       categories: found,
       brands,
       products,
-      total,
-    } = content;
+    } = content.answer;
+    const typed = search.query;
+    const corrected = search.correction?.applied
+      ? search.correction.query
+      : null;
+    const instead = offered(search);
     let index = 0;
     let beat = 0;
-    const termsHead = beat++;
-    const termRows =
-      terms.length === 0
-        ? [
-            termRow(
-              "search",
-              resultsHref(words),
-              index++,
-              beat++,
-              t("searchFor", { q: words }),
-            ),
-          ]
-        : terms.map((term) =>
-            termRow(
-              `term:${term}`,
-              resultsHref(term),
-              index++,
-              beat++,
-              highlight(term, words),
-            ),
-          );
-    const categoriesHead = found.length > 0 ? beat++ : 0;
-    const categoryRows = found.map((match) =>
-      categoryRow(match, words, index++, beat++),
+    // What the API did with the words comes first: the corrected words
+    // the entries are for, or the search it offers instead.
+    const note = corrected !== null && (
+      <p
+        role="presentation"
+        className="reveal-stagger text-ink-muted px-3 pt-1 pb-0.5 text-sm [overflow-wrap:anywhere]"
+        style={beatOf(beat++)}
+      >
+        {t.rich("searchShowing", { query: corrected, b: strong })}
+      </p>
     );
-    const brandsHead = brands.length > 0 ? beat++ : 0;
-    const brandRows = brands.map((brand) => {
+    let insteadRow: ReactNode = null;
+    if (instead !== null) {
       const at = index++;
-      return (
-        <Link
-          key={brand}
-          href={brandHref(brand)}
-          {...option(at, beat++, rowLook(at))}
-        >
-          <Tag
+      insteadRow = (
+        <Link href={resultsHref(instead)} {...option(at, beat++, rowLook(at))}>
+          <CornerDownRight
             aria-hidden="true"
             className="text-prism-violet size-[1.0625rem] shrink-0"
             strokeWidth={2.25}
           />
-          <span className="min-w-0 flex-1 truncate">
-            {highlight(brand, words)}
+          <span className="text-ink-muted min-w-0 flex-1 [overflow-wrap:anywhere]">
+            {t.rich("searchDidYouMean", { query: instead, b: strong })}
           </span>
         </Link>
       );
-    });
-    const productsHead = beat++;
-    const productRows = products.map((product) =>
-      productRow(product, index++, beat++),
-    );
+    }
+    // Each kind as it came and in the order it came; a kind with nothing
+    // in it is not drawn. The entries are numbered in reading order.
+    const sections: Partial<Record<Kind, ReactNode>> = {};
+    for (const kind of orderOn(screen)) {
+      if (kind === "terms") {
+        const head = beat++;
+        // The typed words themselves, where the API has no term to offer.
+        const termRows =
+          terms.length === 0
+            ? [
+                termRow(
+                  "search",
+                  resultsHref(typed),
+                  index++,
+                  beat++,
+                  t("searchFor", { q: typed }),
+                ),
+              ]
+            : terms.map((term) =>
+                termRow(
+                  `term:${term.text}`,
+                  resultsHref(term.text),
+                  index++,
+                  beat++,
+                  <Marked text={term.text} ranges={term.highlight} />,
+                ),
+              );
+        sections.terms = group(
+          "terms",
+          t("searchSuggestions"),
+          head,
+          <div className={rows}>{termRows}</div>,
+        );
+      } else if (kind === "categories" && found.length > 0) {
+        const head = beat++;
+        sections.categories = group(
+          "categories",
+          t("searchCategories"),
+          head,
+          <div className={rows}>
+            {found.map((category) => categoryRow(category, index++, beat++))}
+          </div>,
+        );
+      } else if (kind === "brands" && brands.length > 0) {
+        const head = beat++;
+        sections.brands = group(
+          "brands",
+          t("searchBrands"),
+          head,
+          <div className={rows}>
+            {brands.map((brand) => {
+              const at = index++;
+              return (
+                <Link
+                  key={brand.name}
+                  href={brandHref(brand.name)}
+                  {...option(at, beat++, rowLook(at))}
+                >
+                  <Tag
+                    aria-hidden="true"
+                    className="text-prism-violet size-[1.0625rem] shrink-0"
+                    strokeWidth={2.25}
+                  />
+                  <span className="min-w-0 flex-1 truncate">
+                    <Marked text={brand.name} ranges={brand.highlight} />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>,
+        );
+      } else if (kind === "products") {
+        const head = beat++;
+        sections.products = group(
+          "products",
+          <>
+            {t("searchProducts")}
+            <span className="bg-ink/8 text-ink-muted rounded-full px-[0.4375rem] py-px tracking-normal tabular-nums">
+              {products.total}
+            </span>
+          </>,
+          head,
+          <div className={rows}>
+            {products.items.map((product) =>
+              productRow(product, index++, beat++),
+            )}
+          </div>,
+        );
+      }
+    }
     const allAt = index;
     body = (
-      <div className={columns}>
-        <div className={column}>
-          {group(
-            t("searchSuggestions"),
-            t("searchSuggestions"),
-            termsHead,
-            <div className={rows}>{termRows}</div>,
-          )}
-          {found.length > 0 &&
-            group(
-              t("searchCategories"),
-              t("searchCategories"),
-              categoriesHead,
-              <div className={rows}>{categoryRows}</div>,
-            )}
-          {brands.length > 0 &&
-            group(
-              t("searchBrands"),
-              t("searchBrands"),
-              brandsHead,
-              <div className={rows}>{brandRows}</div>,
-            )}
-        </div>
-        <div className={column}>
-          {group(
-            <>
-              {t("searchProducts")}
-              <span className="bg-ink/8 text-ink-muted rounded-full px-[0.4375rem] py-px tracking-normal tabular-nums">
-                {total}
-              </span>
-            </>,
-            t("searchProducts"),
-            productsHead,
-            <div className={rows}>{productRows}</div>,
-          )}
-        </div>
+      <div className="grid gap-1.5">
+        {(note || insteadRow) && (
+          <div className="grid gap-0.5">
+            {note}
+            {insteadRow}
+          </div>
+        )}
+        {screen === "phone" ? (
+          <div className={column}>
+            {sections.terms}
+            {sections.products}
+            {sections.categories}
+            {sections.brands}
+          </div>
+        ) : (
+          <div className={columns}>
+            <div className={column}>
+              {sections.terms}
+              {sections.categories}
+              {sections.brands}
+            </div>
+            <div className={column}>{sections.products}</div>
+          </div>
+        )}
       </div>
     );
     // The way to all results is the foot of the panel whenever there are
     // results: the list page shows every pack size, and can be filtered.
     foot = (
       <Link
-        href={resultsHref(words)}
+        href={resultsHref(typed)}
         {...option(
           allAt,
           beat,
@@ -1035,7 +1423,7 @@ export function SearchForm({
         )}
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          {t("searchAll", { q: words })}
+          {t("searchAll", { q: typed })}
         </span>
         <ArrowRight
           aria-hidden="true"
@@ -1045,7 +1433,8 @@ export function SearchForm({
       </Link>
     );
   } else if (content?.kind === "nothing") {
-    const browse = content.browse;
+    const { search, browse } = content;
+    const others = search.alternatives;
     body = (
       <div className="grid gap-1.5">
         <div
@@ -1056,23 +1445,53 @@ export function SearchForm({
             <SearchX aria-hidden="true" className="size-[1.625rem]" />
           </span>
           <p className="text-lg font-bold tracking-[-0.01em] [overflow-wrap:anywhere]">
-            {t("searchNothing", { q: content.q })}
+            {t("searchNothing", { q: search.query })}
           </p>
-          <p className="text-ink-muted max-w-[44ch] text-[0.90625rem]">
-            {t("searchNothingHint")}
-          </p>
-        </div>
-        {browse.length > 0 &&
-          group(
-            t("searchBrowse"),
-            t("searchBrowse"),
-            1,
-            <div className={rows}>
-              {browse.map((category, index) =>
-                categoryRow({ category, parent: null }, "", index, index + 2),
-              )}
-            </div>,
+          {others.length === 0 && (
+            <p className="text-ink-muted max-w-[44ch] text-[0.90625rem]">
+              {t("searchNothingHint")}
+            </p>
           )}
+        </div>
+        {others.length > 0
+          ? // The shorter searches of the API that do find something.
+            group(
+              "try",
+              t("searchTry"),
+              1,
+              <div className="flex flex-wrap gap-2 px-3 pt-1 pb-2">
+                {others.map((other, index) => (
+                  <Link
+                    key={other.query}
+                    href={resultsHref(other.query)}
+                    {...option(index, index + 2, chipLook(index))}
+                  >
+                    <Search
+                      aria-hidden="true"
+                      className="text-ink-subtle size-[0.9375rem] shrink-0"
+                      strokeWidth={2.25}
+                    />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {t("searchAlternative", {
+                        query: other.query,
+                        total: other.total,
+                      })}
+                    </span>
+                  </Link>
+                ))}
+              </div>,
+            )
+          : browse.length > 0 &&
+            group(
+              "browse",
+              t("searchBrowse"),
+              1,
+              <div className={rows}>
+                {browse.map((category, index) =>
+                  categoryRow({ ...category, parent: null }, index, index + 2),
+                )}
+              </div>,
+            )}
       </div>
     );
   } else if (content?.kind === "error") {
@@ -1081,10 +1500,14 @@ export function SearchForm({
         className="reveal-stagger px-3 py-2.5 text-sm font-semibold text-red-800"
         style={beatOf(0)}
       >
-        {t("searchError")}
+        {content.busy ? t("searchBusy") : t("searchError")}
       </p>
     );
   }
+  /** A newer answer is on its way: what is on show is kept, dimmed. */
+  const waiting =
+    (content?.kind === "results" || content?.kind === "nothing") &&
+    content.waiting;
 
   return (
     <form
@@ -1105,6 +1528,10 @@ export function SearchForm({
       // (phones).
       className={cn("relative z-50", className)}
     >
+      {/* Under a boundary of its own: see `AddressWords`. */}
+      <Suspense fallback={null}>
+        <AddressWords onArrive={takeAddress} />
+      </Suspense>
       <div className="relative">
         <label htmlFor={id} className="sr-only">
           {t("search")}
@@ -1114,18 +1541,31 @@ export function SearchForm({
           className="text-ink-muted pointer-events-none absolute top-1/2 left-[1.125rem] size-5 -translate-y-1/2"
           strokeWidth={2.1}
         />
+        {/* No `value`: the text is the customer's, and nothing that
+            renders may write into it. */}
         <input
           ref={input}
           id={id}
           type="search"
           name="q"
-          value={value}
           onChange={(event) => {
-            setValue(event.target.value);
+            read(event.currentTarget);
             setOpen(true);
             setChosen(null);
           }}
-          onFocus={() => setOpen(true)}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            read(event.currentTarget);
+          }}
+          onFocus={(event) => {
+            // Also text the browser put there, or that was typed before
+            // the script took over.
+            read(event.currentTarget);
+            setOpen(true);
+          }}
           onClick={() => setOpen(true)}
           onKeyDown={onKeyDown}
           minLength={MIN_QUERY}
@@ -1149,14 +1589,15 @@ export function SearchForm({
           className="placeholder:text-ink-muted ease-glass h-12 w-full rounded-[1.25rem] border-0 bg-white/80 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_0_0_1px_rgb(23_33_27/0.12),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,box-shadow,height] duration-300 hover:bg-white/90 focus-visible:bg-white focus-visible:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_26px_50px_-32px_rgb(23_33_27/0.4)] focus-visible:outline-hidden lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
         />
         <div className="absolute inset-y-0 right-2 z-2 flex items-center gap-1.5">
-          {value && (
+          {filled && (
             <button
               type="button"
               aria-label={t("searchClear")}
               onClick={() => {
-                setValue("");
-                setChosen(null);
-                input.current?.focus();
+                const element = input.current;
+                if (!element) return;
+                clear(element);
+                element.focus();
               }}
               className="text-ink-subtle hover:bg-ink/8 hover:text-ink grid size-9 place-items-center rounded-full transition-colors duration-200"
             >
@@ -1181,14 +1622,11 @@ export function SearchForm({
         </div>
       </div>
 
-      {/* The list's own words ("no products match") are not options of
-          the listbox, so a screen reader never reaches them. */}
-      <span role="status" className="sr-only">
-        {content?.kind === "nothing"
-          ? t("searchNothing", { q: content.q })
-          : content?.kind === "error"
-            ? t("searchError")
-            : ""}
+      {/* What arrived, said politely: the entries are options of a list
+          the focus never enters, and the lines between them are no
+          options at all. */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {said}
       </span>
       {/* The page behind, dimmed: under the header on wide screens, under
           the field alone on phones. A press on it closes the panel. */}
@@ -1211,7 +1649,7 @@ export function SearchForm({
           onPointerDown={(event) => event.preventDefault()}
           onPointerMove={onPanelPointerMove}
           style={{ height: entered ? height : 0 }}
-          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100"
+          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 motion-reduce:transition-none"
         >
           <div
             ref={measure}
@@ -1235,8 +1673,14 @@ export function SearchForm({
                 id={listId}
                 role="listbox"
                 aria-label={t("searchSuggestions")}
+                aria-busy={waiting || undefined}
               >
-                <div className="p-2.5 sm:p-3">{body}</div>
+                <div
+                  data-waiting={waiting || undefined}
+                  className="p-2.5 transition-opacity duration-200 ease-out data-waiting:opacity-55 sm:p-3"
+                >
+                  {body}
+                </div>
                 {foot && (
                   <div className="border-ink/8 sticky bottom-0 z-1 border-t bg-white px-2.5 py-1.5 sm:px-3">
                     {foot}

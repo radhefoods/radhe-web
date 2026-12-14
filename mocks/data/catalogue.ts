@@ -787,6 +787,12 @@ const SEEDS: ProductSeed[] = [
       "Thin roasted wheat crisps with fenugreek",
       "Dünne geröstete Weizenfladen mit Bockshornklee",
     ),
+    // "flower" stands in this description alone: the search finds the
+    // product by it and asks "Did you mean flour?" (doc 28.3).
+    description: t(
+      "Thin roasted wheat crisps with fenugreek, pressed until they are as light as a flower petal.",
+      "Dünne geröstete Weizenfladen mit Bockshornklee, gepresst, bis sie so leicht sind wie ein Blütenblatt.",
+    ),
     brand: "Radhe",
     categoryId: snacks.id,
     pack: [200, "g"],

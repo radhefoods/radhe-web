@@ -59,6 +59,7 @@ import type {
   RewardTransaction,
   ReviewPage,
   ReviewQuery,
+  SearchSuggestions,
   SessionResult,
   ShopSettings,
   SignUpInput,
@@ -69,6 +70,7 @@ import type {
   StockAlertConfirmed,
   StockAlertInput,
   StockAlertUnsubscribed,
+  SuggestQuery,
   UnsubscribeResult,
   UpdateCommunicationInput,
   UpdateProfileInput,
@@ -263,6 +265,17 @@ export function createStoreApi(request: Requester) {
           sort: undefined,
           view: undefined,
         },
+      }),
+    // --- 28 Product search ---------------------------------------------------
+    /**
+     * What the search field shows for the words typed so far: terms,
+     * categories, brands and the first products, in one call. The numbers
+     * of the query are upper limits; the API answers fewer, or none.
+     */
+    suggestSearch: (query: SuggestQuery, o?: CallOptions) =>
+      request<SearchSuggestions>("/v1/store/search/suggest", {
+        ...o,
+        query: { ...query },
       }),
     getProduct: (slug: string, o?: CallOptions) =>
       request<{ product: ProductDetail }>(`/v1/store/products/${seg(slug)}`, o),

@@ -237,11 +237,16 @@ export function ListingControls({
   ];
   const sections = allSections.filter((section) => visible[section.key]);
 
+  // Without a sorting of the customer's, a search puts the best answer
+  // first (doc 28.2): the first entry of the menu is then "Relevance", and
+  // it is the chosen one. Without a search there is no such entry.
+  const sortName = (sort: ProductSort) =>
+    t(`sort.${sort === "recommended" && view.q ? "relevance" : sort}`);
   const sortOptions: FacetOption[] = SORTS.map((sort) => ({
     value: sort,
-    label: t(`sort.${sort}`),
+    label: sortName(sort),
   }));
-  const sortLabel = t(`sort.${view.sort}`);
+  const sortLabel = sortName(view.sort);
   const onSaleCount = facets.onSale.find((e) => e.value)?.count ?? 0;
   const orderableCount = facets.orderable.find((e) => e.value)?.count ?? 0;
   const active = activeFilters(view);

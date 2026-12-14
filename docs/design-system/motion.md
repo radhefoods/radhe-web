@@ -88,7 +88,7 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 
 | Where | Timing | What |
 | --- | --- | --- |
-| Search dropdown (`src/components/shell/search-form.tsx`) | Height, opacity and transform 320 ms in the glass easing; a change of content fades 150 ms (`FADE_MS`); folded up, it leaves the page after 220 ms (`EXIT_MS`); the dim fades 200 ms | The dropdown unfolds under the field and glides to the height of its content |
+| Search dropdown (`src/components/shell/search-form.tsx`) | Height, opacity and transform 320 ms in the glass easing; a change of the kind of content fades 150 ms (`FADE_MS`), a new answer of the same kind takes its place without one, the answer of before dimmed while it is awaited; folded up, it leaves the page after 220 ms (`EXIT_MS`); the dim fades 200 ms | The dropdown unfolds under the field and glides to the height of its content |
 | The light on the search dropdown | Follows the pointer without a transition: the dropdown sets `--lx` and `--ly` on every move of the pointer (`glass-light`) | A light under the pointer |
 | Category bar (`src/components/shell/category-nav.tsx`) | Opens 90 ms after the pointer came to rest (`OPEN_AFTER_MS`), closes 220 ms after it left (`CLOSE_AFTER_MS`) | Crossing the bar opens nothing; a slanted way into the menu does not lose it |
 | Header (`src/components/shell/header-bar.tsx`, `src/components/shell/header.tsx`) | The glass changes its background in 300 ms (`glass-bar`); from `lg` the first row and the search field change their height in 300 ms, in the glass easing | The bar turns milkier and draws together once the page is scrolled past 48 px, and opens again under 8 px |

@@ -25,7 +25,10 @@ import type {
   ProductQuery,
   ProductSummary,
   ProductVariant,
+  SearchInfo,
+  SearchSuggestions,
   ShopSettings,
+  SuggestLimits,
   Totals,
   VatGroup,
   Wishlist,
@@ -43,6 +46,7 @@ import {
   type VariantRecord,
 } from "./data/catalogue.ts";
 import { redeemOnBill } from "./rewards.ts";
+import { marksOf, namedBy, searchCatalogue, termsOf } from "./search.ts";
 import {
   checkDiscount,
   discountView,
@@ -671,34 +675,6 @@ export function categoryDetail(
 
 // --- Product listing --------------------------------------------------------
 
-/** Lower case, umlauts and accents folded: "Müsli" → "musli". */
-function fold(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ß/g, "ss")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-}
-
-function matchesSearch(p: ProductRecord, q: string, locale: Locale): boolean {
-  const haystack = fold(
-    [
-      pick(p.name, locale),
-      p.name.en,
-      p.subtitle ? pick(p.subtitle, locale) : "",
-      ...p.variants.map((v) => v.sku),
-      p.brand ?? "",
-      ...p.tags,
-      ...p.keywords,
-    ].join(" "),
-  ).split(/[^a-z0-9]+/);
-  // Every word of the query must begin a word of the product.
-  return fold(q)
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .every((word) => haystack.some((h) => h.startsWith(word)));
-}
-
 /** The value of the `packSize` parameter for a size: `500g`, `1kg`. */
 const PACK_KEY = (v: VariantRecord): string => `${v.packValue}${v.packUnit}`;
 
@@ -738,7 +714,11 @@ function filterRecords(
     const ids = new Set(descendantIds(category.id));
     list = list.filter((p) => ids.has(p.categoryId));
   }
-  if (query.q) list = list.filter((p) => matchesSearch(p, query.q!, locale));
+  if (query.q) {
+    // The search decides which products are listed (doc 28).
+    const found = new Set(searchCatalogue(query.q).found.map(({ p }) => p.id));
+    list = list.filter((p) => found.has(p.id));
+  }
   // The values of one parameter are "any of them"; parameters narrow down.
   if (on("tag") && query.tag?.length) {
     const tags = query.tag;
@@ -886,12 +866,31 @@ export function listProducts(
   const sort = query.sort ?? "recommended";
   list.sort(byProduct[sort] ?? byProduct.recommended);
 
+  // A search without a sorting of the customer's: the best answer first,
+  // among equals the products that offer the pack size the search names
+  // (doc 28.2). Such a product is shown as that size, and in the pack-size
+  // views only as that size; a `packSize` filter decides instead.
+  const search = query.q ? searchCatalogue(query.q) : null;
+  const named = query.packSize?.length ? null : (search?.info.packSize ?? null);
+  const offers = (p: ProductRecord) =>
+    named !== null && enabledVariants(p).some((v) => PACK_KEY(v) === named.key);
+  const sized = (p: ProductRecord): ProductQuery =>
+    named !== null && offers(p) ? { ...query, packSize: [named.key] } : query;
+  if (search && ["recommended", "relevance"].includes(sort)) {
+    const rank = new Map(search.found.map(({ p, rank }) => [p.id, rank]));
+    list.sort(
+      (a, b) =>
+        (rank.get(a.id) ?? 9) - (rank.get(b.id) ?? 9) ||
+        Number(offers(b)) - Number(offers(a)),
+    );
+  }
+
   let entries: Entry[];
   if (view === "product") {
-    entries = list.map((p) => ({ p, v: shownVariant(p, query) }));
+    entries = list.map((p) => ({ p, v: shownVariant(p, sized(p)) }));
   } else {
     const products = list
-      .map((p) => ({ p, sizes: passingVariants(p, query) }))
+      .map((p) => ({ p, sizes: passingVariants(p, sized(p)) }))
       .filter(({ sizes }) => sizes.length > 0);
     if (view === "variants_by_product") {
       entries = products.flatMap(({ p, sizes }) =>
@@ -934,6 +933,110 @@ export function listProducts(
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
     view,
+    ...(search ? { search: searchInfoOf(search.info, locale) } : {}),
+  };
+}
+
+/** `search` of an answer, the pack size labelled in the language asked. */
+function searchInfoOf(info: SearchInfo, locale: Locale): SearchInfo {
+  if (!info.packSize) return info;
+  const [, value, unit] = /^([\d.]+)(\D+)$/.exec(info.packSize.key) ?? [];
+  const number = locale === "de" ? value.replace(".", ",") : value;
+  const label = unit === "pcs" && locale === "de" ? "Stk." : unit;
+  return {
+    ...info,
+    packSize: { ...info.packSize, label: `${number} ${label}` },
+  };
+}
+
+/**
+ * What the search field shows while the customer types (doc 28.1): each
+ * kind at most as many as asked, and none where nothing is relevant.
+ */
+export function suggestSearch(
+  q: string,
+  locale: Locale,
+  limits: SuggestLimits,
+): SearchSuggestions {
+  const { items, total, search } = listProducts(
+    { q, view: "product", limit: Math.max(1, limits.limit) },
+    locale,
+  ) as ProductList;
+  const { found, words } = searchCatalogue(q);
+  const records = found.map(({ p }) => p);
+  // A large share of the products found: half of them, and not one alone.
+  const share = (count: number) => count >= 2 && count * 2 >= records.length;
+
+  const names = records.flatMap((p) => [pick(p.name, locale), ...p.keywords]);
+  const inCategory = countBy(records, (p) => [p.categoryId]);
+  const suggestedCategories = categories
+    .map((record) => ({
+      record,
+      name: pick(record.name, locale),
+      matchCount: inCategory.find((e) => e.value === record.id)?.count ?? 0,
+    }))
+    .map((entry) => ({ ...entry, named: namedBy(entry.name, words) }))
+    .filter(
+      (entry) =>
+        entry.named || (entry.matchCount > 0 && share(entry.matchCount)),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.named) - Number(a.named) || b.matchCount - a.matchCount,
+    )
+    .slice(0, limits.categories)
+    .map(({ record, name, matchCount }) => {
+      const parent = record.parentId
+        ? categories.find((c) => c.id === record.parentId)
+        : undefined;
+      const ids = new Set(descendantIds(record.id));
+      return {
+        id: record.id,
+        slug: pick(record.slug, locale),
+        name,
+        parent: parent
+          ? {
+              id: parent.id,
+              slug: pick(parent.slug, locale),
+              name: pick(parent.name, locale),
+            }
+          : null,
+        level: ancestorsOf(record).length,
+        productCount: products.filter((p) => ids.has(p.categoryId)).length,
+        matchCount,
+        highlight: marksOf(name, words),
+      };
+    });
+
+  const carried = countBy(records, (p) => (p.brand ? [p.brand] : [])).map(
+    (entry) => ({ ...entry, named: namedBy(entry.value, words) }),
+  );
+  const anyNamed = carried.some((entry) => entry.named);
+  const suggestedBrands = carried
+    .filter((entry) => entry.named || (!anyNamed && share(entry.count)))
+    .sort((a, b) => Number(b.named) - Number(a.named) || b.count - a.count)
+    .slice(0, limits.brands)
+    .map(({ value, count }) => ({
+      name: value,
+      productCount: count,
+      highlight: marksOf(value, words),
+    }));
+
+  return {
+    search: search!,
+    terms: found.length > 0 ? termsOf(names, words, q, limits.terms) : [],
+    categories: suggestedCategories,
+    brands: suggestedBrands,
+    products: {
+      items: (limits.limit > 0 ? items : []).map((item) => ({
+        ...item,
+        highlight: {
+          name: marksOf(item.name, words),
+          brand: item.brand ? marksOf(item.brand, words) : [],
+        },
+      })),
+      total,
+    },
   };
 }
 

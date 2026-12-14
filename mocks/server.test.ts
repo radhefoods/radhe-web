@@ -250,8 +250,138 @@ describe("catalogue", () => {
     const api = guestApi();
     const cumin = await api.listProducts({ q: "kreuzkum" }, { locale: "de" });
     expect(cumin.items[0]?.name).toBe("Kreuzkümmel, ganz");
-    const none = await api.listProducts({ q: "ümmel" }, { locale: "de" });
+    // A part of a longer word finds it too (doc 28: four letters or more).
+    const part = await api.listProducts({ q: "ümmel" }, { locale: "de" });
+    expect(part.items[0]?.name).toBe("Kreuzkümmel, ganz");
+    const none = await api.listProducts({ q: "xyzqq" });
     expect(none.total).toBe(0);
+    expect(none.search).toEqual({
+      query: "xyzqq",
+      correction: null,
+      alternatives: [],
+      packSize: null,
+    });
+    // Without words there is nothing to say about them.
+    expect((await api.listProducts({})).search).toBeUndefined();
+  });
+
+  it("reads a search as the API does: slips, sounds, other names, pack sizes (doc 28)", async () => {
+    const api = guestApi();
+    const names = async (q: string) =>
+      (await api.listProducts({ q })).items.map((p) => p.displayName);
+
+    // A slip: the typed word finds nothing, the corrected one is shown.
+    const slip = await api.listProducts({ q: "Basmti" });
+    expect(slip.items[0]?.name).toBe("Basmati Rice");
+    expect(slip.search?.correction).toEqual({
+      query: "basmati",
+      applied: true,
+    });
+    // A spelling that sounds the same, and a beginning in another spelling.
+    const sound = await api.listProducts({ q: "Tuwar Dal" });
+    expect(sound.items[0]?.name).toBe("Toor Dal");
+    expect(sound.search?.correction).toEqual({
+      query: "toor dal",
+      applied: true,
+    });
+    expect((await names("Ashir"))[0]).toMatch(/^Chakki Atta/);
+    // Another name of the thing, in English and in German.
+    expect(await names("Chickpeas")).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Chana Dal/)]),
+    );
+    expect(await names("Kichererbsen")).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Besan/),
+        expect.stringMatching(/^Chana Dal/),
+      ]),
+    );
+    // A pack size is a wish: the product is shown as that size.
+    const sized = await api.listProducts({ q: "basmati 5kg" });
+    expect(sized.search?.packSize).toEqual({ key: "5kg", label: "5 kg" });
+    expect(sized.items[0]?.slug).toBe("basmati-rice-5kg");
+    // Found in a description only, while a word close by names products.
+    const meant = await api.listProducts({ q: "Flower" });
+    expect(meant.total).toBeGreaterThan(0);
+    expect(meant.search?.correction).toEqual({
+      query: "flour",
+      applied: false,
+    });
+    // Nothing for all the words together: the shorter searches that work.
+    const apart = await api.listProducts({ q: "basmati chips" });
+    expect(apart.total).toBe(0);
+    expect(
+      apart.search?.alternatives.map((other) => other.query).sort(),
+    ).toEqual(["basmati", "chips"]);
+    // The best answer first: a name before a search keyword.
+    const order = await names("hald");
+    expect(order[0]).toMatch(/^Aloo Bhujia/);
+    expect(order.at(-1)).toMatch(/^Turmeric Powder/);
+    // "Relevance" is accepted, and is what a search does anyway.
+    expect(
+      (await api.listProducts({ q: "hald", sort: "relevance" })).items.map(
+        (p) => p.displayName,
+      ),
+    ).toEqual(order);
+  });
+
+  it("answers the dropdown of the search field in one call (doc 28.1)", async () => {
+    const api = guestApi();
+    const poha = await api.suggestSearch({ q: "Poh" });
+    expect(poha.search).toMatchObject({ query: "Poh", correction: null });
+    expect(poha.terms[0]).toEqual({ text: "poha", highlight: [[0, 3]] });
+    expect(poha.products.total).toBe(1);
+    expect(poha.products.items[0]).toMatchObject({
+      name: "Poha (Flattened Rice)",
+      highlight: { name: [[0, 3]], brand: [] },
+    });
+
+    // A brand that is being typed, and no other brand beside it.
+    const brand = await api.suggestSearch({ q: "Hald" });
+    expect(brand.brands).toEqual([
+      { name: "Haldiram's", productCount: 1, highlight: [[0, 4]] },
+    ]);
+    // A category named by the words, with the one above it.
+    const category = await api.suggestSearch({ q: "basm" }, { locale: "de" });
+    expect(category.categories[0]).toMatchObject({
+      slug: "basmati-reis",
+      name: "Basmati-Reis",
+      parent: { name: "Reis" },
+      level: 2,
+      highlight: [[0, 4]],
+    });
+    // A word found by its slip is marked whole.
+    const slip = await api.suggestSearch({ q: "Basmti" });
+    expect(slip.search.correction).toEqual({ query: "basmati", applied: true });
+    expect(slip.products.items[0]?.highlight.name).toEqual([[0, 7]]);
+
+    // The numbers are upper limits; 0 leaves a kind out.
+    const few = await api.suggestSearch({
+      q: "ma",
+      limit: 2,
+      terms: 1,
+      categories: 0,
+      brands: 0,
+    });
+    expect(few.products.items).toHaveLength(2);
+    expect(few.products.total).toBeGreaterThan(2);
+    expect(few.terms).toHaveLength(1);
+    expect(few.categories).toEqual([]);
+    expect(few.brands).toEqual([]);
+
+    // Nothing found: nothing of any kind, and no other search to try.
+    const none = await api.suggestSearch({ q: "xyzqq" });
+    expect(none).toMatchObject({
+      terms: [],
+      categories: [],
+      brands: [],
+      products: { items: [], total: 0 },
+    });
+    await expect(api.suggestSearch({ q: "a" })).rejects.toSatisfy((error) =>
+      hasErrorCode(error, "VALIDATION_FAILED"),
+    );
+    await expect(api.suggestSearch({ q: "rice", limit: 13 })).rejects.toSatisfy(
+      (error) => hasErrorCode(error, "VALIDATION_FAILED"),
+    );
   });
 
   it("filters by category including its sub-categories, and sorts", async () => {

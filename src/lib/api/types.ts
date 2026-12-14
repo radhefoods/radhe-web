@@ -526,8 +526,19 @@ export interface ProductDetail extends ProductSummary {
   updatedAt: IsoDateTime;
 }
 
+/**
+ * `relevance` (doc 28.2): the best answer of a search first. A search
+ * without `sort` is ordered so already, and without a search it means
+ * `recommended`, so the shop never has to send it.
+ */
 export type ProductSort =
-  "recommended" | "newest" | "price_asc" | "price_desc" | "discount" | "name";
+  | "recommended"
+  | "relevance"
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "discount"
+  | "name";
 
 /**
  * What one entry of a product list is (doc PRODUCT_DISPLAY_ORDER, section 4):
@@ -578,6 +589,96 @@ export interface ProductQuery {
  */
 export interface ProductList extends Page<ProductSummary> {
   view: ListingView;
+  /** Only with `q`, and only from an API that has the search of 2026-12-14. */
+  search?: SearchInfo;
+}
+
+// --- 28 Product search --------------------------------------------------------
+
+/**
+ * A part of a text that answers a search: the characters from `start` up
+ * to, not including, `end` (`text.slice(start, end)`). The ranges of one
+ * text come in order and never overlap.
+ */
+export type HighlightRange = readonly [start: number, end: number];
+
+/** How the API read the words of a search (doc 28.3). */
+export interface SearchInfo {
+  /** The search as it was typed, trimmed. */
+  query: string;
+  /**
+   * The search with its slips put right. `applied`: the typed words find
+   * nothing of their own and the products are those of `query` ("Showing
+   * results for …"); else the typed words find products too ("Did you
+   * mean …?").
+   */
+  correction: { query: string; applied: boolean } | null;
+  /** Only when nothing is found: shorter searches that find something. */
+  alternatives: { query: string; total: number }[];
+  /** The pack size the search names; `key` has the form of the filter. */
+  packSize: { key: string; label: string } | null;
+}
+
+export interface SuggestedTerm {
+  text: string;
+  highlight: HighlightRange[];
+}
+
+export interface SuggestedCategory {
+  id: Id;
+  slug: string;
+  name: string;
+  parent: { id: Id; slug: string; name: string } | null;
+  /** 1 for a top category. */
+  level: number;
+  /** Products the shop offers in it and below it. */
+  productCount: number;
+  /** How many of the products found are among them. */
+  matchCount: number;
+  highlight: HighlightRange[];
+}
+
+export interface SuggestedBrand {
+  /** What goes into the `brand` filter of the list. */
+  name: string;
+  /** How many of the products found carry it. */
+  productCount: number;
+  highlight: HighlightRange[];
+}
+
+/** A product entry of the list, with the parts of it that answer the search. */
+export interface SuggestedProduct extends ProductSummary {
+  /** Of `name` (they fit `displayName` too) and of `brand`. */
+  highlight: { name: HighlightRange[]; brand: HighlightRange[] };
+}
+
+/**
+ * How many entries of each kind to answer at most (doc 28.1): `limit`
+ * products (0 to 12), and 0 to 10 of each other kind.
+ */
+export interface SuggestLimits {
+  limit: number;
+  terms: number;
+  categories: number;
+  brands: number;
+}
+
+export interface SuggestQuery extends Partial<SuggestLimits> {
+  q: string;
+}
+
+/**
+ * Everything the dropdown of the search field shows for the words typed
+ * (`GET /v1/store/search/suggest`), each kind in the order to show it. A
+ * kind with nothing relevant is an empty list.
+ */
+export interface SearchSuggestions {
+  search: SearchInfo;
+  terms: SuggestedTerm[];
+  categories: SuggestedCategory[];
+  brands: SuggestedBrand[];
+  /** `total`: every product the search finds, the number of the results page. */
+  products: { items: SuggestedProduct[]; total: number };
 }
 
 /** One value of a facet and how many products choosing it would leave. */

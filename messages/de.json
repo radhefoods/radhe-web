@@ -36,7 +36,16 @@
     "searchBrowse": "In einer Kategorie stöbern",
     "searchNothingHint": "Prüfen Sie die Schreibweise oder versuchen Sie ein kürzeres oder allgemeineres Wort.",
     "searchClear": "Suche leeren",
-    "searchIn": "in {parent}"
+    "searchIn": "in {parent}",
+    "searchShowing": "Ergebnisse für <b>{query}</b>",
+    "searchDidYouMean": "Meinten Sie <b>{query}</b>?",
+    "searchTry": "Versuchen Sie:",
+    "searchAlternative": "{query} ({total})",
+    "searchBusy": "Bitte versuchen Sie es gleich noch einmal.",
+    "searchStatus": "{products, plural, one {# Produkt} other {# Produkte}}{suggestions, plural, =0 {} one {, # Vorschlag} other {, # Vorschläge}}",
+    "searchStatusShowing": "Ergebnisse für {query}.",
+    "searchStatusDidYouMean": "Meinten Sie {query}?",
+    "searchStatusTry": "Versuchen Sie: {searches}."
   },
   "nav": {
     "categories": "Kategorien",
@@ -171,6 +180,11 @@
     "emptyTitle": "Nichts gefunden",
     "emptyText": "Kein Produkt passt zu diesen Filtern.",
     "emptySearchText": "Für „{query}“ haben wir nichts gefunden. Prüfen Sie die Schreibweise oder versuchen Sie ein kürzeres Wort.",
+    "emptySearchAlternatives": "Keine Produkte zu „{query}“.",
+    "searchShowing": "Ergebnisse für <b>{query}</b>",
+    "searchDidYouMean": "Meinten Sie <link>{query}</link>?",
+    "searchTry": "Versuchen Sie:",
+    "searchAlternative": "{query} ({total})",
     "emptyCategoryText": "In dieser Kategorie gibt es noch keine Produkte.",
     "showAll": "Alle Produkte anzeigen",
     "pagination": "Seiten",
@@ -187,6 +201,7 @@
     "sortBy": "Sortieren nach",
     "sort": {
       "recommended": "Empfohlen",
+      "relevance": "Relevanz",
       "newest": "Neueste zuerst",
       "price_asc": "Preis aufsteigend",
       "price_desc": "Preis absteigend",

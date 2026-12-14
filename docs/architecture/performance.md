@@ -84,7 +84,7 @@ These are the only splits made by hand. `next/dynamic` and `React.lazy` are not 
 | No "who is here" for a visitor | Without the sign-in hint the browser does not ask `GET /v1/store/me` | `src/features/session/session.ts` |
 | The cart with the session | A browser that signed in before asks for the cart together with the session, not one round trip later; calls that find the access cookie lapsed share one refresh | `src/features/cart/cart.tsx`, `src/lib/api/session-transport.ts` |
 | Quick taps as one request | Plus and minus are collected for 300 ms per pack size | `DEBOUNCE_MS` in `src/features/cart/cart.tsx` |
-| The search waits for a pause | 250 ms without typing before the API is asked; an answer is fresh for a minute, the suggestions of the empty field for five. The categories it suggests cost no request: they are matched against the tree the page already holds | `src/components/shell/search-form.tsx`, `src/features/catalogue/category-search.ts` |
+| The search waits for a pause | 200 ms without typing before the API is asked, once, for every kind of entry (`GET /v1/store/search/suggest`); the request for outdated words is cancelled; an answer is fresh for a minute, the suggestions of the empty field for five | `src/components/shell/search-form.tsx`, `src/features/catalogue/search-suggest.ts` |
 | Defaults of the browser's cache | An answer is fresh for 30 seconds; a failed query is asked again twice at most, and only when asking again can help | `createQueryClient` in `src/features/providers.tsx` |
 
 ## Fewer renders

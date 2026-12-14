@@ -36,7 +36,16 @@
     "searchBrowse": "Browse a category",
     "searchNothingHint": "Check the spelling, or try a shorter or more general word.",
     "searchClear": "Clear the search",
-    "searchIn": "in {parent}"
+    "searchIn": "in {parent}",
+    "searchShowing": "Showing results for <b>{query}</b>",
+    "searchDidYouMean": "Did you mean <b>{query}</b>?",
+    "searchTry": "Try:",
+    "searchAlternative": "{query} ({total})",
+    "searchBusy": "Please try again in a moment.",
+    "searchStatus": "{products, plural, one {# product} other {# products}}{suggestions, plural, =0 {} one {, # suggestion} other {, # suggestions}}",
+    "searchStatusShowing": "Showing results for {query}.",
+    "searchStatusDidYouMean": "Did you mean {query}?",
+    "searchStatusTry": "Try: {searches}."
   },
   "nav": {
     "categories": "Categories",
@@ -171,6 +180,11 @@
     "emptyTitle": "Nothing found",
     "emptyText": "No product matches these filters.",
     "emptySearchText": "We found nothing for “{query}”. Check the spelling or try a shorter word.",
+    "emptySearchAlternatives": "No products match “{query}”.",
+    "searchShowing": "Showing results for <b>{query}</b>",
+    "searchDidYouMean": "Did you mean <link>{query}</link>?",
+    "searchTry": "Try:",
+    "searchAlternative": "{query} ({total})",
     "emptyCategoryText": "This category has no products yet.",
     "showAll": "Show all products",
     "pagination": "Pages",
@@ -187,6 +201,7 @@
     "sortBy": "Sort by",
     "sort": {
       "recommended": "Recommended",
+      "relevance": "Relevance",
       "newest": "Newest first",
       "price_asc": "Price: low to high",
       "price_desc": "Price: high to low",

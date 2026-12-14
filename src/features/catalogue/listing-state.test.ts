@@ -313,4 +313,12 @@ describe("pageWindow", () => {
     expect(pageWindow(10, 10)).toEqual([1, null, 9, 10]);
     expect(pageWindow(2, 10)).toEqual([1, 2, 3, null, 10]);
   });
+
+  it("reads `sort=relevance` as the default: a search is ordered so anyway", () => {
+    const state = parseListingState({ q: "dal", sort: "relevance" });
+    expect(state.sort).toBe("recommended");
+    // No sorting is sent unless the customer chose one (doc 28.2).
+    expect(toProductQuery(state).sort).toBeUndefined();
+    expect(toSearchParams(state)).toEqual({ q: "dal" });
+  });
 });

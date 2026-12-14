@@ -14,6 +14,10 @@ import type {
 // API accepts before it is sent on: a hand-edited address must not produce
 // an error.
 
+// `recommended` is the sorting of a list that names none: the admin's
+// order, and for a search the best answer first (doc 28.2), which the
+// menu then calls "Relevance". `relevance` itself is never kept or sent:
+// in the address it reads as the default, which means the same.
 export const SORTS: readonly ProductSort[] = [
   "recommended",
   "newest",
@@ -107,7 +111,8 @@ function isStorageType(value: string): value is StorageType {
 
 export function parseListingState(params: RawParams): ListingState {
   const q = first(params.q)?.trim().slice(0, 80);
-  const sort = first(params.sort) as ProductSort | undefined;
+  const named = first(params.sort) as ProductSort | undefined;
+  const sort = named === "relevance" ? "recommended" : named;
   const page = Number(first(params.page));
   const min = cents(first(params.minPrice));
   const max = cents(first(params.maxPrice));

@@ -8,7 +8,8 @@ Copies of documents of the backend (`radhe-api`), as they were when the shop's s
 
 | Document | Holds | State of the copy | In the backend today (`radhe-api/docs/`) |
 | --- | --- | --- | --- |
-| [store-api.md](store-api.md) | The reference of every call of the store API, in numbered sections | 2026-11-26 | `api/store-api.md` |
+| [store-api.md](store-api.md) | The reference of every call of the store API, in numbered sections. New in this copy: section 28 (product search), `search` and `sort=relevance` in section 7, item 23 of the checklist | 2026-12-14, from the working tree of `radhe-api` on top of commit `e4da7cd` (not committed there yet) | `api/store-api.md` |
+| [search.md](search.md) | The product search of 2026-12-14: what is searched, how a search is read (slips, sounds, other names, pack sizes), the order of the answers, corrections and "Did you mean?", `GET /v1/store/search/suggest` for the dropdown with its limits and marks, what the shop does and what to test (sections 8 and 10). The shop is built against it since 2026-12-14 ([Search](../../features/search.md)); the shop's API did not have the route that day. The brief was `radhe-api/docs/integration/prompts/retail-website-search.md` | 2026-12-14, the same working tree | `features/search.md` |
 | [stock-alerts.md](stock-alerts.md) | Back-in-stock emails ("Notify me"): the rules, the statuses, the calls, the errors, what the website and the admin panel do | 2026-11-26 | `features/stock-alerts.md` |
 | [customer-auth.md](customer-auth.md) | Sign-up, sign-in and password recovery with email and password | 2026-10-18 | `features/customer-accounts.md` |
 | [customer-accounts.md](customer-accounts.md) | The sign-up code, guest checkout, closing an account, address labels, the account overview, several wishlists, referrals, problem reports | 2026-11-16 | `features/customer-accounts.md`, `features/referrals.md`, `features/problem-reports.md` |
@@ -73,6 +74,7 @@ Comments in `src/`, `mocks/` and `e2e/` name these documents in two older ways. 
 | 11 | Invoices and credit notes | 24 | Points and rewards (loyalty coins) |
 | 12 | Returns | 25 | Box-based shipping |
 | 26 | Back-in-stock emails ("Notify me") | 27 | Trustpilot (not built in the shop) |
+| 28 | Product search | | |
 
 ## 4. Taking a new copy
 

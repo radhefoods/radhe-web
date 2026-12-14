@@ -36,6 +36,7 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 25. Box-based shipping
 26. Back-in-stock emails ("Notify me")
 27. Trustpilot
+28. Product search (the search field, corrections, "Did you mean?")
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
 
@@ -717,7 +718,7 @@ All image URLs are absolute, WebP, immutable (cache them for a year). A picture 
 | Field | Type | Description |
 | ----- | ---- | ----------- |
 | `canOrder` | boolean | Whether this pack size can be put in an order at this moment: the product and the size are switched on and the stock covers the smallest order. This is the "add to cart" button state. |
-| `reason` | `null` \| `product_unavailable` \| `sold_out` | Why not. `product_unavailable`: Radhe Foods switched the product or this size off for ordering. `sold_out`: the stock of this size does not cover `minQuantity`. |
+| `reason` | `null` \| `product_unavailable` \| `sold_out` | Why not. `product_unavailable`: Radhe Foods switched the product or this size off for ordering, or holds the product back until its information is complete. `sold_out`: the stock of this size does not cover `minQuantity`. |
 | `minQuantity` | int | Least packs per order line (the product's `quantity.min`, the same for every size). |
 | `maxQuantity` | int | Most packs in one order line: the product's limit per order (`quantity.max`) and the packs of this size in stock, whichever is lower. `0` when sold out. |
 | `remaining` | int | Packs of this size in stock. Nothing is reserved before the payment, so this is what every customer sees; it can still change until a payment goes through. |
@@ -807,7 +808,7 @@ Products carry no other stock field: `remaining` is the number to use for "only 
 | ----- | ---- | ----------- |
 | `locale` | `en` \| `de` | |
 | `category` | string (slug) | Products of the category and its sub-categories. |
-| `q` | string, 2–80 chars | Search. Every word must begin a word of the product name, subtitle, brand, tags, search keywords or the article number of any of its sizes (umlauts are folded: `musli` finds `Müsli`). |
+| `q` | string, 2–80 chars | Search (section 28). Every word must be found in the product: name, subtitle, descriptions, brand, categories, tags, search keywords, pack sizes or the article number of any of its sizes. Slips (`basmti`), spellings that sound the same (`magi`), other names (`chickpeas` finds Chana), beginnings and parts of words are understood; umlauts are folded (`musli` finds `Müsli`). A pack size in the search (`rice 5kg`) puts the products with that size first and shows them as that size. The answer then has `search`. |
 | `tag` | string, repeatable | Labels. A product matches when it has any of them: `tag=vegan&tag=new`. |
 | `brand` | string ≤80, repeatable | Brands, any of them: `brand=Amul&brand=Tata`. |
 | `storageType` | `ambient` \| `chilled` \| `frozen`, repeatable | Any of them. |
@@ -817,7 +818,7 @@ Products carry no other stock field: `remaining` is the number to use for "only 
 | `orderable` | boolean | `true`: only products with an enabled size that can be ordered **now** (switched on, and its stock covers the smallest order). `false` is accepted and changes nothing. |
 | `featured` | boolean | |
 | `minPrice`, `maxPrice` | int cents, ≥0 | On the price of the default size. |
-| `sort` | `recommended` (default) \| `newest` \| `price_asc` \| `price_desc` \| `discount` \| `name` | `recommended` is the admin's order: the categories in navigation order, within a category the positions set in the panel. In the `product` view `price_*` and `discount` use the default size; in the pack-size views they order the entries one by one by their own price or discount (the sizes of a product are then no longer together). `name` and `newest` keep the grouping or the rounds. |
+| `sort` | `recommended` (default) \| `relevance` \| `newest` \| `price_asc` \| `price_desc` \| `discount` \| `name` | `recommended` is the admin's order: the categories in navigation order, within a category the positions set in the panel. **With `q`, `recommended` (and so a search without `sort`) and `relevance` put the best answer first** (section 28.2); without `q`, `relevance` means `recommended`. In the `product` view `price_*` and `discount` use the default size; in the pack-size views they order the entries one by one by their own price or discount (the sizes of a product are then no longer together). `name` and `newest` keep the grouping or the rounds. |
 | `view` | `product` \| `variants_by_product` \| `variants_by_size` | What one entry is (see Purpose). Left out: the `listingView` of the category when `category` is given, else `product`. The home page sends `variants_by_size`, search and "All products" send `variants_by_product`. |
 | `page` | int 1–500, default 1 | |
 | `limit` | int 1–100, default 24 | |
@@ -879,6 +880,7 @@ Products carry no other stock field: `remaining` is the number to use for "only 
 }
 ```
 
+- With `q` the answer also has `search { query, correction, alternatives, packSize }`: how the words were read, a corrected spelling, and shorter searches when nothing is found (section 28.3). Without `q` the field is absent.
 - `view` is the view that was applied. In the pack-size views `total`, `totalPages` and `limit` count entries, that is pack sizes, not products; for a "N products" label use `total` of `GET /v1/store/products/facets`, which always counts products.
 - In the pack-size views the filters `packSize`, `onSale`, `orderable`, `minPrice` and `maxPrice` hold for the size of each entry: a product whose 200 g is sold out and whose 500 g is in stock appears once with `orderable=true`, as the 500 g. The rounds of `variants_by_size` are formed from the sizes that remain after the filters. Entries whose size cannot be ordered are still listed without `orderable=true`, with `ordering.canOrder: false`.
 - `id` is the product; `variantId`, `sku`, `slug`, `displayName`, `packSize`, `pricing`, `ordering` and `image` belong to the pack size the entry shows (the one with `isSelected: true` in `variants`). `name` is the product name without the size; `displayName` is the title of the card. In the pack-size views two entries can share `id` (one product) and always differ in `variantId`: key the cards by `variantId`.
@@ -900,7 +902,7 @@ Products carry no other stock field: `remaining` is the number to use for "only 
 
 **Authentication:** none.
 
-**Parameters:** the same as `GET /v1/store/products`. `page`, `limit` and `sort` are accepted and ignored.
+**Parameters:** the same as `GET /v1/store/products`. `page`, `limit` and `sort` are accepted and ignored. `q` is the same search as in the list (section 28); the answer has no `search` field.
 
 **Counting rule:** each facet is counted **without its own filter and with all the others**. With `brand=Amul` chosen, `brands` still lists Tata with the number of products that choosing Tata too would add (the values of one facet are "any of"), while `tags`, `packSizes` and the price facets count only among Amul's products. `total` is the number of products with every filter applied, the `total` of the list. A product with several pack sizes counts once, except in `packSizes`, where each of its enabled sizes counts.
 
@@ -1456,7 +1458,7 @@ The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the lin
 **Body:** `{ "code": "diwali10" }` (any case, at most 40 characters). **Rate limit:** 20 per minute.
 
 - `200`: the bill with the discount (the code replaces one applied before).
-- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason }`; nothing is kept. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer paid one with it), `below_minimum`, `nothing_eligible` (every product in the cart is on sale and the code excludes those).
+- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason }`; nothing is kept. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart is on sale and the code excludes those).
 
 #### `DELETE /v1/store/checkout/discount`
 
@@ -1569,6 +1571,7 @@ After the payment:
 **Possible Errors:**
 
 - `409 ORDER_NOT_PAYABLE` – `details: { status, paymentStatus }`: the order is paid ("This order is paid."), cancelled, or online payment is not set up on the server (`canPayOnline` is `false` in every one of these cases, so the button should not be shown).
+- `409 ORDER_NOT_PAYABLE` with `details: { status: "cancelled", paymentStatus, reason: "discount_unavailable", discount: { code, reason } }` – the order was made with a discount code that is no longer available (someone else took its last use, or the customer paid another order with it). The order is cancelled by this call: say "The discount code of this order is no longer available. Please order again." and lead back to the cart.
 - `502 PAYMENT_PROVIDER_ERROR`, `404 ORDER_NOT_FOUND`, `429 RATE_LIMITED`.
 
 ### 10.4 The way back from Stripe
@@ -1815,7 +1818,7 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 
 ### Cart line issue / ordering reason
 
-`product_unavailable` (the product or the pack size is switched off), `sold_out` (the stock of the pack size does not cover the smallest order), both from the ordering rule and per pack size; plus cart-only `product_not_found` (the pack size or its product is gone, or the product is not active), `quantity_below_minimum`, `quantity_above_maximum`, `too_heavy` (one pack is heavier than a box may be; only while delivery is priced by the box and the admin chose not to send such packs).
+`product_unavailable` (the product or the pack size is switched off, or the product is held back until its information is complete), `sold_out` (the stock of the pack size does not cover the smallest order), both from the ordering rule and per pack size; plus cart-only `product_not_found` (the pack size or its product is gone, or the product is not active), `quantity_below_minimum`, `quantity_above_maximum`, `too_heavy` (one pack is heavier than a box may be; only while delivery is priced by the box and the admin chose not to send such packs).
 
 ### Delivery methods
 
@@ -1876,6 +1879,7 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 20. Referrals (section 21): the code, the link and the invitees in the account.
 21. Order reviews (section 22): the review form (stars and words, both required) on a delivered order, the "Reviews" page in the account, the "What our customers say" section from the public endpoint; no stars on products.
 22. Problem reports (section 23): the "Report a problem" page from a delivered order, the photos, the report page with its history, the reports list in the account.
+23. Search (section 28, [search.md](../features/search.md)): the dropdown of the search field from one call, `GET /v1/store/search/suggest`, after a pause in typing and with outdated requests cancelled; the marks from `highlight`; "Showing results for …" and "Did you mean …?" from `search.correction`; the results page from `GET /v1/store/products?q=…` without `sort`.
 
 ---
 
@@ -2036,7 +2040,7 @@ Added on 2026-11-02 ([rewards.md](../features/rewards.md) has the long version, 
 Added on 2026-11-20 ([shipping/retail-website.md](../features/shipping/retail-website.md) has the long version, with full answers, the texts in English and German and the scenarios to test). The admin can price delivery by the boxes an order needs: every time the goods reach a threshold again, the delivery of one more box is free, and every other box costs a fee. It can be off; the shop then charges the flat delivery fee as before, `shipping` of a bill is `null` and nothing below applies. Amounts are cents with VAT included, weights whole grams.
 
 - `GET /v1/store/settings` carries `shipping { boxBased, countries, freeThresholdPerBox, maxBoxWeight, boxCapacity, feeTiers }`. With `boxBased: false` the four rule fields are `null`. With `boxBased: true`: `freeThresholdPerBox` cents of goods per free box (`null`: never free by value), `maxBoxWeight` grams a box may weigh, `boxCapacity` grams of goods it holds, `feeTiers[] { upTo, fee }` what one paid box costs for goods up to `upTo` cents (included; the last tier has `upTo: null`); and `deliveryFee { tiers, freeFrom }` then states the same rules for an order of one box.
-- Every bill (section 8: the cart, the preview, the answers of the checkout discount and rewards calls) carries `shipping`: `orderValue` (the goods after the discount code and the coins: the figure every threshold looks at), `requiredBoxes`, `unlockedFreeBoxes` (`floor(orderValue / freeThresholdPerBox)`), `freeBoxes` (`min(requiredBoxes, unlockedFreeBoxes)`), `paidBoxes`, `freeThresholdPerBox`, `missingForNextFreeBox` (cents of goods to one more free box), `missingForFreeDelivery` (cents until every box of this order is free; `0` when it is), `feePerPaidBox`, `fee` (`paidBoxes × feePerPaidBox`, the same as `totals.deliveryFee`), `regularFee` (the fee without a free-delivery code), `freeByCode`, `weight { goods, packaging, total, estimated }`, `box { maxWeight, tareWeight, capacity }`, `boxes[] { number, weight, remaining, utilization, separate, overweight, free, fee }` (the first 50; `utilization` in whole percent of `box.maxWeight`; `separate`: a pack that travels as a parcel of its own) and `currentBox { number, weight, remaining, utilization } | null` (the box the next goods go into). Lines carry `weight { unit, total, estimated }`.
+- Every bill (section 8: the cart, the preview, the answers of the checkout discount and rewards calls) carries `shipping`: `orderValue` (the goods after the discount code and the coins: the figure every threshold looks at), `requiredBoxes`, `unlockedFreeBoxes` (`floor(orderValue / freeThresholdPerBox)`), `freeBoxes` (`min(requiredBoxes, unlockedFreeBoxes)`), `paidBoxes`, `freeThresholdPerBox`, `missingForNextFreeBox` (cents of goods to one more free box), `missingForFreeDelivery` (cents until every box of this order is free; `0` when it is), `feePerPaidBox`, `fee` (`paidBoxes × feePerPaidBox`, the same as `totals.deliveryFee`), `regularFee` (the fee without a free-delivery code), `freeByCode`, `weight { goods, packaging, total, estimated }`, `box { maxWeight, tareWeight, capacity }`, `boxes[] { number, weight, remaining, utilization, separate, overweight, free, fee }` (the first 50; `utilization` in whole percent of `box.maxWeight`; `separate`: a pack that travels as a parcel of its own) and `currentBox { number, weight, remaining, utilization } | null` (the box the next goods go into). Lines carry `weight { unit, total, estimated }`. Since 2026-12-08 the weight of a pack is its pack size (500 g → 500, 5 kg → 5000, 250 ml → 250, times the quantity): `weight.packaging` and `box.tareWeight` are always `0`, `weight.total` equals `weight.goods`, and `estimated` is true only for a pack sold by the piece.
 - The shop displays these figures and never works them out: packs are not divided, so the number of boxes is not the weight divided by the capacity.
 - A discount code and coins are taken off the goods before the boxes are counted, so either can cost a free box; the bill after applying them says so.
 - Discount codes have a third type, `free_delivery`: `discount { type: "free_delivery", value: 0, amount: 0, applied: true }`. It takes nothing off the goods (`totals.discount` is `0`: show no discount row) and makes the delivery free: `totals.deliveryFee` is `0`, and under the box rules `shipping.freeByCode` is `true` and `shipping.regularFee` says what it saved. It works under the flat fee too.
@@ -2064,3 +2068,99 @@ Added on 2026-11-25 ([trustpilot.md](../features/trustpilot.md) has the long ver
 - `reviews` are the newest reviews whatever their stars, as many as the admin set (none when the admin switched them off). Show them as they come: none left out, none reordered.
 - The answer comes from a copy the API keeps; the shop never calls Trustpilot. Invitations to review are sent by Trustpilot after a delivery; the shop has nothing to do for them.
 - These are not the order reviews of section 22: two sources, two sections of the shop.
+
+## 28. Product search
+
+Added on 2026-12-14 ([search.md](../features/search.md) has the long version: what is searched, how words are read, the order, the synonym groups). The search runs in the API; the shop shows what it answers, in the order it answers.
+
+### 28.1 `GET /v1/store/search/suggest`
+
+**Purpose:** everything the dropdown of the search field shows while the customer types, in one call: search terms, categories, brands, the first products, and how the words were read.
+
+**Authentication:** none.
+
+**Parameters (query):**
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `q` | string, 2–80 chars, **required** | What was typed so far. |
+| `locale` | `en` \| `de` | |
+| `limit` | int 0–12, default 6 | Products to answer. |
+| `terms` | int 0–10, default 5 | Search terms to answer at most. |
+| `categories` | int 0–10, default 4 | Categories to answer at most. |
+| `brands` | int 0–10, default 4 | Brands to answer at most. |
+
+The numbers are upper limits: a kind with nothing relevant answers an empty list, and no brand or category is added to fill a row. `0` leaves a kind out.
+
+**Success Response (200):**
+
+```json
+{
+  "search": { "query": "Poh", "correction": null, "alternatives": [], "packSize": null },
+  "terms": [
+    { "text": "poha", "highlight": [[0, 3]] },
+    { "text": "thin poha", "highlight": [[5, 8]] }
+  ],
+  "categories": [
+    {
+      "id": "66f0…",
+      "slug": "poha-mamra-vermicelli",
+      "name": "Poha, Mamra & Vermicelli",
+      "parent": { "id": "66ef…", "slug": "snacks", "name": "Snacks" },
+      "level": 2,
+      "productCount": 31,
+      "matchCount": 12,
+      "highlight": [[0, 3]]
+    }
+  ],
+  "brands": [],
+  "products": {
+    "items": [
+      {
+        "id": "66f3…",
+        "variantId": "66f4…",
+        "slug": "annam-thick-poha-1kg",
+        "name": "Annam Thick Poha",
+        "displayName": "Annam Thick Poha (1 kg)",
+        "brand": "Annam",
+        "…": "every field of an entry of GET /v1/store/products",
+        "highlight": { "name": [[12, 15]], "brand": [] }
+      }
+    ],
+    "total": 14
+  }
+}
+```
+
+- `terms[]`: searches the typed letters may become, the most common first, in the language of `locale`. Choosing one searches for `text`.
+- `categories[]`: the categories the search is about. `slug` opens the category page; `parent` is the category above it or `null`; `level` is 1 for a top category; `productCount` counts the products the shop offers in it and below it, `matchCount` how many of the products found are among them.
+- `brands[]`: the brands the search is about. `name` goes into the `brand` filter of the list; `productCount` is how many of the products found carry it. A placeholder ("N/A") is never a brand.
+- `products.items[]`: the first `limit` products, the best answer first, each the entry of `GET /v1/store/products` in the `product` view, shown as the pack size the search names where the product offers it. `products.total` is every product the search finds, the number of the results page.
+- `highlight`: the parts of a text that answer the search, as pairs `[start, end)` of character positions (`text.slice(start, end)`), in order and never overlapping: of `text` on a term, of `name` on a category and a brand, and on a product `highlight.name` of `name` (it fits `displayName`, which begins with the name) and `highlight.brand` of `brand`. A beginning is marked as far as it was typed, a word found by its sound or with a slip is marked whole, and a product found by another name or its description has no marks. Mark with these ranges; do not look for the typed letters in the text.
+- Call it after a pause in typing of 150 to 250 ms, cancel the request that is still running when the text changes, and show only the answer for the text now in the field.
+
+**Possible Errors:** `400 VALIDATION_FAILED` (`q` missing, shorter than 2 or longer than 80 characters; a number outside its range; an unknown parameter), `429` (the rate limit of section 0).
+
+### 28.2 The order of a search
+
+`GET /v1/store/products?q=…` without `sort`, with `sort=recommended` or with `sort=relevance`: the best answer first. In this order: the product whose name is the search; whole words in name, brand or article number; beginnings of words and words that sound the same; subtitle, category, pack size; search keywords, tags and other names of the thing; parts of longer words; words with a slip; descriptions. Among equal answers, products that offer the pack size of the search come first, then products that can be ordered now (a sold-out product is never hidden), then the order of the shop. A product is listed once. With any other `sort`, the search decides which products are listed and the sort decides their order.
+
+### 28.3 `search`: how the words were read
+
+Part of the answer of `GET /v1/store/products` when `q` is sent, and of `GET /v1/store/search/suggest`.
+
+```json
+{
+  "query": "Basmti",
+  "correction": { "query": "basmati", "applied": true },
+  "alternatives": [],
+  "packSize": null
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `query` | The search as it was typed. |
+| `correction` | `null`, or the search with its slips put right. `applied: true`: the typed words find nothing of their own and the products are those of `correction.query`; show "Showing results for **basmati**". `applied: false`: the typed words find products of their own and another spelling finds far more; show "Did you mean **flour**?" as a link that searches for `correction.query`. |
+| `alternatives` | Only when nothing is found: up to three shorter searches that find something, `[{ "query": "basmati", "total": 18 }]`, the most products first. Empty when nothing similar exists. |
+| `packSize` | `null`, or the pack size the search names: `{ "key": "5kg", "label": "5 kg" }`; `key` has the form of the `packSize` filter. Products that offer it come first and are shown as that size; in the pack-size views such a product shows only the card of that size. A `packSize` filter, when sent, decides instead. |

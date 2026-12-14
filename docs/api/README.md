@@ -177,7 +177,7 @@ One `QueryClient` per tab, made in `src/features/providers.tsx`.
 | `["issues", locale]`, `["issue", NUMBER, locale]` | `listIssues`, `getIssue` | 0 | `src/features/issues/issues.ts` (keys) |
 | `["order-issues", NUMBER, locale]` | `getOrderIssues` | 30 s on the order page, 0 on the report form | same |
 | `["product-ordering", productId, locale]` | `getProduct` | 30 s | `src/components/catalogue/product-purchase.tsx` |
-| `["search-suggestions", locale, q]`, `["search-brands", locale, q]` | `listProducts`, `getProductFacets` | 60 s, no retry | `src/components/shell/search-form.tsx` |
+| `["search-suggest", locale, q, limit, terms, categories, brands]` | `suggestSearch` (for an API without the route: `listProducts`, `getProductFacets`) | 60 s, no retry, the answer of before kept while the next is on its way | `src/components/shell/search-form.tsx` |
 | `["search-recommended", locale]`, `["search-popular", locale]` | `listProducts` | 5 min, no retry | same |
 
 The keys do not name the customer. When the session ends, or another customer signs in, `forgetCachedData` removes everything but `["session"]`; signing out loads the page afresh. A call that changes something writes the answer into the cache where the API answers the whole object (the bill, the wishlist, the address list) and invalidates the keys that depend on it, `["account", "overview"]` among them. The rules of the state are in [architecture/state-management.md](../architecture/state-management.md).
