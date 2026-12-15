@@ -64,6 +64,8 @@ describe("applying a code", () => {
       amount: 260,
       applied: true,
       reason: null,
+      // A code for all products.
+      scope: null,
     });
     expect(bill.lines[0]).toMatchObject({
       unitPrice: 1299,
@@ -280,5 +282,179 @@ describe("at the checkout", () => {
       .applyDiscount("  ")
       .catch((caught: unknown) => caught);
     expect(hasErrorCode(empty, "VALIDATION_FAILED")).toBe(true);
+  });
+});
+
+// Codes for categories and brands (discount-codes.md 2.1, 2026-12-14).
+describe("a code for categories or brands", () => {
+  const lineOf = (bill: { lines: { variantId: string }[] }, id: string) =>
+    bill.lines.find((line) => line.variantId === id);
+
+  it("takes its discount off the lines of its products only, and the bill says what it is for", async () => {
+    const { api } = await withAtta();
+    await api.setCartItem(SKU.basmati1kg, 1); // rice, 5.99
+    const bill = await api.applyDiscount("RICE10");
+    expect(bill.discount).toMatchObject({
+      code: "RICE10",
+      amount: 60,
+      applied: true,
+      scope: {
+        categories: [{ slug: "rice", name: "Rice" }],
+        brands: [],
+      },
+    });
+    // A category includes the ones under it: basmati rice is rice.
+    expect(lineOf(bill, SKU.basmati1kg)).toMatchObject({ discountAmount: 60 });
+    expect(lineOf(bill, SKU.chakkiAtta5kg)).toMatchObject({
+      discountAmount: 0,
+      lineTotal: 2598,
+    });
+    expect(bill.totals.discount).toBe(60);
+    // The names come in the language of the request.
+    const german = await api.getCart({ locale: "de" });
+    expect(german.discount?.scope?.categories).toMatchObject([
+      { slug: "reis", name: "Reis" },
+    ]);
+  });
+
+  it("names a brand, and with both a product must match a category and a brand", async () => {
+    const { api } = await withAtta();
+    await api.setCartItem(SKU.turmeric100g, 2); // MDH, 2 × 1.79
+    const brand = await api.applyDiscount("MDH15");
+    expect(brand.discount?.scope).toEqual({ categories: [], brands: ["MDH"] });
+    expect(lineOf(brand, SKU.turmeric100g)).toMatchObject({
+      discountAmount: Math.round(358 * 0.15),
+    });
+    expect(lineOf(brand, SKU.chakkiAtta5kg)).toMatchObject({
+      discountAmount: 0,
+    });
+
+    // India Gate rice only: the fixed amount is never more than those cost.
+    await api.setCartItem(SKU.basmati1kg, 1);
+    const both = await api.applyDiscount("GATERICE5");
+    expect(both.discount).toMatchObject({
+      amount: 500,
+      scope: {
+        categories: [{ slug: "rice", name: "Rice" }],
+        brands: ["India Gate"],
+      },
+    });
+    expect(both.lines.map((line) => line.discountAmount).sort()).toEqual([
+      0, 0, 500,
+    ]);
+  });
+
+  it("is refused for a cart with none of its products, and stops applying when they leave the cart", async () => {
+    const { api } = await withAtta();
+    expect(await reasonOf(api.applyDiscount("RICE10"))).toEqual({
+      code: "RICE10",
+      reason: "no_matching_products",
+    });
+    expect((await api.getCart()).discount).toBeNull();
+
+    await api.setCartItem(SKU.basmati1kg, 1);
+    await api.applyDiscount("RICE10");
+    const bill = await api.removeCartItem(SKU.basmati1kg);
+    expect(bill.discount).toMatchObject({
+      code: "RICE10",
+      amount: 0,
+      applied: false,
+      reason: "no_matching_products",
+      scope: { categories: [{ name: "Rice" }], brands: [] },
+    });
+    expect(bill.totals.discount).toBe(0);
+  });
+});
+
+// Automatic discounts (automatic-discounts.md 2, 4 and 7, 2026-12-14): the
+// admin reduces the prices of a brand or category without a code.
+describe("an automatic discount", () => {
+  async function turmeric() {
+    const api = mock.guestApi();
+    const page = await api.listProducts({ q: "turmeric" }, { locale: "en" });
+    return Object.fromEntries(
+      page.items[0].variants.map((v) => [v.packSize.label, v.pricing]),
+    );
+  }
+
+  it("arrives like a sale price, leaves an excluded pack size alone, and names the lowest price of the 30 days before", async () => {
+    expect((await turmeric())["100 g"]).toMatchObject({
+      price: 179,
+      onSale: false,
+      lowestPriorPrice: null,
+    });
+    await mock.control("automatic-discount", {
+      percent: 20,
+      brand: "MDH",
+      exclude: [SKU.turmeric1kg],
+      priorPrices: { [SKU.turmeric400g]: 499 },
+    });
+    const sizes = await turmeric();
+    // The percentage off the regular price, rounded down to the cent.
+    expect(sizes["100 g"]).toMatchObject({
+      price: 143,
+      regularPrice: 179,
+      salePrice: 143,
+      onSale: true,
+      discountPercent: 20,
+      discountAmount: 36,
+      lowestPriorPrice: 179,
+    });
+    expect(sizes["400 g"]).toMatchObject({
+      price: 439,
+      regularPrice: 549,
+      onSale: true,
+      lowestPriorPrice: 499,
+    });
+    expect(sizes["1 kg"]).toMatchObject({
+      price: 1199,
+      regularPrice: 1199,
+      salePrice: null,
+      onSale: false,
+      lowestPriorPrice: null,
+    });
+
+    // The lists count it as a reduction, and the cart charges it.
+    const reduced = await mock
+      .guestApi()
+      .listProducts({ onSale: true, brand: ["MDH"] }, { locale: "en" });
+    expect(reduced.total).toBeGreaterThan(0);
+    const { api } = await mock.signIn("priya@example.com");
+    const bill = await api.setCartItem(SKU.turmeric100g, 2);
+    expect(bill.lines[0]).toMatchObject({ unitPrice: 143, lineTotal: 286 });
+    // A code that leaves reduced products out leaves these out too.
+    expect(await reasonOf(api.applyDiscount("NOSALE15"))).toEqual({
+      code: "NOSALE15",
+      reason: "nothing_eligible",
+    });
+
+    // The admin takes the rule away: the prices are the regular ones again.
+    await mock.control("automatic-discount", {});
+    expect((await turmeric())["100 g"]).toMatchObject({
+      price: 179,
+      onSale: false,
+      lowestPriorPrice: null,
+    });
+  });
+
+  it("gives way to a lower sale price, which stays the admin's own statement", async () => {
+    await mock.control("automatic-discount", { percent: 10, category: "rice" });
+    const api = mock.guestApi();
+    const page = await api.listProducts({ q: "basmati" }, { locale: "en" });
+    const [small, big] = page.items[0].variants;
+    // 10 % off 5.99, rounded down.
+    expect(small.pricing).toMatchObject({
+      price: 539,
+      regularPrice: 599,
+      onSale: true,
+      lowestPriorPrice: 599,
+    });
+    // 19.99 by its sale price is less than 22.49 by the rule.
+    expect(big.pricing).toMatchObject({
+      price: 1999,
+      regularPrice: 2499,
+      onSale: true,
+      lowestPriorPrice: null,
+    });
   });
 });

@@ -2,6 +2,25 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## Automatic discounts, the 30-day price and codes for some products (2026-12-15)
+
+The brief of the API's session (`radhe-api/docs/integration/prompts/retail-website-discounts.md`): since 2026-12-14 the admin can reduce the prices of a brand or a category without a code, and a discount code can be for some categories or brands only. "Automatic discounts need no work": a reduced price arrives like a sale price. Three small changes were left, and: "Never compute a price, a discount or a percentage in the browser: show what the API answers." The look was to stay as it is.
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| First check that an automatic discount shows everywhere a sale price shows | Checked against the mock, which got a control for it (`POST /__mock/automatic-discount`): the home page, a category, a brand's list, the search results, the dropdown, the product page with each pack size, the cart, the checkout and the amount on the payment page. Nothing had to change | The live API sends the new field, but no product was on an automatic discount on that day (one product on sale, by a sale price of its pack size), and the cart and the checkout of the live shop are not to be written to. `e2e/discounts.spec.ts` keeps the check |
+| The 30-day reference price on the product page | One muted line under the price, in the style of "Tax included.": "Lowest price of the last 30 days: {price}" · "Niedrigster Preis der letzten 30 Tage: {price}", when `pricing.lowestPriorPrice` of the chosen size is below its `regularPrice`. Cards stay as they are | As the brief says. The browser compares the two figures and prints one of them; it works out nothing. An API without the field shows no line |
+| What a code is for | A third line in the tile of the code at the checkout: "Valid for: Rice, Daawat" (categories, then brands), and with both lists "Valid for Daawat in Rice" | As the brief says. Several names are joined with commas, as in its example |
+| The same line under a code that stopped applying | Shown there too, under the reason | The brief names the applied code. A customer whose rice left the cart reads "This code is not valid for the products in your cart." and, under it, which products bring the code back |
+| The cart page | No line there | The cart page has no tile of the code, only the row "Discount code {code}" of the bill; the tile is the checkout's ([discount codes](../features/discount-codes.md)) |
+| Per-line discounts | Nothing new | The summary of the checkout prints the API's line totals, which carry each line's share: the rice costs less, the atta does not |
+| The new refusal | `no_matching_products` beside the other reasons: "This code is not valid for the products in your cart." · "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb." | The brief's German says "in deinem Warenkorb". The shop addresses customers with "Sie" in every other sentence, the other reasons of a code among them, so this one does too |
+| The mock | Automatic discounts on pack sizes (the price of the rule, a lower sale price wins, an excluded size, the price of the 30 days before), three codes for some products (`RICE10`, `MDH15`, `GATERICE5`), `discount.scope` and the reason | The tests of the shop need the answers. The mock is not the API's code and proves nothing about it |
+
+**What the real API answered** (GET requests only): `pricing.lowestPriorPrice` is there on lists, on the product answer with every pack size, and on the products of the dropdown; it is `null` for products that are not reduced and for the one product reduced by a sale price, as the document says. `discount.scope` and `no_matching_products` come with calls that write (a customer's cart and `PUT /v1/store/checkout/discount`); they were not asked of the real API.
+
+**Seen on the way, not changed.** On the product page the price per unit of a reduced pack size that is not the chosen one is red on the grey track of the size picker, at 12 px: axe measures 4.4 : 1, a little under the 4.5 : 1 of WCAG AA. It is there today for any size with a sale price (the 5 kg capsule on the page of the 1 kg basmati rice) and will show more often once brands are on automatic discounts. The colours are the owner's; reported.
+
 ## The search of the API in the field and on the results page (2026-12-14)
 
 The brief of the API's session (`radhe-api/docs/integration/prompts/retail-website-search.md`): the API has a new product search (slips, sounds, other names, parts of words, pack sizes, the best answer first, one call for the dropdown), and "The search logic stays in the API. The shop shows what the API answers, in the order it answers. Do not match, rank, correct or filter in the browser." The look was to stay as it is. It also said: "Customers report that letters they type disappear. Find the cause in `search-form.tsx` and remove it."

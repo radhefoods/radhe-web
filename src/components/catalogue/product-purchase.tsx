@@ -272,6 +272,12 @@ export function PackSizeHeadline({ className }: { className?: string }) {
  * kilogram, litre or piece stands in every capsule of the size picker
  * right below; a product that comes in one size has no picker, so its
  * price per unit stands here, before the note.
+ *
+ * Under it, where the API says so, the reference price of German price
+ * law (§ 11 PAngV, 2026-12-14): the lowest price of the 30 days before an
+ * automatic discount began (`pricing.lowestPriorPrice`), shown when it is
+ * below the crossed-out regular price. It is the chosen size's, like the
+ * price; the shop compares the two figures and works out neither.
  */
 export function PackSizePrice({
   note,
@@ -285,13 +291,9 @@ export function PackSizePrice({
   const { variant, variants } = useSelection();
   const { pricing } = variant;
   const alone = variants.length < 2;
-  return (
-    <p
-      className={cn(
-        "flex flex-wrap items-baseline gap-x-3 gap-y-2 tabular-nums",
-        className,
-      )}
-    >
+  const prior = pricing.lowestPriorPrice ?? null;
+  const line = (
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2 tabular-nums">
       {pricing.onSale && <span className="sr-only">{t("currentPrice")}:</span>}
       <span
         // Mounted afresh with the size, so the new price ticks in.
@@ -323,6 +325,16 @@ export function PackSizePrice({
         </span>
       )}
     </p>
+  );
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {line}
+      {prior !== null && prior < pricing.regularPrice && (
+        <p className="text-ink-muted text-[0.84375rem] tabular-nums">
+          {t("lowestPriorPrice", { price: formatMoney(prior, locale) })}
+        </p>
+      )}
+    </div>
   );
 }
 

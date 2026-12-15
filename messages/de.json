@@ -105,6 +105,7 @@
     "remove": "Aus dem Warenkorb entfernen",
     "packSize": "Packungsgröße",
     "regularPrice": "Bisheriger Preis",
+    "lowestPriorPrice": "Niedrigster Preis der letzten 30 Tage: {price}",
     "currentPrice": "Preis",
     "reason": {
       "product_unavailable": "Derzeit nicht verfügbar",
@@ -603,6 +604,8 @@
       "notApplied": "Code {code} gilt nicht mehr",
       "saving": "Sie sparen {amount}.",
       "freeDelivery": "Kostenlose Lieferung.",
+      "validFor": "Gilt für: {names}",
+      "validForBrandsIn": "Gilt für {brands} in {categories}",
       "remove": "Entfernen",
       "removeNamed": "Code {code} entfernen",
       "reason": {
@@ -613,7 +616,8 @@
         "exhausted": "Dieser Code ist aufgebraucht.",
         "already_used": "Sie haben diesen Code bereits verwendet.",
         "below_minimum": "Legen Sie mehr in den Warenkorb, um diesen Code zu nutzen.",
-        "nothing_eligible": "Dieser Code gilt nicht für reduzierte Produkte."
+        "nothing_eligible": "Dieser Code gilt nicht für reduzierte Produkte.",
+        "no_matching_products": "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb."
       },
       "removedTitle": "Ihr Rabattcode {code} wurde entfernt",
       "removedText": "Sie können ohne ihn bestellen oder einen anderen Code eingeben.",

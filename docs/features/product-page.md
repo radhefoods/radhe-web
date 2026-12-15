@@ -24,7 +24,7 @@ From `md` two columns: on the left the pictures in a glass box of their own, kep
 | 2 | Gallery | The large picture of the chosen size on a white tile; thumbnails beside or under it, two arrows and a counter on it; "Zoom" ([the gallery](#the-gallery)) | Thumbnails, arrows and counter with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
 | 3 | Headline | The name, and the chosen size after it in a quieter tone: "Basmati Rice (5kg)" | Always |
 | 4 | Subtitle | The product's `subtitle`, else its `shortDescription` | When there is one |
-| 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the deal badge of the cards (a deep red pill with a flame, "Deal −20%", `DealBadge`; a pale chip with the percentage until 2026-12-07); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." | Always |
+| 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the deal badge of the cards (a deep red pill with a flame, "Deal −20%", `DealBadge`; a pale chip with the percentage until 2026-12-07); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." Under the price, since 2026-12-15, one muted line "Lowest price of the last 30 days: {price}" where the API states such a price below the regular one ([Prices and availability](../business-logic/prices-and-availability.md#automatic-discounts-and-the-lowest-price-of-the-last-30-days)) | Always |
 | 6 | Pack sizes | Capsules on a recessed track, one per size, each with the size and its price per unit; a white thumb lies under the chosen one | The product has 2 or more sizes |
 | 7 | Note line | "In stock", or "Only N left" in wheat; "Best value" when no other size costs less per unit; the delivery estimate of the settings behind a truck | The size can be ordered; each part when there is one |
 | 8 | Buying row | The number, the button "Add to cart", the heart of the wishlist ([the buying row](#the-buying-row)) | The size can be ordered; else a pill "Sold out" or "Currently not available" with the heart beside it, and under the row "Notify me" while the shop offers it ([back-in-stock emails](back-in-stock.md)) |
@@ -120,7 +120,7 @@ Every size came with the page, so a change needs no request. A capsule is a link
 
 | Changes with the size | Stays |
 | --- | --- |
-| Headline, price with regular price and discount, pictures (starting at the size's main picture), the capsule under the thumb, the note line, the buying row and its number, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, subtitle, the texts of the tabs and the chosen tab, delivery and payment, the rows below |
+| Headline, price with regular price and discount, the line of the lowest price of the last 30 days, pictures (starting at the size's main picture), the capsule under the thumb, the note line, the buying row and its number, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, subtitle, the texts of the tabs and the chosen tab, delivery and payment, the rows below |
 | The address (`history.pushState`) and the title of the tab | The description, canonical address and structured data the server sent for the size of the first address |
 
 Back and forward move between the sizes that were looked at, still without a request.
@@ -155,6 +155,7 @@ Before the size is in the cart the button names what the chosen number costs: th
 | Case | What shows | Decided by |
 | --- | --- | --- |
 | Price, regular price, discount, price per unit | Printed as answered for each size | The API ([Prices and availability](../business-logic/prices-and-availability.md)) |
+| The lowest price of the last 30 days | The line under the price, when `pricing.lowestPriorPrice` of the chosen size is below its `regularPrice`; no line when it is `null`, absent or not lower | The API states both prices; the browser compares them |
 | Can the size be ordered | `ordering.canOrder`, asked again when the page opens | The API |
 | "Only N left" | `ordering.remaining` is 10 or fewer | The API counts; the threshold is the shop's |
 | "At most {count} per order" | `maxQuantity` is below `remaining`: the product's own limit caps the quantity, not the stock (`cappedByLimit`) | The API sets, the browser compares |

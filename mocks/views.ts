@@ -270,10 +270,61 @@ export function defaultVariant(p: ProductRecord): VariantRecord {
   );
 }
 
+/**
+ * What the customer pays (automatic-discounts.md 2): the regular price, a
+ * lower sale price, or a lower price of an automatic discount; the lowest
+ * of them, never one on top of the other.
+ */
 function effectivePrice(v: VariantRecord): number {
-  return v.salePrice !== null && v.salePrice < v.regularPrice
-    ? v.salePrice
-    : v.regularPrice;
+  return Math.min(
+    v.regularPrice,
+    v.salePrice ?? v.regularPrice,
+    v.automatic?.price ?? v.regularPrice,
+  );
+}
+
+/** The automatic discount gives the price: it is below the others. */
+const automaticGivesPrice = (v: VariantRecord): boolean =>
+  v.automatic !== null &&
+  v.automatic.price < Math.min(v.regularPrice, v.salePrice ?? v.regularPrice);
+
+/**
+ * Not part of the real API: the admin puts a brand or a category (with the
+ * categories under it) on an automatic discount, or takes every automatic
+ * discount away. The price of the rule is the percentage off the regular
+ * price, rounded down to the cent; an excluded pack size keeps its price.
+ * `priorPrices` says, by pack size, the lowest price of the 30 days before;
+ * without one it is the regular price. Returns the pack sizes it reached.
+ */
+export function setAutomaticDiscount(
+  rule: {
+    percent: number;
+    brand?: string;
+    categorySlug?: string;
+    exclude?: string[];
+    priorPrices?: Record<string, number>;
+  } | null,
+): string[] {
+  for (const { variant } of variantById.values()) variant.automatic = null;
+  if (!rule) return [];
+  const category = rule.categorySlug
+    ? categoryBySlug(rule.categorySlug)
+    : undefined;
+  const within = category ? new Set(descendantIds(category.id)) : null;
+  const reached: string[] = [];
+  for (const { product, variant } of variantById.values()) {
+    if (rule.brand !== undefined && product.brand !== rule.brand) continue;
+    if (rule.categorySlug !== undefined && !within?.has(product.categoryId)) {
+      continue;
+    }
+    if (rule.exclude?.includes(variant.id)) continue;
+    variant.automatic = {
+      price: Math.floor((variant.regularPrice * (100 - rule.percent)) / 100),
+      priorPrice: rule.priorPrices?.[variant.id] ?? variant.regularPrice,
+    };
+    reached.push(variant.id);
+  }
+  return reached;
 }
 
 /** VAT inside a gross amount: `round(gross × rate / (10000 + rate))`. */
@@ -305,6 +356,9 @@ function priceView(p: ProductRecord, v: VariantRecord): PriceView {
       ? Math.floor(((v.regularPrice - price) * 100) / v.regularPrice)
       : 0,
     discountAmount: v.regularPrice - price,
+    // Kept for automatic discounts only; a sale price typed on the size
+    // is the admin's own statement (automatic-discounts.md 4).
+    lowestPriorPrice: automaticGivesPrice(v) ? v.automatic!.priorPrice : null,
     vatIncluded: true,
     vatRate: p.vatRate,
     vatPercent: p.vatRate / 100,
@@ -1321,11 +1375,12 @@ export function billOf(
         amount: 0,
         applied: false,
         reason: "not_found",
+        scope: null,
       };
     } else {
       const reason = checkDiscount(record, lines, customer);
       if (reason) {
-        discount = discountView(record, 0, reason);
+        discount = discountView(record, 0, reason, locale);
       } else {
         const shares = shareOut(record, lines);
         let amount = 0;
@@ -1337,7 +1392,7 @@ export function billOf(
           line.lineTotal -= share;
           line.vatAmount = vatOf(line.lineTotal, line.vatRate);
         }
-        discount = discountView(record, amount, null);
+        discount = discountView(record, amount, null, locale);
       }
     }
   }

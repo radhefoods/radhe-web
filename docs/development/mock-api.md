@@ -38,7 +38,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 | What | Values |
 | --- | --- |
 | Products | The fixtures of `mocks/data/catalogue.ts`: products in several pack sizes, one on sale, one sold out, one with eight units left, one with a minimum quantity, one at 19 % VAT, one without a picture. Pictures are generated placeholders labelled "mock picture" |
-| Discount codes | `DIWALI10` (10 %), `WELCOME5` (5 € from 20 € of goods, once per customer), `NOSALE15` (not on reduced products), `FREESHIP` (free delivery), and one code for each refusal: `PAUSED`, `SOON`, `OLDTIMES`, `GONE`. Typed in any case |
+| Discount codes | `DIWALI10` (10 %), `WELCOME5` (5 € from 20 € of goods, once per customer), `NOSALE15` (not on reduced products), `FREESHIP` (free delivery), and one code for each refusal: `PAUSED`, `SOON`, `OLDTIMES`, `GONE`. For some products only (2026-12-15): `RICE10` (10 % off the rice and the categories under it), `MDH15` (15 % off the brand MDH), `GATERICE5` (5 € off India Gate rice: a category and a brand); a cart with none of their products is refused with `no_matching_products`. Typed in any case |
 | Banners | Fixtures of `mocks/data/banners.ts`: live, switched off and scheduled ones |
 | FAQ and blog | Fixtures of `mocks/data/faq.ts` and `mocks/data/blog.ts` |
 
@@ -63,6 +63,7 @@ Routes under `/__mock/` are not part of the real API. They do what an admin, Str
 | `GET /__mock/tokens?email=…` | What the emails would carry: `signupCode`, `passwordReset`, `unsubscribe` (the token of the unsubscribe link), and the customer's `referralCode` |
 | `POST /__mock/stock` | Sets the stock of a pack size (`variantId`, `quantity`) |
 | `POST /__mock/price` | Changes the price of a pack size (`variantId`, `price`) |
+| `POST /__mock/automatic-discount` | An automatic discount as the admin would set it (2026-12-15): `percent` with `brand` or `category` (a slug) or both, `exclude` (ids of pack sizes the rule leaves out) and `priorPrices` (by pack size, the lowest price of the 30 days before, where it is not the regular price). One rule at a time; a lower sale price stays the price; a body without `percent` takes the discount away, and so does a reset |
 | `POST /__mock/shipping` | Delivery by the box: `{ enabled: true }` switches it on; the same call sets `freeThresholdPerBox`, `maxBoxWeight`, `boxTareWeight`, `feeTiers`, `countries`, `overweight` and the weights of pack sizes (`weights: [{ variantId, shippingWeight, shipsSeparately }]`) |
 | `POST /__mock/rewards` | Changes the rules of the coins or adjusts a balance |
 | `POST /__mock/stock-alerts` | "Notify me": `{ enabled: true }` switches it on; `guestConfirmation: false` lets a visitor's request count without the confirmation link |

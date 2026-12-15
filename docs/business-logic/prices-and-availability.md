@@ -11,6 +11,7 @@ These rules apply wherever a product shows: the [product card](../features/produ
 | The price to show and to charge, VAT included | `pricing.price` | Prints it |
 | Whether a size is reduced, and its regular price | `pricing.onSale`, `pricing.regularPrice` | Prints the regular price struck through; colours the price red |
 | The discount percentage | `pricing.discountPercent` | Prints it with a minus sign |
+| The lowest price of the 30 days before an automatic discount began | `pricing.lowestPriorPrice` | Compares it with `regularPrice`; prints it on the product page when it is lower |
 | The price per kilogram, litre or piece | `pricing.basePrice` | Prints it with the unit's word |
 | VAT rate and amount | `pricing.vatPercent`, `pricing.vatAmount` | Shows neither on a product; says "Tax included." |
 | Whether a size can be ordered, and why not | `ordering.canOrder`, `ordering.reason` | Words the reason |
@@ -51,6 +52,22 @@ The discount is printed from `pricing.discountPercent` with a true minus sign: "
 | Red badge on a card's picture | `onSale`, and the size can be ordered |
 | Red chip beside the price of the product page | `onSale` of the chosen size |
 | Capsule of the size picker | No percentage; the price per unit of a reduced size is red |
+
+### Automatic discounts and the lowest price of the last 30 days
+
+Since 2026-12-14 the admin can reduce the prices of a brand or a category without a code ([reference/backend/automatic-discounts.md](../reference/backend/automatic-discounts.md)). Such a price arrives in the fields of a sale price (`price`, `regularPrice`, `salePrice`, `onSale`, `discountPercent`), so every place of the table above shows it without knowing where the reduction comes from: cards, lists, the search and its dropdown, the product page, the cart and the checkout. A pack size the admin left out of the rule arrives with its regular price and shows it beside its reduced siblings.
+
+One field is new with it: `pricing.lowestPriorPrice`, the lowest price of the 30 days before the automatic discount began (German price law, § 11 PAngV), in cents, or `null` where no automatic discount gives the price. An older API sends no such field, which is the same to the shop.
+
+| `pricing.lowestPriorPrice` of the chosen size | The product page shows |
+| --- | --- |
+| `null` or absent | Nothing new |
+| Equal to `regularPrice`, or above it | Nothing new: the struck-through regular price already is the price to compare with |
+| Below `regularPrice` | Under the price one muted line: "Lowest price of the last 30 days: {price}" · "Niedrigster Preis der letzten 30 Tage: {price}" |
+
+The line is the product page's (`PackSizePrice`) and changes with the chosen pack size. Cards, the dropdown, the cart and the checkout do not show it. The browser compares the two figures the API states and works out neither; whether a campaign is worded as the law wants is for the shop to check with its legal adviser, as the backend's document says.
+
+**Worked example.** The API answers `price: 439, regularPrice: 549, onSale: true, discountPercent: 20, lowestPriorPrice: 499`. The product page shows "€4.39" in red, "€5.49" struck through, the badge "Deal −20%" and under them "Lowest price of the last 30 days: €4.99". With `lowestPriorPrice: 549` or `null` the line is not there.
 
 **Worked example.** The API answers `price: 1999, regularPrice: 2499, onSale: true, discountPercent: 20, basePrice: { amount: 400, per: "kg" }`. The English card shows the badge "−20%", "€19.99" in red, "€24.99" struck through and "€4.00 / kg"; the German one "−20 %", "19,99 €", "24,99 €" and "4,00 € / kg". The browser did not work out the 20: how the API rounds it is in its documentation.
 

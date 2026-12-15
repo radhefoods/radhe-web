@@ -89,6 +89,7 @@ export function resetFixtures(): void {
       const [regular, sale] = initialPrices.get(v.id)!;
       v.regularPrice = regular;
       v.salePrice = sale;
+      v.automatic = null;
       v.stock = initialStock.get(v.id) ?? v.stock;
     }
   }

@@ -105,6 +105,7 @@
     "remove": "Remove from cart",
     "packSize": "Pack size",
     "regularPrice": "Regular price",
+    "lowestPriorPrice": "Lowest price of the last 30 days: {price}",
     "currentPrice": "Price",
     "reason": {
       "product_unavailable": "Currently not available",
@@ -603,6 +604,8 @@
       "notApplied": "Code {code} no longer applies",
       "saving": "You save {amount}.",
       "freeDelivery": "Free delivery.",
+      "validFor": "Valid for: {names}",
+      "validForBrandsIn": "Valid for {brands} in {categories}",
       "remove": "Remove",
       "removeNamed": "Remove the code {code}",
       "reason": {
@@ -613,7 +616,8 @@
         "exhausted": "This code has been used up.",
         "already_used": "You have already used this code.",
         "below_minimum": "Add more to your cart to use this code.",
-        "nothing_eligible": "This code does not apply to products on sale."
+        "nothing_eligible": "This code does not apply to products on sale.",
+        "no_matching_products": "This code is not valid for the products in your cart."
       },
       "removedTitle": "Your discount code {code} was removed",
       "removedText": "You can place the order without it or try another code.",

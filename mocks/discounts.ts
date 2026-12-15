@@ -8,8 +8,14 @@ import type {
   BillLine,
   DiscountReason,
 } from "../src/lib/api/types.ts";
+import { categories, products } from "./data/catalogue.ts";
 import { discounts, type DiscountRecord } from "./data/discounts.ts";
-import { db, type CustomerRecord, type OrderRecord } from "./state.ts";
+import {
+  db,
+  type CustomerRecord,
+  type Locale,
+  type OrderRecord,
+} from "./state.ts";
 
 export function findDiscount(code: string): DiscountRecord | undefined {
   const wanted = code.trim().toUpperCase();
@@ -38,9 +44,53 @@ function orderableLines(lines: BillLine[]): BillLine[] {
   return lines.filter((line) => line.issue === null);
 }
 
-/** The lines a code applies to: all orderable ones, or those not reduced. */
+const productOfVariant = new Map(
+  products.flatMap((p) => p.variants.map((v) => [v.id, p] as const)),
+);
+const categoryOfSlug = (slug: string) =>
+  categories.find((c) => c.slug.en === slug);
+
+/** The category of a product and every category above it, by id. */
+function categoryChain(categoryId: string): string[] {
+  const chain: string[] = [];
+  let current = categories.find((c) => c.id === categoryId);
+  while (current) {
+    chain.push(current.id);
+    const parentId = current.parentId;
+    current = parentId ? categories.find((c) => c.id === parentId) : undefined;
+  }
+  return chain;
+}
+
+/**
+ * The lines of the products a code is for (section 2.1): every line of a
+ * code without a scope; else those of its categories (a category includes
+ * the ones under it) and of its brands, both where both are named.
+ */
+function scopeLines(record: DiscountRecord, lines: BillLine[]): BillLine[] {
+  if (record.categorySlugs.length === 0 && record.brands.length === 0) {
+    return lines;
+  }
+  const wanted = record.categorySlugs.map((slug) => categoryOfSlug(slug)?.id);
+  return lines.filter((line) => {
+    const product = productOfVariant.get(line.variantId);
+    if (!product) return false;
+    const inCategory =
+      wanted.length === 0 ||
+      categoryChain(product.categoryId).some((id) => wanted.includes(id));
+    const ofBrand =
+      record.brands.length === 0 ||
+      (product.brand !== null && record.brands.includes(product.brand));
+    return inCategory && ofBrand;
+  });
+}
+
+/**
+ * The lines a code applies to: the orderable ones of its scope, or of
+ * those the ones not reduced (by a sale price or an automatic discount).
+ */
 function eligibleLines(record: DiscountRecord, lines: BillLine[]): BillLine[] {
-  return orderableLines(lines).filter(
+  return scopeLines(record, orderableLines(lines)).filter(
     (line) =>
       record.appliesToSaleItems ||
       line.product === null ||
@@ -88,8 +138,13 @@ export function checkDiscount(
   }
   // Free delivery is for the order, whatever is in it.
   if (record.type === "free_delivery") return null;
-  if (eligibleLines(record, lines).length === 0) return "nothing_eligible";
-  return null;
+  if (eligibleLines(record, lines).length > 0) return null;
+  // Nothing of its categories and brands in the cart; or only products
+  // that are on sale, which the code leaves out.
+  const orderable = orderableLines(lines);
+  return orderable.length > 0 && scopeLines(record, orderable).length === 0
+    ? "no_matching_products"
+    : "nothing_eligible";
 }
 
 /**
@@ -134,7 +189,9 @@ export function discountView(
   record: DiscountRecord,
   amount: number,
   reason: DiscountReason | null,
+  locale: Locale,
 ): BillDiscount {
+  const scoped = record.categorySlugs.length + record.brands.length > 0;
   return {
     code: record.code,
     type: record.type,
@@ -142,6 +199,24 @@ export function discountView(
     amount,
     applied: reason === null,
     reason,
+    // What the code is for, the names in the language of the request.
+    scope: scoped
+      ? {
+          categories: record.categorySlugs.flatMap((slug) => {
+            const category = categoryOfSlug(slug);
+            return category
+              ? [
+                  {
+                    id: category.id,
+                    slug: category.slug[locale],
+                    name: category.name[locale],
+                  },
+                ]
+              : [];
+          }),
+          brands: [...record.brands],
+        }
+      : null,
   };
 }
 

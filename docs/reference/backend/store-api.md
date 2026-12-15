@@ -644,6 +644,7 @@ The **order** of every list is the admin's: within a category the positions set 
   "onSale": true,
   "discountPercent": 20,
   "discountAmount": 500,
+  "lowestPriorPrice": null,
   "vatIncluded": true,
   "vatRate": 700,
   "vatPercent": 7,
@@ -654,9 +655,11 @@ The **order** of every list is the admin's: within a category the positions set 
 
 | Field | Type | Description |
 | ----- | ---- | ----------- |
-| `price` | int cents | The price to show and to charge (sale price when on sale). VAT included. |
+| `price` | int cents | The price to show and to charge (the reduced price when on sale). VAT included. |
 | `regularPrice` | int cents | The crossed-out price when `onSale`. |
-| `salePrice` | int cents or `null` | |
+| `salePrice` | int cents or `null` | The reduced price, or `null`. Reduced by a sale price of the pack size or by an automatic discount of its brand or category ([automatic-discounts.md](../features/automatic-discounts.md)): both arrive the same way, and a shop shows them the same way. |
+| `onSale` | boolean | `price` is below `regularPrice`. |
+| `lowestPriorPrice` | int cents or `null` | Since 2026-12-14. The lowest price of the 30 days before the reduction began, when an automatic discount gives the price; `null` otherwise. Where it is lower than `regularPrice`, show it as the earlier price ("Lowest price of the last 30 days"), as German price law wants. |
 | `discountPercent` | int | `floor((regular − sale) × 100 / regular)`; `0` when not on sale. |
 | `vatRate` | int | Hundredths of a percent: `700` = 7 %, `1900` = 19 %. |
 | `basePrice` | `{ amount: int cents, per: "kg" \| "l" \| "pcs" }` | Price per kilogram / litre / piece (German price-indication rule). Show it next to every price. |
@@ -1448,8 +1451,10 @@ A customer may enter one promotional code on the checkout page (not on the cart 
 The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the line), `totals.discount` (the amount; `totals.subtotal` stays the goods before it, `totals.total = subtotal − discount + deliveryFee`) and:
 
 ```json
-"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null }
+"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "scope": null }
 ```
+
+`scope` (since 2026-12-14) is `null` for a code for all products. A code for some categories or brands answers `{ "categories": [{ "id", "slug", "name" }], "brands": ["Daawat"] }`: it takes its discount off the lines of those products only (`lines[].discountAmount` is 0 on the others), and the page can say what the code is for.
 
 `discount` is `null` while no code is entered. A code that was applied and later stops applying (the cart shrank below the minimum, the code ran out) stays with `applied: false`, `amount: 0` and a `reason`, so the page can say so.
 
@@ -1458,7 +1463,7 @@ The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the lin
 **Body:** `{ "code": "diwali10" }` (any case, at most 40 characters). **Rate limit:** 20 per minute.
 
 - `200`: the bill with the discount (the code replaces one applied before).
-- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason }`; nothing is kept. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart is on sale and the code excludes those).
+- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason }`; nothing is kept. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart that the code is for is on sale, and the code excludes those), `no_matching_products` (since 2026-12-14: the code is for some categories or brands, and the cart has none of their products).
 
 #### `DELETE /v1/store/checkout/discount`
 
@@ -1880,6 +1885,7 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 21. Order reviews (section 22): the review form (stars and words, both required) on a delivered order, the "Reviews" page in the account, the "What our customers say" section from the public endpoint; no stars on products.
 22. Problem reports (section 23): the "Report a problem" page from a delivered order, the photos, the report page with its history, the reports list in the account.
 23. Search (section 28, [search.md](../features/search.md)): the dropdown of the search field from one call, `GET /v1/store/search/suggest`, after a pause in typing and with outdated requests cancelled; the marks from `highlight`; "Showing results for …" and "Did you mean …?" from `search.correction`; the results page from `GET /v1/store/products?q=…` without `sort`.
+24. Discounts (2026-12-14, [automatic-discounts.md](../features/automatic-discounts.md) section 7, [discount-codes.md](../features/discount-codes.md) section 2.1): automatic discounts need nothing, they arrive as reduced prices. Show `pricing.lowestPriorPrice` as the earlier price where it is lower than `regularPrice`; say what a code is for from `discount.scope`; know the reason `no_matching_products`.
 
 ---
 

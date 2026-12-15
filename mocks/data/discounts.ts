@@ -13,6 +13,14 @@ export interface DiscountRecord {
   value: number;
   /** `false`: lines at a reduced price are left out. */
   appliesToSaleItems: boolean;
+  /**
+   * What the code is for (discount-codes.md 2.1): products of these
+   * categories (and the categories under them), of these brands, or, with
+   * both filled, of one of the brands in one of the categories. Both
+   * empty: every product.
+   */
+  categorySlugs: string[];
+  brands: string[];
   /** Cents the orderable goods must be worth before the discount, or `null`. */
   minOrderValue: number | null;
   startsAt: string | null;
@@ -41,6 +49,8 @@ function code(
     type,
     value,
     appliesToSaleItems: true,
+    categorySlugs: [],
+    brands: [],
     minOrderValue: null,
     startsAt: null,
     expiresAt: null,
@@ -88,4 +98,16 @@ export const discounts: DiscountRecord[] = [
   // Free delivery (doc/BOX_BASED_SHIPPING.md, 6): nothing off the goods,
   // every box free, and no fee under the flat rules either.
   code("66fd000000000000000000a8", "FREESHIP", "free_delivery", 0),
+  // For categories and brands (discount-codes.md 2.1, 2026-12-14): the rice
+  // in the cart; the products of one brand; that brand's rice only.
+  code("66fd000000000000000000a9", "RICE10", "percent", 10, {
+    categorySlugs: ["rice"],
+  }),
+  code("66fd000000000000000000aa", "MDH15", "percent", 15, {
+    brands: ["MDH"],
+  }),
+  code("66fd000000000000000000ab", "GATERICE5", "fixed", 500, {
+    categorySlugs: ["rice"],
+    brands: ["India Gate"],
+  }),
 ];

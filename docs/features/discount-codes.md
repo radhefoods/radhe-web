@@ -5,14 +5,14 @@ A customer who has a promotional code enters it at the checkout. The API checks 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24 |
+| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15 |
 | **Pages** | `/en/checkout` · `/de/kasse`; the row of an applied code also on `/en/cart` · `/de/warenkorb` and on the order pages |
 | **Code** | `src/components/checkout/discount-code.tsx`, `src/components/checkout/checkout-view.tsx`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart) |
 | **State** | A customer's code: the API, with the stored cart. A guest's code: the checkout page (it is gone after a reload) |
 | **Texts** | `checkout.discount`, `cart.discountCode`, `shipping` (`withCode`, `summaryWithCode`, `regularFee`, `lostByCode`, `statusByCode`, `nextByCode`) |
-| **Tests** | `e2e/checkout.spec.ts` ("discount codes on the checkout page"), `e2e/shipping.spec.ts` (scenarios 7 and 8), `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts` |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, which holds the rules and the arithmetic, was never copied into this repository |
+| **Tests** | `e2e/checkout.spec.ts` ("discount codes on the checkout page"), `e2e/discounts.spec.ts` ("a discount code for one category"), `e2e/shipping.spec.ts` (scenarios 7 and 8), `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts` |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, with the rules, the arithmetic and the codes for categories and brands (section 2.1): [reference/backend/discount-codes.md](../reference/backend/discount-codes.md), copied on 2026-12-14 |
 
 ## What the customer sees
 
@@ -27,8 +27,8 @@ The code has one place: the summary "Your order" of the checkout, between the de
 | The code is on its way | "Apply" shows that it is busy |
 | The code is refused | The reason in red under the field (the table below); the field is marked invalid. Typing clears the message |
 | Another error (the network, too many attempts) | The error's text under the field |
-| A code is applied | A white tile: the ticket icon in green, "Code {code} applied", what it does, and "Remove" |
-| A code is kept with the cart and stopped applying | The same tile in a warning tone: "Code {code} no longer applies" with the reason, and "Remove" |
+| A code is applied | A white tile: the ticket icon in green, "Code {code} applied", what it does, what it is for when it is not for every product, and "Remove" |
+| A code is kept with the cart and stopped applying | The same tile in a warning tone: "Code {code} no longer applies" with the reason, what the code is for when it is not for every product, and "Remove" |
 
 What an applied code does, in the second line of the tile:
 
@@ -37,6 +37,18 @@ What an applied code does, in the second line of the tile:
 | `percent`, `fixed` | "You save {amount}.", the amount being `discount.amount` |
 | `free_delivery` | "Free delivery.", and after it "You save {amount}." when the bill says what the delivery would have cost (`shipping.regularFee`, under the box rules) |
 | A type the shop does not know | "You save {amount}." when `discount.amount` is above 0; otherwise the code alone |
+
+### What a code is for
+
+Since 2026-12-15. A code can be for some categories, some brands, or both; the bill then names them in `discount.scope`, the categories in the language of the page. The tile says it in a third, muted line. A code for all products has `scope: null` (an older API sends no `scope` at all) and no such line.
+
+| `discount.scope` | Line | Example |
+| --- | --- | --- |
+| `null`, absent, or both lists empty | None | – |
+| Categories only, brands only | "Valid for: {names}": the names of the categories, then the brands, with commas | "Valid for: Rice" · "Gilt für: Reis" |
+| Categories and brands: a product must be of one of the brands in one of the categories | "Valid for {brands} in {categories}" | "Valid for India Gate in Rice" · "Gilt für India Gate in Reis" |
+
+The API takes the discount off the lines of those products only; the other lines of the summary keep their line total. The line also stands under a code that stopped applying, where it says which products would bring the code back.
 
 ### The reasons
 
@@ -52,6 +64,7 @@ The API names why a code cannot be applied or stopped applying (`DiscountReason`
 | `already_used` | "You have already used this code." |
 | `below_minimum` | "Add more to your cart to use this code." |
 | `nothing_eligible` | "This code does not apply to products on sale." |
+| `no_matching_products` (since 2026-12-15) | "This code is not valid for the products in your cart." · "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb.": the code is for some categories or brands, and the cart has none of their products |
 
 ### On the bill
 
@@ -76,6 +89,7 @@ The row shows wherever the bill is printed: at the checkout, on the cart page of
 | Whether a code exists, is valid, fits the cart and the customer | Answered as a bill or as a reason | The API |
 | What the code takes off, and off which lines | `totals.discount`, `lines[].discountAmount`, `lines[].lineTotal` | The API |
 | One code per order | A second code replaces the first | The API |
+| Which products a code is for, and their names | `discount.scope`; the discount is on their lines only | The API. The browser joins the names it is given and decides nothing about any product |
 | How the code is sent | As typed, trimmed; the API puts it in capitals. The capitals in the field are only how it is shown | The browser (`src/components/checkout/discount-code.tsx`) |
 | An empty field | Nothing is sent | The browser |
 | Which line the tile shows | By `discount.type`, as in the table above | The browser |
@@ -156,5 +170,5 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 | `src/components/cart/bill-summary.tsx` | The row "Discount code {code}" and the line under "Delivery" |
 | `src/features/cart/shipping.ts` | `freeDeliveryCodeOf`, `lostFreeBoxes` |
 | `src/lib/api/store-api.ts` | `applyDiscount`, `removeDiscount`, `previewCart` with `discountCode` |
-| `src/lib/api/types.ts` | `BillDiscount`, `DiscountReason`, `DiscountType`, `OrderDiscount` |
+| `src/lib/api/types.ts` | `BillDiscount`, `DiscountScope`, `DiscountReason`, `DiscountType`, `OrderDiscount` |
 | `mocks/discounts.ts` | The mock's rules for codes |

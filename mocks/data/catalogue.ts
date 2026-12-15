@@ -45,6 +45,12 @@ export interface VariantRecord {
   packUnit: "g" | "kg" | "ml" | "l" | "pcs";
   regularPrice: number;
   salePrice: number | null;
+  /**
+   * What an automatic discount of the brand or category makes of the price
+   * (automatic-discounts.md 3 and 4): the price of the rule, and the lowest
+   * price of the 30 days before it began. `null`: no rule reaches the size.
+   */
+  automatic: { price: number; priorPrice: number } | null;
   /** The admin's switch for this one size. */
   isEnabled: boolean;
   /** Packs in stock; 0 is sold out. Nothing is reserved before a payment. */
@@ -379,6 +385,7 @@ function buildProducts(seeds: ProductSeed[]): ProductRecord[] {
       packUnit: seed.pack[1],
       regularPrice: seed.price,
       salePrice: seed.salePrice ?? null,
+      automatic: null,
       isEnabled: seed.isEnabled ?? true,
       stock: seed.stock ?? 120,
       pictures: picturesOf(variantId, seed),

@@ -164,6 +164,7 @@ import {
   placeholderSvg,
   productBySlug,
   productDetail,
+  setAutomaticDiscount,
   setMediaBase,
   settingsView,
   soldProduct,
@@ -2788,6 +2789,52 @@ route("POST", "/__mock/price", (ctx) => {
   return {
     body: { variantId: found.variant.id, price: found.variant.regularPrice },
   };
+});
+
+// Not part of the real API: the admin puts a brand or a category on an
+// automatic discount (automatic-discounts.md 1 and 2): `percent` with
+// `brand` or `category` (a slug) or both, `exclude` (pack sizes the rule
+// leaves out) and `priorPrices` (by pack size, the lowest price of the 30
+// days before, where it is not the regular price). One rule at a time; a
+// body without `percent` takes every automatic discount away.
+route("POST", "/__mock/automatic-discount", (ctx) => {
+  const body = objectBody(ctx.body ?? {}, [
+    "percent",
+    "brand",
+    "category",
+    "exclude",
+    "priorPrices",
+  ]);
+  if (body.percent === undefined) {
+    setAutomaticDiscount(null);
+    return { body: { variantIds: [] } };
+  }
+  const percent = body.percent;
+  if (
+    typeof percent !== "number" ||
+    !Number.isInteger(percent) ||
+    percent < 1 ||
+    percent > 99
+  ) {
+    throw validationFailed(
+      "percent",
+      "percent must be a whole number, 1 to 99",
+    );
+  }
+  if (typeof body.brand !== "string" && typeof body.category !== "string") {
+    throw validationFailed("brand", "name a brand or a category");
+  }
+  const variantIds = setAutomaticDiscount({
+    percent,
+    brand: typeof body.brand === "string" ? body.brand : undefined,
+    categorySlug: typeof body.category === "string" ? body.category : undefined,
+    exclude: Array.isArray(body.exclude) ? body.exclude.map(String) : [],
+    priorPrices:
+      body.priorPrices && typeof body.priorPrices === "object"
+        ? (body.priorPrices as Record<string, number>)
+        : {},
+  });
+  return { body: { variantIds } };
 });
 
 // Not part of the real API: the admin's shipping rules and the shipping

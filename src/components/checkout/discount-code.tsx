@@ -36,6 +36,12 @@ export const compactInput =
  * where the API says what the delivery would have cost, what that saves;
  * never "You save €0.00". A type this shop does not know yet shows the
  * code, and an amount only when there is one.
+ *
+ * A code for some categories or brands (2026-12-14) says under its effect
+ * what it is for, from `discount.scope`: the names of the categories, then
+ * the brands; with both, a product must be of one of the brands in one of
+ * the categories. The API names them and takes the discount off their
+ * lines only; the shop decides nothing.
  */
 export function DiscountCode({
   discount,
@@ -136,6 +142,17 @@ export function DiscountCode({
         : type === "percent" || type === "fixed" || discount.amount > 0
           ? saving(discount.amount)
           : null;
+    const categories = discount.scope?.categories.map((c) => c.name) ?? [];
+    const brands = discount.scope?.brands ?? [];
+    const validFor =
+      categories.length > 0 && brands.length > 0
+        ? t("validForBrandsIn", {
+            brands: brands.join(", "),
+            categories: categories.join(", "),
+          })
+        : categories.length + brands.length > 0
+          ? t("validFor", { names: [...categories, ...brands].join(", ") })
+          : null;
     return (
       <div className={cn("flex flex-col gap-2", className)}>
         <div className="ring-ink/6 flex items-center gap-3 rounded-xl bg-white/80 px-3 py-2.5 ring-1">
@@ -161,6 +178,9 @@ export function DiscountCode({
                   ? effect
                   : t(`reason.${discount.reason ?? "not_found"}`)}
               </span>
+            )}
+            {validFor && (
+              <span className="text-ink-muted block">{validFor}</span>
             )}
           </p>
           <button

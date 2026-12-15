@@ -321,6 +321,12 @@ export interface PriceView {
   onSale: boolean;
   discountPercent: number;
   discountAmount: Cents;
+  /**
+   * The lowest price of the 30 days before an automatic discount began
+   * (§ 11 PAngV, since 2026-12-14); `null` without one, absent from an
+   * older API. Shown on the product page where it is below `regularPrice`.
+   */
+  lowestPriorPrice?: Cents | null;
   vatIncluded: boolean;
   vatRate: VatRate;
   vatPercent: number;
@@ -900,13 +906,25 @@ export type DiscountReason =
   | "exhausted"
   | "already_used"
   | "below_minimum"
-  | "nothing_eligible";
+  | "nothing_eligible"
+  /** Since 2026-12-14: the cart has none of the products the code is for. */
+  | "no_matching_products";
 
 /**
  * `free_delivery` (since 2026-11-20) takes nothing off the goods (`value`
  * and `amount` are 0) and makes the delivery of the order free.
  */
 export type DiscountType = "percent" | "fixed" | "free_delivery";
+
+/**
+ * What a code is for (since 2026-12-14): products of these categories, of
+ * these brands, or, with both lists filled, of one of the brands in one of
+ * the categories. The names come in the language of the request.
+ */
+export interface DiscountScope {
+  categories: { id: Id; slug: string; name: string }[];
+  brands: string[];
+}
 
 /**
  * The code kept with the cart. A code that was applied and later stopped
@@ -922,6 +940,8 @@ export interface BillDiscount {
   amount: Cents;
   applied: boolean;
   reason: DiscountReason | null;
+  /** `null`: for all products; absent from an API older than 2026-12-14. */
+  scope?: DiscountScope | null;
 }
 
 /** The code of an order: one use is reserved until paid, then counted. */
