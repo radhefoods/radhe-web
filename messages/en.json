@@ -921,6 +921,7 @@
     "empty": "You have no invoices yet. An invoice is issued with every paid order.",
     "invoice": "Invoice",
     "credit_note": "Credit note",
+    "cancellationInvoice": "Cancellation invoice",
     "forInvoice": "for invoice {number}",
     "issuedOn": "Issued on {date}",
     "order": "Order {orderNumber}",
@@ -928,7 +929,8 @@
     "downloadNamed": "Download {number} as PDF",
     "creditReason": {
       "return": "Return",
-      "adjustment": "Correction"
+      "adjustment": "Correction",
+      "cancellation": "Cancellation"
     },
     "loadMore": "Show older documents"
   },

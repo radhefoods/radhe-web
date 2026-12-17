@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, MOCK, PASSWORD } from "./helpers";
+import { createAccount, missingTexts, MOCK, PASSWORD } from "./helpers";
 
 const DEMO = "demo@radhefoods.de";
 
@@ -7,7 +7,8 @@ const DEMO = "demo@radhefoods.de";
 //   RF-1085 delivered and paid, with a return request waiting
 //   RF-1086 waiting for its payment, 36.95, the payment page open
 //   RF-1087 paid, on its way with DHL
-//   RF-1088 paid, cancelled by the customer and refunded
+//   RF-1088 paid, cancelled by the customer and refunded; it has its
+//           cancellation invoice
 //   RF-1089 paid and confirmed (can be cancelled)
 //   RF-1090 cancelled by the API: a product sold out before the capture
 
@@ -289,6 +290,19 @@ test.describe("an order", () => {
     await expect(page.getByRole("region", { name: "Progress" })).toContainText(
       "Cancelled by you",
     );
+    // The cancellation invoice is issued after the cancellation: the page
+    // asks again, and shows it and what it credits without a reload.
+    const documents = page.getByRole("region", {
+      name: "Invoices and credit notes",
+    });
+    await expect(
+      documents
+        .getByRole("listitem")
+        .filter({ hasText: "Cancellation invoice CN-" }),
+    ).toContainText(/for invoice INV-\d{4}-\d{6}/);
+    await expect(page.getByRole("region", { name: "Payment" })).toContainText(
+      "Credited:",
+    );
     // A delivered order offers no cancelling.
     await page.goto("/en/account/orders/RF-1085");
     await expect(
@@ -359,7 +373,11 @@ test.describe("documents, addresses, profile", () => {
   test("invoices are listed and download as PDF", async ({ page }) => {
     await signIn(page);
     await page.goto("/en/account/invoices");
-    const rows = page.getByRole("listitem").filter({ hasText: "Invoice INV-" });
+    // Four paid orders; the cancellation invoice of RF-1088 names its
+    // invoice too, and is not one of them.
+    const rows = page
+      .getByRole("listitem")
+      .filter({ hasText: /^Invoice INV-/ });
     await expect(rows).toHaveCount(4);
     const download = page.waitForEvent("download");
     await rows
@@ -369,6 +387,123 @@ test.describe("documents, addresses, profile", () => {
     expect((await download).suggestedFilename()).toMatch(
       /^INV-\d{4}-\d{6}\.pdf$/,
     );
+  });
+
+  test("a cancelled paid order has its cancellation invoice, named as its PDF names it, in both languages", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await signIn(page);
+
+    // The list of the account.
+    await page.goto("/en/account/invoices");
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: "Cancellation invoice CN-" });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(/Cancellation invoice CN-\d{4}-\d{6}/);
+    await expect(row).toContainText(/for invoice INV-\d{4}-\d{6}/);
+    await expect(row).toContainText(/· Cancellation/);
+    await expect(
+      row.getByRole("link", { name: "Order RF-1088" }),
+    ).toBeVisible();
+    // What it takes back, with a minus like every credit note.
+    await expect(row).toContainText(/[-−]€\d/);
+    await expect(row).not.toContainText("Credit note");
+    const download = page.waitForEvent("download");
+    await row.getByRole("button", { name: /Download CN-.* as PDF/ }).click();
+    expect((await download).suggestedFilename()).toMatch(
+      /^CN-\d{4}-\d{6}\.pdf$/,
+    );
+
+    // On the order: the invoice and what cancelled it.
+    await page.goto("/en/account/orders/RF-1088");
+    const onOrder = page
+      .getByRole("region", { name: "Invoices and credit notes" })
+      .getByRole("listitem");
+    await expect(onOrder).toHaveCount(2);
+    await expect(onOrder.filter({ hasText: /^Invoice INV-/ })).toHaveCount(1);
+    await expect(
+      onOrder.filter({ hasText: /^Cancellation invoice CN-/ }),
+    ).toContainText(/for invoice INV-\d{4}-\d{6}/);
+    const payment = page.getByRole("region", { name: "Payment" });
+    await expect(payment).toContainText("Credited:");
+    await expect(payment).toContainText("Refunded:");
+
+    // In German.
+    await page.goto("/de/konto/rechnungen");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Rechnungen und Korrekturen",
+      }),
+    ).toBeVisible();
+    const zeile = page
+      .getByRole("listitem")
+      .filter({ hasText: "Stornorechnung CN-" });
+    await expect(zeile).toHaveCount(1);
+    await expect(zeile).toContainText(/zu Rechnung INV-\d{4}-\d{6}/);
+    await expect(zeile).toContainText(/· Stornierung/);
+    await expect(zeile).not.toContainText("Rechnungskorrektur");
+    await page.goto("/de/konto/bestellungen/RF-1088");
+    await expect(
+      page
+        .getByRole("region", { name: "Rechnungen und Korrekturen" })
+        .getByRole("listitem")
+        .filter({ hasText: /^Stornorechnung CN-\d{4}-\d{6}/ }),
+    ).toContainText(/zu Rechnung INV-\d{4}-\d{6}/);
+
+    // Every document had its texts.
+    await expect(page.getByText(/documents\./)).toHaveCount(0);
+    expect(missing).toEqual([]);
+  });
+
+  test("a return still has its credit note with its reason, in German a Rechnungskorrektur", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await signIn(page);
+    // What the admin does: the return of RF-1085 that waits is completed.
+    const done = await page.request.post(`${MOCK}/__mock/return`, {
+      data: { returnNumber: "RF-1085-R1", action: "complete" },
+    });
+    expect(done.status()).toBe(204);
+
+    await page.goto("/en/account/invoices");
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: /^Credit note CN-/ });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(/for invoice INV-\d{4}-\d{6}/);
+    await expect(row).toContainText(/· Return/);
+    await expect(
+      row.getByRole("link", { name: "Order RF-1085" }),
+    ).toBeVisible();
+    // The cancellation invoice of the other order stands beside it.
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "Cancellation invoice CN-" }),
+    ).toHaveCount(1);
+
+    await page.goto("/de/konto/rechnungen");
+    const zeile = page
+      .getByRole("listitem")
+      .filter({ hasText: /^Rechnungskorrektur CN-/ });
+    await expect(zeile).toHaveCount(1);
+    await expect(zeile).toContainText(/zu Rechnung INV-\d{4}-\d{6}/);
+    await expect(zeile).toContainText(/· Rücksendung/);
+    await expect(page.getByText("Gutschrift")).toHaveCount(0);
+    await page.goto("/de/konto/bestellungen/RF-1085");
+    await expect(
+      page
+        .getByRole("region", { name: "Rechnungen und Korrekturen" })
+        .getByRole("listitem")
+        .filter({ hasText: /^Rechnungskorrektur CN-\d{4}-\d{6}/ }),
+    ).toContainText(/· Rücksendung/);
+
+    await expect(page.getByText(/documents\./)).toHaveCount(0);
+    expect(missing).toEqual([]);
   });
 
   test("addresses are added, made standard and deleted", async ({ page }) => {

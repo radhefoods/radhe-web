@@ -123,7 +123,8 @@ test.describe("reporting a problem", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Report RF-1085-P1" }),
     ).toBeVisible();
-    const done = page.getByRole("status");
+    // The search field of the header has a live region of its own.
+    const done = page.getByRole("status").filter({ hasText: "What we did" });
     await expect(done).toContainText("What we did");
     await expect(done).toContainText("Refund");
     await expect(done).toContainText("credited");

@@ -55,7 +55,7 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 | Online payment is not available (`payment.canPayOnline` is `false`) | Instead of the button: "Online payment is not available at the moment. Please try again later." |
 | Paid or refunded | A check mark, "Paid on {date}", and "by card" or "with PayPal" |
 | Cancelled and nothing was paid | "Nothing was charged for this order." |
-| Credit notes, refunds | "Credited: {amount}", "Refunded: {amount}" |
+| Credit notes, refunds | "Credited: {amount}", "Refunded: {amount}". Since 2026-12-17 the credited amount of a cancelled paid order includes its cancellation invoice ([orders](orders.md#how-a-document-is-named)) |
 | An invoice exists | "Invoice {number}", a link to the documents of the page |
 | Stripe has a receipt | "Receipt", a link to `payment.receiptUrl` in a new tab |
 

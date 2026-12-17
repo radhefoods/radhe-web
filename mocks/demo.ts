@@ -9,6 +9,7 @@ import {
   advanceOrder,
   cancelSoldOut,
   createReturn,
+  issueCancellationInvoice,
   refundOrder,
   releaseStock,
   settlePayment,
@@ -163,7 +164,8 @@ export function seedDemoAccount(
     advanceOrder(onItsWay, "dispatch");
     onItsWay.delivery.dispatchedAt = daysAgo(1);
 
-    // RF-1088: paid, then cancelled by the customer; the money went back.
+    // RF-1088: paid, then cancelled by the customer: the cancellation
+    // invoice took the invoice back, and the money went back.
     const cancelled = paidOrder(
       customer,
       [{ variantId: SKU.toorDal1kg, quantity: 1 }],
@@ -178,6 +180,7 @@ export function seedDemoAccount(
       by: "customer",
       at: daysAgo(5),
     };
+    issueCancellationInvoice(cancelled);
     refundOrder(cancelled);
 
     // RF-1089: paid and confirmed today, with 59 coins redeemed; can

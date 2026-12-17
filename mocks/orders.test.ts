@@ -351,6 +351,8 @@ describe("orders of a customer", () => {
     const gone = await api.getOrder("RF-1085").catch((e) => e);
     expect(hasErrorCode(gone, "ORDER_NOT_FOUND")).toBe(true);
     expect((await api.listOrders()).items).toEqual([]);
+    // Never paid: no invoice, and so no cancellation invoice.
+    expect((await api.listInvoices()).items).toEqual([]);
   });
 
   it("cancels a paid order and puts its units back", async () => {
@@ -381,6 +383,52 @@ describe("orders of a customer", () => {
     expect(
       (await api.getProduct("aloo-bhujia-400g")).product.ordering?.remaining,
     ).toBe(37);
+  });
+
+  it("a cancelled paid order gets its cancellation invoice, once", async () => {
+    const { api, input } = await readyToOrder();
+    const result = await api.checkout(input, "attempt-0001");
+    await payOnPage(result.checkout.url);
+    const paid = (await api.getOrder("RF-1085")).order.payment;
+    const { order: answer } = await api.cancelOrder("RF-1085", {
+      reason: "changed_mind",
+    });
+    // The answer is from before the invoice step, as the API's is.
+    expect(answer.payment.creditedAmount).toBe(0);
+
+    const { order } = await api.getOrder("RF-1085");
+    expect(order.payment).toMatchObject({
+      status: "paid",
+      paidAmount: paid.paidAmount,
+      creditedAmount: paid.paidAmount,
+      refundedAmount: 0,
+    });
+    // Oldest first on the order, newest first in the list of the account.
+    const onOrder = await api.getOrderPayment("RF-1085");
+    expect(onOrder.documents.map((d) => [d.type, d.creditReason])).toEqual([
+      ["invoice", null],
+      ["credit_note", "cancellation"],
+    ]);
+    const { items } = await api.listInvoices();
+    expect(items[0]).toMatchObject({
+      type: "credit_note",
+      creditReason: "cancellation",
+      invoiceNumber: paid.invoice!.number,
+      orderNumber: "RF-1085",
+      total: paid.paidAmount,
+      paidAt: null,
+    });
+    expect(items[0].number).toMatch(/^CN-\d{4}-\d{6}$/);
+    const { invoice: cancellation } = await api.getInvoice(items[0].number);
+    expect(cancellation.creditReference).toBe("RF-1085");
+    expect(cancellation.totals.total).toBe(paid.paidAmount);
+
+    // Cancelling again answers the order unchanged and issues nothing more.
+    await api.cancelOrder("RF-1085", { reason: "changed_mind" });
+    expect((await api.listInvoices()).items).toHaveLength(2);
+    expect((await api.getOrder("RF-1085")).order.payment.creditedAmount).toBe(
+      paid.paidAmount,
+    );
   });
 });
 
@@ -469,6 +517,33 @@ describe("guest checkout", () => {
       `${mock.base()}${paid.payment.invoice!.pdfPath}?token=wrong-token-000`,
     );
     expect(refused.status).toBe(403);
+  });
+
+  it("a paid guest order that is cancelled has its cancellation invoice, with its PDF by the token", async () => {
+    const { api, input } = await guestInput();
+    const { token, checkout } = await api.guestCheckout(
+      input,
+      "guest-attempt-0005",
+    );
+    await payOnPage(checkout.url);
+    await api.cancelGuestOrder("RF-1085", token, { reason: "changed_mind" });
+    const cancelled = await api.getGuestOrder("RF-1085", token);
+    expect(cancelled.order.status).toBe("cancelled");
+    expect(cancelled.payment.creditedAmount).toBe(cancelled.payment.paidAmount);
+    expect(cancelled.documents.map((d) => [d.type, d.creditReason])).toEqual([
+      ["invoice", null],
+      ["credit_note", "cancellation"],
+    ]);
+    expect(cancelled.documents[1].invoiceNumber).toBe(
+      cancelled.documents[0].number,
+    );
+    const pdf = await fetch(
+      `${mock.base()}/v1/store/guest/orders/RF-1085/invoices/${cancelled.documents[1].number}/pdf?token=${encodeURIComponent(token)}`,
+    );
+    expect(pdf.status).toBe(200);
+    expect(Buffer.from(await pdf.arrayBuffer()).toString("latin1")).toContain(
+      "Cancellation invoice CN-",
+    );
   });
 
   it("can be given up unpaid by the guest; a wrong token cannot", async () => {

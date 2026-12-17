@@ -817,6 +817,18 @@ export function OrderBody({
                 orderQueryKey(orderNumber, locale, calls.scope),
                 cancelled,
               );
+              // A paid order gets its cancellation invoice in a step after
+              // the cancellation (backend invoices 1): the answer above is
+              // from before it, so the documents and the credited amount
+              // are asked for again.
+              if (cancelled.payment.paidAmount > 0) {
+                void client.invalidateQueries({
+                  queryKey: orderDocumentsQueryKey(orderNumber, calls.scope),
+                });
+                void client.invalidateQueries({
+                  queryKey: orderQueryKey(orderNumber, locale, calls.scope),
+                });
+              }
               setJustCancelled(true);
             }}
           />

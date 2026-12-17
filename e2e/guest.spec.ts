@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MOCK, cartControl, createAccount, discountCode } from "./helpers";
+import {
+  MOCK,
+  cartControl,
+  createAccount,
+  discountCode,
+  missingTexts,
+} from "./helpers";
 
 // Ordering without an account (doc 20): the guest checkout and the guest
 // order page the emails and the way back from Stripe lead to.
@@ -167,5 +173,63 @@ test.describe("a guest orders", () => {
       .getByRole("button", { name: "Cancel the order now" })
       .click();
     await expect(page.getByText("Your order is cancelled.")).toBeVisible();
+  });
+
+  test("a paid guest order that is cancelled shows its cancellation invoice, in both languages", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await seedGuestCart(page, "chakki-atta-5kg", 1);
+    await page.goto("/en/checkout");
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    await fillAddress(page);
+    await page
+      .getByRole("textbox", { name: "Email address" })
+      .fill("gita@example.com");
+    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    await page.getByRole("button", { name: "Buy now" }).click();
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await page.getByRole("link", { name: "Pay by card" }).click();
+    await expect(page.getByText("Thank you, your order is paid")).toBeVisible();
+
+    await page.getByRole("button", { name: "Cancel order" }).click();
+    const dialog = page.getByRole("dialog", { name: "Cancel order RF-1085" });
+    await dialog.getByLabel("I ordered by mistake").check();
+    await dialog.getByRole("button", { name: "Cancel the order now" }).click();
+    await expect(page.getByText("Your order is cancelled.")).toBeVisible();
+
+    // Issued after the cancellation: shown without a reload.
+    const documents = page
+      .getByRole("region", { name: "Invoices and credit notes" })
+      .getByRole("listitem");
+    await expect(documents).toHaveCount(2);
+    await expect(documents.filter({ hasText: /^Invoice INV-/ })).toHaveCount(1);
+    const cancellation = documents.filter({
+      hasText: /^Cancellation invoice CN-\d{4}-\d{6}/,
+    });
+    await expect(cancellation).toContainText(/for invoice INV-\d{4}-\d{6}/);
+    await expect(page.getByRole("region", { name: "Payment" })).toContainText(
+      "Credited:",
+    );
+    // Its PDF opens with the token of the order.
+    const download = page.waitForEvent("download");
+    await cancellation
+      .getByRole("button", { name: /Download CN-.* as PDF/ })
+      .click();
+    expect((await download).suggestedFilename()).toMatch(
+      /^CN-\d{4}-\d{6}\.pdf$/,
+    );
+
+    // In German; the token is kept for the tab.
+    await page.goto("/de/guest/orders/RF-1085");
+    await expect(
+      page
+        .getByRole("region", { name: "Rechnungen und Korrekturen" })
+        .getByRole("listitem")
+        .filter({ hasText: /^Stornorechnung CN-\d{4}-\d{6}/ }),
+    ).toContainText(/zu Rechnung INV-\d{4}-\d{6}/);
+
+    await expect(page.getByText(/documents\./)).toHaveCount(0);
+    expect(missing).toEqual([]);
   });
 });

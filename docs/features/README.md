@@ -43,7 +43,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | --- | --- | --- | --- |
 | [Authentication](authentication.md) | Implemented | 2026-10-18 | Email and password; the emailed code at the sign-up since 2026-11-01; the pages in two halves, the form and a cover, since 2026-11-30 |
 | [Account](account.md) | Implemented | 2026-10 | The overview since 2026-11-01; the sidebar and the head of every page since 2026-11-30 |
-| [Orders](orders.md) | Implemented | 2026-10-16 | Tracking is a link to the carrier; the guest's order page since 2026-11-01 |
+| [Orders](orders.md) | Implemented | 2026-10-16 | Tracking is a link to the carrier; the guest's order page since 2026-11-01; the cancellation invoice of a cancelled paid order is named as such since 2026-12-17 |
 | [Returns and problem reports](returns-and-reports.md) | Implemented | 2026-10 | Problem reports since 2026-11-01; neither is offered for a guest's order |
 | [Rewards](rewards.md) | Implemented, switched off in the live API | 2026-11-02 | `GET /v1/store/rewards/program` answered `enabled: false` on 2026-11-25. Switched on in the admin panel |
 | [Referrals](referrals.md) | Implemented | 2026-11-01 | |

@@ -1530,7 +1530,7 @@ After the payment:
 | `status` | payment status (9.1) | |
 | `amount` | int cents | The total to pay, agreed at checkout (= `totals.total`). |
 | `paidAmount` | int cents | What was captured. |
-| `creditedAmount` | int cents | Sum of the credit notes issued after the invoice (corrections, returns). |
+| `creditedAmount` | int cents | Sum of the credit notes issued after the invoice (corrections, returns), and since 2026-12-17 of the cancellation invoice of a paid order that was cancelled. |
 | `refundedAmount` | int cents | Sum of the refunds Radhe Foods completed. Partial refunds keep `status: "paid"`. |
 | `method` | `card` \| `paypal` \| `null` | The Stripe payment method, once paid. |
 | `paidAt` | ISO or `null` | When the money was captured. |
@@ -1602,7 +1602,7 @@ After paying, Stripe sends the browser to `<SHOP_URL>/account/orders/<orderNumbe
 
 ## 11. Invoices and credit notes
 
-The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is attached as a PDF to the confirmation email and can be fetched any time. Corrections by Radhe Foods and completed returns produce credit notes (`CN-2026-000001`). Documents never change once issued; numbers run without gaps per type and year. The PDF is rendered on request.
+The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is attached as a PDF to the confirmation email and can be fetched any time. Corrections by Radhe Foods and completed returns produce credit notes (`CN-2026-000001`). Since 2026-12-17 a paid order that is cancelled gets a cancellation invoice: a credit note with `creditReason: "cancellation"` over all that is left of its invoice. It is not emailed; it is in the lists below. Documents never change once issued; numbers run without gaps per type and year. The PDF is rendered on request.
 
 ### 11.1 Document objects
 
@@ -1624,7 +1624,7 @@ The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is
 }
 ```
 
-`type` ∈ `invoice`, `credit_note`. An invoice is paid when it is issued, so `paidAt` is set. For a credit note `paidAt` is `null`, `invoiceNumber` names the invoice it corrects, `creditReason` is `return` or `adjustment`, and `total` is the amount credited.
+`type` ∈ `invoice`, `credit_note`. An invoice is paid when it is issued, so `paidAt` is set. For a credit note `paidAt` is `null`, `invoiceNumber` names the invoice it corrects, `creditReason` is `return`, `adjustment` or `cancellation`, and `total` is the amount credited.
 
 **Detail** = summary plus:
 
@@ -1644,7 +1644,7 @@ The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is
 ```
 
 - `lines` are the goods, in the language of the order, followed by one negative line per VAT rate for a discount code (`Discount DIWALI10`, `quantity: 1`, `lineTotal: -80`) when the order had one; the delivery fee is in `totals.deliveryFee`. `totals.discount` is what the code took off (`0` without one). A credit note lists what is credited; when a whole order is credited, the delivery fee appears as a line of its own (`Delivery` / `Lieferung`).
-- `creditReference`: for a credit note, what it is for: the return number (`RF-1001-R1`) or the corrected product with the reason (`RF-00042: missing`). `null` on invoices.
+- `creditReference`: for a credit note, what it is for: the return number (`RF-1001-R1`), the corrected product with the reason (`RF-00042: missing`), or the order number for a cancellation. `null` on invoices.
 - `footer` is free text from the company settings, or `null`.
 
 ### `GET /v1/store/invoices`
@@ -1845,7 +1845,9 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 
 ### Credit note reasons (`creditReason`)
 
-`return`, `adjustment`.
+`return`, `adjustment`, `cancellation`.
+
+`cancellation` (since 2026-12-17) is the cancellation invoice of a paid order that was cancelled. Its PDF reads "Stornorechnung" in German and "Cancellation invoice" in English; the PDF of the other two reads "Rechnungskorrektur" and "Credit note". A shop that shows a text per reason needs one for the new value.
 
 ---
 

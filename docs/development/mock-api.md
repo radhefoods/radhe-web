@@ -31,7 +31,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 
 ## 3. Payment
 
-"Buy now" and "Pay now" lead to a page of the mock that stands in for Stripe Checkout (`GET /__mock/stripe/{orderNumber}`): card pays at once, PayPal a few seconds after the return, cancel leads back to the order. Paying takes the stock, issues the invoice and empties the cart; a product that sold out meanwhile cancels the order. [Payments](../features/payments.md) describes what the shop does on the way back.
+"Buy now" and "Pay now" lead to a page of the mock that stands in for Stripe Checkout (`GET /__mock/stripe/{orderNumber}`): card pays at once, PayPal a few seconds after the return, cancel leads back to the order. Paying takes the stock, issues the invoice and empties the cart; a product that sold out meanwhile cancels the order. Cancelling a paid order issues its cancellation invoice (a credit note with `creditReason: "cancellation"` over what the bill still held, once per invoice) and raises `payment.creditedAmount`; as with the API, the answer of the cancel call is from before that step. The demo order RF-1088 has one. [Payments](../features/payments.md) describes what the shop does on the way back.
 
 ## 4. Sample data
 

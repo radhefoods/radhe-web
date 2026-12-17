@@ -49,6 +49,20 @@ export async function createAccount(
   return "created";
 }
 
+/**
+ * What the browser's console says about a text that has no translation,
+ * collected from now on: a value of the API the messages do not know.
+ */
+export function missingTexts(page: Page): string[] {
+  const found: string[] = [];
+  page.on("console", (message) => {
+    if (/MISSING_MESSAGE|Could not resolve/.test(message.text())) {
+      found.push(message.text());
+    }
+  });
+  return found;
+}
+
 /** The code of a sign-up that waits for it (`GET /__mock/tokens`). */
 export async function signupCode(
   request: APIRequestContext,

@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-17 | The cancellation invoice of a cancelled paid order: "Stornorechnung" · "Cancellation invoice" as the title of its row; "Rechnungskorrektur" for "Gutschrift" in German; the order page reads its documents again after a paid order is cancelled; two other German sentences still say "Gutschrift", reported |
 | 2026-12-15 | Automatic discounts (nothing to build: checked wherever a price stands), the lowest price of the last 30 days under the price of the product page, what a discount code is for, the refusal for a cart without its products; "Sie" where the brief's German said "deinem"; a contrast finding on the size picker, reported |
 | 2026-12-14 | The search of the API in the field and on the results page: one call for the dropdown, marks and corrections from the API, the field that keeps every letter (and what made it lose them), "Relevance"; the browser's own matching removed once the API had the route |
 | 2026-12-13 | The page of all categories a directory (groups, cards of one build, sub-categories as tiles of one width, icons for tiles); the search field up to 54 rem, the dropdown larger, its height measured, "View all results" its foot |

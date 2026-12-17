@@ -45,6 +45,7 @@ import {
 } from "./state.ts";
 import {
   finalTotalsOf,
+  issueCancellationInvoice,
   paymentBlockOf,
   paymentPage,
   releaseStock,
@@ -1091,8 +1092,9 @@ const CANCEL_REASONS: CustomerCancellationReason[] = [
 
 /**
  * `POST …/cancel`. An unpaid order is given up: its page is closed, nothing
- * is charged. A paid one gives its units back; the refund is decided by
- * Radhe Foods (a test control stands in for that).
+ * is charged. A paid one gives its units back and gets its cancellation
+ * invoice; the refund is decided by Radhe Foods (a test control stands in
+ * for that).
  */
 export function cancelOrder(
   customer: CustomerRecord,
@@ -1147,5 +1149,10 @@ export function cancelOrderRecord(
     by: "customer",
     at: new Date().toISOString(),
   };
-  return { order: orderDetail(order, locale) };
+  // As the API does: the answer is the order as the cancellation left it,
+  // and the cancellation invoice is issued in a step of its own after that.
+  // `creditedAmount` of this answer is therefore from before it.
+  const answer = { order: orderDetail(order, locale) };
+  issueCancellationInvoice(order);
+  return answer;
 }

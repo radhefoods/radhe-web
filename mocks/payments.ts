@@ -347,6 +347,49 @@ export function settleLater(order: OrderRecord): void {
   }
 }
 
+/**
+ * The cancellation invoice of a paid order that was cancelled (invoices 1,
+ * since 2026-12-17): a credit note with the reason `cancellation` over all
+ * that the invoice and its earlier credit notes left on the bill. The
+ * invoice stays as it is, and `creditedAmount` goes up by what is taken
+ * back. Once per invoice; an order that was never paid has no invoice and
+ * gets none.
+ */
+export function issueCancellationInvoice(order: OrderRecord): void {
+  const customer = db.customers.get(order.customerId);
+  const invoiceNumber = order.payment.invoiceNumber;
+  if (!customer || !invoiceNumber) return;
+  const issued = [...db.invoices.values()].some(
+    (document) =>
+      document.invoiceNumber === invoiceNumber &&
+      document.creditReason === "cancellation",
+  );
+  if (issued) return;
+  const left = finalTotalsOf(order);
+  if (left.total <= 0) return;
+  order.payment.creditedAmount += left.total;
+  documentFor(
+    order,
+    customer,
+    "credit_note",
+    left,
+    [
+      ...linesOf(order, (index) => keptQuantity(order, index)),
+      ...discountLinesOf(order, (item) =>
+        discountOnUnits(item, keptQuantity(order, order.items.indexOf(item))),
+      ),
+      ...rewardLinesOf(order, (item) =>
+        rewardOnUnits(item, keptQuantity(order, order.items.indexOf(item))),
+      ),
+    ],
+    {
+      invoiceNumber,
+      creditReason: "cancellation",
+      creditReference: order.orderNumber,
+    },
+  );
+}
+
 /** Radhe Foods refunded everything that was paid (a cancelled paid order). */
 export function refundOrder(order: OrderRecord): void {
   if (order.payment.paidAmount === 0) return;
@@ -590,7 +633,13 @@ export function invoicePdf(document: InvoiceDetail): Buffer {
       .replace(/[^\x20-\x7e]/g, "?")
       .replace(/([\\()])/g, "\\$1");
   const lines = [
-    `${document.type === "invoice" ? "Invoice" : "Credit note"} ${document.number}`,
+    `${
+      document.type === "invoice"
+        ? "Invoice"
+        : document.creditReason === "cancellation"
+          ? "Cancellation invoice"
+          : "Credit note"
+    } ${document.number}`,
     `Order ${document.orderNumber}`,
     `Issued ${document.issuedAt.slice(0, 10)}`,
     "",

@@ -917,10 +917,11 @@
   },
   "documents": {
     "metaTitle": "Rechnungen",
-    "title": "Rechnungen und Gutschriften",
+    "title": "Rechnungen und Korrekturen",
     "empty": "Sie haben noch keine Rechnungen. Eine Rechnung wird mit jeder bezahlten Bestellung ausgestellt.",
     "invoice": "Rechnung",
-    "credit_note": "Gutschrift",
+    "credit_note": "Rechnungskorrektur",
+    "cancellationInvoice": "Stornorechnung",
     "forInvoice": "zu Rechnung {number}",
     "issuedOn": "Ausgestellt am {date}",
     "order": "Bestellung {orderNumber}",
@@ -928,7 +929,8 @@
     "downloadNamed": "{number} als PDF herunterladen",
     "creditReason": {
       "return": "Rücksendung",
-      "adjustment": "Korrektur"
+      "adjustment": "Korrektur",
+      "cancellation": "Stornierung"
     },
     "loadMore": "Ältere Dokumente anzeigen"
   },

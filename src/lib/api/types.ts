@@ -1219,7 +1219,7 @@ export interface PaymentBlock {
   /** The total to pay, agreed at checkout. */
   amount: Cents;
   paidAmount: Cents;
-  /** Sum of the credit notes issued after the invoice. */
+  /** Sum of the credit notes issued after the invoice, the cancellation invoice included. */
   creditedAmount: Cents;
   /** Sum of the refunds Radhe Foods completed. */
   refundedAmount: Cents;
@@ -1246,6 +1246,9 @@ export interface OrderPayment {
 
 // --- 11 Invoices and credit notes -------------------------------------------
 
+/** Why a credit note was issued ("Credit note reasons", doc 13). */
+export type CreditReason = "return" | "adjustment" | "cancellation";
+
 export interface InvoiceSummary {
   id: Id;
   number: string;
@@ -1259,13 +1262,21 @@ export interface InvoiceSummary {
   language: Locale;
   /** On a credit note: the invoice it corrects. */
   invoiceNumber: string | null;
-  creditReason: "return" | "adjustment" | null;
+  /**
+   * `cancellation` is the cancellation invoice of a paid order that was
+   * cancelled (since 2026-12-17): it takes back all that was left of the
+   * invoice.
+   */
+  creditReason: CreditReason | null;
 }
 
 export interface InvoiceDetail extends InvoiceSummary {
   orderId: Id;
   customerId: Id;
-  /** On a credit note: the return number or the corrected product with the reason. */
+  /**
+   * On a credit note: the return number, the corrected product with the
+   * reason, or the order number for a cancellation.
+   */
   creditReference: string | null;
   seller: {
     name: string;

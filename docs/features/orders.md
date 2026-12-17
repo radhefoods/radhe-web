@@ -5,14 +5,14 @@ Where a customer follows what they ordered: the list of their orders, the page o
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-16 (orders paid at the checkout); the guest's order page 2026-11-01; the boxes line 2026-11-20 |
+| **Since** | 2026-10-16 (orders paid at the checkout); the guest's order page 2026-11-01; the boxes line 2026-11-20; the cancellation invoice 2026-12-17 |
 | **Pages** | `/en/account/orders` · `/de/konto/bestellungen`, `/en/account/orders/RF-1084` · `/de/konto/bestellungen/RF-1084`, `/en/account/invoices` · `/de/konto/rechnungen`, `/en/guest/orders/RF-1084?token=…` · `/de/guest/orders/RF-1084?token=…` |
 | **Code** | `src/components/account` (`order-list.tsx`, `order-detail.tsx`, `order-payment.tsx`, `order-bits.tsx`, `invoice-list.tsx`, `guest-order.tsx`), `src/features/orders`, `src/lib/orders` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Payments](../api/endpoints.md#payments), [Invoices](../api/endpoints.md#invoices) |
 | **State** | The API. TanStack Query entries `["orders", locale]`, `["order", number, locale]`, `["order-payment", number]`, `["order-documents", number]`, `["invoices"]` (a guest's with a `guest-` prefix); `sessionStorage` `rf.guest-order.v1:<number>`; `payment`, `pay` and `token` in the address bar |
 | **Texts** | `orders`, `payment`, `documents`, `account`, `shipping`, `cart` (the bill rows) |
-| **Tests** | `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `src/features/orders/orders.test.ts`, `src/features/orders/payment-url.test.ts`, `src/lib/orders/guest-token.test.ts`, `mocks/orders.test.ts` |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 9 to 11, 20), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (sections 2 and 5) |
+| **Tests** | `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `src/features/orders/orders.test.ts`, `src/features/orders/payment-url.test.ts`, `src/lib/orders/guest-token.test.ts`, `mocks/orders.test.ts`, `src/i18n/messages.test.ts` (a text for every document and every reason of a credit note) |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 9 to 11, 20, and "Credit note reasons" in 13), [reference/backend/invoices.md](../reference/backend/invoices.md) (sections 1 and 2), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (sections 2 and 5) |
 
 Returns, problem reports and the review of an order are sections of the order page with documents of their own: [returns-and-reports.md](returns-and-reports.md), [reviews.md](reviews.md). The payment itself, with the way to Stripe and back, is in [payments.md](payments.md).
 
@@ -35,7 +35,7 @@ Returns, problem reports and the review of an order are sections of the order pa
 | "Items" | Per pack size: picture, name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe Foods" when the order has adjustments |
 | "Bill" | The rows of `BillTotals` ([cart-and-bill.md](../business-logic/cart-and-bill.md)); when the final total differs or there are adjustments, the final bill under "Final bill after delivery" with "Agreed at your order" and the first total below; the boxes line |
 | "Delivery address" | The address as ordered, "Your note: …" when the order has one, "You accepted our terms on …" |
-| "Invoices and credit notes" | One row per document with its PDF, once the order has an invoice |
+| "Invoices and credit notes" (German: "Rechnungen und Korrekturen") | One row per document with its PDF, once the order has an invoice: the invoice, its credit notes, and the cancellation invoice of a paid order that was cancelled |
 | "Returns", "Problems", "Your review" | For a signed-in customer; see their documents |
 | "Cancel order" | A red button while the API allows it |
 
@@ -81,6 +81,21 @@ A paid order shows "Paid on …" with "by card" or "with PayPal", "Credited: …
 
 "Invoices and credit notes" lists every document of the customer, newest first, 25 at a time ("Show older documents"). A row (`DocumentRow`): "Invoice" or "Credit note" with its number, "Issued on …", for a credit note "for invoice …" and "Return" or "Correction", a link to the order, the amount (a credit note with a minus) and the button "PDF". Without documents: "You have no invoices yet. An invoice is issued with every paid order."
 
+### How a document is named
+
+A row is named as the PDF behind its button is named (backend [invoices](../reference/backend/invoices.md), section 2), so that the list and the file agree. The API sends `type` and, on a credit note, `creditReason`; the shop words them and decides nothing else.
+
+| `type` | `creditReason` | English | German | Reason in the second line |
+| --- | --- | --- | --- | --- |
+| `invoice` | `null` | "Invoice INV-2026-000184" | "Rechnung INV-2026-000184" | none |
+| `credit_note` | `return` | "Credit note CN-2026-000007" | "Rechnungskorrektur CN-2026-000007" | "Return" · "Rücksendung" |
+| `credit_note` | `adjustment` | "Credit note CN-…" | "Rechnungskorrektur CN-…" | "Correction" · "Korrektur" |
+| `credit_note` | `cancellation` | "Cancellation invoice CN-…" | "Stornorechnung CN-…" | "Cancellation" · "Stornierung" |
+
+- **The cancellation invoice** (since 2026-12-17) is the credit note the API issues when a paid order is cancelled: it takes back all that was left of the invoice. It reads, for example, "Stornorechnung CN-2026-000007", and under it "Ausgestellt am 17. Dezember 2026 · zu Rechnung INV-2026-000125 · Stornierung", with the amount as a minus ("-9,48 €"). It shows in the list of the account, on the order and on a guest's order page. An order that was never paid has no invoice and gets none.
+- **"Rechnungskorrektur"** replaced "Gutschrift" in German on 2026-12-17, with the title "Rechnungen und Korrekturen" (before: "Rechnungen und Gutschriften"), because the PDF of the API reads so since that day. The English texts did not change.
+- `payment.creditedAmount` of a cancelled paid order holds the cancelled amount; the payment block prints it in the line it always had ("Credited: …").
+
 ### A guest's order
 
 `/guest/orders/RF-1084?token=…` is where the emails about a guest order and the way back from Stripe lead. The address is the same in both languages, is not indexed and sends no referrer. The page is the order page outside the account frame: "Back to the shop" in place of "All orders", no returns, problems or review, and at the foot "All your orders in one place" with "Create an account".
@@ -110,6 +125,7 @@ The chip tones are set in `ORDER_STATUS_TONE` and `PAYMENT_STATUS_TONE`; `mute` 
 | Which introduction the sheet shows | The paid one when `payment.paidAmount` is above zero | The browser |
 | After cancelling an unpaid order of an account | The customer lands on the list (the API hides the order) | The browser |
 | After cancelling a paid order, or any guest order | The page stays, with the cancelled order and "Your order is cancelled." | The browser |
+| After cancelling a paid order | The documents and the order are read again, so that the cancellation invoice and "Credited: …" show without a reload | The browser asks; the API issues the document |
 | Which bill is shown | The final totals when `finalTotals.total` differs from `totals.total` or adjustments exist | The browser; the amounts are the API's |
 | Whether "Pay now" is offered | Status `pending_payment`; the button only with `payment.canPayOnline` | The API |
 | Where "Pay now" may lead | Only `https`, or `http` on the local machine (`isSafePaymentUrl`) | The browser |
@@ -137,7 +153,7 @@ guest        GET  /v1/store/guest/orders/{n}?token=…          order, payment a
 - `orderCalls` in `src/features/orders/order-access.ts` gives the page the same six calls for an account and for a guest; a guest's three reads share one request.
 - The token travels in the query, never in a header. It is kept per order in `sessionStorage` when the page opens (and by the guest checkout), and forgotten when the API refuses it.
 - A PDF is fetched by the browser with the session, turned into a file and saved as `<number>.pdf`; a failure shows under the row.
-- When the payment call answers a status other than the order's, the order, the list and the documents are read again. Cancelling invalidates the list, the payment and the account's overview.
+- When the payment call answers a status other than the order's, the order, the list and the documents are read again. Cancelling invalidates the list, the payment and the account's overview. Cancelling a paid order also invalidates its documents and the order itself: the API issues the cancellation invoice in a step after the cancellation, and the answer of the cancel call carries `payment.creditedAmount` from before it (read in the backend's code, `orders.service.ts`; the mock answers the same way). An order given up unpaid is not read again: the API hides it, and the page would lose it.
 - A guest who comes back with `?payment=success` to a paid order has the browser's cart emptied.
 - The server reads only `delivery.estimate` from the settings; everything else is read in the browser.
 

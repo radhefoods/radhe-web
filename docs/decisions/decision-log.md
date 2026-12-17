@@ -2,6 +2,23 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The cancellation invoice and "Rechnungskorrektur" (2026-12-17)
+
+The brief of the API's session: since 2026-12-17 a paid order that is cancelled gets a cancellation invoice, a document of type `credit_note` with `creditReason: "cancellation"`; the PDF of the other credit notes now reads "Rechnungskorrektur" in German. "Do not change the design, the layout or any unrelated feature." The backend's documents were copied by the owner: [invoices.md](../reference/backend/invoices.md), and the refreshed [store-api.md](../reference/backend/store-api.md) (sections 10, 11, 13).
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| The new reason in the types | `CreditReason` = `return`, `adjustment`, `cancellation` in `src/lib/api/types.ts` | As the brief says. A type of its own, so that a test can ask for a text per value |
+| A text for the reason | `documents.creditReason.cancellation`: "Cancellation" · "Stornierung" | As the brief says |
+| The title of the row | A credit note with the reason `cancellation` is titled "Cancellation invoice" · "Stornorechnung" (`documents.cancellationInvoice`), in `DocumentRow` | As the brief says: the row is named as its PDF |
+| The reason in the second line of that row | Still shown: "… · zu Rechnung INV-… · Stornierung" | The row shows the reason of every credit note, and the brief adds the text for this one. Beside the title it says the same thing twice; leaving it out for this reason is one condition in `DocumentRow` if the owner prefers |
+| German wording of the other credit notes | `documents.credit_note`: "Rechnungskorrektur"; the title "Rechnungen und Korrekturen" | As the brief says: the PDF reads so. English stays |
+| Mocks and tests | The mock issues the cancellation invoice when a paid order is cancelled (also the demo order RF-1088, and a guest's); unit tests of the mock, a test that both languages have a text for every reason and type, browser tests for the list, the order, a guest's order and a return | The tests of the shop need the answers. The mock is not the API's code and proves nothing about it |
+
+**One thing beyond the brief.** After "Cancel the order now" the order page keeps the answer of the cancel call and did not read the documents again. The API issues the cancellation invoice in a step after the cancellation, and by its code (`orders.service.ts`, `payments.service.ts` in `radhe-api`) the order in that answer is from before the step: `payment.creditedAmount` still without the cancelled amount. The customer would have seen neither the new document nor "Credited: …" until a reload. For a paid order the page now reads the documents and the order again. This was read in the code, not tried against the real API (that needs a paid order and a cancel call).
+
+**Seen on the way, not changed.** Two other German sentences still say "Gutschrift": `rewards.negative` ("Nach einer Gutschrift wurden {coins} Coins mehr zurückgenommen …") and the answer of a static question of the help texts ("… korrigiert den Betrag mit einer Gutschrift …"). The brief names the row and the title only; whether these two should say "Rechnungskorrektur" too is the owner's word. The question and answer that come from the API (FAQ) are the admin's.
+
 ## Automatic discounts, the 30-day price and codes for some products (2026-12-15)
 
 The brief of the API's session (`radhe-api/docs/integration/prompts/retail-website-discounts.md`): since 2026-12-14 the admin can reduce the prices of a brand or a category without a code, and a discount code can be for some categories or brands only. "Automatic discounts need no work": a reduced price arrives like a sale price. Three small changes were left, and: "Never compute a price, a discount or a percentage in the browser: show what the API answers." The look was to stay as it is.

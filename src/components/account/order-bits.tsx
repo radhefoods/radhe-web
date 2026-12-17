@@ -165,7 +165,11 @@ async function downloadPdf(number: string, path: string): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** An invoice or a credit note in a list, with its PDF. */
+/**
+ * An invoice or a credit note in a list, with its PDF. The credit note of a
+ * cancelled paid order is its cancellation invoice, and is named as its PDF
+ * names it.
+ */
 export function DocumentRow({
   document: entry,
   showOrder = false,
@@ -182,13 +186,17 @@ export function DocumentRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const credit = entry.type === "credit_note";
+  const title =
+    credit && entry.creditReason === "cancellation"
+      ? t("cancellationInvoice")
+      : t(entry.type);
 
   return (
     <li className="border-ink/8 flex flex-col gap-2 border-b py-3.5 last:border-b-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-bold">
-            {t(entry.type)} {entry.number}
+            {title} {entry.number}
           </p>
           <p className="text-ink-muted text-sm">
             {t("issuedOn", { date: formatDate(entry.issuedAt, locale) })}

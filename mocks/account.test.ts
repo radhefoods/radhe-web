@@ -400,6 +400,16 @@ describe("the demo account", () => {
     expect(pending.payment.canPayOnline).toBe(true);
     const paid = await api.getOrderReturns(items[5].orderNumber);
     expect(paid.items[0].status).toBe("requested");
+    // The cancelled paid order has its cancellation invoice.
+    const refunded = (await api.getOrder(items[2].orderNumber)).order;
+    expect(refunded.payment.creditedAmount).toBe(refunded.payment.paidAmount);
+    const documents = await api.listInvoices({
+      orderNumber: items[2].orderNumber,
+    });
+    expect(documents.items.map((d) => [d.type, d.creditReason])).toEqual([
+      ["credit_note", "cancellation"],
+      ["invoice", null],
+    ]);
     // The demo orders leave the demo customer with an empty cart.
     expect((await api.getCart()).lines).toHaveLength(0);
   });
