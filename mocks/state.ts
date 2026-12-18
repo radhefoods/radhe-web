@@ -52,6 +52,11 @@ export const settings = {
    * a link first.
    */
   stockAlerts: { ...STOCK_ALERT_DEFAULTS },
+  /**
+   * The newsletter field of the footer (doc 29): on from the start, as in
+   * the API; `POST /__mock/newsletter` switches it.
+   */
+  newsletter: { enabled: true },
   /** How long a payment page stays open, in minutes (`payments.checkoutMinutes`). */
   checkoutMinutes: 60,
 };
@@ -355,6 +360,16 @@ export interface CustomerRecord {
 }
 
 /** A request to be told when a pack size can be ordered again (doc 26). */
+/** An address that gets the news without an account (doc 29). */
+export interface NewsletterRecord {
+  email: string;
+  /** The language of the emails. */
+  locale: Locale;
+  status: "subscribed" | "unsubscribed";
+  /** The sign-up in force. */
+  subscribedAt: string;
+}
+
 export interface StockAlertRecord {
   id: string;
   productId: string;
@@ -551,6 +566,8 @@ export const db = {
   /** Back-in-stock requests by id (doc 26). */
   stockAlerts: new Map<string, StockAlertRecord>(),
   stockAlertSequence: 0,
+  /** Newsletter addresses without an account, by address (doc 29). */
+  newsletter: new Map<string, NewsletterRecord>(),
 };
 
 /** Signing in with this address answers `CUSTOMER_BLOCKED`. */
@@ -682,6 +699,8 @@ export function resetState(): void {
   db.stockAlerts.clear();
   db.stockAlertSequence = 0;
   settings.stockAlerts = { ...STOCK_ALERT_DEFAULTS };
+  db.newsletter.clear();
+  settings.newsletter = { enabled: true };
   customerSequence = 0;
   settings.shipping = structuredClone(SHIPPING_DEFAULTS);
   shippingMarks.clear();

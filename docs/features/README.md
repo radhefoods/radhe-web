@@ -18,7 +18,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
 | [Home page](home.md) | Implemented | 2026-10 | The banners are the admin's; without a live banner a fixed band stands in their place |
-| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30, with the shop's contact details since 2026-12-18 |
+| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30, with the shop's contact details and the newsletter field since 2026-12-18 |
 | [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they look since 2026-11-30; the search of the API (corrections, marks, one call) since 2026-12-14 |
 | [Catalogue](catalogue.md) | Implemented | 2026-10 | Brands are a filter of the lists; there are no brand pages |
 | [Product card](product-card.md) | Implemented | 2026-10-16 | The pill of "Notify me" on a card that cannot be ordered since 2026-11-30; the trolley button, the leaves of the tap and the deal badge since 2026-12-07 |
@@ -107,7 +107,7 @@ Each feature document ends its description with a section "Not built": what a re
 | Brand pages, a brand index | [Catalogue](catalogue.md) |
 | Product reviews and stars | [Reviews](reviews.md) |
 | A contact form, a chat, a visible support address | [Help and support](help-and-support.md) |
-| A newsletter sign-up for visitors | [Email unsubscribe](email-unsubscribe.md) |
+| A newsletter sign-up with a confirmation email, or anywhere but the footer | [Email unsubscribe](email-unsubscribe.md) |
 | Tracking inside the shop | [Orders](orders.md) |
 | Delivery outside Germany, a choice of delivery date | [Checkout](checkout.md) |
 | A header of its own for the checkout | [Checkout](checkout.md) |

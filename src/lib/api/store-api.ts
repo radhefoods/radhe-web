@@ -38,6 +38,8 @@ import type {
   LegalSummary,
   LegalType,
   LoginInput,
+  NewsletterInput,
+  NewsletterSubscribed,
   MyReview,
   MyRewards,
   OrderDetail,
@@ -762,6 +764,19 @@ export function createStoreApi(request: Requester) {
         `/v1/store/me/stock-alerts/${seg(id)}`,
         { ...o, method: "DELETE" },
       ),
+
+    // --- 29 Newsletter sign-up for visitors ---------------------------------
+    /**
+     * An address signs up for the news, at once and without an account
+     * (200). The route lists no `locale` in its address: the language of
+     * the emails goes in the body, and as `Accept-Language`.
+     */
+    subscribeNewsletter: (input: NewsletterInput, o?: CallOptions) =>
+      localized<NewsletterSubscribed>("/v1/store/newsletter", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
   };
 }
 

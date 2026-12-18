@@ -129,6 +129,7 @@ Every code has a text of its own:
 | `STOCK_ALERT_LIMIT_REACHED` | You are waiting for the maximum number of products. With `details.unconfirmed`: Please confirm the requests we already emailed you about first. |
 | `STOCK_ALERT_TOKEN_INVALID` | This link is no longer valid. |
 | `STOCK_ALERT_NOT_FOUND` | We could not find this notification. |
+| `NEWSLETTER_DISABLED` | The newsletter sign-up is not offered at the moment. |
 
 ## 4. Server pages when the API is away
 
@@ -219,6 +220,8 @@ Every other code is shown as its sentence.
 | `ORDER_NOT_PAYABLE` | `src/components/account/order-payment.tsx` | The payment is read again, so the page shows the real state |
 | `STOCK_ALERT_NOT_NEEDED` | `src/features/stock-alerts/stock-alerts.tsx` | "Add to cart" takes the place of "Notify me": the product page asks for its pack sizes again, a card uses `details.ordering` |
 | `STOCK_ALERTS_DISABLED` | same | Every "Notify me" control of the page goes |
+| `NEWSLETTER_DISABLED` | `src/components/shell/newsletter-band.tsx` | The band of the news leaves the footer; the sentence is never shown |
+| `VALIDATION_FAILED`, `RATE_LIMITED` (on a newsletter sign-up) | same | Sentences of the band's own: "Please enter a valid email address." with the field in red, "Please try again in a moment." (`signUp` in `src/features/newsletter/sign-up.ts`) |
 | `PRODUCT_VARIANT_NOT_FOUND` (on a request) | same | The control of that pack size goes |
 | `AUTH_TOKEN_INVALID`, `AUTH_REFRESH_INVALID`, `UNAUTHENTICATED`, `CUSTOMER_NOT_FOUND` (on a customer's request) | same | The visitor's form opens |
 | `STOCK_ALERT_TOKEN_INVALID`, and `VALIDATION_FAILED` on the two link pages (a token cut short) | `src/components/public/stock-alert-links.tsx` | "This link is no longer valid." in the place of the page's content |

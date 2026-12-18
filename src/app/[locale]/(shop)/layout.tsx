@@ -39,7 +39,12 @@ export default async function ShopLayout({
       <main id="main" className="flex-1">
         {children}
       </main>
-      <Footer publishedLegal={legal && legal.map((page) => page.type)} />
+      {/* The newsletter field (doc 29) follows the same rule: an API
+          without the switch, and settings that could not be read, mean no. */}
+      <Footer
+        publishedLegal={legal && legal.map((page) => page.type)}
+        newsletter={settings?.newsletter?.enabled === true}
+      />
       <CartProblem />
       <WishlistProblem />
       <StockAlertNotice />

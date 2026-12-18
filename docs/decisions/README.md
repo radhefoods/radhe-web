@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-18 | The newsletter field of the footer: the owner's direct sign-up without a confirming email, built against the API's new call; where what is agreed to stands, and the band gone while the API takes no sign-ups |
 | 2026-12-18 | A newsletter field in the footer is asked for and waits for the API, which has no sign-up for visitors; the small line under the band's button is gone |
 | 2026-12-18 | The footer after design 01 with the shop's own details: "Help and contact" (email address, phone number, opening hours, postal address, copy buttons) in the place of the categories; buttons for the social profiles that wait for their addresses; the news stay a link to the profile; five columns from `xl` |
 | 2026-12-17 | The cancellation invoice of a cancelled paid order: "Stornorechnung" · "Cancellation invoice" as the title of its row; "Rechnungskorrektur" for "Gutschrift" in German; the order page reads its documents again after a paid order is cancelled; two other German sentences still say "Gutschrift", reported |

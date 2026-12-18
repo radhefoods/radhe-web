@@ -20,6 +20,8 @@ const BASE = [
   "invitation",
   // "Notify me" stands on every product card that cannot be ordered.
   "stockAlerts",
+  // The newsletter field stands in the footer of every shop page.
+  "newsletter",
 ] as const satisfies readonly Namespace[];
 
 const AREAS = {

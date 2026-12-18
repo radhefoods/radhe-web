@@ -267,6 +267,12 @@ export interface ShopSettings {
    * which is the same as switched off.
    */
   stockAlerts?: { enabled: boolean };
+  /**
+   * The newsletter field of the footer (29): shown only while `enabled`
+   * is `true`. Absent from an API older than 2026-12-18, which is the
+   * same as switched off.
+   */
+  newsletter?: { enabled: boolean };
 }
 
 /**
@@ -1924,4 +1930,22 @@ export interface OwnStockAlert {
   requestedAt: IsoDateTime;
   /** The pack size as listings show it; `null` when it left the shop. */
   product: ProductSummary | null;
+}
+
+// --- 29 Newsletter sign-up for visitors -------------------------------------
+
+/** `POST /v1/store/newsletter`: an address signs up for the news. */
+export interface NewsletterInput {
+  email: string;
+  /** Must be `true`: the visitor pressed "Subscribe" under what is agreed to. */
+  consent: true;
+  /** The language of the emails. */
+  locale?: Locale;
+}
+
+/** The answer (200). No email follows a sign-up. */
+export interface NewsletterSubscribed {
+  subscribed: true;
+  /** True: the address was subscribed before this call, and nothing changed. */
+  alreadySubscribed: boolean;
 }

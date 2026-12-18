@@ -70,7 +70,7 @@ A key carries the language where the answer holds translated text.
 
 | Key | Answer | Stale after | Defined in |
 | --- | --- | --- | --- |
-| `["session"]` | The signed-in customer or `null` | 5 min | `src/features/session/session.ts` |
+| `["session"]` | The signed-in customer or `null`. Read again after a newsletter sign-up in the footer, which can switch the news of the account on | 5 min | `src/features/session/session.ts`, `src/components/shell/newsletter-band.tsx` |
 | `["cart", locale]` | A customer's cart as a bill | 30 s; at once on the checkout | `src/features/cart/cart.tsx` |
 | `["bill", "guest", locale, items]` | The bill of a visitor's cart (`POST /v1/store/cart/preview`), asked 350 ms after the last change | 30 s | `src/features/cart/use-bill.ts` |
 | `["cart", "preview", locale, items, code]` | The same for the guest checkout, with its discount code | At once | `src/components/checkout/checkout-view.tsx` |

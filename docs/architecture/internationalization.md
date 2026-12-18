@@ -105,7 +105,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `catalogue` | Lists: titles, intro texts, descriptions for search engines, pagination, empty lists, the page of all categories |
 | `filters` | The filter panel and the sorting |
 | `home` | The home page: hero, steps, rows, the carousel, the delivery card |
-| `footer` | The footer: the headings and links of its columns, the band about the news (`newsTitle`, `newsText`, `newsCta`), "Help and contact" (`contact`, the labels `email`, `phone`, `hours`, `address`, the hours themselves in `hoursValue`, `country`, the names of the copy buttons `copyEmail`, `copyPhone`, `copyAddress`, and `copied`), the name of the list of profiles (`social`), the way back to the top (`toTop`) |
+| `footer` | The footer: the headings and links of its columns, "Help and contact" (`contact`, the labels `email`, `phone`, `hours`, `address`, the hours themselves in `hoursValue`, `country`, the names of the copy buttons `copyEmail`, `copyPhone`, `copyAddress`, and `copied`), the name of the list of profiles (`social`), the way back to the top (`toTop`) |
 | `cart` | The cart page, the rows of the bill, the problems of a line (`issue`) |
 | `shipping` | The boxes of a bill (delivery by the box): the pills of the boxes and the sentence under them, the line under the row "Delivery", the notes on a lost free box |
 | `wishlist` | The wishlist page and its lists |
@@ -128,6 +128,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `faq`, `blog` | The fixed texts of the FAQ and the blog; their content comes from the API |
 | `unsubscribe` | The page behind the unsubscribe link |
 | `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
+| `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), what "Subscribe" agrees to and the name of the link to the privacy policy (`consent`, `privacy`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
 | `staticLegal` | The titles of the legal pages read from `content/legal` and the note on an unfinished template |
 | `cookieNotice`, `invitation` | The cookie notice; the note about a referral code |
 | `notFound` | The 404 page |
@@ -141,7 +142,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 
 | Part | Namespaces | Provided by |
 | --- | --- | --- |
-| Base, with every page | `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieNotice`, `invitation`, `stockAlerts` | `NextIntlClientProvider` of `src/app/[locale]/layout.tsx` with `clientMessages(messages)` |
+| Base, with every page | `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieNotice`, `invitation`, `stockAlerts`, `newsletter` | `NextIntlClientProvider` of `src/app/[locale]/layout.tsx` with `clientMessages(messages)` |
 | `catalogue` | `filters` | `AreaMessages` in `src/components/catalogue/product-listing.tsx` |
 | `signIn` | `auth` | The sign-in, sign-up, forgot-password and reset-password pages |
 | `cart` | `shipping` | The cart page |

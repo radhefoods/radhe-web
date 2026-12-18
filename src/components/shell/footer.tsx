@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import {
   Fragment,
@@ -17,6 +17,7 @@ import { BackToTop } from "./back-to-top";
 import { CopyButton } from "./copy-button";
 import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
+import { NewsletterBand } from "./newsletter-band";
 
 type Href = ComponentProps<typeof Link>["href"];
 
@@ -197,9 +198,8 @@ function ContactRow({
  * The foot of every shop page (owner, 2026-11-30: "Frosted Columns",
  * design 01 of the Glass System Lab): one pane of frosted glass with a
  * reflection across it. At its head the news of the shop: what they are,
- * and the way to the profile, where a customer switches them on and off
- * (the design had a form here; the shop keeps that choice in the account
- * and has no sign-up for visitors). Under a hairline five columns: the
+ * and a field that subscribes an email address to them (`NewsletterBand`;
+ * owner, 2026-12-18). Under a hairline five columns: the
  * logo with the line about the shop and the profiles of the shop, the
  * range, help, the legal pages German law wants within reach of every
  * page, and "Help and contact" (owner, 2026-12-18: the email address, the
@@ -214,11 +214,17 @@ function ContactRow({
  *                       (`GET /v1/store/legal`), `null` when the API did
  *                       not answer: a page that would answer 404 gets no
  *                       link (`footerLegalPages`)
+ * @param newsletter     whether the API takes newsletter sign-ups
+ *                       (`newsletter.enabled` of the settings). While it
+ *                       does not, the band of the news is left out and the
+ *                       pane begins with its columns
  */
 export async function Footer({
   publishedLegal,
+  newsletter,
 }: {
   publishedLegal: readonly LegalType[] | null;
+  newsletter: boolean;
 }) {
   const [t, tNav, tProduct] = await Promise.all([
     getTranslations("footer"),
@@ -228,35 +234,15 @@ export async function Footer({
   const addressParts = [...CONTACT.address, t("country")];
   const address = addressParts.join(", ");
   const copied = t("copied");
+  const legalPages = footerLegalPages(publishedLegal);
 
   return (
     <footer className="mt-16 pb-40 md:pb-[1.625rem]">
       <div className="container-page">
         <div className="glass glass-sheen grid gap-6 rounded-[2.25rem] px-5 pt-7 pb-5 sm:px-8 lg:px-10 lg:pt-8">
-          {/* No landmark of its own: the profile page has a section of
-              the same name, and two regions of one name cannot be told
-              apart in a screen reader's list. */}
-          <div className="border-ink/9 grid gap-x-11 gap-y-4 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-            <div>
-              <h2 className="font-display text-ink text-2xl">
-                {t("newsTitle")}
-              </h2>
-              <p className="text-ink-muted mt-1.5 max-w-[60ch] text-[0.90625rem]">
-                {t("newsText")}
-              </p>
-            </div>
-            <Link
-              href="/account/profile"
-              className="group/news bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-[3.125rem] items-center justify-center gap-2 justify-self-start rounded-full px-[1.375rem] font-semibold whitespace-nowrap text-white transition-[background-color,transform] duration-200 active:scale-[0.97] lg:justify-self-end"
-            >
-              {t("newsCta")}
-              <ArrowRight
-                aria-hidden="true"
-                strokeWidth={2.25}
-                className="ease-glass size-4 transition-transform duration-200 group-hover/news:translate-x-[3px]"
-              />
-            </Link>
-          </div>
+          {newsletter && (
+            <NewsletterBand privacy={legalPages.includes("privacy")} />
+          )}
 
           <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-3 xl:grid-cols-[1.3fr_0.8fr_1fr_1.05fr_1.75fr]">
             <div className="col-span-2 grid content-start justify-items-start gap-3.5 md:col-span-3 xl:col-span-1">
@@ -314,7 +300,7 @@ export async function Footer({
             <Column
               split
               title={t("legal")}
-              links={footerLegalPages(publishedLegal).map((page) => ({
+              links={legalPages.map((page) => ({
                 key: page,
                 href: LEGAL_PAGE_HREF[page],
                 label: t(page),

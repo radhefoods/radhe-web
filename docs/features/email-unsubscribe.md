@@ -1,6 +1,6 @@
 # Email unsubscribe
 
-The page behind the unsubscribe link of a news email. One tap switches off the news about products and offers for the customer the link belongs to, without a sign-in. Emails about the customer's own orders are not affected. This document also names every other place where the shop deals with email choices.
+The page behind the unsubscribe link of a news email. One tap switches off the news about products and offers for the customer the link belongs to, or for an address that signed up in the footer without an account (since 2026-12-18), without a sign-in. Emails about the customer's own orders are not affected. This document also names every other place where the shop deals with email choices.
 
 | | |
 | --- | --- |
@@ -11,8 +11,8 @@ The page behind the unsubscribe link of a news email. One tap switches off the n
 | **API** | [Newsletter and unsubscribe](../api/endpoints.md#newsletter-and-unsubscribe) |
 | **State** | The token in the address. Nothing is stored in the browser |
 | **Texts** | `unsubscribe`; the error sentences of `errors` |
-| **Tests** | `e2e/public.spec.ts` ("the unsubscribe link of an email"), `mocks/public-links.test.ts` |
-| **Backend reference** | Section 4 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
+| **Tests** | `e2e/public.spec.ts` ("the unsubscribe link of an email"), `e2e/newsletter.spec.ts` ("the link of a newsletter email unsubscribes an address without an account"), `mocks/public-links.test.ts`, `mocks/newsletter.test.ts` |
+| **Backend reference** | Sections 4 and 29 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 ## What the customer sees
 
@@ -38,10 +38,11 @@ The page stands in its own frame, the `(plain)` layout (`src/app/[locale]/(plain
 | What is switched off | News about products and offers only (`marketingOptIn: false`) | The API |
 | When the call is made | Only on the tap of "Unsubscribe", never when the page opens: mail programs and security scanners open the links of an email on their own | `UnsubscribeView` in `src/components/public/unsubscribe-view.tsx` |
 | The language of the page | The link carries none: the proxy sends it to the language the visitor chose before, then the browser's, then English, and keeps the token | `src/proxy.ts` |
-| The dot in the token | A token has the form `<id>.<signature>`. The proxy leaves addresses with a dot alone as files, so `/unsubscribe/:token*` is named in its matcher | `src/proxy.ts` |
+| The dot in the token | A customer's token has the form `<id>.<signature>`; the token of an address without an account begins with `n.` and can be about 400 characters long. The page checks neither shape nor length. The proxy leaves addresses with a dot alone as files, so `/unsubscribe/:token*` is named in its matcher | `src/proxy.ts` |
 | The token on its way to the API | Passed through exactly as it came, encoded as one path segment | `src/lib/api/store-api.ts` |
 | Search engines and referrers | `noindex, nofollow`, `referrer: no-referrer`, and `robots.txt` closes `/unsubscribe/`: the address carries a personal token | The page, `src/app/robots.ts` |
 | A second tap on the same link | Answers the same result; nothing changes | The API |
+| A link in an email to an address without an account | The API answers it like a customer's (`{ email, marketingOptIn: false }`), so the page is the same; a link of an old email keeps working after the address got an account, and then switches the news of that account off | The API |
 
 ## Data and API
 
@@ -65,9 +66,9 @@ The texts of the page travel to the browser with this area only (`emailLinks` in
 | Profile of the account (`/en/account/profile` · `/de/konto/profil`), section "News from Radhe Foods" | The switch "Yes, send me news about new products and offers by email." It is stored the moment it is toggled and moves back when the API refuses. The hint: "You can switch this off at any time, here or with the link in every such email. Emails about your own orders always come." | `PATCH /v1/store/me/communication` |
 | Profile, "Your details" | "Language of our emails": English or German, saved with the details | `PATCH /v1/store/me` |
 | Profile, "WhatsApp" (only with `NEXT_PUBLIC_FEATURE_WHATSAPP=true`) | A WhatsApp number and the consent to be told when an order is on its way | `PATCH /v1/store/me/communication` |
-| The band "News from Radhe Foods" at the head of the footer, on every page of the shop | What the news are, and the button "Choose in your profile", which leads to the profile; a visitor signs in first and comes back. The band has no field ([footer](header-navigation-footer.md#footer)) | None |
+| The band "News from Radhe Foods" at the head of the footer, on every page of the shop, while the API takes sign-ups | A field for an email address and "Subscribe": the address gets the news at once, without an account and without an email that confirms it; the address of an account switches the news of that account on ([footer](header-navigation-footer.md#footer)) | `POST /v1/store/newsletter` |
 
-The news switch is off or on as the API stores it; the sign-up form does not ask for it. See [Account](account.md).
+The news switch is off or on as the API stores it, and follows a sign-up in the footer with the address of the account; the sign-up form does not ask for it. See [Account](account.md).
 
 ## Behaviour
 
@@ -78,7 +79,8 @@ The news switch is off or on as the API stores it; the sign-up form does not ask
 
 Confirmed by a search of `src` for "newsletter", "marketing", "unsubscribe" and "optIn":
 
-- A newsletter sign-up for visitors without an account: no field in the footer, on the home page or at the checkout. The footer's band about the news leads to the profile of an account.
+- A newsletter sign-up on the home page or at the checkout: the field of the footer is the one place. An email that confirms a sign-up (double opt-in): the owner chose the direct sign-up on 2026-12-18.
+- A text of its own for an address without an account: after the tap the page offers "To my profile" to everyone, because the API answers both kinds of link the same. Such a visitor subscribes again in the footer.
 - A tick box for news on the sign-up form or at the checkout.
 - A page to subscribe again from an email, a list of topics to choose from, or a frequency setting: the profile has the one switch.
 - Unsubscribing from the emails about orders: the API always sends them.

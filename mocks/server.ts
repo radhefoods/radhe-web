@@ -2422,10 +2422,40 @@ function unsubscribeTokenOf(customer: CustomerRecord): string {
   return `${customer.id}.mock-signature-${customer.id.slice(-6)}`;
 }
 
+/**
+ * The token of the unsubscribe link of an address without an account (doc
+ * 29): it begins with `n.` and carries the address itself, so a link of an
+ * old email keeps working after the address got an account. The API
+ * encrypts the address; the mock only makes it unreadable at a glance, and
+ * as long as the API's.
+ */
+function newsletterTokenOf(email: string): string {
+  const address = Buffer.from(email).toString("base64url");
+  return `n.${address}.${"mock-signature-".repeat(8)}${address.length}`;
+}
+
+/** The address a newsletter token carries, or `null` for one that is not genuine. */
+function newsletterAddressOf(token: string): string | null {
+  const [mark, address] = token.split(".");
+  if (mark !== "n" || !address) return null;
+  const email = Buffer.from(address, "base64url").toString();
+  return newsletterTokenOf(email) === token ? email : null;
+}
+
 route("POST", "/v1/unsubscribe/:token", (ctx) => {
-  const customer = [...db.customers.values()].find(
-    (candidate) => unsubscribeTokenOf(candidate) === ctx.params.token,
-  );
+  // Both kinds of link are answered the same (doc 29).
+  const address = newsletterAddressOf(ctx.params.token);
+  const subscriber = address === null ? undefined : db.newsletter.get(address);
+  const owner = address === null ? undefined : customerByEmail(address);
+  if (subscriber && !owner) {
+    subscriber.status = "unsubscribed";
+    return { body: { email: subscriber.email, marketingOptIn: false } };
+  }
+  const customer =
+    owner ??
+    [...db.customers.values()].find(
+      (candidate) => unsubscribeTokenOf(candidate) === ctx.params.token,
+    );
   if (!customer) {
     throw new HttpError(404, "CUSTOMER_NOT_FOUND", "This link is not valid.");
   }
@@ -2606,6 +2636,101 @@ route("GET", "/__mock/stock-alerts", (ctx) => {
 route("POST", "/__mock/stock-alerts/run", () => ({
   body: { run: runStockAlerts() },
 }));
+
+// --- 29 Newsletter sign-up for visitors (doc 29) -----------------------------
+
+route("POST", "/v1/store/newsletter", (ctx) => {
+  const body = objectBody(ctx.body, ["email", "consent", "locale"]);
+  // Every refused field is named at once, as the API does.
+  const problems: { field: string; problems: string[] }[] = [];
+  const email =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!EMAIL.test(email) || email.length > 254) {
+    problems.push({ field: "email", problems: ["email must be an email"] });
+  }
+  if (body.consent !== true) {
+    problems.push({
+      field: "consent",
+      problems: [
+        "consent must be true: the visitor agrees to get the newsletter",
+      ],
+    });
+  }
+  if (
+    body.locale !== undefined &&
+    body.locale !== "en" &&
+    body.locale !== "de"
+  ) {
+    problems.push({
+      field: "locale",
+      problems: ["locale must be one of the following values: en, de"],
+    });
+  }
+  if (problems.length > 0) {
+    throw new HttpError(
+      400,
+      "VALIDATION_FAILED",
+      "The request contains invalid data.",
+      problems,
+    );
+  }
+  if (!settings.newsletter.enabled) {
+    throw new HttpError(
+      409,
+      "NEWSLETTER_DISABLED",
+      "The newsletter sign-up is not offered at the moment.",
+    );
+  }
+  const now = new Date().toISOString();
+  // The address of an account gets no record: the sign-up switches the
+  // news of that account on, as the switch in the profile does.
+  const customer = customerByEmail(email);
+  if (customer) {
+    db.newsletter.delete(email);
+    const alreadySubscribed = customer.communication.marketingOptIn;
+    if (!alreadySubscribed) {
+      customer.communication.marketingOptIn = true;
+      customer.communication.marketingOptInAt = now;
+    }
+    return { body: { subscribed: true, alreadySubscribed } };
+  }
+  const known = db.newsletter.get(email);
+  const alreadySubscribed = known?.status === "subscribed";
+  // An address that unsubscribed is subscribed again, in the language of
+  // this call; one that is subscribed stays as it is.
+  if (!alreadySubscribed) {
+    db.newsletter.set(email, {
+      email,
+      locale: optionalLocale(body.locale, ctx.locale),
+      status: "subscribed",
+      subscribedAt: now,
+    });
+  }
+  return { body: { subscribed: true, alreadySubscribed } };
+});
+
+// Not part of the real API: the admin's switch for the newsletter sign-up.
+route("POST", "/__mock/newsletter", (ctx) => {
+  const body = objectBody(ctx.body, ["enabled"]);
+  if (typeof body.enabled !== "boolean") {
+    throw validationFailed("enabled", "enabled must be true or false");
+  }
+  settings.newsletter.enabled = body.enabled;
+  return { body: { ...settings.newsletter } };
+});
+
+// Not part of the real API: what is recorded for an address, and the token
+// the unsubscribe link of its emails would carry, for tests.
+route("GET", "/__mock/newsletter", (ctx) => {
+  const email = (ctx.url.searchParams.get("email") ?? "").toLowerCase();
+  const subscriber = db.newsletter.get(email);
+  return {
+    body: {
+      subscriber: subscriber ? { ...subscriber } : null,
+      unsubscribeToken: newsletterTokenOf(email),
+    },
+  };
+});
 
 // Not part of the real API: the tokens the emails would carry, for tests.
 // `passwordReset` is the open link of the password reset email, or null;

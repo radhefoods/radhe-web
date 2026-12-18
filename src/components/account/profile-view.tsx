@@ -181,6 +181,14 @@ function CommunicationForm({ customer }: { customer: Customer }) {
   const { signedIn } = useSessionActions();
   const whatsappEnabled = isFeatureEnabled("whatsapp");
   const [communication, setCommunication] = useState(customer.communication);
+  // The newsletter field of the footer can switch the news of the account
+  // on while this page is open: the switch follows the customer as the
+  // API last answered it.
+  const [answered, setAnswered] = useState(customer.communication);
+  if (customer.communication !== answered) {
+    setAnswered(customer.communication);
+    setCommunication(customer.communication);
+  }
   const [number, setNumber] = useState(
     customer.communication.whatsappNumber ?? "",
   );

@@ -312,9 +312,6 @@
     "cookies": "Cookies",
     "faq": "FAQ",
     "blog": "Blog",
-    "newsTitle": "News from Radhe Foods",
-    "newsText": "New products and offers by email. You switch them on and off in your profile.",
-    "newsCta": "Choose in your profile",
     "toTop": "Back to the top",
     "contact": "Help and contact",
     "email": "Email",
@@ -1345,6 +1342,19 @@
     "emptySearchText": "We found no article for “{query}”. Try another word.",
     "showAll": "All articles"
   },
+  "newsletter": {
+    "title": "News from Radhe Foods",
+    "text": "New products and offers by email.",
+    "consent": "With “Subscribe” you agree to get news about the products and offers of Radhe Foods by email. You can stop them at any time with the link in every email.",
+    "privacy": "Privacy policy",
+    "email": "Email address for the newsletter",
+    "placeholder": "Email address",
+    "subscribe": "Subscribe",
+    "done": "Thank you, you are subscribed.",
+    "already": "You are already subscribed.",
+    "invalid": "Please enter a valid email address.",
+    "later": "Please try again in a moment."
+  },
   "unsubscribe": {
     "metaTitle": "Unsubscribe from news",
     "title": "Unsubscribe from news",
@@ -1478,6 +1488,7 @@
     "IMAGE_LIMIT_REACHED": "A report can have up to five photos.",
     "IMAGE_INVALID": "Please use JPEG, PNG or WebP pictures.",
     "STOCK_ALERTS_DISABLED": "Notifications about products that come back are not offered at the moment.",
+    "NEWSLETTER_DISABLED": "The newsletter sign-up is not offered at the moment.",
     "STOCK_ALERT_NOT_NEEDED": "Good news: this product can be ordered again.",
     "STOCK_ALERT_LIMIT_REACHED": "You are waiting for the maximum number of products.",
     "STOCK_ALERT_LIMIT_UNCONFIRMED": "Please confirm the requests we already emailed you about first.",

@@ -106,7 +106,7 @@ The way to the profile and "Sign out" are entries of the navigation; the greetin
 | Panel | Content |
 | --- | --- |
 | "Your details" | "Email address" (read only, "You sign in with this address. It cannot be changed here."), "First name", "Last name", "Phone (optional)", "Language of our emails" (English or Deutsch), "Save" |
-| "News from Radhe Foods" | One checkbox, "Yes, send me news about new products and offers by email.", with "You can switch this off at any time, here or with the link in every such email. Emails about your own orders always come." With `NEXT_PUBLIC_FEATURE_WHATSAPP` on, also "WhatsApp": a number with "Save" and the checkbox "Yes, tell me by WhatsApp when my order is on its way." |
+| "News from Radhe Foods" | One checkbox, "Yes, send me news about new products and offers by email.", with "You can switch this off at any time, here or with the link in every such email. Emails about your own orders always come." The checkbox follows the customer as the API last answered it: a sign-up in the footer with the address of the account ticks it, also while this page is open. With `NEXT_PUBLIC_FEATURE_WHATSAPP` on, also "WhatsApp": a number with "Save" and the checkbox "Yes, tell me by WhatsApp when my order is on its way." |
 | "Sign-in" | "Sign out", "Sign out on all devices", and "To change your password, request a link by email and choose a new one." with a link to `/forgot-password` |
 | "Delete account" | The warning, "Your password", the checkbox "I understand that my account is deleted for good.", the red button "Delete my account" |
 

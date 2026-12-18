@@ -72,6 +72,7 @@ Versions are those of `package.json`.
 | `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the savings and the boxes of a bill, the leaves of the add button (`leaf-burst.ts`) |
 | `src/features/wishlist` | `WishlistProvider`, `useWishlist`, the named lists of a customer |
 | `src/features/stock-alerts` | "Notify me": `StockAlertsProvider`, `useNotifyMe`, what a refusal of the API means |
+| `src/features/newsletter` | The newsletter field of the footer: `signUp`, what one press of "Subscribe" sends and what its answer means |
 | `src/features/catalogue` | Server readers of the catalogue, the state of a list in the address, facets, availability, the home page's queries, the groups of the navigation, the icon of a category, the categories the search suggests, the delivery promise |
 | `src/features/content` | Server readers of the FAQ and the blog, the state of a blog list |
 | `src/features/legal` | Server readers of the legal pages |

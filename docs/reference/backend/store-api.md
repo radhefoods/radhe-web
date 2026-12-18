@@ -37,6 +37,7 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 26. Back-in-stock emails ("Notify me")
 27. Trustpilot
 28. Product search (the search field, corrections, "Did you mean?")
+29. Newsletter sign-up for visitors (the field in the footer)
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
 
@@ -476,15 +477,15 @@ Every address endpoint answers with the full list: `{ "items": [ …addresses…
 
 ## 4. Unsubscribe link (public page)
 
-Marketing emails carry a link `<SHOP_URL>/unsubscribe/<token>`. The shop needs a page at that route that calls the endpoint below and confirms "You will get no more news from us." No sign-in.
+Marketing emails carry a link `<SHOP_URL>/unsubscribe/<token>`. The shop needs a page at that route that calls the endpoint below and confirms "You will get no more news from us." No sign-in. The same page serves a customer and an address that signed up for the newsletter without an account (section 29): the token says which it is, and the answer is the same.
 
 ### `POST /v1/unsubscribe/{token}`
 
-**Purpose:** Switch off news about products and offers for the customer the token stands for. Emails about the customer's own orders keep coming.
+**Purpose:** Switch off news about products and offers for the customer, or the newsletter address, the token stands for. Emails about the customer's own orders keep coming. Using the link twice changes nothing.
 
 **Authentication:** none (the signed token is the key). Rate limit 10 per minute.
 
-**Parameters:** `token` (path) – opaque string from the email link; pass it through unchanged.
+**Parameters:** `token` (path) – opaque string from the email link; pass it through unchanged. The token of a newsletter address begins with `n.` and can be up to about 400 characters long.
 
 **Success Response (200):**
 
@@ -537,7 +538,8 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
     "estimate": { "en": "2 to 4 working days", "de": "2 bis 4 Werktage" }
   },
   "returns": { "windowDays": 14 },
-  "stockAlerts": { "enabled": false }
+  "stockAlerts": { "enabled": false },
+  "newsletter": { "enabled": true }
 }
 ```
 
@@ -551,6 +553,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `delivery.estimate` | `{ en: string, de: string }` | How long delivery takes, as Radhe Foods words it. Both languages are always given (this endpoint takes no `locale`); show it at checkout and on the order page. |
 | `returns.windowDays` | int | Days after delivery in which a return can be requested; `0` = returns switched off. |
 | `stockAlerts.enabled` | boolean | Whether the shop offers "Notify me" for a pack size that cannot be ordered (section 26). |
+| `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
 
 The cancellation rule (until when a customer may cancel) is not part of this answer: use `canCancel` of each order (section 9).
 
@@ -2172,3 +2175,50 @@ Part of the answer of `GET /v1/store/products` when `q` is sent, and of `GET /v1
 | `correction` | `null`, or the search with its slips put right. `applied: true`: the typed words find nothing of their own and the products are those of `correction.query`; show "Showing results for **basmati**". `applied: false`: the typed words find products of their own and another spelling finds far more; show "Did you mean **flour**?" as a link that searches for `correction.query`. |
 | `alternatives` | Only when nothing is found: up to three shorter searches that find something, `[{ "query": "basmati", "total": 18 }]`, the most products first. Empty when nothing similar exists. |
 | `packSize` | `null`, or the pack size the search names: `{ "key": "5kg", "label": "5 kg" }`; `key` has the form of the `packSize` filter. Products that offer it come first and are shown as that size; in the pack-size views such a product shows only the card of that size. A `packSize` filter, when sent, decides instead. |
+
+---
+
+## 29. Newsletter sign-up for visitors
+
+Added on 2026-12-18 ([newsletter.md](../features/newsletter.md) has the long version, with the rules and the screen). Anyone can sign up for the newsletter in the footer of the shop with an email address. The address is subscribed at once: no account, no sign-in, no email that confirms it. `GET /v1/store/settings` carries `newsletter { enabled }`: show the field only while it is `true`.
+
+### `POST /v1/store/newsletter`
+
+**Purpose:** Subscribe an email address to the news about products and offers.
+
+**Authentication:** none. Rate limit 5 per minute per IP address.
+
+**Request Body:**
+
+```json
+{ "email": "gita@example.com", "consent": true, "locale": "de" }
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `email` | string | yes | A valid address, at most 254 characters. Case and surrounding spaces do not matter. |
+| `consent` | boolean | yes | Must be `true`: the visitor pressed "Subscribe" under the text of what is agreed to. |
+| `locale` | `en` or `de` | no | The language of the emails. Defaults to `Accept-Language`. |
+
+**Success Response (200):**
+
+```json
+{ "subscribed": true, "alreadySubscribed": false }
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `subscribed` | Always `true`. |
+| `alreadySubscribed` | `true`: the address was subscribed before this call and nothing changed; say "You are already subscribed". `false`: it is subscribed from now on, also when it had unsubscribed earlier. |
+
+No email is sent in either case. With the address of an account the news of that account are switched on (`communication.marketingOptIn`, section 2), and `alreadySubscribed` says whether they were on already.
+
+**Possible Errors:**
+
+| Status | Code | When |
+| ------ | ---- | ---- |
+| 400 | `VALIDATION_FAILED` | Not an email address, `consent` not `true`, an unknown `locale`, an unknown field. |
+| 409 | `NEWSLETTER_DISABLED` | The shop does not take sign-ups: hide the field. |
+| 429 | `RATE_LIMITED` | More than 5 sign-ups per minute from one IP address. |
+
+**Unsubscribing** needs nothing new: the emails link to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for such an address as for a customer.

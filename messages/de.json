@@ -312,9 +312,6 @@
     "cookies": "Cookies",
     "faq": "FAQ",
     "blog": "Blog",
-    "newsTitle": "Neuigkeiten von Radhe Foods",
-    "newsText": "Neue Produkte und Angebote per E-Mail. Sie schalten sie in Ihrem Profil ein und aus.",
-    "newsCta": "Im Profil auswählen",
     "toTop": "Nach oben",
     "contact": "Hilfe und Kontakt",
     "email": "E-Mail",
@@ -1345,6 +1342,19 @@
     "emptySearchText": "Zu „{query}“ haben wir keinen Artikel gefunden. Versuchen Sie ein anderes Wort.",
     "showAll": "Alle Artikel"
   },
+  "newsletter": {
+    "title": "Neuigkeiten von Radhe Foods",
+    "text": "Neue Produkte und Angebote per E-Mail.",
+    "consent": "Mit „Abonnieren“ stimmen Sie zu, Neuigkeiten zu den Produkten und Angeboten von Radhe Foods per E-Mail zu erhalten. Sie können sie jederzeit über den Link in jeder E-Mail abbestellen.",
+    "privacy": "Datenschutzerklärung",
+    "email": "E-Mail-Adresse für den Newsletter",
+    "placeholder": "E-Mail-Adresse",
+    "subscribe": "Abonnieren",
+    "done": "Vielen Dank, Sie sind angemeldet.",
+    "already": "Sie sind bereits angemeldet.",
+    "invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+    "later": "Bitte versuchen Sie es gleich noch einmal."
+  },
   "unsubscribe": {
     "metaTitle": "Neuigkeiten abbestellen",
     "title": "Neuigkeiten abbestellen",
@@ -1478,6 +1488,7 @@
     "IMAGE_LIMIT_REACHED": "Eine Meldung kann bis zu fünf Fotos haben.",
     "IMAGE_INVALID": "Bitte verwenden Sie Bilder im Format JPEG, PNG oder WebP.",
     "STOCK_ALERTS_DISABLED": "Benachrichtigungen zu wieder verfügbaren Artikeln werden zurzeit nicht angeboten.",
+    "NEWSLETTER_DISABLED": "Die Newsletter-Anmeldung wird zurzeit nicht angeboten.",
     "STOCK_ALERT_NOT_NEEDED": "Gute Nachricht: Dieser Artikel ist wieder bestellbar.",
     "STOCK_ALERT_LIMIT_REACHED": "Sie warten bereits auf die höchstmögliche Zahl von Artikeln.",
     "STOCK_ALERT_LIMIT_UNCONFIRMED": "Bitte bestätigen Sie zuerst die Anfragen, zu denen wir Ihnen bereits geschrieben haben.",

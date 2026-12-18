@@ -139,6 +139,8 @@ export function settingsView(): ShopSettings {
     },
     // Whether a customer can ask to be told when a pack size is back (26).
     stockAlerts: { enabled: settings.stockAlerts.enabled },
+    // Whether the footer takes newsletter sign-ups (29).
+    newsletter: { enabled: settings.newsletter.enabled },
   };
 }
 

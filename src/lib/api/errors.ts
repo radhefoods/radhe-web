@@ -107,6 +107,8 @@ export const API_ERROR_CODES = [
   "STOCK_ALERT_LIMIT_REACHED",
   "STOCK_ALERT_TOKEN_INVALID",
   "STOCK_ALERT_NOT_FOUND",
+  // newsletter sign-up (29)
+  "NEWSLETTER_DISABLED",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
