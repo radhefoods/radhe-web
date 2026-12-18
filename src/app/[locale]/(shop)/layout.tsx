@@ -9,6 +9,7 @@ import { TabBar } from "@/components/shell/tab-bar";
 import { getCategories, getSettings } from "@/features/catalogue/data";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { getPublishedLegal } from "@/features/legal/data";
+import { newsletterOffered } from "@/features/newsletter/sign-up";
 import { StockAlertsProvider } from "@/features/stock-alerts/stock-alerts";
 import { localeOf } from "@/i18n/locale";
 
@@ -39,11 +40,11 @@ export default async function ShopLayout({
       <main id="main" className="flex-1">
         {children}
       </main>
-      {/* The newsletter field (doc 29) follows the same rule: an API
-          without the switch, and settings that could not be read, mean no. */}
+      {/* The newsletter field (doc 29) is the other way round: it belongs
+          to the footer and goes only when the API says it takes no sign-ups. */}
       <Footer
         publishedLegal={legal && legal.map((page) => page.type)}
-        newsletter={settings?.newsletter?.enabled === true}
+        newsletter={newsletterOffered(settings)}
       />
       <CartProblem />
       <WishlistProblem />

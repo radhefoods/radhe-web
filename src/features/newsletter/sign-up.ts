@@ -1,11 +1,28 @@
 import { checkEmail, normalizeEmail } from "@/features/auth/validation";
 import type { Locale } from "@/i18n/routing";
 import { hasErrorCode } from "@/lib/api/errors";
-import type { NewsletterInput, NewsletterSubscribed } from "@/lib/api/types";
+import type {
+  NewsletterInput,
+  NewsletterSubscribed,
+  ShopSettings,
+} from "@/lib/api/types";
 
 // The newsletter field of the footer (doc 29): what one press of
 // "Subscribe" leads to. The address is subscribed at once; no email
 // follows, so nothing here ever says "check your inbox".
+
+/**
+ * Whether the footer has the newsletter field. It has, unless the API
+ * says that it takes no sign-ups (`newsletter.enabled: false`). Settings
+ * without the switch, and settings that could not be read, leave the
+ * band in the footer (owner, 2026-12-18): most pages are made ahead and
+ * kept, so a band left out for one failed read stays away from a page
+ * until that page is made again. A press the API then refuses is
+ * answered like any other, and `NEWSLETTER_DISABLED` takes the band away.
+ */
+export function newsletterOffered(settings: ShopSettings | null): boolean {
+  return settings?.newsletter?.enabled !== false;
+}
 
 export type NewsletterOutcome =
   /** The address is subscribed from now on. */

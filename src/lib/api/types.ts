@@ -268,9 +268,9 @@ export interface ShopSettings {
    */
   stockAlerts?: { enabled: boolean };
   /**
-   * The newsletter field of the footer (29): shown only while `enabled`
-   * is `true`. Absent from an API older than 2026-12-18, which is the
-   * same as switched off.
+   * The newsletter field of the footer (29): left out while `enabled`
+   * is `false`. Absent from an API older than 2026-12-18; the shop shows
+   * the field then too (`newsletterOffered`).
    */
   newsletter?: { enabled: boolean };
 }

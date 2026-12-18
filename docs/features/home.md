@@ -136,7 +136,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 
 ## Not built
 
-- An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md); the news of the shop have a band in the footer of every page, which leads to the profile, see [Header, navigation and footer](header-navigation-footer.md#footer)).
+- An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md); the news of the shop have a band in the footer of every page, with a field that takes an email address, see [Header, navigation and footer](header-navigation-footer.md#footer)).
 - Arrows or a pause button on the carousel: dots and swipe only.
 - Personal recommendations or "recently viewed": "Popular right now" is the same for everyone.
 - A popularity ranking of categories: the order is the admin's; the API knows none.

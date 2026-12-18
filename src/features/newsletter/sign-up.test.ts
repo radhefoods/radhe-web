@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import type { NewsletterInput, NewsletterSubscribed } from "@/lib/api/types";
+import type {
+  NewsletterInput,
+  NewsletterSubscribed,
+  ShopSettings,
+} from "@/lib/api/types";
 import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
-import { OUTCOME_TEXT, signUp, type NewsletterOutcome } from "./sign-up";
+import {
+  newsletterOffered,
+  OUTCOME_TEXT,
+  signUp,
+  type NewsletterOutcome,
+} from "./sign-up";
 
 // The newsletter field of the footer (doc 29): what one press of
 // "Subscribe" sends, and what the visitor is told about the answer.
@@ -24,6 +33,24 @@ function said(outcome: NewsletterOutcome): { en: string; de: string } | null {
   const key = OUTCOME_TEXT[outcome.kind as keyof typeof OUTCOME_TEXT];
   return { en: en.newsletter[key], de: de.newsletter[key] };
 }
+
+describe("whether the footer has the newsletter field", () => {
+  const settings = (newsletter?: { enabled: boolean }) =>
+    ({ newsletter }) as ShopSettings;
+
+  it("has it while the API takes sign-ups", () => {
+    expect(newsletterOffered(settings({ enabled: true }))).toBe(true);
+  });
+
+  it("keeps it when the settings carry no switch or could not be read", () => {
+    expect(newsletterOffered(settings())).toBe(true);
+    expect(newsletterOffered(null)).toBe(true);
+  });
+
+  it("leaves it out only when the API says it takes no sign-ups", () => {
+    expect(newsletterOffered(settings({ enabled: false }))).toBe(false);
+  });
+});
 
 describe("signing up for the newsletter", () => {
   it("sends the address as the API stores it, the yes and the language of the page", async () => {

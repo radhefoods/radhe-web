@@ -214,10 +214,11 @@ function ContactRow({
  *                       (`GET /v1/store/legal`), `null` when the API did
  *                       not answer: a page that would answer 404 gets no
  *                       link (`footerLegalPages`)
- * @param newsletter     whether the API takes newsletter sign-ups
- *                       (`newsletter.enabled` of the settings). While it
- *                       does not, the band of the news is left out and the
- *                       pane begins with its columns
+ * @param newsletter     whether the band of the news stands at the head
+ *                       (`newsletterOffered`): always, unless the API says
+ *                       it takes no sign-ups (`newsletter.enabled: false`
+ *                       of the settings). Then the pane begins with its
+ *                       columns
  */
 export async function Footer({
   publishedLegal,
