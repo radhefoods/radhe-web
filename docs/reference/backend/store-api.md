@@ -1055,8 +1055,8 @@ A line whose pack size left the shop, and the bill of goods at two VAT rates:
   "totals": {
     "currency": "EUR", "subtotal": 1097, "deliveryFee": 499, "total": 1596, "netTotal": 1451, "vatTotal": 145,
     "vat": [
-      { "vatRate": 700, "vatPercent": 7, "gross": 1171, "net": 1094, "vat": 77 },
-      { "vatRate": 1900, "vatPercent": 19, "gross": 425, "net": 357, "vat": 68 }
+      { "vatRate": 700, "vatPercent": 7, "gross": 1161, "net": 1085, "vat": 76 },
+      { "vatRate": 1900, "vatPercent": 19, "gross": 435, "net": 366, "vat": 69 }
     ]
   }
 }
@@ -1071,7 +1071,7 @@ A line whose pack size left the shop, and the bill of goods at two VAT rates:
 | `lines[].ordering` | Ordering block or `null` | Of this pack size. `null` when the line is `product_not_found`. Inside `lines[].product` the `ordering` fields (on the entry and in its `variants`) are always `null`; use the line-level one. |
 | `lines[].discountAmount` | int cents | What the discount code of the checkout page takes off this line; `0` without one (section 9.6). |
 | `lines[].product` | product entry or `null` | The product list entry (section 7) with this pack size selected: its `displayName`, `packSize`, `pricing` and `image` are the line's (`image` is the picture of this pack size, or `null`). `null` when the line is `product_not_found` (then `unitPrice`, `lineTotal`, `vatRate`, `vatAmount` are `0`). |
-| `totals` | object | Computed over issue-free lines only. `vat[]` is grouped by rate; the delivery fee is shared across the rates in proportion to the net value of the goods. An empty bill has `deliveryFee: 0` and `vat: []`. |
+| `totals` | object | Computed over issue-free lines only. `vat[]` is grouped by rate; the delivery fee is shared across the rates in proportion to the value of the goods, VAT included. An empty bill has `deliveryFee: 0` and `vat: []`. |
 | `delivery.freeFrom` | int cents or `null` | Goods value from which delivery is free. `missingForFree` = what is still missing (`0` when reached; `null` when there is no free tier). Counts what is paid for the goods after the discount. While delivery is priced by the box: the value at which **this cart** is delivered free, the threshold once for every box it needs. |
 | `shipping` | object or `null` | Delivery by the box: the boxes the order needs, which are free, what the others cost, what is missing for the next free one (section 25). `null` while the shop charges the flat delivery fee. |
 | `lines[].weight` | `{ unit, total, estimated }` or `null` | Grams of one pack and of the line as shipped; `estimated` when the weight is not on record. `null` while the shop charges the flat delivery fee. |
