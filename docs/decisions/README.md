@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-18 | Fields the browser fills in keep the shop's look: one rule for every field, and the red of a refused field as a shadow |
 | 2026-12-18 | The newsletter field of the footer: the owner's direct sign-up without a confirming email, built against the API's new call; where what is agreed to stands, and the band gone only when the API says that it takes no sign-ups (the default since the evening of that day) |
 | 2026-12-18 | A newsletter field in the footer is asked for and waits for the API, which has no sign-up for visitors; the small line under the band's button is gone |
 | 2026-12-18 | The footer after design 01 with the shop's own details: "Help and contact" (email address, phone number, opening hours, postal address, copy buttons) in the place of the categories; buttons for the social profiles that wait for their addresses; the news stay a link to the profile; five columns from `xl` |

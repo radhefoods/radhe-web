@@ -164,7 +164,7 @@ The band at its head (`NewsletterBand` in `src/components/shell/newsletter-band.
 | Title | "News from Radhe Foods" · "Neuigkeiten von Radhe Foods" (`newsletter.title`) |
 | Line | "New products and offers by email." (`newsletter.text`) |
 | What is agreed to | Small, under the line: "With “Subscribe” you agree to get news about the products and offers of Radhe Foods by email. You can stop them at any time with the link in every email." (`newsletter.consent`), then the link "Privacy policy" · "Datenschutzerklärung" to `/en/legal/privacy` · `/de/rechtliches/datenschutz`, left out while that page is not published |
-| Field | A white pill with an envelope, `type="email"`, `autocomplete="email"`, the placeholder "Email address" · "E-Mail-Adresse" and the name "Email address for the newsletter" for a screen reader |
+| Field | A white pill with an envelope, `type="email"`, `autocomplete="email"`, the placeholder "Email address" · "E-Mail-Adresse" and the name "Email address for the newsletter" for a screen reader. An address the browser fills in leaves the pill as it is: no background of the browser inside it ([components](../design-system/components.md#textfield)) |
 | Button | "Subscribe" · "Abonnieren", a leaf pill with an arrow; a turning ring in the place of the arrow while the answer is on its way |
 | Answer | Under the row, in leaf: "Thank you, you are subscribed." · "Vielen Dank, Sie sind angemeldet.", or "You are already subscribed." · "Sie sind bereits angemeldet." In red: "Please enter a valid email address.", "Please try again in a moment.", or the sentence of an error code |
 

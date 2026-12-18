@@ -2,6 +2,21 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## Fields the browser fills in keep the shop's look (2026-12-18)
+
+A later message of the day, with a screenshot of the footer: the address in the newsletter field had been filled in by Chrome, and the field stood as a light-blue box inside the white pill, beside the envelope. Asked: "Override the default browser autofill styling", one seamless container, the same in every state, "Apply the same fix globally wherever this autofill design issue occurs", and "Only modify UI styling. Do not disable browser autofill or modify existing functionality, validation, APIs or business logic."
+
+| Asked | Done | Why |
+| --- | --- | --- |
+| No background of the browser in a filled-in field, everywhere | One rule in `src/app/globals.css` for every `input`, `textarea` and `select`: while the field is `:autofill` / `:-webkit-autofill`, the change of `background-color` and `color` waits for 100,000,000 seconds | The browser's colours are `!important` in its own style sheet, which no rule of a page overrules; a transition stands above them. The field keeps what it had, whatever that is: see-through in a pill, white in a form, hidden text in the code field. The usual other way, an inset shadow in one colour over the whole field, would have needed a colour per field and would have painted the see-through fields solid |
+| The same with reduced motion | A delay, not a long duration | The base layer shortens every duration to 0.01 ms for reduced motion, `!important`; a delay is left alone |
+| Every state | Hover and focus draw with the border, the outline and the pill's shadow, which the rule does not hold. The red of a refused `TextField` was a background (`aria-invalid:bg-red-50`) and is now an inset shadow of the same colour that fills the field (`controlStyles`) | With the rule alone, a field that was refused and then filled in by the browser kept its pale red under a border that was no longer red, and a filled-in field that was refused showed no red fill: seen in a browser, then changed. At rest the refused field looks as before |
+| Light and dark | Nothing to do for dark | The shop is light only (`color-scheme: light` on the root), so a browser never applies its dark autofill colours here |
+
+**Checked** with Chromium's own autofill (`Autofill.trigger` of the DevTools protocol, in the full browser; the headless shell of the test suite has none), with the rule and with it taken out: the newsletter field in both languages, the sign-in and sign-up forms, the address form of the guest checkout; at rest, with the focus, under the pointer, with reduced motion, refused then filled in, filled in then refused, typed over. Without the rule the field was `rgb(232, 240, 254)` with black text, as in the screenshot; with it, the field's own background and `ink`. **Not checked:** Firefox and Safari, which no tool here can make fill a field in. Safari uses the same `:-webkit-autofill` and the technique is the common one for it; Firefox knows `:autofill`, and whether its highlight yields to a transition is not confirmed. The text a browser shows while a suggestion is only pointed at (before it is chosen) is the browser's own and was not looked at.
+
+**Left as it is.** The compact field of the discount code and of the coins keeps its red as a background: it has `autocomplete="off"`, and no browser offers a saved value for it.
+
 ## The newsletter field of the footer (2026-12-18)
 
 The third and fourth message of the day. The owner chose how a sign-up works: "Option 1 – Direct subscription without confirmation: 1. Visitor enters their email address in the footer. 2. Clicks Subscribe. 3. Immediately becomes a newsletter subscriber. No account, no login and no confirmation email." The API was built for it the same day, and its brief for the shop followed: `newsletter { enabled }` in `GET /v1/store/settings`, `POST /v1/store/newsletter` with `{ email, consent: true, locale }` and the answer `200 { subscribed: true, alreadySubscribed }`, the errors `VALIDATION_FAILED`, `NEWSLETTER_DISABLED` (409) and `RATE_LIMITED`, and the unsubscribe link of the emails on the page the shop has. "Do it only in radhe-web."

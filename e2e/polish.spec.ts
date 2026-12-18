@@ -209,6 +209,69 @@ test.describe("on a phone", () => {
   });
 });
 
+test.describe("a field the browser fills in", () => {
+  test("keeps the colours of the shop: the change to the browser's own is made to wait", async ({
+    page,
+  }) => {
+    // The browser of this suite (the headless shell) has no autofill, so a
+    // field cannot be filled in here. The rule itself is looked at: it must
+    // reach the page, and hold background and text colour back by a delay
+    // (reduced motion shortens every duration, not a delay).
+    await page.goto("/en");
+    const rules = await page.evaluate(() => {
+      const found: { selector: string; property: string; delay: string }[] = [];
+      const walk = (list: CSSRuleList) => {
+        for (const rule of list) {
+          if (rule instanceof CSSStyleRule) {
+            if (rule.selectorText.includes("autofill"))
+              found.push({
+                selector: rule.selectorText,
+                property: rule.style.transitionProperty,
+                delay: rule.style.transitionDelay,
+              });
+          } else if ("cssRules" in rule) {
+            walk((rule as CSSGroupingRule).cssRules);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules);
+      return found;
+    });
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      expect(rule.selector).toMatch(/input/);
+      expect(rule.property.split(", ")).toEqual(["background-color", "color"]);
+      for (const delay of rule.delay.split(", "))
+        expect(parseFloat(delay)).toBeGreaterThan(1_000_000);
+    }
+  });
+
+  test("a refused field is red by a shadow, so the red follows the field while the browser's value stands in it", async ({
+    page,
+  }) => {
+    await page.goto("/en/sign-in");
+    const email = page.getByRole("main").getByLabel("Email address");
+    const atRest = await email.evaluate(
+      (input) => getComputedStyle(input).backgroundColor,
+    );
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    // Away from the field: with the focus it is a little whiter.
+    await page.mouse.click(5, 5);
+    await expect
+      .poll(() => email.evaluate((input) => getComputedStyle(input).boxShadow))
+      .toMatch(
+        /rgb\(253, 236, 231\)[^,]* inset|inset[^,]*rgb\(253, 236, 231\)/,
+      );
+    expect(
+      await email.evaluate((input) => getComputedStyle(input).backgroundColor),
+    ).toBe(atRest);
+  });
+});
+
 test.describe("the delivery fee", () => {
   test("is listed in steps that do not overlap, in German too", async ({
     page,
