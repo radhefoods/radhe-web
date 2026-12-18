@@ -126,10 +126,10 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | The button of the footer's band; the link on the cover of the sign-in pages | 50 px; 48 px (52 px from `lg`) |
 | The tools of the header (wishlist, account, cart), the menu button, page numbers, arrows of a row, filter pills, a star of the picker, a tab of the product page, minus and plus of its buying row (44 px high, 38 to 44 px wide) | 44 px |
 | A tab of the tab bar | 56 px high, a quarter of the width |
-| The way back to the top of the footer | 42 px |
+| The way back to the top of the footer, a button of a profile in the footer | 42 px |
 | The arrows on the picture of the product page | 42 px |
 | The basket of a card, the pill of "Notify me" on a card (40 px high; a circle of 40 px where it is the bell alone), the close button of a sheet, an item of the category bar, an entry of the account's navigation (42 px in its sidebar), "View order" beside the greeting of the account | 40 px |
-| The heart of a card, the heart and the bin of a cart line, the close button of a toast, the cross and the button of the search field (the button 40 px from `lg`), a line of a menu of the category bar, a link of the footer | 36 px |
+| The heart of a card, the heart and the bin of a cart line, the close button of a toast, the cross and the button of the search field (the button 40 px from `lg`), a line of a menu of the category bar, a link of the footer, a copy button of its contact details | 36 px |
 | Buttons of the stepper | 36 px (`md`), 32 px (`sm`, the cart line), 28 px (`xs`, and `card` on a product card) |
 | An item of the language switch | 36 px in the header (`toggle`); 32 px high and at least 36 px wide as a segmented control (`pill`) |
 | A thumbnail of the product page's gallery | 58 px in the row under the picture, about 72 px in the strip beside it |

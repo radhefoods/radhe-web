@@ -126,6 +126,8 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 | The button of the footer's band | Deeper leaf, 200 ms | `scale(0.97)` |
 | The way back to the top of the footer | Whiter; its arrow lifts 3 px, 200 ms | `scale(0.95)` |
 | A link of the footer | Ink, and an underline fades in, 200 ms | – |
+| A copy button of the footer's contact details | Whiter, its icon ink, 200 ms; after a copy a leaf-green tick for two seconds | `scale(0.9)` |
+| A button of a profile in the footer | Whiter, its mark leaf, and it rises 3 px, 200 ms | – |
 | The link on the cover of the sign-in pages | Whiter, and it rises 1 px, 200 ms | – |
 | A figure of the account's overview | Whiter, and it rises 2 px, 200 ms | – |
 | An entry of the account's navigation | A breath of white, the word in ink, 200 ms | – |

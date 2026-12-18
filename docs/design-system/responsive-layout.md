@@ -117,7 +117,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | Cart line | Picture and texts in the first row; stepper, total and the two buttons share the second | One row, every column aligned across lines (`grid-cols-subgrid`), from `sm` |
 | Account navigation | A row of pills that scrolls sideways, "Sign out" at its end | A sidebar of 18.25 rem with the customer's name, three groups, icons and "Sign out", from `lg` |
 | Sign-in pages | The form, and under it the cover as a short card | Two halves side by side, from `lg` |
-| Footer | The logo across the pane, the four link lists in two columns | Five columns, the categories in two, from `lg` |
+| Footer | The logo across the pane, "Shop" and "Help" side by side, "Legal" across with its links in two columns, the contact details one under the other | From `md` the three link lists side by side and the contact details two by two; five columns from `xl` |
 | Hero | Edge to edge | A rounded tile, from `sm` |
 | Search dropdown | One column: the left groups, then the right ones | Two columns with a line of key hints, from `lg` |
 | Toasts | Across the top (`inset-x-3`) | Top right corner, at most `max-w-sm`, from `sm` |

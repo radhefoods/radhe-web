@@ -39,10 +39,7 @@ export default async function ShopLayout({
       <main id="main" className="flex-1">
         {children}
       </main>
-      <Footer
-        categories={categories}
-        publishedLegal={legal && legal.map((page) => page.type)}
-      />
+      <Footer publishedLegal={legal && legal.map((page) => page.type)} />
       <CartProblem />
       <WishlistProblem />
       <StockAlertNotice />

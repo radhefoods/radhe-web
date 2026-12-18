@@ -35,7 +35,7 @@ Versions are those of `package.json`.
 | `src/features` | What a feature knows without drawing it: server readers, state in the browser, query keys, rules |
 | `src/lib` | Helpers no feature owns: the API client, formatting, addresses and search engines, storage in the browser |
 | `src/i18n` | Languages, the table of addresses, navigation helpers, which texts travel to the browser |
-| `src/config` | `src/config/env.ts`: the environment, read once ([configuration](configuration.md)) |
+| `src/config` | `src/config/env.ts`: the environment, read once ([configuration](configuration.md)); `src/config/contact.ts`: how to reach Radhe Foods, shown in the footer |
 | `src/proxy.ts` | Sends a request to its language and maps a localised address to its page ([routing](routing.md)) |
 | `messages/en.json`, `messages/de.json` | Every text of the interface, by namespace ([internationalisation](internationalization.md)) |
 | `mocks/` | A stand-in for the API for development and tests: `mocks/server.ts`, fixtures in `mocks/data`, its own tests ([mock API](../development/mock-api.md)) |

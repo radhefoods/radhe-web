@@ -51,7 +51,7 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | --- | --- |
 | Which group of the category bar a category belongs to, and the icon it gets | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
 | When the header takes its scrolled look; the letters on the account's badge | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
-| Which categories the footer names | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
+| Which contact details and profiles the footer shows, and what a copy button does | [features/header-navigation-footer.md](../features/header-navigation-footer.md#rules) |
 | The search terms, the categories and the brands the search suggests | [features/search.md](../features/search.md#rules) |
 
 ### The cart and the bill

@@ -5,13 +5,13 @@ The frame of every shop page: the band with the promises of the shop, the header
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | The original plan, before 2026-10-11 (the log gives no day); the category groups since 2026-11-11; the header (the band, the frosted bar, the panel of the account, the menu of all categories) and the footer as it is since 2026-11-30; the category bar in the middle with "All categories" first and menus without counts, and the cart as a link to its page, since 2026-12-07 |
+| **Since** | The original plan, before 2026-10-11 (the log gives no day); the category groups since 2026-11-11; the header (the band, the frosted bar, the panel of the account, the menu of all categories) and the footer since 2026-11-30, with "Help and contact" in the place of its categories since 2026-12-18; the category bar in the middle with "All categories" first and menus without counts, and the cart as a link to its page, since 2026-12-07 |
 | **Pages** | Every page under `src/app/[locale]/(shop)`; the header also on `/en/checkout` · `/de/kasse` |
-| **Code** | `src/app/[locale]/layout.tsx`, `src/app/[locale]/(shop)/layout.tsx`, `src/components/shell`, `src/components/catalogue/category-icon.tsx`, `src/components/catalogue/payment-marks.tsx`, `src/features/catalogue/navigation.ts`, `src/features/catalogue/category-icon.ts`, `src/features/session/sign-out.ts`, `src/lib/format/initials.ts`, `src/lib/legal/pages.ts`, `src/lib/navigation` |
+| **Code** | `src/app/[locale]/layout.tsx`, `src/app/[locale]/(shop)/layout.tsx`, `src/components/shell`, `src/config/contact.ts`, `src/components/catalogue/category-icon.tsx`, `src/components/catalogue/payment-marks.tsx`, `src/features/catalogue/navigation.ts`, `src/features/catalogue/category-icon.ts`, `src/features/session/sign-out.ts`, `src/lib/format/initials.ts`, `src/lib/legal/pages.ts`, `src/lib/navigation` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel) |
 | **State** | `localStorage` `rf.cookie-notice.v1` (cookie notice read); the folded band, the scrolled look, the open menu, panel and group in component state; the session and the counts of the cart and the wishlist from their stores |
-| **Texts** | `nav`, `common`, `home` (the promises; the heading of the footer's categories), `product` (the name of the footer's payment marks), `footer`, `cookieNotice`, `language`, `site` |
-| **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-icon.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
+| **Texts** | `nav`, `common`, `home` (the promises), `product` (the name of the footer's payment marks), `footer`, `cookieNotice`, `language`, `site` |
+| **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page", "the footer says how to reach Radhe Foods, and copies it"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-icon.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 6 and 7), [legal-pages.md](../reference/backend/legal-pages.md) |
 
 ## What the customer sees
@@ -155,7 +155,7 @@ The tabs are links: on phones the account has no panel, and the cart is a link a
 
 ### Footer
 
-One pane of frosted glass with a reflection across it (`Footer` in `src/components/shell/footer.tsx`, a server component), in three parts between hairlines: a band about the news of the shop, the columns, and a foot with the small print, the payment marks, the language and the way back to the top.
+One pane of frosted glass with a reflection across it (`Footer` in `src/components/shell/footer.tsx`, a server component), in three parts between hairlines: a band about the news of the shop, the columns, and a foot with the small print, the payment marks, the language and the way back to the top. It is design 01 of the Glass System Lab, "Frosted Columns"; since 2026-12-18 its fifth column is "Help and contact", as the design has it.
 
 The band at its head:
 
@@ -172,11 +172,22 @@ The columns:
 
 | Column | Content |
 | --- | --- |
-| Brand | The logo and `footer.about` |
+| Brand | The logo, `footer.about` and, once the shop has named its profiles, one round button per profile (see the rules) |
 | "Shop" | "All products", "All categories" (to `/en/categories` · `/de/kategorien`), "Blog" |
 | "Help" | "How it works", "Delivery and payment", "FAQ", "Your account" |
 | "Legal" | The legal pages, see the rules |
-| "Popular categories" | The first twelve parent categories that hold a product, in the order the API answers them; left out when there is none |
+| "Help and contact" (`footer.contact`) | How to reach Radhe Foods, see the table below |
+
+"Help and contact" is a list of four rows. Each has a leaf-green icon, a small label and the detail in bold; three have a round button that copies the detail.
+
+| Row | Detail | A press on it | Copy button |
+| --- | --- | --- | --- |
+| "Email" · "E-Mail" | `info@radhefoods.de` | Opens the device's mail program (`mailto:`) | "Copy the email address" |
+| "Phone" · "Telefon" | `+49 155 67735485` | Dials on a device that can (`tel:+4915567735485`) | "Copy the phone number" |
+| "Opening hours" · "Öffnungszeiten" | "Monday to Friday, 9:00 to 17:00" · "Montag bis Freitag, 9:00 bis 17:00 Uhr" (`footer.hoursValue`) | Nothing: plain text | None |
+| "Address" · "Adresse" | "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Germany" · "…, Deutschland" | Nothing: plain text, selected as a whole by a click | "Copy the address" |
+
+The address, the number and the lines of the postal address are the owner's of 2026-12-18 and stand in `src/config/contact.ts` (`CONTACT`); the hours and the country are texts, since they read differently in each language.
 
 The foot:
 
@@ -205,9 +216,11 @@ The foot:
 | The columns of the menu of all categories | The parent categories of the bar's items, group by group in the order of the bar; a category that stands alone in the bar is listed under its group | The browser (`sectionsOf`) |
 | Which icon a category gets | The first rule that knows a word of the category's English slug; none: a tag (table below) | The browser (`categoryIconKey` in `src/features/catalogue/category-icon.ts`) |
 | The icon of a group in the menu of all categories | `GROUP_ICON`: grain for "Rice, Flour & Dal", spices for "Spices & Pantry", snacks for "Snacks & Drinks", fresh for "Fresh & Frozen", world for "World Foods", household for "Home & Care"; a tag for "More categories" | The browser |
-| Empty categories | Listed in the menus of the bar (without a count) and in the phone menu with their count; left out of the footer | The browser |
+| Empty categories | Listed in the menus of the bar (without a count) and in the phone menu with their count | The browser |
 | A press on the cart of the header | Follows a link to the cart page; nothing opens. The count at its corner comes from the cart's store and changes as the cart does | The browser (`CartLink`) |
-| The categories of the footer | The parent categories with `productCount > 0`, in the order the API answers them, and of those the first twelve (`stocked` and `CATEGORIES` in `src/components/shell/footer.tsx`). A category without a product is left out, as in the row of the same name on the home page; the others are one link away, behind "All categories" | The API orders and counts, the browser leaves out and cuts |
+| The contact details of the footer | `CONTACT` in `src/config/contact.ts`, the same on every page and in both languages; the hours and the country from the texts. They are not read from the API: its settings carry none | The shop |
+| A press on a copy button of the footer | The detail goes to the clipboard as it is printed (the address in one line, with the country of the page's language); the button shows a tick for two seconds and "Copied" · "Kopiert" is said to a screen reader. Where the browser gives no clipboard (an address without `https`), the detail is selected instead, ready for a copy by hand | The browser (`CopyButton` in `src/components/shell/copy-button.tsx`) |
+| The profiles of the footer | `SOCIAL_PROFILES` in `src/config/contact.ts`: one round button per entry (Instagram, Facebook, YouTube, WhatsApp), in the order of the list, each a link that opens in a new tab and is named by its network. The list is empty until the owner names the addresses, and an empty list shows no row: no button leads nowhere | The shop |
 | A visitor follows "Choose in your profile" of the footer | The frame of the account sends them to the sign-in, which leads back to the profile | The browser ([Authentication](authentication.md#a-signed-out-visitor-on-an-account-page)) |
 | The scrolled look of the header | `data-scrolled` is set once the page is scrolled past 48 px and taken off under 8 px; between the two nothing changes, so the bar does not flicker when its own change of height moves the page | The browser (`HeaderBar`) |
 | The letters on the account's badge | The first letters of the first and the last name, in capitals; without a name the first letter of the email address | The browser (`initialsOf` in `src/lib/format/initials.ts`) |
@@ -252,13 +265,13 @@ The API gives a category a picture, not an icon. The shop chooses the icon by th
 
 **Worked example, the legal column.** The API lists `terms`, `privacy` and `shipping` as published. The footer links, in this order: Terms and Conditions, Right of withdrawal, Shipping information, Privacy, Cookies, Legal notice. "Refund policy" is missing because its page would answer 404.
 
-**Worked example, the categories of the footer.** Say the API answers nineteen parent categories and two of them hold no product. Seventeen are left; the column "Popular categories" names the first twelve of them, in two columns from `lg`; the other five are reached through "All categories" in the column "Shop".
+**Worked example, a copy.** On `/de` a customer presses the round button beside the address. The clipboard holds "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Deutschland"; the button shows a tick for two seconds, and a screen reader says "Kopiert".
 
 ## Data and API
 
 | Call | Where | Cached | On failure |
 | --- | --- | --- | --- |
-| `GET /v1/store/categories` | `src/app/[locale]/(shop)/layout.tsx` and `src/app/[locale]/(checkout)/layout.tsx`, on the server | 300 s, tag `catalogue` | Empty list: no category bar, an empty menu, a footer without its column "Popular categories" |
+| `GET /v1/store/categories` | `src/app/[locale]/(shop)/layout.tsx` and `src/app/[locale]/(checkout)/layout.tsx`, on the server | 300 s, tag `catalogue` | Empty list: no category bar and an empty menu |
 | `GET /v1/store/settings` | The same two | 300 s, tag `settings` | The free-delivery promise is left out |
 | `GET /v1/store/legal` | `src/app/[locale]/(shop)/layout.tsx`, on the server | See [Legal pages](legal-pages.md) | The fallback of the rules |
 | `GET /v1/store/me/overview` | The account's panel, in the browser, while a customer has it open (`useOverview`) | 30 s, the entry of the account pages | No coins card and no "open" figure; the entries stay |
@@ -273,16 +286,17 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 - **Layers.** The header is above the page (`z-40`); its menus, its panels and the search dropdown above that (`z-50`); the dimmed page below both (`z-30`); the loading line on top of everything.
 - **The glass.** The frosted glass of the bar is a plate behind its content (`glass-bar`, a `span` of `HeaderBar`), not the `header` itself: a blurred ancestor would switch off the blur of the menus and panels that hang out of it ([Liquid glass](../design-system/liquid-glass.md)).
 - **Heights.** From `lg` the first row is 76 px high (64 px once scrolled) and the category bar 50 px under its hairline; the band above is 38 px.
-- **The footer's layout.** From `lg` five columns (1.3fr 0.8fr 1fr 1.05fr 1.75fr): the logo's, "Shop", "Help", "Legal" and, widest, "Popular categories", whose links run in two columns. Below `lg` the logo stands across the pane and the four link lists in two columns; the button of the band stands under its text, and the foot wraps.
+- **The footer's layout.** From `xl` five columns (1.3fr 0.8fr 1fr 1.05fr 1.75fr), as design 01 draws them: the logo's, "Shop", "Help", "Legal" and, widest, "Help and contact". From `md` to `xl` the logo stands across the pane, the three link lists side by side and the contact details two by two under them: in five columns at 1024 px the German address needed six lines. Below `md` "Shop" and "Help" stand side by side, "Legal" across the pane with its links in two columns, each as wide as its longest link (two equal columns are too narrow for "Versandinformationen"), and the contact details one under the other. The postal address breaks after a comma before it breaks inside a street name. The button of the band stands under its text below `lg`, and the foot wraps.
 - **Motion.** A menu drops out of the bar, the account's panel grows out of the corner it hangs from, the cart nods under the pointer and bobs when a product is added, the band folds away in 300 ms; the reduced-motion preference stills them ([motion](../design-system/motion.md)). "Back to the top" lets the page glide to its top, and jump for a customer who asked for less motion.
-- **Screen reader.** The band is a region named "Good to know"; the bar is a navigation "Categories", the tab bar "Quick navigation", the language switch of the header "Switch language". The footer's switch is a group of the same name (`landmark={false}`), so a page has one navigation called "Switch language". Each link column of the footer is a navigation named by its heading; its band about the news is a plain block with a heading, not a landmark, because the profile page has a section of the same name; the payment marks are a list named "Accepted payment methods". Group buttons carry `aria-expanded` and `aria-controls`; a section of the "More" menu and a column of the menu of all categories are groups named by their caption; product counts in the menus are hidden from speech. The account and the cart are buttons with `aria-expanded`, and their panels are groups named "Account" and "Your cart". Closing the phone menu returns the focus to the menu button.
+- **Screen reader.** The band is a region named "Good to know"; the bar is a navigation "Categories", the tab bar "Quick navigation", the language switch of the header "Switch language". The footer's switch is a group of the same name (`landmark={false}`), so a page has one navigation called "Switch language". Each link column of the footer is a navigation named by its heading; its band about the news is a plain block with a heading, not a landmark, because the profile page has a section of the same name; the payment marks are a list named "Accepted payment methods". "Help and contact" is a heading over a list; a copy button is named by what it copies ("Copy the email address"), and "Copied" is said by a `role="status"` beside it; the profiles are a list named "Radhe Foods on social media" whose links are named by their network. Group buttons carry `aria-expanded` and `aria-controls`; a section of the "More" menu and a column of the menu of all categories are groups named by their caption; product counts in the menus are hidden from speech. The account and the cart are buttons with `aria-expanded`, and their panels are groups named "Account" and "Your cart". Closing the phone menu returns the focus to the menu button.
 - **Phones.** The footer keeps room at its foot for the tab bar and the bars above it.
 
 ## Not built
 
 - A WhatsApp button. The flag `whatsapp` of `src/config/env.ts` only shows the WhatsApp preference in the profile ([Account](account.md)).
-- Contact details in the footer (an email address, a phone number, opening hours, a postal address) and links to social profiles: the shop publishes none ([Help and support](help-and-support.md#ways-to-reach-radhe-foods)).
-- A newsletter field in the footer: the shop has no sign-up for visitors; the band leads to the switch of the profile ([Email unsubscribe](email-unsubscribe.md)).
+- The buttons of the social profiles show nothing yet: the row is built, and the owner has not named the addresses of the profiles (`SOCIAL_PROFILES` is empty).
+- The categories in the footer: its column "Popular categories" gave way to "Help and contact" on 2026-12-18, as design 01 has it. The categories are one link away, behind "All categories" in the column "Shop".
+- A newsletter field in the footer: the shop has no sign-up for visitors, and the API has no call for one (checked again on 2026-12-18); the band leads to the switch of the profile ([Email unsubscribe](email-unsubscribe.md)).
 - A notification bell in the header: the shop has no notification centre, and the API offers none.
 - Pictures of categories or of products in the menus, and a featured product in each menu: a menu is drawn from the category tree alone, and no product is read for it.
 - The panel of the account on phones: below `md` the account is a tab of the tab bar, which leads to its page.
@@ -318,7 +332,9 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 | `src/components/shell/mobile-menu.tsx` | The menu button; loads the panel on demand |
 | `src/components/shell/mobile-menu-panel.tsx` | The category sheet of phones |
 | `src/components/shell/tab-bar.tsx` | The tab bar |
-| `src/components/shell/footer.tsx` | `Footer`: the band about the news, the five columns, the foot |
+| `src/components/shell/footer.tsx` | `Footer`: the band about the news, the five columns (`Column`, `ContactRow`, `SocialIcon`), the foot |
+| `src/components/shell/copy-button.tsx` | `CopyButton`: copies one contact detail and says so |
+| `src/config/contact.ts` | `CONTACT` (email address, phone number, postal address) and `SOCIAL_PROFILES` |
 | `src/components/shell/back-to-top.tsx` | `BackToTop`: the way back to the top of the page |
 | `src/components/catalogue/payment-marks.tsx` | `PaymentMarks`: the four marks at the foot of the footer |
 | `src/lib/legal/pages.ts` | `footerLegalPages`: which legal pages get a link |

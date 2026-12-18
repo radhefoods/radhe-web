@@ -78,7 +78,7 @@ A few surfaces are frosted by hand, because their values differ from the strengt
 | The dimmed page behind the search | `bg-ink/30`, no blur | `src/components/shell/search-form.tsx` |
 | The dimmed page behind a menu of the category bar and behind a panel of the header | `bg-ink/24`, no blur | `src/components/shell/category-nav.tsx`, `PageDim` in `src/components/shell/page-dim.tsx` |
 
-Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the account row of the checkout, the address tiles, the free-delivery tile, the figures of the account's overview and its pill of the order on its way, the round button at the foot of the footer, the pills of the boxes of an order in the summaries of cart and checkout).
+Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the account row of the checkout, the address tiles, the free-delivery tile, the figures of the account's overview and its pill of the order on its way, the round buttons of the footer (the way back to the top, the copy buttons of the contact details, the profiles), the pills of the boxes of an order in the summaries of cart and checkout).
 
 ## What stays solid white
 

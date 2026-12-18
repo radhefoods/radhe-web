@@ -316,7 +316,19 @@
     "newsText": "Neue Produkte und Angebote per E-Mail. Sie schalten sie in Ihrem Profil ein und aus.",
     "newsCta": "Im Profil auswählen",
     "newsHint": "Sie können sie jederzeit abschalten, dort oder über den Link in jeder dieser E-Mails.",
-    "toTop": "Nach oben"
+    "toTop": "Nach oben",
+    "contact": "Hilfe und Kontakt",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "hours": "Öffnungszeiten",
+    "hoursValue": "Montag bis Freitag, 9:00 bis 17:00 Uhr",
+    "address": "Adresse",
+    "country": "Deutschland",
+    "copyEmail": "E-Mail-Adresse kopieren",
+    "copyPhone": "Telefonnummer kopieren",
+    "copyAddress": "Adresse kopieren",
+    "copied": "Kopiert",
+    "social": "Radhe Foods in den sozialen Medien"
   },
   "cart": {
     "title": "Ihr Warenkorb",

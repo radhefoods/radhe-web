@@ -100,22 +100,22 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | --- | --- |
 | Problem report on a delivered order | Built, for signed-in customers: what went wrong, a text, photos. See [Returns and reports](returns-and-reports.md) |
 | Return request | Built, for signed-in customers, within the return window. See [Returns and reports](returns-and-reports.md) |
-| Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it: not the footer, not an error page, not the account |
+| Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it. The address a customer sees is the footer's, which is not this variable but `CONTACT.email` in `src/config/contact.ts` |
 | WhatsApp | No button and no chat. `NEXT_PUBLIC_FEATURE_WHATSAPP=true` shows, in the profile of the account, a WhatsApp number and the consent "Yes, tell me by WhatsApp when my order is on its way." (`src/components/account/profile-view.tsx`). That is a choice about messages from Radhe Foods, not a way to write to it. See [Account](account.md) |
-| The footer | The band about the news, the logo with one sentence about the shop, the four link columns, the copyright line, "All prices include tax.", the payment marks, the language and the way back to the top ([footer](header-navigation-footer.md#footer)). No email address, phone number, opening hours or postal address, and no social profiles: the shop publishes none |
+| The footer | Since 2026-12-18 the column "Help and contact" on every shop page: the email address `info@radhefoods.de` (a `mailto:` link), the phone number `+49 155 67735485` (a `tel:` link), the opening hours (Monday to Friday, 9:00 to 17:00) and the postal address (Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern), with buttons that copy the address, the number and the postal address ([footer](header-navigation-footer.md#footer)). Buttons for social profiles are built and wait for the addresses of the profiles. The checkout has no footer |
 | The legal notice | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
 | The reference of an error | An unexpected error shows "Reference for our support: {requestId}", a number to quote; no address stands beside it. See [Error pages](error-pages.md) |
 
-Several texts ask the customer to "contact us" or "contact Radhe Foods" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address.
+Several texts ask the customer to "contact us" or "contact Radhe Foods" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address; on a shop page the footer below does.
 
 ## Not built
 
-Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and the names of chat services:
+Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and the names of chat services (the only `mailto:` and `tel:` links are the footer's):
 
 - A contact page or contact form.
 - A live chat or a chat widget.
 - A WhatsApp button or link to a chat with Radhe Foods.
-- A phone number or a visible support email address anywhere in the frame of the shop.
+- A phone number or an email address beside the texts that ask to "contact us", on an error page or in the checkout: they stand in the footer only.
 - A problem report or a return request for an order placed as a guest, and a message to Radhe Foods that is not about a delivered order.
 - A search within the help pages, and help texts the admin can edit apart from the FAQ and the legal pages.
 

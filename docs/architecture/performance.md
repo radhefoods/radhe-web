@@ -41,7 +41,7 @@ Pages, layouts and most components are server components: their code and their t
 | --- | --- |
 | The product card (`src/components/catalogue/product-card.tsx`) | The link (`IntentLink`), the picture (for the fallback of a broken file), the heart, the add-to-cart control |
 | The header (`src/components/shell/header.tsx`) | The announcement band (its fold), the bar (its scrolled look), search, category navigation, the wishlist heart, the account and the cart with their panels, the language switch, the menu button |
-| The footer (`src/components/shell/footer.tsx`) | The language switch and the way back to the top (`BackToTop`) |
+| The footer (`src/components/shell/footer.tsx`) | The language switch, the way back to the top (`BackToTop`) and the copy buttons of the contact details (`CopyButton`) |
 | The frame of the sign-in pages (`src/components/auth/auth-page.tsx`) | The form of the page, and `AuthCover`, which only moves the cover: its words are rendered on the server |
 | The product page | `PackSizes` and the parts that follow the chosen pack size; `ProductTabs`, which only chooses the pane: the texts of every tab are rendered on the server and handed to it |
 | A list of products (`src/components/catalogue/product-listing.tsx`) | The controls of the filters |

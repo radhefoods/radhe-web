@@ -316,7 +316,19 @@
     "newsText": "New products and offers by email. You switch them on and off in your profile.",
     "newsCta": "Choose in your profile",
     "newsHint": "You can switch them off at any time, there or with the link in every such email.",
-    "toTop": "Back to the top"
+    "toTop": "Back to the top",
+    "contact": "Help and contact",
+    "email": "Email",
+    "phone": "Phone",
+    "hours": "Opening hours",
+    "hoursValue": "Monday to Friday, 9:00 to 17:00",
+    "address": "Address",
+    "country": "Germany",
+    "copyEmail": "Copy the email address",
+    "copyPhone": "Copy the phone number",
+    "copyAddress": "Copy the address",
+    "copied": "Copied",
+    "social": "Radhe Foods on social media"
   },
   "cart": {
     "title": "Your cart",

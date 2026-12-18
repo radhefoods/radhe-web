@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { createAccount, MOCK } from "./helpers";
+import { createAccount, missingTexts, MOCK } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -53,8 +53,17 @@ test.describe("help and legal pages", () => {
       .getByRole("contentinfo")
       .getByRole("link")
       .evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href));
-    expect(hrefs.length).toBeGreaterThan(14);
-    for (const href of new Set(hrefs)) {
+    // The pages of the shop. The email address and the phone number are
+    // links of another kind, and a profile on another site is not the
+    // shop's to answer for.
+    const origin = new URL(page.url()).origin;
+    const pages = hrefs.filter((href) => href.startsWith(origin));
+    expect(pages.length).toBeGreaterThan(13);
+    expect(hrefs.filter((href) => /^(mailto|tel):/.test(href))).toEqual([
+      "mailto:info@radhefoods.de",
+      "tel:+4915567735485",
+    ]);
+    for (const href of new Set(pages)) {
       const response = await page.request.get(href);
       expect(response.status(), href).toBe(200);
     }
@@ -74,6 +83,62 @@ test.describe("help and legal pages", () => {
       "Cookies",
       "Legal notice",
     ]);
+  });
+
+  test("the footer says how to reach Radhe Foods, and copies it", async ({
+    page,
+    context,
+  }) => {
+    const missing = missingTexts(page);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/en");
+    const footer = page.getByRole("contentinfo");
+    await expect(
+      footer.getByRole("heading", { name: "Help and contact" }),
+    ).toBeVisible();
+    await expect(
+      footer.getByRole("link", { name: "info@radhefoods.de" }),
+    ).toHaveAttribute("href", "mailto:info@radhefoods.de");
+    await expect(
+      footer.getByRole("link", { name: "+49 155 67735485" }),
+    ).toHaveAttribute("href", "tel:+4915567735485");
+    await expect(
+      footer.getByText("Monday to Friday, 9:00 to 17:00"),
+    ).toBeVisible();
+    const address =
+      "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Germany";
+    await expect(footer.locator("#footer-address")).toHaveText(address);
+    // The sample of the design said so under its invented details.
+    await expect(footer.getByText("Example details")).toHaveCount(0);
+
+    await footer.getByRole("button", { name: "Copy the address" }).click();
+    await expect(
+      footer.getByRole("status").filter({ hasText: "Copied" }),
+    ).toHaveCount(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      address,
+    );
+    await footer
+      .getByRole("button", { name: "Copy the email address" })
+      .click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "info@radhefoods.de",
+    );
+
+    await page.goto("/de");
+    await expect(
+      footer.getByRole("heading", { name: "Hilfe und Kontakt" }),
+    ).toBeVisible();
+    await expect(
+      footer.getByText("Montag bis Freitag, 9:00 bis 17:00 Uhr"),
+    ).toBeVisible();
+    await expect(footer.locator("#footer-address")).toHaveText(
+      "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Deutschland",
+    );
+    await expect(
+      footer.getByRole("button", { name: "Telefonnummer kopieren" }),
+    ).toBeVisible();
+    expect(missing).toEqual([]);
   });
 
   test("the old address of the pre-order terms leads to the terms", async ({
