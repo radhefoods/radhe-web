@@ -2,6 +2,30 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## A newsletter field in the footer waits for the API (2026-12-18)
+
+The owner's second brief of the day: the band about the news should be the form of design 01. "Allow customers to subscribe directly from the footer by entering their email address and clicking Subscribe. Do not require customers to log in, create an account or manage their subscription through their profile." A success message, an answer for an address that is subscribed already, both languages; the heading and the line at the left, the field with an envelope and the green button with an arrow at the right. "Completely remove the following text from the footer: "You can switch this off at any time with the link in every email."" "Keep the unsubscribe functionality within newsletter emails."
+
+**Which side.** The backend. The API has no call that takes the email address of a visitor for the news: marketing consent is `communication.marketingOptIn` of a customer and is set with the session of an account (`PATCH /v1/store/me/communication`); the public calls nearby are the unsubscribe link (`POST /v1/unsubscribe/{token}`, whose token names a customer) and the stock alerts. Read in the code of `radhe-api` on 2026-12-18 (`src/modules/customers`, `src/modules/stock-alerts`); a visitor's address also has no record to be kept in. The shop calls no route the API does not have, so the form is not built yet.
+
+| Asked | Done | Why |
+| --- | --- | --- |
+| The small line under the field | The line under the band's button (`footer.newsHint`: "You can switch them off at any time, there or with the link in every such email.") is taken out, with its text in both languages. The button now stands alone, in the middle of the band's height from `lg` | The sentence the brief quotes is the lab's; this was the shop's line in its place. The profile keeps its own sentence (`profile.newsHint`) |
+| The email field and "Subscribe" | Not built: waits for the API | See "Which side" |
+| The band's sentence "You switch them on and off in your profile." and its button "Choose in your profile" | Stay until the form replaces them | They are true while the profile is the only way |
+| Unsubscribing by the link of an email | Unchanged (`/unsubscribe/<token>`). For a visitor's address the API has to give its emails a link of that kind too | – |
+
+**What the API needs** (proposed to its session, in the pattern of its stock alerts; the API decides the final shape and writes the reference the shop builds from):
+
+- A record for an address without an account, with what was agreed to and when (as `consent` of a stock alert).
+- `POST /v1/store/newsletter` with `{ email, consent: true, locale? }`, public and rate-limited. One answer for a new address, for one that waits for its confirmation and for one that is subscribed already (for example `202 { confirmationRequired }`), so that the form tells nobody whether an address is known. An address that belongs to an account sets that account's `marketingOptIn` once confirmed.
+- Double opt-in: an email "Please confirm" with a link to `/newsletter/confirm?token=…`, and `POST /v1/store/newsletter/confirm { token }`. Without it anybody can enter anybody's address, and a consent could not be proved.
+- An unsubscribe link in every marketing email to such an address, and the announcements sent to these addresses as to customers with `marketingOptIn`.
+- A switch in `GET /v1/store/settings` (as `stockAlerts.enabled`), so that the shop shows the field only while the API takes sign-ups.
+- For the admin panel: the list of subscribers.
+
+**The shop's part once that exists:** the form in the band (the field with the envelope, "Subscribe" with the arrow, the message after a sign-up, the errors), the page `/newsletter/confirm`, the texts in both languages, the mock and the tests. **For the owner to weigh:** a sign-up form usually says in one line what is agreed to and links the privacy policy; the brief removes the line about switching off, and whether a line of consent stands there is a legal question.
+
 ## The footer's "Help and contact" (2026-12-18)
 
 The owner's brief: "Please redesign the existing website footer to match the Footer-01 design exactly" (design 01 of the Glass System Lab, "Frosted Columns"), with the real details in "Help and Contact": email `info@radhefoods.de`, phone `+49 155 67735485`, opening hours Monday to Friday, 9:00 to 17:00, address Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Germany. "Remove the placeholder text "Example details."" "Retain the newsletter subscription section, navigation columns, social media icons, payment method icons, language switcher and back-to-top button." "Do not introduce unnecessary design changes or modify any other sections of the website."

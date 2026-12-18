@@ -164,9 +164,8 @@ The band at its head:
 | Title | "News from Radhe Foods" (`footer.newsTitle`) |
 | Line | "New products and offers by email. You switch them on and off in your profile." (`footer.newsText`) |
 | Button | "Choose in your profile" (`footer.newsCta`), a leaf pill with an arrow, to `/en/account/profile` · `/de/konto/profil` |
-| Hint | "You can switch them off at any time, there or with the link in every such email." (`footer.newsHint`) |
 
-The band has no field and collects nothing: the news are a switch of the profile ([Account](account.md#profile), [Email unsubscribe](email-unsubscribe.md#other-email-choices-in-the-shop)).
+Until 2026-12-18 a small line under the button said that the news can be switched off at any time; the owner had it taken out. The band has no field and collects nothing: the news are a switch of the profile ([Account](account.md#profile), [Email unsubscribe](email-unsubscribe.md#other-email-choices-in-the-shop)).
 
 The columns:
 
@@ -296,7 +295,7 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 - A WhatsApp button. The flag `whatsapp` of `src/config/env.ts` only shows the WhatsApp preference in the profile ([Account](account.md)).
 - The buttons of the social profiles show nothing yet: the row is built, and the owner has not named the addresses of the profiles (`SOCIAL_PROFILES` is empty).
 - The categories in the footer: its column "Popular categories" gave way to "Help and contact" on 2026-12-18, as design 01 has it. The categories are one link away, behind "All categories" in the column "Shop".
-- A newsletter field in the footer: the shop has no sign-up for visitors, and the API has no call for one (checked again on 2026-12-18); the band leads to the switch of the profile ([Email unsubscribe](email-unsubscribe.md)).
+- A newsletter field in the footer. The owner asked for it on 2026-12-18: an email address and "Subscribe", without an account. The API has no call that takes the address of a visitor (the news are `marketingOptIn` of a signed-in customer; checked in its code that day), so the field waits for the API; until then the band leads to the switch of the profile ([Email unsubscribe](email-unsubscribe.md)). What the API needs is written down in the [decision log](../decisions/decision-log.md).
 - A notification bell in the header: the shop has no notification centre, and the API offers none.
 - Pictures of categories or of products in the menus, and a featured product in each menu: a menu is drawn from the category tree alone, and no product is read for it.
 - The panel of the account on phones: below `md` the account is a tab of the tab bar, which leads to its page.

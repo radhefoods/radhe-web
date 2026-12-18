@@ -245,22 +245,17 @@ export async function Footer({
                 {t("newsText")}
               </p>
             </div>
-            <div className="grid gap-1.5 lg:justify-items-end">
-              <Link
-                href="/account/profile"
-                className="group/news bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-[3.125rem] items-center justify-center gap-2 justify-self-start rounded-full px-[1.375rem] font-semibold whitespace-nowrap text-white transition-[background-color,transform] duration-200 active:scale-[0.97] lg:justify-self-end"
-              >
-                {t("newsCta")}
-                <ArrowRight
-                  aria-hidden="true"
-                  strokeWidth={2.25}
-                  className="ease-glass size-4 transition-transform duration-200 group-hover/news:translate-x-[3px]"
-                />
-              </Link>
-              <p className="text-ink-subtle text-[0.78125rem]">
-                {t("newsHint")}
-              </p>
-            </div>
+            <Link
+              href="/account/profile"
+              className="group/news bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-[3.125rem] items-center justify-center gap-2 justify-self-start rounded-full px-[1.375rem] font-semibold whitespace-nowrap text-white transition-[background-color,transform] duration-200 active:scale-[0.97] lg:justify-self-end"
+            >
+              {t("newsCta")}
+              <ArrowRight
+                aria-hidden="true"
+                strokeWidth={2.25}
+                className="ease-glass size-4 transition-transform duration-200 group-hover/news:translate-x-[3px]"
+              />
+            </Link>
           </div>
 
           <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-3 xl:grid-cols-[1.3fr_0.8fr_1fr_1.05fr_1.75fr]">

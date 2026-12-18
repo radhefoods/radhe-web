@@ -105,7 +105,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `catalogue` | Lists: titles, intro texts, descriptions for search engines, pagination, empty lists, the page of all categories |
 | `filters` | The filter panel and the sorting |
 | `home` | The home page: hero, steps, rows, the carousel, the delivery card |
-| `footer` | The footer: the headings and links of its columns, the band about the news (`newsTitle`, `newsText`, `newsCta`, `newsHint`), "Help and contact" (`contact`, the labels `email`, `phone`, `hours`, `address`, the hours themselves in `hoursValue`, `country`, the names of the copy buttons `copyEmail`, `copyPhone`, `copyAddress`, and `copied`), the name of the list of profiles (`social`), the way back to the top (`toTop`) |
+| `footer` | The footer: the headings and links of its columns, the band about the news (`newsTitle`, `newsText`, `newsCta`), "Help and contact" (`contact`, the labels `email`, `phone`, `hours`, `address`, the hours themselves in `hoursValue`, `country`, the names of the copy buttons `copyEmail`, `copyPhone`, `copyAddress`, and `copied`), the name of the list of profiles (`social`), the way back to the top (`toTop`) |
 | `cart` | The cart page, the rows of the bill, the problems of a line (`issue`) |
 | `shipping` | The boxes of a bill (delivery by the box): the pills of the boxes and the sentence under them, the line under the row "Delivery", the notes on a lost free box |
 | `wishlist` | The wishlist page and its lists |
