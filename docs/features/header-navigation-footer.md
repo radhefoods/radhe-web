@@ -359,5 +359,5 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 | `src/features/catalogue/category-icon.ts` | `categoryIconKey`, `GROUP_ICON` |
 | `src/features/session/sign-out.ts` | `useSignOut`, see [Authentication](authentication.md) |
 | `src/lib/format/initials.ts` | `initialsOf` |
-| `src/lib/navigation/shop-link.ts` | A path of the API as a link of the shop (banners) |
+| `src/lib/navigation/shop-link.ts` | A path of the API as a link of the shop (banners, and "See all" of a homepage section) |
 | `src/lib/navigation/return-to.ts` | The checked address to return to after signing in, see [Authentication](authentication.md) |

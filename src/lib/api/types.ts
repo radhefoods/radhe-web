@@ -1647,6 +1647,65 @@ export interface Banner {
   isExternal: boolean;
 }
 
+// --- 30 Homepage sections (doc 30, homepage.md) ------------------------------
+
+/** A category as an entry of a list: everything but its sub-categories. */
+export type CategoryEntry = Omit<Category, "children">;
+
+/**
+ * A brand of a section. A brand is a text on a product, so its picture is
+ * the picture of one product of the brand, or `null`.
+ */
+export interface HomepageBrand {
+  name: string;
+  productCount: number;
+  image: Omit<ApiImage, "isPrimary"> | null;
+}
+
+/** The list behind a section, where the admin named no address. */
+export type HomepageSeeAllTarget =
+  "products" | "deals" | "new_arrivals" | "category" | "categories";
+
+export interface HomepageSeeAll {
+  /** A path of the shop or an `https://` address; `null`: the list of `target`. */
+  linkUrl: string | null;
+  isExternal: boolean;
+  target: HomepageSeeAllTarget;
+}
+
+interface HomepageSectionBase {
+  id: Id;
+  /**
+   * Where the admin's section takes its content from (`manual`,
+   * `bestsellers`, `deals`, `new_arrivals`, `featured`, `category`, `main`,
+   * `all`). Information only: the items arrive ready.
+   */
+  source: string;
+  /** The heading, in the language of the answer. */
+  title: string;
+  /** `null`: the section offers no "See all". */
+  seeAll: HomepageSeeAll | null;
+  /** The category of a section with `source: "category"`, else `null`. */
+  category: { id: Id; slug: string; name: string } | null;
+}
+
+/**
+ * One section of the homepage as the admin arranged it: what it shows
+ * (`type`) and its `items` in the order to show them, already limited,
+ * ordered and cleared of what the shop does not offer.
+ */
+export type HomepageSection =
+  | (HomepageSectionBase & { type: "products"; items: ProductSummary[] })
+  | (HomepageSectionBase & { type: "categories"; items: CategoryEntry[] })
+  | (HomepageSectionBase & { type: "brands"; items: HomepageBrand[] });
+
+export interface Homepage {
+  /** `false`: the admin's homepage is switched off and `sections` is empty. */
+  enabled: boolean;
+  /** The sections that are live and have something to show, in display order. */
+  sections: HomepageSection[];
+}
+
 // --- 18 FAQ (doc 18, doc/FAQ.md) -------------------------------------------
 
 export interface FaqItem {

@@ -183,7 +183,7 @@ A non-empty list carries an `ItemList` block of structured data, a category page
 | `src/app/[locale]/(shop)/category/[slug]/page.tsx` | A category page: breadcrumbs, heading, sub-categories, the list |
 | `src/app/[locale]/(shop)/categories/page.tsx` | The page of all categories: the heading and the categories with products |
 | `src/components/catalogue/category-directory.tsx` | `CategoryDirectory`: the pills, the groups and the cards of that page (`CategoryPanel`) |
-| `src/components/catalogue/category-picture.tsx` | `CategoryPicture`: the tile of a category (picture, stand-in, icon or mark), shared with `CategoryCard` |
+| `src/components/catalogue/category-picture.tsx` | `CategoryPicture`: the tile of a category (picture, stand-in, icon or mark), shared with `CategoryCard`; `PictureTile` under it, shared with the brand card of the home page |
 | `src/components/catalogue/product-listing.tsx` | The list: reads products and facets, empty states, pages |
 | `src/components/catalogue/filters/listing-controls.tsx` | The controls: pills, switches, sorting, chips, the sheet |
 | `src/components/catalogue/filters/facet-popover.tsx` | A pill with its panel |

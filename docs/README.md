@@ -39,7 +39,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 
 | | |
 | --- | --- |
-| [Home page](features/home.md) | The banners, the delivery promise, popular products and categories, a row per category, what customers say |
+| [Home page](features/home.md) | The banners, the delivery promise, the sections the admin arranges (or the built-in regions: popular products and categories, a row per category), what customers say |
 | [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the announcement band, the header with the panels of account and cart, the category bar with its menus, the menu and tab bar on phones, the footer, the cookie notice |
 | [Search](features/search.md) | The search field with its live dropdown of products, categories and brands, and the results |
 | [Catalogue](features/catalogue.md) | Product lists, categories, brands, filters, sorting, pages |

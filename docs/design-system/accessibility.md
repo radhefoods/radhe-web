@@ -66,7 +66,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | A control that shows initials | The badge is `aria-hidden`; the button is named "Your account, {first name}" | `src/components/shell/account-menu.tsx` |
 | Controls repeated per product | The label names the product: "Add to cart: Chakki Atta (5kg)", "Quantity of …", "Save to wishlist: …" | `src/components/catalogue/add-to-cart.tsx` |
 | Counts on icons | The badge is `aria-hidden`; the link's label carries the count | `src/components/shell/wishlist-link.tsx` |
-| A link whose visible text is short | `aria-label` naming the list: "See all Rice" | `src/components/home/product-row.tsx` |
+| A link whose visible text is short | `aria-label` naming the list: "See all Rice"; for a section of the admin's homepage its title, "Angebote: alle ansehen" | `src/components/home/product-row.tsx` |
 | A second link to the same page | The picture of a card is `aria-hidden` and out of the tab order (`tabIndex={-1}`); the name is the one link. What the picture's badge says is repeated as `sr-only` text | `src/components/catalogue/product-card.tsx` |
 | Meaning carried by colour or a strike | `sr-only` words: "Current price:", "Regular price:", "Line total:" | `src/components/catalogue/price.tsx`; `PackSizePrice` on the product page |
 | A control whose words change with the room it has | The spoken name stays whole: the button of the product page's buying row is "Add to cart: {name}" whether it shows the short word, an icon or an amount, and the amount is `aria-hidden` | `src/components/catalogue/product-purchase.tsx` |

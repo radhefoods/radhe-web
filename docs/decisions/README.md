@@ -43,6 +43,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-19 | The home page as the admin arranges it: sections of products, categories and brands from `GET /v1/store/homepage` in the place of the built-in regions, which stay the fallback; where "See all" leads; the brand tile; what was decided while building |
 | 2026-11-17 | What Google is given to index |
 | 2026-11-16 | The shop in Google's results: icon and name · The sitemap for Search Console |
 | 2026-11-11 | The six legal pages from the API · The category navigation in groups · Pictures per pack size · A picture whose file is gone |

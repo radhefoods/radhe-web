@@ -18,6 +18,10 @@ import type {
   Totals,
 } from "../src/lib/api/types.ts";
 import type { Translated } from "./data/catalogue.ts";
+import {
+  homepageSections,
+  type HomepageSectionRecord,
+} from "./data/homepage.ts";
 import { SHIPPING_DEFAULTS } from "./shipping.ts";
 
 export type Locale = "en" | "de";
@@ -560,6 +564,16 @@ export const db = {
   returns: new Map<string, ReturnRequest>(),
   /** A test control: `false` answers no banners at all (doc 17). */
   bannersEnabled: true,
+  /**
+   * The homepage of the admin (doc 30): its switch, off at the start, and
+   * its sections in display order. `failing` is a test control: the call
+   * answers an error, as an API that is away would.
+   */
+  homepage: {
+    enabled: false,
+    failing: false,
+    sections: structuredClone(homepageSections) as HomepageSectionRecord[],
+  },
   /** The coins (REWARDS 4): one account per customer, and the ledger. */
   rewardAccounts: new Map<string, RewardAccountRecord>(),
   rewardTransactions: [] as RewardTransactionRecord[],
@@ -694,6 +708,11 @@ export function resetState(): void {
   db.creditSequence = 6;
   db.returns.clear();
   db.bannersEnabled = true;
+  db.homepage = {
+    enabled: false,
+    failing: false,
+    sections: structuredClone(homepageSections),
+  };
   db.rewardAccounts.clear();
   db.rewardTransactions = [];
   db.stockAlerts.clear();

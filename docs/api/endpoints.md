@@ -1,6 +1,6 @@
 # Endpoints
 
-Every endpoint of the store API the shop calls: 94 in all. 91 are the functions of `createStoreApi` in `src/lib/api/store-api.ts`; three are called beside it (the refresh of the session and the two PDF paths) and are marked in their rows. How a call is built, cached and refreshed is in [README.md](README.md); what an error leads to is in [error-handling.md](error-handling.md).
+Every endpoint of the store API the shop calls: 95 in all. 92 are the functions of `createStoreApi` in `src/lib/api/store-api.ts`; three are called beside it (the refresh of the session and the two PDF paths) and are marked in their rows. How a call is built, cached and refreshed is in [README.md](README.md); what an error leads to is in [error-handling.md](error-handling.md).
 
 How to read the tables:
 
@@ -168,6 +168,14 @@ Sections 16 and 16.2, [wishlist.md](../reference/backend/wishlist.md) and [custo
 | `GET /v1/store/banners` | `serverApi.listBanners` | – | `{ banners: Banner[] }` | none | `src/features/catalogue/data.ts` |
 
 Section 17, and [banners.md](../reference/backend/banners.md). Asked at every visit of the home page with `cache: "no-store"`, so a banner the admin switches shows at once. An empty list, or an API that does not answer, means no carousel.
+
+## Homepage sections
+
+| Method and path | Client function | Sends | Answers | Session | Called from |
+| --- | --- | --- | --- | --- | --- |
+| `GET /v1/store/homepage` | `serverApi.getHomepage` | – | `Homepage` | none | `src/features/catalogue/data.ts` |
+
+Section 30, and [homepage.md](../reference/backend/homepage.md). The home page as the admin arranges it: `{ enabled, sections }`, each section with its `type` (`products`, `categories`, `brands`), `title`, `seeAll` and its `items` ready to show. Read on the server with the other reads of the home page and kept like the catalogue (300 s, tag `catalogue`). `enabled: false`, no section, or an API that does not answer (`getHomepage` then answers `HOMEPAGE_OFF`) means the built-in home page ([Home page](../features/home.md)). The browser never makes this call.
 
 ## FAQ
 

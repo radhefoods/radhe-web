@@ -38,6 +38,7 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 27. Trustpilot
 28. Product search (the search field, corrections, "Did you mean?")
 29. Newsletter sign-up for visitors (the field in the footer)
+30. Homepage sections (the homepage as the admin arranges it)
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
 
@@ -2222,3 +2223,59 @@ No email is sent in either case. With the address of an account the news of that
 | 429 | `RATE_LIMITED` | More than 5 sign-ups per minute from one IP address. |
 
 **Unsubscribing** needs nothing new: the emails link to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for such an address as for a customer.
+
+---
+
+## 30. Homepage sections
+
+Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version, with the rules and the worked examples). The admin arranges the homepage as sections of products, categories or brands. The shop reads them with one call and renders them in the order given, between the banners (section 17) and its reviews.
+
+### `GET /v1/store/homepage`
+
+**Purpose:** The sections of the homepage that are live and have something to show.
+
+**Authentication:** none. `Cache-Control: public, max-age=60`.
+
+**Query:** `locale` (`en` or `de`; defaults to `Accept-Language`).
+
+**Success Response (200):**
+
+```json
+{
+  "enabled": true,
+  "sections": [
+    {
+      "id": "6764…",
+      "type": "products",
+      "source": "deals",
+      "title": "Deals & Offers",
+      "seeAll": { "linkUrl": null, "isExternal": false, "target": "deals" },
+      "category": null,
+      "items": [ { "…": "a product as in section 7" } ]
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `enabled` | `false`: the homepage of the admin is switched off and `sections` is empty. |
+| `sections` | In the order to show them. A section that is switched off, outside its period or has nothing to show is not in the list. |
+| `type` | `products`, `categories` or `brands`: what the `items` are. |
+| `source` | `manual`, or for products `bestsellers`, `deals`, `new_arrivals`, `featured`, `category`, for categories `main`, `all`. Information for the layout; the items are ready. |
+| `title` | The heading, in the language of the answer. |
+| `seeAll` | `null`: no "See all". Else `{ linkUrl, isExternal, target }`: with `linkUrl` the address the admin named (a path of the shop, or with `isExternal` an `https://` address for a new tab, as the `linkUrl` of a banner); without it the list `target` names. |
+| `category` | `{ id, slug, name }` of a section with `source: "category"`, else `null`. |
+| `items` | In the order to show them, never more than the section allows. `products`: exactly an entry of `GET /v1/store/products` (section 7), as the pack size `variantId`. `categories`: an entry of `GET /v1/store/categories` without `children`. `brands`: `{ name, productCount, image }`, `image` a picture of one product of the brand or `null`. |
+
+| `seeAll.target` | Leads to |
+| ------ | ---- |
+| `products` | The list of all products |
+| `deals` | The list of all products, reduced ones only (`onSale`) |
+| `new_arrivals` | The list of all products, sorted `newest` |
+| `category` | The page of `category.slug` |
+| `categories` | The page of all categories |
+
+**While `enabled` is `false` or `sections` is empty, show the built-in homepage.** Render every item of a section as answered: do not sort, filter, cut or fill up. A sold-out product arrives with `ordering.canOrder: false` as in the lists, unless the admin lets the section leave such products out. A brand leads to the product list with `brand=<name>`.
+
+**Possible Errors:** `400 VALIDATION_FAILED` (an unknown `locale`).

@@ -35,6 +35,10 @@ import {
   validationFailed,
 } from "./errors.ts";
 import {
+  HOMEPAGE_SECTION_DEFAULTS,
+  type HomepageSectionRecord,
+} from "./data/homepage.ts";
+import {
   addresses,
   applyDiscount,
   applyRewards,
@@ -155,6 +159,7 @@ import {
   customerView,
   enabledVariants,
   findVariant,
+  homepageView,
   legalDocument,
   legalList,
   listProducts,
@@ -2067,6 +2072,18 @@ route("GET", "/v1/store/banners", (ctx) => ({
   headers: { "Cache-Control": "public, max-age=60" },
 }));
 
+// --- 30 Homepage sections (doc 30) ------------------------------------------
+
+route("GET", "/v1/store/homepage", (ctx) => {
+  if (db.homepage.failing) {
+    throw new HttpError(500, "INTERNAL_ERROR", "Something went wrong.");
+  }
+  return {
+    body: homepageView(ctx.locale),
+    headers: { "Cache-Control": "public, max-age=60" },
+  };
+});
+
 // --- 18 FAQ (doc 18) --------------------------------------------------------
 
 route("GET", "/v1/store/faqs", (ctx) => ({
@@ -2863,6 +2880,69 @@ route("POST", "/__mock/banners", (ctx) => {
   const body = objectBody(ctx.body, ["enabled"]);
   db.bannersEnabled = body.enabled !== false;
   return { status: 204 };
+});
+
+// Not part of the real API: the homepage as the admin arranges it (doc 30).
+// `enabled` is the switch of the page, off at the start. `sections`
+// replaces the sections, in display order: each needs `title` (a text, or
+// `{ en, de }`) and `type`, and takes `source`, `items`, `categoryId` or
+// `category` (a slug), `salesPeriodDays`, `maxItems`, `hideSoldOut`,
+// `showSeeAll`, `seeAllUrl` and `isActive` (on unless said). `failing`
+// lets the call answer an error, as an API that is away would.
+route("POST", "/__mock/homepage", (ctx) => {
+  const body = objectBody(ctx.body, ["enabled", "failing", "sections"]);
+  for (const key of ["enabled", "failing"] as const) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== "boolean") {
+      throw validationFailed(key, `${key} must be true or false`);
+    }
+    db.homepage[key] = body[key];
+  }
+  if (body.sections !== undefined) {
+    if (!Array.isArray(body.sections)) {
+      throw validationFailed("sections", "sections must be a list");
+    }
+    db.homepage.sections = body.sections.map((entry, index) => {
+      const input = objectBody(entry, [
+        "title",
+        "type",
+        "source",
+        "items",
+        "categoryId",
+        "category",
+        "salesPeriodDays",
+        "maxItems",
+        "hideSoldOut",
+        "showSeeAll",
+        "seeAllUrl",
+        "isActive",
+      ]);
+      const { title, type, category, ...fields } = input;
+      if (type !== "products" && type !== "categories" && type !== "brands") {
+        throw validationFailed("type", "unknown type of a section");
+      }
+      const named =
+        typeof title === "string" ? { en: title } : (title as { en: string });
+      if (typeof named?.en !== "string" || named.en === "") {
+        throw validationFailed("title", "a section needs a title");
+      }
+      const record: HomepageSectionRecord = {
+        ...HOMEPAGE_SECTION_DEFAULTS,
+        isActive: true,
+        ...(fields as Partial<HomepageSectionRecord>),
+        id: `6765${(index + 1).toString(16).padStart(20, "0")}`,
+        title: named,
+        type,
+      };
+      if (typeof category === "string") {
+        record.categoryId = categoryBySlug(category)?.id ?? null;
+      }
+      return record;
+    });
+  }
+  return {
+    body: { enabled: db.homepage.enabled, sections: db.homepage.sections },
+  };
 });
 
 // Not part of the real API: the admin sets the stock of a pack size.

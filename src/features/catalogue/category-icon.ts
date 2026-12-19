@@ -55,7 +55,9 @@ const RULES: readonly (readonly [CategoryIconKey, readonly string[]])[] = [
 ];
 
 /** The icon of a category of any level. */
-export function categoryIconKey(category: Category): CategoryIconKey {
+export function categoryIconKey(
+  category: Pick<Category, "slugs">,
+): CategoryIconKey {
   const words = category.slugs.en.split("-");
   for (const [key, known] of RULES) {
     if (words.some((word) => known.includes(word))) return key;

@@ -10,6 +10,7 @@ import {
 } from "@/components/home/customer-reviews";
 import { DeliveryPromiseCard } from "@/components/home/delivery-promise-card";
 import { HeroCarousel } from "@/components/home/hero-carousel";
+import { HomepageSections } from "@/components/home/homepage-sections";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
 import { buttonStyles } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -20,6 +21,7 @@ import {
 import {
   getBanners,
   getCategories,
+  getHomepage,
   getSettings,
   listProducts,
 } from "@/features/catalogue/data";
@@ -30,11 +32,12 @@ import {
   popularProducts,
   rowQuery,
 } from "@/features/catalogue/home";
+import { homepageSections } from "@/features/catalogue/homepage";
 import { getReviews } from "@/features/reviews/data";
 import { Link } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/locale";
 import type { Locale } from "@/i18n/routing";
-import type { ProductList } from "@/lib/api/types";
+import type { Category, ProductList } from "@/lib/api/types";
 import { alternates, sameHref } from "@/lib/seo/alternates";
 import { JsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
 import { sharedOpenGraph } from "@/lib/seo/open-graph";
@@ -92,31 +95,24 @@ async function reviewsPreview(locale: Locale) {
   }
 }
 
-export default async function HomePage({ params }: PageProps<"/[locale]">) {
-  const locale = await localeOf(params);
-  const [t, tSite, settings, categories, featured, banners, reviews] =
-    await Promise.all([
-      getTranslations("home"),
-      getTranslations("site"),
-      getSettings(),
-      getCategories(locale),
-      products(featuredQuery, locale).then((list) => list?.items ?? []),
-      getBanners(locale),
-      reviewsPreview(locale),
-    ]);
-  // One row per main category that has products, in the order of the
-  // admin, each with its pack sizes in rounds: the smallest size of every
-  // product first, in the admin's order (owner, 2026-10-16 and
-  // 2026-10-24). The server renders the first page of a row; the browser
-  // fetches the following pages as the visitor turns towards its end
-  // (`CategoryRow`). A category whose products do not arrive shows no row.
-  // While the admin has marked nothing as featured, "Popular right now"
-  // shows the first products of the whole catalogue (owner, 2026-10-18).
+/**
+ * What the built-in regions of the home page show: "Popular categories",
+ * "Popular right now" and one row per category. Read only while the admin's
+ * homepage is not shown (doc 30).
+ *
+ * One row per main category that has products, in the order of the admin,
+ * each with its pack sizes in rounds: the smallest size of every product
+ * first, in the admin's order (owner, 2026-10-16 and 2026-10-24). The
+ * server renders the first page of a row; the browser fetches the
+ * following pages as the visitor turns towards its end (`CategoryRow`). A
+ * category whose products do not arrive shows no row. While the admin has
+ * marked nothing as featured, "Popular right now" shows the first products
+ * of the whole catalogue (owner, 2026-10-18).
+ */
+async function builtInRegions(categories: Category[], locale: Locale) {
   const parents = shopCategories(categories);
-  const [catalogue, rows] = await Promise.all([
-    featured.length > 0
-      ? []
-      : products(catalogueQuery, locale).then((list) => list?.items ?? []),
+  const [featured, rows] = await Promise.all([
+    products(featuredQuery, locale).then((list) => list?.items ?? []),
     Promise.all(
       parents.map(async (category) => {
         const list = await products(rowQuery(category.slug), locale);
@@ -128,7 +124,36 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       }),
     ).then((all) => all.filter((row) => row.items.length > 0)),
   ]);
-  const popular = popularProducts(featured, catalogue);
+  const catalogue =
+    featured.length > 0
+      ? []
+      : await products(catalogueQuery, locale).then(
+          (list) => list?.items ?? [],
+        );
+  return { parents, rows, popular: popularProducts(featured, catalogue) };
+}
+
+export default async function HomePage({ params }: PageProps<"/[locale]">) {
+  const locale = await localeOf(params);
+  // The categories are the frame's read too (the header), so they cost
+  // nothing here; the products of the built-in regions are asked for only
+  // once the homepage's answer says that those regions show.
+  const [t, tSite, settings, categories, homepage, banners, reviews] =
+    await Promise.all([
+      getTranslations("home"),
+      getTranslations("site"),
+      getSettings(),
+      getCategories(locale),
+      getHomepage(locale),
+      getBanners(locale),
+      reviewsPreview(locale),
+    ]);
+  // The home page as the admin arranged it (doc 30), between the hero and
+  // the reviews. While that page is switched off, holds no section or
+  // could not be read, the built-in regions stand there as before.
+  const sections = homepageSections(homepage);
+  const builtIn =
+    sections.length === 0 ? await builtInRegions(categories, locale) : null;
   const rowLabels = {
     back: t("rowBack"),
     forward: t("rowForward"),
@@ -215,20 +240,20 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             2026-10-24): the cards of the categories in a row, "See all"
             leading to the page of all categories. A category the admin has
             given no picture shows the first product of its row. */}
-        {parents.length > 0 && (
+        {builtIn && builtIn.parents.length > 0 && (
           <CategoryTiles
             id="home-categories"
             title={t("categoriesTitle")}
-            categories={parents}
+            categories={builtIn.parents}
             href="/categories"
             link={t("seeAll")}
             linkLabel={t("categoriesAll")}
             labels={rowLabels}
-            standIns={standInPictures(rows)}
+            standIns={standInPictures(builtIn.rows)}
           />
         )}
 
-        {popular.length > 0 && (
+        {builtIn && builtIn.popular.length > 0 && (
           <ProductRow
             id="home-featured"
             title={t("featuredTitle")}
@@ -237,7 +262,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             linkLabel={t("featuredAll")}
             labels={rowLabels}
           >
-            {popular.map((product, index) => (
+            {builtIn.popular.map((product, index) => (
               <ProductRowItem key={product.variantId}>
                 <ProductCard
                   product={product}
@@ -250,7 +275,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </ProductRow>
         )}
 
-        {rows.map(({ category, items, pages }) => (
+        {builtIn?.rows.map(({ category, items, pages }) => (
           <CategoryRow
             key={category.id}
             id={`home-category-${category.id}`}
@@ -277,6 +302,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             ))}
           </CategoryRow>
         ))}
+
+        {/* The admin's sections in the place of the three built-in regions
+            above (doc 30): once that page is switched on, the sections are
+            the page. */}
+        {!builtIn && (
+          <HomepageSections sections={sections} imageSizes={cardSizes} />
+        )}
 
         {/* What customers say about their delivered orders (ORDER_REVIEWS
             4), only while there is a published review. */}

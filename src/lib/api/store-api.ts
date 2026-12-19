@@ -6,6 +6,7 @@ import type {
   AddressInput,
   AddressList,
   Banner,
+  Homepage,
   Bill,
   BlogCategory,
   BlogPost,
@@ -693,6 +694,15 @@ export function createStoreApi(request: Requester) {
     /** The live banners in display order; an empty list means no carousel (17). */
     listBanners: (o?: CallOptions) =>
       request<{ banners: Banner[] }>("/v1/store/banners", o),
+
+    // --- 30 Homepage sections -----------------------------------------------
+    /**
+     * The homepage as the admin arranged it: sections of products,
+     * categories or brands in display order. `enabled: false` or no
+     * section means the built-in home page (30).
+     */
+    getHomepage: (o?: CallOptions) =>
+      request<Homepage>("/v1/store/homepage", o),
 
     // --- 18 FAQ ---------------------------------------------------------------
     /** The published questions under their headings; `groups: []` means none (18). */

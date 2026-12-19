@@ -11,6 +11,7 @@ import type {
   Banner,
   Category,
   CategoryDetail,
+  Homepage,
   ProductDetail,
   ProductFacets,
   ProductList,
@@ -129,6 +130,23 @@ export function getProductFacets(
 ): Promise<ProductFacets> {
   return serverApi.getProductFacets(query, { locale, next: catalogue });
 }
+
+/** The answer that stands for "show the built-in home page". */
+export const HOMEPAGE_OFF: Homepage = { enabled: false, sections: [] };
+
+/**
+ * The sections of the home page as the admin arranged them (doc 30), kept
+ * like the catalogue they are made of. A call that fails counts as a
+ * homepage that is switched off, so the built-in page shows: the home page
+ * is never taken down by this read, and never left empty.
+ */
+export const getHomepage = cache(async (locale: Locale): Promise<Homepage> => {
+  try {
+    return await serverApi.getHomepage({ locale, next: catalogue });
+  } catch {
+    return HOMEPAGE_OFF;
+  }
+});
 
 /**
  * The live banners of the home page (doc 17), asked for at every visit of

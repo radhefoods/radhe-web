@@ -59,7 +59,7 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 
 | Page | In the file | Rendered | Reads on the server |
 | --- | --- | --- | --- |
-| Home `/` | `revalidate = 0` | At every request | Settings, categories, the featured or first products, one list per category, the newest reviews (each kept 300 s); the banners afresh |
+| Home `/` | `revalidate = 0` | At every request | Settings, categories, the admin's homepage sections, the newest reviews (each kept 300 s); the banners afresh. Only while the admin's page is not shown: the featured or first products and one list per category (each kept 300 s) |
 | `/products`, `/category/[slug]` | Reads `searchParams` | At every request | The list and its facets for the state of the address (kept 300 s per state) |
 | `/reviews` | Reads `searchParams` | At every request | One page of reviews |
 | `/blog`, `/blog/category/[slug]`, `/blog/tag/[tag]` | Reads `searchParams` | At every request | Posts, categories, tags |

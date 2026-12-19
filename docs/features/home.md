@@ -1,18 +1,18 @@
 # Home page
 
-The first page of the shop for every visitor: the banners of the admin (or, while none is live, the promise of the shop), the categories, the popular products, one row of products per category and what customers say. Every product, price and picture on it comes from the API; the page arranges them.
+The first page of the shop for every visitor: the banners of the admin (or, while none is live, the promise of the shop), then either the sections the admin arranged (products, categories or brands, since 2026-12-19) or, while the admin's page is switched off, the built-in regions (the categories, the popular products, one row of products per category), and what customers say. Every product, price and picture on it comes from the API; the page arranges them.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
 | **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); in this make-up since 2026-11-02 |
 | **Pages** | `/en` · `/de` |
-| **Code** | `src/app/[locale]/(shop)/page.tsx`, `src/components/home`, `src/features/catalogue/home.ts`, `src/features/catalogue/categories.ts` |
-| **API** | [Catalogue](../api/endpoints.md#catalogue), [Banners](../api/endpoints.md#banners), [Settings](../api/endpoints.md#settings-and-legal-texts), [Order reviews](../api/endpoints.md#order-reviews) |
+| **Code** | `src/app/[locale]/(shop)/page.tsx`, `src/components/home`, `src/features/catalogue/home.ts`, `src/features/catalogue/homepage.ts`, `src/features/catalogue/categories.ts` |
+| **API** | [Catalogue](../api/endpoints.md#catalogue), [Homepage sections](../api/endpoints.md#homepage-sections), [Banners](../api/endpoints.md#banners), [Settings](../api/endpoints.md#settings-and-legal-texts), [Order reviews](../api/endpoints.md#order-reviews) |
 | **State** | None of its own: the API, read on the server; the further cards of a row are kept in the row's component |
 | **Texts** | `home`, `reviews`, `product`, `site` |
-| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `src/features/catalogue/home.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts` |
-| **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 7 and 17), [banners.md](../reference/backend/banners.md), [product-display-order.md](../reference/backend/product-display-order.md) |
+| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `e2e/homepage-sections.spec.ts`, `src/features/catalogue/home.test.ts`, `src/features/catalogue/homepage.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts`, `mocks/homepage.test.ts` |
+| **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 7, 17 and 30), [homepage.md](../reference/backend/homepage.md), [banners.md](../reference/backend/banners.md), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
 
@@ -22,10 +22,13 @@ The regions in reading order. A region without data is left out; the page never 
 | --- | --- | --- | --- | --- |
 | 1 | Banner carousel | `HeroCarousel` in `src/components/home/hero-carousel.tsx` | `GET /v1/store/banners` | At least one banner is live |
 | 1 | Hero band with the ticket | The page itself and `DeliveryPromiseCard` in `src/components/home/delivery-promise-card.tsx` | `GET /v1/store/settings` | No banner is live, or the banners could not be read |
-| 2 | "Popular categories" | `CategoryTiles` in `src/components/catalogue/category-tiles.tsx` | `GET /v1/store/categories` | A parent category holds a product |
-| 3 | "Popular right now" | `ProductRow` in `src/components/home/product-row.tsx` | `GET /v1/store/products` | The API answers a product |
-| 4 | One row per category | `CategoryRow` in `src/components/home/category-row.tsx` | `GET /v1/store/products` per category | The category's first page holds a card |
+| 2 to 4 | One region per section of the admin | `HomepageSections` in `src/components/home/homepage-sections.tsx` | `GET /v1/store/homepage` | The admin's page is switched on and answers a section |
+| 2 | "Popular categories" | `CategoryTiles` in `src/components/catalogue/category-tiles.tsx` | `GET /v1/store/categories` | The admin's page is not shown, and a parent category holds a product |
+| 3 | "Popular right now" | `ProductRow` in `src/components/home/product-row.tsx` | `GET /v1/store/products` | The admin's page is not shown, and the API answers a product |
+| 4 | One row per category | `CategoryRow` in `src/components/home/category-row.tsx` | `GET /v1/store/products` per category | The admin's page is not shown, and the category's first page holds a card |
 | 5 | "What our customers say" | `CustomerReviews` in `src/components/home/customer-reviews.tsx` | `GET /v1/store/reviews` | A review is published |
+
+Between the hero and the reviews stands one of two pages, never a mix: the admin's sections, or the three built-in regions. The built-in regions are the page while the answer of `GET /v1/store/homepage` says `enabled: false`, holds no section, or does not arrive. So nothing changed for a visitor on the day the sections were built: the admin's page starts switched off.
 
 The frame around the page (announcement band, header, footer, tab bar) is described in [Header, navigation and footer](header-navigation-footer.md). The home page has no trust items of its own: the three promises stand in the band above the header.
 
@@ -47,6 +50,33 @@ The frame around the page (announcement band, header, footer, tab bar) is descri
 | Seal | "Secure checkout" | Fixed | Never |
 
 With the mock API the ticket reads "2 to 4 working days to your door.", €4.99, €50.00 and 14.
+
+### 2 to 4. The admin's sections
+
+Since 2026-12-19 the admin arranges the home page in the admin panel: any number of sections, each of products, categories or brands, in an order, with a title, a limit and an optional "See all" ([homepage.md](../reference/backend/homepage.md)). The shop shows one region per section in the order answered: the `title` as the heading, "See all" beside it when the section offers one, and every item of the answer in a row that scrolls and turns like the built-in rows.
+
+| `type` of the section | A card | Leads to |
+| --- | --- | --- |
+| `products` | The [product card](product-card.md) of the lists, as the pack size the item names (`variantId`). A sold-out product stands in its place with "Sold out", as in the lists | The product page |
+| `categories` | `CategoryCard`: picture, name, tagline, "N products". A category without a picture shows the ghosted Radhe mark; no product picture stands in | The category page |
+| `brands` | `BrandCard`, the category card for a brand: the picture the API sends (one product of the brand, whole on white) or the mark, and the name | The product list with `brand=<name>` |
+
+The first four pictures of the first section load at once, as those of "Popular right now" do; every other picture loads lazily. A row is complete as answered: the browser asks the API for no further cards.
+
+Where "See all" leads (`seeAllLink` in `src/features/catalogue/homepage.ts`):
+
+| `seeAll` of the section | The link |
+| --- | --- |
+| `null` | None: the heading stands alone |
+| `linkUrl` with `isExternal: true` | The address, in a new tab with `rel="noopener noreferrer"` |
+| `linkUrl` with `isExternal: false` | The path as a link in the page's language (`shopLink`), with the query string it carries |
+| `target: "products"` | `/en/products` · `/de/produkte` |
+| `target: "deals"` | The same list with `?onSale=1` |
+| `target: "new_arrivals"` | The same list with `?sort=newest` |
+| `target: "category"` | The page of `category.slug` |
+| `target: "categories"` | `/en/categories` · `/de/kategorien` |
+
+The visible text is "See all"; a screen reader hears it with the title ("See all Deals & Offers" · "Angebote: alle ansehen").
 
 ### 2. Popular categories
 
@@ -72,6 +102,9 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | The settings do not answer | The ticket with "Delivered across Germany." and without tiles |
 | The banners do not answer | The hero band |
 | Nothing is marked featured | "Popular right now" shows the first eight products of the whole catalogue |
+| The sections of the admin do not answer | The built-in regions, as if the admin's page were switched off |
+| The admin's page is on, and no section has anything to show | The built-in regions: the API answers no section |
+| A section offers no "See all" | The heading without a link |
 | A row's next page is on its way | Four grey cards at the end of the row; the first announces "Loading more products" |
 | A row's next page fails | Nothing; the next scroll or turn asks again |
 
@@ -81,6 +114,11 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | --- | --- | --- |
 | Which banners are live, their order, links and periods | Shown as answered | The API ([banners.md](../reference/backend/banners.md)) |
 | A banner's link | `isExternal`: new tab with `rel="noopener noreferrer"`. A path of the shop: turned into a link in the page's language by `shopHref` in `src/lib/navigation/shop-link.ts`; an unknown path is used as it is and the proxy adds the language. No `linkUrl`: the picture is not a link | The browser |
+| Whether the admin's sections or the built-in regions show | The sections, when the answer says `enabled: true` and holds a section the page can show; else the built-in regions (`homepageSections`) | The API's switch; the shop only reads it |
+| What a section holds, in which order, how many, and whether sold-out products are in it | Shown as answered: nothing is sorted, filtered, cut or filled up | The API ([homepage.md](../reference/backend/homepage.md), section 2) |
+| A section of a type the shop does not know, or without an item | Passed over. The API answers neither today; a later type would otherwise break the page | The browser's side of the shop |
+| "See all" with an address that is no `https://` address (external) or no path of the shop (internal) | No link. The API refuses such addresses already | The shop, as a second guard |
+| A "See all" path the shop does not know by name, or one with `#` | Used as it is; the proxy adds the language, as for a banner | The shop |
 | Which products are popular | The featured ones; while none is featured, the first of the catalogue (`popularProducts`) | The API marks, the shop picks the fallback |
 | Which categories get a row, and their order | Parent categories with `productCount > 0`, in the API's order | The API; the filter is `shopCategories` |
 | The cards of a row and their order | `view=variants_by_size`, eight per page | The API ([product-display-order.md](../reference/backend/product-display-order.md)) |
@@ -89,23 +127,31 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 
 **Worked example, a banner link.** `linkUrl: "/categories/rice"` on the German page becomes the link `/de/kategorie/rice`; the category page then moves to its German slug. `"/products/basmati-rice-1kg"` becomes `/de/produkte/basmati-rice-1kg`. `"/some/other/path"` is not known by name and stays as it is.
 
+**Worked example, "See all" of three sections.** A section "Angebote" with `seeAll: { linkUrl: null, target: "deals" }` links to `/de/produkte?onSale=1` on the German page. One with `linkUrl: "/products?brand=MDH"` links to `/de/produkte?brand=MDH`: the path is translated, the query string kept. One with `linkUrl: "https://example.com/recipes", isExternal: true` opens that address in a new tab. A section with `seeAll: null` has no link at all.
+
 **Worked example, a row that loads on.** A category has 60 cards, so its query has 8 pages. The server renders cards 1 to 8 and hands `pages = 8` and their ids to `CategoryRow`. When the visitor scrolls within one screen width of the end, the browser asks for page 2; `nextRowPage({ page: 2, totalPages: 8 })` is `3`, and after page 8 it is `null`: the forward arrow dims at the end. If page 2 answers the cards `h` and `i` while the row already shows `h` (the admin reordered meanwhile), `moreRowCards` adds `i` alone.
 
 ## Data and API
 
-All calls are made on the server while the page renders, in two rounds.
+All calls are made on the server while the page renders. The first round decides which page shows; the products of the built-in regions are asked for only when those regions show.
 
 ```
-round 1 (parallel)   settings · categories · featured products · banners · reviews
-round 2 (parallel)   first products of the catalogue (only when nothing is featured)
-                     one request per parent category with products
-later, in the browser   page 2, 3, … of a row, on scroll or on the forward arrow
+round 1 (parallel)   settings · categories · homepage sections · banners · reviews
+with sections        nothing more: the sections carry their items
+without sections
+  round 2 (parallel)   featured products
+                       one request per parent category with products
+  round 3              first products of the catalogue (only when nothing is featured)
+later, in the browser   page 2, 3, … of a built-in row, on scroll or on the forward arrow
 ```
+
+The categories are read in round 1 either way: the header of every page needs them, and the page shares that one read.
 
 | Call | Query | Cached | On failure |
 | --- | --- | --- | --- |
 | `GET /v1/store/settings` | – | 300 s, tag `settings` | `null`: the ticket loses its numbers |
 | `GET /v1/store/categories` | `locale` | 300 s, tag `catalogue` | Empty list: no categories, no rows |
+| `GET /v1/store/homepage` | `locale` | 300 s, tag `catalogue` | `{ enabled: false, sections: [] }`: the built-in regions |
 | `GET /v1/store/products` | `featured=true&limit=8` (`featuredQuery`) | 300 s, tag `catalogue` | Empty: the fallback below |
 | `GET /v1/store/products` | `limit=8` (`catalogueQuery`), only without featured products | 300 s | No "Popular right now" |
 | `GET /v1/store/products` | `category=<slug>&view=variants_by_size&limit=8` (`rowQuery`) | 300 s | That row is left out |
@@ -113,7 +159,7 @@ later, in the browser   page 2, 3, … of a row, on scroll or on the forward arr
 | `GET /v1/store/reviews` | `limit=3` | See [Reviews](reviews.md) | No reviews section |
 | `GET /v1/store/products` from the browser | `rowQuery(category, page)` | Not by the shop; the API answers from its own cache | The page stays due |
 
-The page itself is rendered at every visit (`revalidate = 0`) from these cached answers, so a price on it is as old as on a category page, five minutes at most. More in [Rendering and caching](../architecture/rendering-and-caching.md).
+The page itself is rendered at every visit (`revalidate = 0`) from these cached answers, so a price on it is as old as on a category page, five minutes at most. The same holds for the admin's page: a section that is added, reordered or switched, and the switch of the whole page, show after five minutes at most (plus the minute the API keeps its own answer). More in [Rendering and caching](../architecture/rendering-and-caching.md).
 
 The page carries two blocks of structured data, `Organization` and `WebSite` with the search address; see [SEO](../architecture/seo.md).
 
@@ -136,6 +182,9 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 
 ## Not built
 
+- Sections of other kinds than products, categories and brands (banners, free text, reviews): the API has none. The carousel stays the admin's banners, the reviews the shop's own region.
+- A logo per brand: the API has no brands as records, so a brand's tile shows a product of the brand. The tile shows no number of products.
+- A note that an external "See all" opens a new tab, and a different home page per customer, per device or per language beyond the titles.
 - An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md); the news of the shop have a band in the footer of every page, with a field that takes an email address, see [Header, navigation and footer](header-navigation-footer.md#footer)).
 - Arrows or a pause button on the carousel: dots and swipe only.
 - Personal recommendations or "recently viewed": "Popular right now" is the same for everyone.
@@ -148,13 +197,17 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | `src/app/[locale]/(shop)/page.tsx` | The page: reads everything, decides hero and regions, metadata and structured data |
 | `src/components/home/hero-carousel.tsx` | The banner carousel: track, drag, dots, autoplay |
 | `src/components/home/delivery-promise-card.tsx` | The ticket of the hero band |
-| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with heading, link and arrows, shared with the product page |
+| `src/components/home/homepage-sections.tsx` | `HomepageSections`: one region per section of the admin, by its type |
+| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with heading, link and arrows, shared with the product page. The link can be missing, a plain path or another site |
 | `src/components/home/category-row.tsx` | A row that fetches its further pages in the browser |
 | `src/components/home/customer-reviews.tsx` | The reviews section; `HOME_REVIEWS` is 3 |
 | `src/components/catalogue/category-tiles.tsx` | The row of category cards |
-| `src/components/catalogue/category-card.tsx` | One category as a card |
+| `src/components/catalogue/category-card.tsx` | One category as a card; `tileCardStyles` and `TileArrow`, which the brand card shares |
+| `src/components/catalogue/brand-card.tsx` | `BrandCard`: one brand as a card in the same look |
+| `src/components/catalogue/category-picture.tsx` | `PictureTile`, the picture tile of both cards, and `CategoryPicture` |
 | `src/features/catalogue/home.ts` | `ROW_SIZE`, the three queries, `nextRowPage`, `moreRowCards`, `popularProducts` |
+| `src/features/catalogue/homepage.ts` | `homepageSections` (which sections show, or none for the built-in page), `seeAllLink`, `brandLink` |
 | `src/features/catalogue/categories.ts` | `shopCategories`, `standInPictures` |
 | `src/features/catalogue/delivery-promise.ts` | `deliveryPromiseOf`: free-delivery amount and box capacity from the settings |
-| `src/features/catalogue/data.ts` | The server's readers of the catalogue, with their caching and fallbacks |
-| `src/lib/navigation/shop-link.ts` | A banner's path as a link of the shop |
+| `src/features/catalogue/data.ts` | The server's readers of the catalogue, with their caching and fallbacks; `getHomepage` and `HOMEPAGE_OFF` |
+| `src/lib/navigation/shop-link.ts` | A path of the API as a link of the shop: `shopHref` (a banner), `shopLink` (with a query string, "See all") |

@@ -12,7 +12,12 @@ import type {
   CartLineIssue,
   Category,
   CategoryDetail,
+  CategoryEntry,
   Customer,
+  Homepage,
+  HomepageBrand,
+  HomepageSection,
+  HomepageSeeAllTarget,
   LegalDocument,
   LegalSummary,
   ListingView,
@@ -35,6 +40,7 @@ import type {
   WishlistItem,
 } from "../src/lib/api/types.ts";
 import { banners, type BannerRecord } from "./data/banners.ts";
+import type { HomepageSectionRecord } from "./data/homepage.ts";
 import {
   baseQuantity,
   categories,
@@ -1561,6 +1567,252 @@ export function wishlistView(
     ...(summary && { wishlist: { ...summary, count: items.length } }),
     items,
     count: items.length,
+  };
+}
+
+// --- Homepage sections (doc 30, homepage.md) ---------------------------------
+
+/** A category as an entry of a section: without its sub-categories. */
+function categoryEntry(record: CategoryRecord, locale: Locale): CategoryEntry {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { children, ...entry } = categoryView(record, locale);
+  return entry;
+}
+
+/** The products of a list of the shop, every page of it; none for an unknown category. */
+function everyProduct(query: ProductQuery, locale: Locale): ProductSummary[] {
+  const list = listProducts({ ...query, limit: 1000 }, locale);
+  return "error" in list ? [] : list.items;
+}
+
+/**
+ * The products of a section before its limit (homepage.md 1.3 and 2): what
+ * the admin picked, or what the source reads from the catalogue.
+ */
+function sectionProducts(
+  s: HomepageSectionRecord,
+  locale: Locale,
+): ProductSummary[] {
+  const shown = (p: ProductRecord, v: VariantRecord) =>
+    productSummary(p, locale, { selected: v });
+  const offered = products.filter((p) => enabledVariants(p).length > 0);
+  switch (s.source) {
+    case "manual":
+      return s.items.flatMap((item) => {
+        const p = item.productId ? productById.get(item.productId) : undefined;
+        if (!p || enabledVariants(p).length === 0) return [];
+        if (!item.variantId) return [shown(p, defaultVariant(p))];
+        // A picked pack size that is gone or switched off is left out; the
+        // other sizes of the product are not shown in its place.
+        const v = enabledVariants(p).find((size) => size.id === item.variantId);
+        return v ? [shown(p, v)] : [];
+      });
+    case "bestsellers": {
+      // Units of all pack sizes of a product count together, over the paid
+      // orders of the period (the mock counts from when an order was placed).
+      const since = Date.now() - s.salesPeriodDays * 86_400_000;
+      const units = new Map<string, number>();
+      for (const order of db.orders.values()) {
+        if (order.paymentStatus !== "paid" || order.status === "cancelled") {
+          continue;
+        }
+        if (Date.parse(order.placedAt) < since) continue;
+        for (const item of order.items) {
+          units.set(
+            item.productId,
+            (units.get(item.productId) ?? 0) + item.quantity,
+          );
+        }
+      }
+      return offered
+        .filter((p) => units.has(p.id))
+        .sort((a, b) => units.get(b.id)! - units.get(a.id)!)
+        .map((p) => shown(p, defaultVariant(p)));
+    }
+    case "deals":
+      // Each product as its most reduced pack size, the largest reduction first.
+      return offered
+        .flatMap((p) => {
+          const reduced = enabledVariants(p)
+            .map((v) => shown(p, v))
+            .filter((entry) => entry.pricing.onSale)
+            .sort(
+              (a, b) => b.pricing.discountPercent - a.pricing.discountPercent,
+            );
+          return reduced.slice(0, 1);
+        })
+        .sort((a, b) => b.pricing.discountPercent - a.pricing.discountPercent);
+    case "new_arrivals":
+      return [...offered]
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .map((p) => shown(p, defaultVariant(p)));
+    case "featured":
+      return everyProduct({ featured: true }, locale);
+    case "category": {
+      // Exactly as the page of the category lists them, in its view.
+      const category = s.categoryId ? categoryById.get(s.categoryId) : null;
+      return category
+        ? everyProduct({ category: category.slug.en }, locale)
+        : [];
+    }
+    default:
+      return [];
+  }
+}
+
+function sectionCategories(
+  s: HomepageSectionRecord,
+  locale: Locale,
+): CategoryEntry[] {
+  // In the order of the tree: a main category, then what is under it.
+  const tree = (parentId: string | null): CategoryRecord[] =>
+    categories
+      .filter((c) => c.parentId === parentId)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .flatMap((c) => [c, ...tree(c.id)]);
+  switch (s.source) {
+    case "manual":
+      // A picked category is shown even while it holds no product.
+      return s.items.flatMap((item) => {
+        const record = item.categoryId
+          ? categoryById.get(item.categoryId)
+          : undefined;
+        return record ? [categoryEntry(record, locale)] : [];
+      });
+    case "main":
+    case "all":
+      return tree(null)
+        .filter((c) => s.source === "all" || c.parentId === null)
+        .map((c) => categoryEntry(c, locale))
+        .filter((c) => c.productCount > 0);
+    default:
+      return [];
+  }
+}
+
+/** A brand with a picture of its first product that has one; none without a product. */
+function sectionBrands(
+  s: HomepageSectionRecord,
+  locale: Locale,
+): HomepageBrand[] {
+  if (s.source !== "manual") return [];
+  return s.items.flatMap((item) => {
+    const name = item.brand;
+    const offered = name ? everyProduct({ brand: [name] }, locale) : [];
+    if (!name || offered.length === 0) return [];
+    const image = offered.find((p) => p.image)?.image ?? null;
+    return [
+      {
+        name,
+        productCount: offered.length,
+        image: image && {
+          id: image.id,
+          url: image.url,
+          sizes: image.sizes,
+          alt: name,
+        },
+      },
+    ];
+  });
+}
+
+/** The list behind a section, where the admin named no address (homepage.md 4.2). */
+function seeAllTargetOf(s: HomepageSectionRecord): HomepageSeeAllTarget {
+  if (s.type === "categories") return "categories";
+  if (s.type === "brands") return "products";
+  switch (s.source) {
+    case "deals":
+    case "new_arrivals":
+    case "category":
+      return s.source;
+    default:
+      return "products";
+  }
+}
+
+/** Shown once, at the first place: two entries can name the same thing. */
+function once<T>(items: T[], keyOf: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function sectionView(
+  s: HomepageSectionRecord,
+  locale: Locale,
+): HomepageSection {
+  const category =
+    s.source === "category" && s.categoryId
+      ? categoryById.get(s.categoryId)
+      : undefined;
+  const base = {
+    id: s.id,
+    source: s.source,
+    title: s.title[locale] || s.title.en,
+    seeAll: s.showSeeAll
+      ? {
+          linkUrl: s.seeAllUrl,
+          isExternal: s.seeAllUrl?.startsWith("https://") ?? false,
+          target: seeAllTargetOf(s),
+        }
+      : null,
+    category: category
+      ? {
+          id: category.id,
+          slug: pick(category.slug, locale),
+          name: pick(category.name, locale),
+        }
+      : null,
+  };
+  // An entry that is left out does not use up a place of the limit.
+  switch (s.type) {
+    case "products":
+      return {
+        ...base,
+        type: "products",
+        items: once(sectionProducts(s, locale), (p) => p.variantId)
+          .filter((p) => !s.hideSoldOut || p.ordering?.canOrder === true)
+          .slice(0, s.maxItems),
+      };
+    case "categories":
+      return {
+        ...base,
+        type: "categories",
+        items: once(sectionCategories(s, locale), (c) => c.id).slice(
+          0,
+          s.maxItems,
+        ),
+      };
+    case "brands":
+      return {
+        ...base,
+        type: "brands",
+        items: once(sectionBrands(s, locale), (b) => b.name).slice(
+          0,
+          s.maxItems,
+        ),
+      };
+  }
+}
+
+/**
+ * What `GET /v1/store/homepage` answers (homepage.md 4.1): while the page
+ * is switched off, nothing; else the sections that are switched on and
+ * have something to show, in display order. A period per section is not
+ * played by the mock.
+ */
+export function homepageView(locale: Locale): Homepage {
+  if (!db.homepage.enabled) return { enabled: false, sections: [] };
+  return {
+    enabled: true,
+    sections: db.homepage.sections
+      .filter((s) => s.isActive)
+      .map((s) => sectionView(s, locale))
+      .filter((s) => s.items.length > 0),
   };
 }
 

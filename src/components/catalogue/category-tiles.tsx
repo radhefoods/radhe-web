@@ -2,11 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { CategoryCard } from "@/components/catalogue/category-card";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
 import type { StandInPictures } from "@/features/catalogue/categories";
-import type { Link } from "@/i18n/navigation";
-import type { Category } from "@/lib/api/types";
+import type { CategoryEntry } from "@/lib/api/types";
+import type { ShopLink } from "@/lib/navigation/shop-link";
 import type { ComponentProps } from "react";
-
-type Href = ComponentProps<typeof Link>["href"];
 
 /**
  * The categories of the shop as a row of cards (`CategoryCard`) that
@@ -16,7 +14,10 @@ type Href = ComponentProps<typeof Link>["href"];
  * the home page's since 2026-11-30). "Popular categories", the link leads
  * to the page of all categories. The order is the admin's, as in the header: the API knows
  * no popularity. `standIns` gives the categories without a picture the
- * picture of their first product.
+ * picture of their first product. As a section of the admin's homepage
+ * (doc 30) the row shows the categories of the section, without stand-ins,
+ * its "See all" can be missing (`href: null`), and the first pictures of
+ * the first section load at once (`eager`).
  */
 export async function CategoryTiles({
   id,
@@ -28,18 +29,24 @@ export async function CategoryTiles({
   labels,
   standIns = {},
   linkLook,
+  eager = 0,
 }: {
   id: string;
   title: string;
-  categories: Category[];
-  /** Where the link beside the heading leads; all products unless told. */
-  href?: Href;
+  categories: CategoryEntry[];
+  /**
+   * Where the link beside the heading leads; all products unless told,
+   * and no link at all with `null`.
+   */
+  href?: ShopLink | null;
   link: string;
   linkLabel: string;
   labels: { back: string; forward: string };
   standIns?: StandInPictures;
   /** Passed on to the row: the product page shows the link as a pill. */
   linkLook?: ComponentProps<typeof ProductRow>["linkLook"];
+  /** How many of the first pictures load at once instead of lazily. */
+  eager?: number;
 }) {
   const t = await getTranslations("product");
   // A card of a row: two and a sliver on phones, then three, four, five.
@@ -56,12 +63,13 @@ export async function CategoryTiles({
       labels={labels}
       linkLook={linkLook}
     >
-      {categories.map((category) => (
+      {categories.map((category, index) => (
         <ProductRowItem key={category.id}>
           <CategoryCard
             category={category}
             standIn={standIns[category.id] ?? null}
             sizes={sizes}
+            eager={index < eager}
             countLabel={t("productCount", { count: category.productCount })}
           />
         </ProductRowItem>

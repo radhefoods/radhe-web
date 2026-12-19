@@ -40,6 +40,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 | Products | The fixtures of `mocks/data/catalogue.ts`: products in several pack sizes, one on sale, one sold out, one with eight units left, one with a minimum quantity, one at 19 % VAT, one without a picture. Pictures are generated placeholders labelled "mock picture" |
 | Discount codes | `DIWALI10` (10 %), `WELCOME5` (5 € from 20 € of goods, once per customer), `NOSALE15` (not on reduced products), `FREESHIP` (free delivery), and one code for each refusal: `PAUSED`, `SOON`, `OLDTIMES`, `GONE`. For some products only (2026-12-15): `RICE10` (10 % off the rice and the categories under it), `MDH15` (15 % off the brand MDH), `GATERICE5` (5 € off India Gate rice: a category and a brand); a cart with none of their products is refused with `no_matching_products`. Typed in any case |
 | Banners | Fixtures of `mocks/data/banners.ts`: live, switched off and scheduled ones |
+| Homepage sections | Fixtures of `mocks/data/homepage.ts`: six sections (categories, bestsellers, deals, brands, new arrivals, a category), behind a switch that starts off. The items are read from the catalogue at every answer by the rules of homepage.md, section 2: the limit, sold-out products shown or hidden, an entry shown once, a section without items left out. The bestsellers count the paid orders of the mock by the day they were placed; a period per section is not played |
 | FAQ and blog | Fixtures of `mocks/data/faq.ts` and `mocks/data/blog.ts` |
 
 ## 5. Environment of the mock
@@ -79,6 +80,7 @@ Routes under `/__mock/` are not part of the real API. They do what an admin, Str
 | `POST /__mock/review` | The admin's decision on an order review |
 | `POST /__mock/customer` | Blocks or unblocks a customer |
 | `POST /__mock/banners` | `{ enabled: false }` answers no banner at all |
+| `POST /__mock/homepage` | The homepage as the admin arranges it (2026-12-19). `{ enabled: true }` switches the admin's page on, with the fixture sections; off at the start, as in the API. `sections` replaces the sections, in display order: each needs `title` (a text, or `{ en, de }`) and `type`, and takes `source`, `items`, `categoryId` or `category` (a slug), `salesPeriodDays`, `maxItems`, `hideSoldOut`, `showSeeAll`, `seeAllUrl` and `isActive` (on unless said). `failing: true` lets `GET /v1/store/homepage` answer `500`, as an API that is away would |
 | `POST /__mock/legal/publish` | Publishes a legal page that was a draft, or takes it back (`type`, `published`) |
 | `POST /__mock/legal/republish` | Publishes a new version of a legal text |
 

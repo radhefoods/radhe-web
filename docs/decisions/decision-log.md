@@ -2,6 +2,40 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The home page as the admin arranges it (2026-12-19)
+
+The API's brief for the shop (`radhe-api/docs/integration/prompts/retail-website-homepage-sections.md`, with the backend's documents copied to [homepage.md](../reference/backend/homepage.md) and section 30 of [store-api.md](../reference/backend/store-api.md)): the API answers the homepage as sections the admin arranges, of products, categories or brands, in an order, each with a title, a limit and an optional "See all". "Render them on the home page. The built-in homepage stays as the fallback." And: "Do not change the Liquid Glass theme, colours, fonts, typography or any unrelated functionality." "No new package."
+
+| Asked | Done | Why |
+| --- | --- | --- |
+| Read `GET /v1/store/homepage` on the server with the other reads, cached like the catalogue; a failure counts as `{ enabled: false, sections: [] }` | `getHomepage` in `src/features/catalogue/data.ts` (300 s, tag `catalogue`), which answers `HOMEPAGE_OFF` when the call fails | The brief |
+| `enabled: false` or no section: the home page exactly as today | `homepageSections` answers no section, and the page reads and renders its three built-in regions as before | The rule that keeps the page of today until the admin switches the new one on |
+| Otherwise one region per section between the hero and the reviews, instead of the built-in regions; skip the reads those need | `HomepageSections` in the place of "Popular categories", "Popular right now" and the category rows. The featured products and the lists of the categories are asked for only when the built-in regions show | The brief. The categories are still read: the header of every page reads them, and the page shares that read |
+| Every item in the order answered; no sorting, filtering, cutting or filling up; a sold-out product as the lists show it | The items go to the cards as they arrive. The sold-out card is the card of the lists ("Sold out", greyed picture) in the place the admin gave it | The limit, the order and what is hidden are the API's |
+| `products` with `ProductRow` and the product card, no further pages | `ProductRow` without `more`: nothing is asked for in the browser | The brief |
+| `categories` with the row of `CategoryCard`, no stand-in picture | `CategoryTiles` without `standIns`: a category without a picture shows the ghosted mark | The brief; the stand-in of the built-in page comes from the rows that are not read here |
+| `brands` as tiles in the look of the category card, linked to the list with `brand=<name>` | `BrandCard`: the same card, tile and arrow (`tileCardStyles`, `TileArrow`, `PictureTile` shared with the category card), the brand's picture whole on white since it is a product's packshot, the name under it | One look for both, kept in one place |
+| "See all" in each of its seven cases | `seeAllLink`, and `ProductRow` whose link can now be missing, a plain path or another site | The brief's table |
+| The first section's first pictures eagerly, the rest lazily | The first four pictures of the first section, whatever its type (`eager` on the category and brand cards, `priority` on the product card) | As "Popular right now" does |
+| The call in the mock, off by default; tests; documents | `GET /v1/store/homepage` and `POST /__mock/homepage` in the mock with six fixture sections; `src/features/catalogue/homepage.test.ts`, `mocks/homepage.test.ts`, `e2e/homepage-sections.spec.ts`; the documents of the home page, the endpoints, the mock, the tests and the backend copies | The brief |
+
+**Decided while building.**
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| A section of a type the shop does not know (a later API), or without items | Passed over; when none is left, the built-in page shows | The API answers neither today. A row with a heading and nothing under it, or a page with nothing between hero and reviews, is what the rule "never leaves the homepage empty" is against |
+| A "See all" address that is no `https://` address (external) or no path of the shop (internal) | No link | The API refuses such addresses when the admin saves them; the shop does not put an address of another scheme into a link on the strength of that alone |
+| The path of an internal "See all" | `shopLink`: the path through `shopHref`, its query string kept as the link's query, so `/products?onSale=1` becomes `/de/produkte?onSale=1` at once. A path the shop does not know by name goes out as it is, as a banner's does | The brief: "through `shopHref`, keeping a query string the path carries". `shopHref` itself, and the banner that uses it, are unchanged |
+| The spoken name of "See all" | A text of its own, `home.sectionAll`: "See all {name}" · "{name}: alle ansehen" | The German of the category rows is "Alle in {name} ansehen", which reads wrongly with a title that names no category ("Alle in Angebote ansehen") |
+| What a brand tile shows | Picture and name, no number of products | The brief names these two. The answer carries `productCount`; it is not shown |
+| How many rounds of reads the built-in page takes | Two as before while something is featured; a third (the first products of the catalogue) only while nothing is | The featured products now wait for the homepage's answer, so they moved to the round of the category rows |
+
+**Checked.** `npm run check` (64 files, 580 unit tests) and the checker of the documents. `e2e/homepage-sections.spec.ts` against `next dev` and the mock in `desktop` and `phone` (18 of 18), and "the shop at a glance" of `e2e/catalogue.spec.ts` before and after it (9 passed, 1 skipped). The page with sections was looked at in a browser at 1440, 768 and 390 px in both languages: no sideways scroll, nothing in the console. The live API answered `GET /v1/store/homepage` with `{ "enabled": false, "sections": [] }` that day, so the live shop shows its built-in page until the admin switches the new one on.
+
+**Not checked.** The page against sections of the real API: none exists there yet. The other browser specs and a local production build.
+
+**Left as it is.** The sections show up to five minutes after the admin's change (plus the API's own minute), as the catalogue does; a route that clears the shop's kept answers at once was proposed on 2026-10-18 and is not built. An external "See all" does not say that it opens a new tab. The mock plays no period per section, and counts bestsellers from the day an order was placed.
+
 ## Fields the browser fills in keep the shop's look (2026-12-18)
 
 A later message of the day, with a screenshot of the footer: the address in the newsletter field had been filled in by Chrome, and the field stood as a light-blue box inside the white pill, beside the envelope. Asked: "Override the default browser autofill styling", one seamless container, the same in every state, "Apply the same fix globally wherever this autofill design issue occurs", and "Only modify UI styling. Do not disable browser autofill or modify existing functionality, validation, APIs or business logic."

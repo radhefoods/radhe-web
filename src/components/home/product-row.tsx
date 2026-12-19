@@ -1,18 +1,17 @@
 "use client";
 
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import NextLink from "next/link";
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
   type ReactNode,
 } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
-
-type Href = ComponentProps<typeof Link>["href"];
+import { isPlainLink, type ShopLink } from "@/lib/navigation/shop-link";
 
 /**
  * A section with a row of cards that scrolls sideways (owner, 2026-10-16):
@@ -37,6 +36,10 @@ type Href = ComponentProps<typeof Link>["href"];
  * the home page keeps the text link. The headings are of one size on both
  * (owner, 2026-11-30: the product page design of the lab; larger on the
  * product page before).
+ *
+ * A section of the admin's homepage (doc 30) may offer no "See all" (no
+ * `href`: the heading stands alone), or lead to a path the router does not
+ * know by name or to another site, which opens in a new tab.
  */
 export function ProductRow({
   id,
@@ -53,7 +56,8 @@ export function ProductRow({
   id: string;
   title: string;
   tagline?: string | null;
-  href: Href;
+  /** Where the link to the full list leads; without it there is no link. */
+  href?: ShopLink | null;
   /** The visible text of the link to the full list. */
   link: string;
   /** Its spoken name, naming the list: "See all Rice". */
@@ -134,6 +138,21 @@ export function ProductRow({
   const arrow =
     "glass-soft hover:text-leaf-700 ease-glass grid size-11 place-items-center rounded-full transition-[background-color,color,opacity,transform,box-shadow] duration-200 hover:bg-white/90 hover:shadow-lift active:scale-95 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink disabled:hover:shadow-none disabled:active:scale-100";
 
+  const linkStyles = cn(
+    "flex items-center rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
+    linkLook === "pill"
+      ? "glass-soft text-ink hover:shadow-lift min-h-11 gap-2 px-4 text-[0.9375rem] hover:bg-white/90"
+      : "text-leaf-700 hover:bg-leaf-50/80 min-h-9 px-3 text-[0.9375rem]",
+  );
+  const linkText = (
+    <>
+      {link}
+      {linkLook === "pill" && (
+        <ArrowRight aria-hidden="true" className="size-4" />
+      )}
+    </>
+  );
+
   return (
     <section aria-labelledby={id}>
       <div className="flex items-end justify-between gap-4">
@@ -149,21 +168,30 @@ export function ProductRow({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <Link
-            href={href}
-            aria-label={linkLabel}
-            className={cn(
-              "flex items-center rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
-              linkLook === "pill"
-                ? "glass-soft text-ink hover:shadow-lift min-h-11 gap-2 px-4 text-[0.9375rem] hover:bg-white/90"
-                : "text-leaf-700 hover:bg-leaf-50/80 min-h-9 px-3 text-[0.9375rem]",
-            )}
-          >
-            {link}
-            {linkLook === "pill" && (
-              <ArrowRight aria-hidden="true" className="size-4" />
-            )}
-          </Link>
+          {href == null ? null : !isPlainLink(href) ? (
+            <Link href={href} aria-label={linkLabel} className={linkStyles}>
+              {linkText}
+            </Link>
+          ) : href.external ? (
+            <a
+              href={href.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={linkLabel}
+              className={linkStyles}
+            >
+              {linkText}
+            </a>
+          ) : (
+            // A path the shop does not know by name: the proxy adds the language.
+            <NextLink
+              href={href.url}
+              aria-label={linkLabel}
+              className={linkStyles}
+            >
+              {linkText}
+            </NextLink>
+          )}
           <div
             className={cn(
               "hidden gap-2 md:flex",

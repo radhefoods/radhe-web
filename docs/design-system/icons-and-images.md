@@ -141,6 +141,7 @@ The rules behind this are in [features/product-page.md](../features/product-page
 | Picture | Component | How it is shown |
 | --- | --- | --- |
 | A category | `CategoryCard` (`src/components/catalogue/category-card.tsx`) | 4:3 tile; the category's own picture fills it cropped (`object-cover`) on mist; without one, the picture of its first product stands in on white, uncropped; without either, the mark at 25% opacity. Drawn by `CategoryPicture` |
+| A brand | `BrandCard` (`src/components/catalogue/brand-card.tsx`) | The same 4:3 tile; the picture the API sends for the brand (one of its products) stands on white, uncropped; without one, the mark at 25% opacity. Drawn by `PictureTile` |
 | A category on the page of all categories | `CategoryPicture` in `CategoryPanel` (`src/components/catalogue/category-directory.tsx`) | A square tile of 64 or 80 px; the category's own picture fills it cropped; without one, the category's icon (`CategoryIcon`, 40% of the tile) in leaf on a wash from leaf to mist. No product picture stands in here |
 | A banner | `HeroCarousel` (`src/components/home/hero-carousel.tsx`) | In a box of its own ratio, never cropped, `sizes="100vw"`; the first loads at once with high priority |
 | A post | `PostImage` (`src/components/blog/post-image.tsx`) | Fills its box cropped; without a picture the mark at 30% on mist |
