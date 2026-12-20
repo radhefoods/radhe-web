@@ -42,7 +42,7 @@ Of the three only `glass-pop` sets `corner-shape: squircle`. Four utilities add 
 
 | Utility | What it draws | For |
 | --- | --- | --- |
-| `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The pane of the footer, the greeting of the account's overview, the box of the pictures on the product page |
+| `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The pane of the footer, the greeting of the account's overview |
 | `glass-light` | A round light of 340 px that follows the pointer: the pane sets `--lx` and `--ly` in pixels from its top left corner; until then the light rests near the upper left (`::before`, under the content) | The dropdown of the search |
 | `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content) | The dropdown of the search |
 
@@ -52,7 +52,7 @@ The prism colours are in [README.md](README.md#prism-the-search-only).
 
 | Utility | Meant for | Used by |
 | --- | --- | --- |
-| `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account the sidebar from `lg`, the head of a page (`AccountHeading`) and the greeting of the overview, the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the panels of the checkout (`Panel` in `src/components/checkout/checkout-view.tsx`), the box of the pictures on the product page (`ProductGallery`), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
+| `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account the sidebar from `lg`, the head of a page (`AccountHeading`) and the greeting of the overview, the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the panels of the checkout (`Panel` in `src/components/checkout/checkout-view.tsx`), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
 | `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie notice, the phone bars of cart, checkout and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
 | `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the numbers of `Pagination`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
 | `glass-dark` | White text on dark | `Tooltip`, the dots of `HeroCarousel` |
@@ -85,7 +85,7 @@ Inside a glass panel, quiet tiles are translucent white without a blur of their 
 | Surface | How | Why |
 | --- | --- | --- |
 | Product cards, category cards, post cards | `surface`: `background: var(--color-white)`, `--shadow-card`, squircle corners | No blur, so the picture, the name and the price stay crisp; the same edge and fall as the glass, so the two sit well together |
-| The large picture of the product page and its thumbnails | `bg-white` with a hairline on the tile and on the thumbnails, inside the glass box of the pictures | Packshots are shot on white |
+| The pictures of the product page (`ProductGallery`) | `surface`, one card for the large picture and its thumbnails; a hairline on the thumbnails only | Packshots are shot on white, and a white tile inside a glass box framed the picture twice (owner, 2026-12-20) |
 | The picture tile inside a card | `bg-white` | The same |
 | Pictures inside glass panels (cart line, checkout line, search entry, a line of the header's cart) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |

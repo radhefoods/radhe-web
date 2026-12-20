@@ -167,7 +167,7 @@ Six parts of the shop write radii by hand, as their designs set them:
 | The footer | 36 px for its pane |
 | The sign-in pages | 32 px for the slab, 38 px from `lg`; 15 px for a box of the emailed code |
 | The account | 28 px for the sidebar, the head of a page and the panes of the overview; 30 px for the greeting; 18 px for a figure; 14 px for an entry of the sidebar |
-| The product page | The box of the pictures 26 px, 28 px from `md`, 34 px from `lg`; the tile of the large picture 22 px; a thumbnail 14 px; the card "Delivery and payment" 28 px; the pane of the tabs 24 px, 28 px from `md`, 34 px from `lg` |
+| The product page | The card of the pictures 26 px, 28 px from `md`, 34 px from `lg` (the large picture has no corners of its own); a thumbnail 14 px; the card "Delivery and payment" 28 px; the pane of the tabs 24 px, 28 px from `md`, 34 px from `lg` |
 | The boxes of an order | 14 px for a pill of `BoxShipping` |
 
 | Shadow | Layers | Used for |

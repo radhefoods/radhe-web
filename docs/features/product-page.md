@@ -5,7 +5,7 @@ The page of one product, opened on one of its pack sizes: pictures, name, price,
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, pictures per pack size since 2026-11-11, this layout since 2026-11-30 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, pictures per pack size since 2026-11-11, this layout since 2026-11-30, the pictures on one white card since 2026-12-20 |
 | **Pages** | `/en/products/[slug]` · `/de/produkte/[slug]` |
 | **Code** | `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-gallery.tsx`, `src/components/catalogue/product-tabs.tsx`, `src/components/catalogue/purchase-info.tsx`, `src/features/catalogue/best-value.ts`, `src/lib/catalogue/pictures.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue), [Settings](../api/endpoints.md#settings-and-legal-texts) |
@@ -16,12 +16,12 @@ The page of one product, opened on one of its pack sizes: pictures, name, price,
 
 ## What the customer sees
 
-From `md` two columns: on the left the pictures in a glass box of their own, kept in view under the header while the right column scrolls and let go where that column ends; on the right, open on the page without a box, what the customer decides by. Under both columns the texts of the product as tabs, then three rows. On phones one column in the same order, and nothing stays in view.
+From `md` two columns: on the left the pictures on a white card of their own, kept in view under the header while the right column scrolls and let go where that column ends; on the right, open on the page without a box, what the customer decides by. Under both columns the texts of the product as tabs, then three rows. On phones one column in the same order, and nothing stays in view.
 
 | # | Region | Content | Shown when |
 | --- | --- | --- | --- |
 | 1 | Breadcrumbs | "Home", the product's categories, the product's name | Always |
-| 2 | Gallery | The large picture of the chosen size on a white tile; thumbnails beside or under it, two arrows and a counter on it; "Zoom" ([the gallery](#the-gallery)) | Thumbnails, arrows and counter with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
+| 2 | Gallery | The large picture of the chosen size on a white card; thumbnails beside or under it, two arrows and a counter on it; "Zoom" ([the gallery](#the-gallery)) | Thumbnails, arrows and counter with 2 or more pictures; without a picture the Radhe mark with "coming soon" |
 | 3 | Headline | The name, and the chosen size after it in a quieter tone: "Basmati Rice (5kg)" | Always |
 | 4 | Subtitle | The product's `subtitle`, else its `shortDescription` | When there is one |
 | 5 | Price | The price of the chosen size, large; when reduced, in red, with the regular price struck through and the deal badge of the cards (a deep red pill with a flame, "Deal −20%", `DealBadge`; a pale chip with the percentage until 2026-12-07); then "Tax included.", a link to "Delivery and payment". A product with one size shows its price per unit before the note: "€4.00 / kg · Tax included." Under the price, since 2026-12-15, one muted line "Lowest price of the last 30 days: {price}" where the API states such a price below the regular one ([Prices and availability](../business-logic/prices-and-availability.md#automatic-discounts-and-the-lowest-price-of-the-last-30-days)) | Always |
@@ -41,17 +41,17 @@ On phones a bar fixed above the tab bar repeats the name with the size, the pric
 
 ### The gallery
 
-`ProductGallery` (`src/components/catalogue/product-gallery.tsx`) draws the pictures of the chosen size in a glass box with a reflection across it.
+`ProductGallery` (`src/components/catalogue/product-gallery.tsx`) draws the pictures of the chosen size on one white card, the surface of the product cards (`surface`). Nothing is drawn around the large picture a second time: it lies on the card itself, and the card's rounded corners are the only frame (owner, 2026-12-20; until then a white tile with an outline inside a glass box).
 
 | Part | Content | Shown |
 | --- | --- | --- |
-| The large picture | On a white square tile. The first picture of a size is the page's main picture and loads at once | Always; the Radhe mark with "coming soon" for a size without a picture |
-| Thumbnails | White tiles, the chosen one ringed in leaf. From `lg` a strip at the left of the picture, as tall as the picture, that scrolls inside; below `lg` a row under the picture that scrolls sideways | 2 or more pictures |
+| The large picture | A square that reaches the card's edges, with 20 px of white around the picture, 24 px from `sm` and 32 px from `lg`. The first picture of a size is the page's main picture and loads at once | Always; the Radhe mark with "coming soon" for a size without a picture |
+| Thumbnails | Tiles with an outline, the chosen one ringed in leaf, on the same card. From `lg` a strip at the left of the picture, as tall as the picture, that scrolls inside; below `lg` a row under the picture that scrolls sideways | 2 or more pictures |
 | Arrows | Two round buttons on the picture, "Previous picture" and "Next picture". They go around the ends: after the last picture comes the first | 2 or more pictures |
 | Counter | "01 / 03" at the lower left of the picture | 2 or more pictures |
 | "Zoom" | A chip at the lower right of the picture | A picture, and a pointer that hovers (`@media (hover: hover)`) |
 
-A click on the picture or on "Zoom" doubles the picture around the pointer and asks for its large file (`ZOOM_SIZES`); moving the pointer moves the picture; a second click, Escape or leaving the tile lets go. Another picture or another size lets go too. On a touch screen there is no zoom of the shop's: two fingers enlarge the page as anywhere.
+A click on the picture or on "Zoom" doubles the picture around the pointer and asks for its large file (`ZOOM_SIZES`); moving the pointer moves the picture; a second click, Escape or leaving the tile lets go. The enlarged picture is cut at the card's edges and, beside the thumbnails, 12 px before their strip. Another picture or another size lets go too. On a touch screen there is no zoom of the shop's: two fingers enlarge the page as anywhere.
 
 ### The buying row
 

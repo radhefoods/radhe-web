@@ -120,7 +120,7 @@ The picture is `object-contain` on a white tile with padding, never cropped, and
 | --- | --- | --- |
 | A card in a grid | `(min-width: 1344px) 268px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw` | Square, `rounded-lg`, `p-3`; the first four of a grid load at once |
 | A card in a row | `(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw` | The same |
-| The gallery of the product page (`GALLERY_SIZES` in `src/components/catalogue/product-gallery.tsx`) | `(min-width: 1344px) 500px, (min-width: 1024px) 38vw, (min-width: 768px) 44vw, 88vw` | A white square with corners of 22 px and a hairline, inside the glass box of the pictures; the first picture of a size loads at once |
+| The gallery of the product page (`GALLERY_SIZES` in `src/components/catalogue/product-gallery.tsx`) | `(min-width: 1344px) 500px, (min-width: 1024px) 38vw, (min-width: 768px) 44vw, 88vw` | A square on the white card of the pictures, without an outline or corners of its own; the first picture of a size loads at once. A single picture is up to 556 px wide on a wide screen: the value stays `500px`, so that a screen of one and a half pixels per pixel keeps the 800 px file |
 | The same picture enlarged (`ZOOM_SIZES`) | `(min-width: 1344px) 1000px, 76vw` | The same tile; the picture is drawn at twice its size, so the browser takes the file that is sharp at that width. Set only once the customer zooms |
 | A thumbnail of the gallery | `76px` | 58 px in the row under the picture; from `lg` as wide as the strip at its left (76 px less its padding); corners of 14 px |
 | A cart line | `80px` | 64 px on phones, 76 px from `sm`, `rounded-md` |
