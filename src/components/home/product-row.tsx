@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import NextLink from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -9,9 +8,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Link } from "@/i18n/navigation";
+import { rowTurn, type RowStep } from "@/features/catalogue/home";
 import { cn } from "@/lib/cn";
-import { isPlainLink, type ShopLink } from "@/lib/navigation/shop-link";
+import type { ShopLink } from "@/lib/navigation/shop-link";
+import { SectionHeading } from "./section-heading";
 
 /**
  * A section with a row of cards that scrolls sideways (owner, 2026-10-16):
@@ -39,7 +39,10 @@ import { isPlainLink, type ShopLink } from "@/lib/navigation/shop-link";
  *
  * A section of the admin's homepage (doc 30) may offer no "See all" (no
  * `href`: the heading stands alone), or lead to a path the router does not
- * know by name or to another site, which opens in a new tab.
+ * know by name or to another site, which opens in a new tab. In such a
+ * section an arrow moves the row by one card (`step="card"`, homepage.md
+ * 1.4); every other row keeps its turn of one screen. The head of the row
+ * is `SectionHeading`, shared with the grid of a section (`SectionGrid`).
  */
 export function ProductRow({
   id,
@@ -51,6 +54,7 @@ export function ProductRow({
   labels,
   more,
   linkLook = "text",
+  step = "page",
   children,
 }: {
   id: string;
@@ -67,6 +71,8 @@ export function ProductRow({
   more?: { hasMore: boolean; load: () => void };
   /** The link to the full list: text, or a glass pill with an arrow. */
   linkLook?: "text" | "pill";
+  /** How far an arrow moves the row: one screen, or one card. */
+  step?: RowStep;
   children: ReactNode;
 }) {
   const scroller = useRef<HTMLUListElement>(null);
@@ -97,14 +103,24 @@ export function ProductRow({
     return () => observer.disconnect();
   }, [measure]);
 
-  const turn = useCallback((direction: -1 | 1) => {
-    const element = scroller.current;
-    if (!element) return;
-    element.scrollBy({
-      left: direction * element.clientWidth,
-      behavior: "smooth",
-    });
-  }, []);
+  const turn = useCallback(
+    (direction: -1 | 1) => {
+      const element = scroller.current;
+      if (!element) return;
+      element.scrollTo({
+        left: rowTurn(step, direction, {
+          at: element.scrollLeft,
+          width: element.clientWidth,
+          // The cards of a row are of one width, a gap apart.
+          card:
+            element.firstElementChild?.getBoundingClientRect().width ?? null,
+          gap: parseFloat(getComputedStyle(element).columnGap) || 0,
+        }),
+        behavior: "smooth",
+      });
+    },
+    [step],
+  );
 
   // The cards changed (a page arrived, or its placeholders): the ends
   // moved, and a turn that waited for them goes on.
@@ -138,87 +154,43 @@ export function ProductRow({
   const arrow =
     "glass-soft hover:text-leaf-700 ease-glass grid size-11 place-items-center rounded-full transition-[background-color,color,opacity,transform,box-shadow] duration-200 hover:bg-white/90 hover:shadow-lift active:scale-95 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink disabled:hover:shadow-none disabled:active:scale-100";
 
-  const linkStyles = cn(
-    "flex items-center rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
-    linkLook === "pill"
-      ? "glass-soft text-ink hover:shadow-lift min-h-11 gap-2 px-4 text-[0.9375rem] hover:bg-white/90"
-      : "text-leaf-700 hover:bg-leaf-50/80 min-h-9 px-3 text-[0.9375rem]",
-  );
-  const linkText = (
-    <>
-      {link}
-      {linkLook === "pill" && (
-        <ArrowRight aria-hidden="true" className="size-4" />
-      )}
-    </>
-  );
-
   return (
     <section aria-labelledby={id}>
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h2
-            id={id}
-            className="font-display text-ink text-[1.625rem] sm:text-3xl"
-          >
-            {title}
-          </h2>
-          {tagline && (
-            <p className="text-ink-muted mt-1 text-[0.9375rem]">{tagline}</p>
+      <SectionHeading
+        id={id}
+        title={title}
+        tagline={tagline}
+        href={href}
+        link={link}
+        linkLabel={linkLabel}
+        linkLook={linkLook}
+      >
+        <div
+          className={cn(
+            "hidden gap-2 md:flex",
+            !scrollable && !hasMore && "md:hidden",
           )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {href == null ? null : !isPlainLink(href) ? (
-            <Link href={href} aria-label={linkLabel} className={linkStyles}>
-              {linkText}
-            </Link>
-          ) : href.external ? (
-            <a
-              href={href.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={linkLabel}
-              className={linkStyles}
-            >
-              {linkText}
-            </a>
-          ) : (
-            // A path the shop does not know by name: the proxy adds the language.
-            <NextLink
-              href={href.url}
-              aria-label={linkLabel}
-              className={linkStyles}
-            >
-              {linkText}
-            </NextLink>
-          )}
-          <div
-            className={cn(
-              "hidden gap-2 md:flex",
-              !scrollable && !hasMore && "md:hidden",
-            )}
+        >
+          <button
+            type="button"
+            aria-label={labels.back}
+            disabled={atStart}
+            onClick={() => turn(-1)}
+            className={arrow}
           >
-            <button
-              type="button"
-              aria-label={labels.back}
-              disabled={atStart}
-              onClick={() => turn(-1)}
-              className={arrow}
-            >
-              <ChevronLeft aria-hidden="true" className="size-5" />
-            </button>
-            <button
-              type="button"
-              aria-label={labels.forward}
-              disabled={atEnd && !hasMore}
-              onClick={forward}
-              className={arrow}
-            >
-              <ChevronRight aria-hidden="true" className="size-5" />
-            </button>
-          </div>
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label={labels.forward}
+            disabled={atEnd && !hasMore}
+            onClick={forward}
+            className={arrow}
+          >
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </button>
         </div>
-      </div>
+      </SectionHeading>
 
       <ul
         ref={scroller}

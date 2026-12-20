@@ -273,6 +273,38 @@ export interface ShopSettings {
    * the field then too (`newsletterOffered`).
    */
   newsletter?: { enabled: boolean };
+  /**
+   * What the footer says about the company (footer.md 4), as the admin
+   * keeps it in the panel. Absent from an API older than 2026-12-20: the
+   * footer then shows no contact rows and no profiles (`footerContact`).
+   */
+  footer?: ShopFooter;
+}
+
+/** The sites the shop has a mark for (`SocialLinks`). */
+export type SocialNetwork = "instagram" | "facebook" | "x" | "reddit";
+
+/** The `footer` of the settings (footer.md 4). */
+export interface ShopFooter {
+  company: {
+    name: string;
+    /** `null` while none is set: no row. */
+    email: string | null;
+    /** The number as it is printed; `null`: the company states none. */
+    phone: string | null;
+    /** Street, postcode and city, one line each, without the country. */
+    addressLines: string[];
+  };
+  /** "Monday to Friday", in both languages; `null`: none stated. */
+  openingDays: Record<Locale, string> | null;
+  /** "9:00 to 17:00", in both languages; `null`: none stated. */
+  openingHours: Record<Locale, string> | null;
+  /**
+   * The profiles that are switched on, in the order to show them.
+   * `network` is one of `SocialNetwork` today; a later one the shop has
+   * no mark for is left out.
+   */
+  socialLinks: { network: string; url: string }[];
 }
 
 /**
@@ -1662,6 +1694,9 @@ export interface HomepageBrand {
   image: Omit<ApiImage, "isPrimary"> | null;
 }
 
+/** How a section lays its items out (homepage.md 1.4). */
+export type HomepageLayout = "horizontal_scroll" | "full_grid";
+
 /** The list behind a section, where the admin named no address. */
 export type HomepageSeeAllTarget =
   "products" | "deals" | "new_arrivals" | "category" | "categories";
@@ -1683,6 +1718,13 @@ interface HomepageSectionBase {
   source: string;
   /** The heading, in the language of the answer. */
   title: string;
+  /**
+   * How the items are laid out (homepage.md 1.4): `horizontal_scroll`, one
+   * row that moves sideways, or `full_grid`, every item at once in rows.
+   * Absent from an API older than 2026-12-20, and any other value, is the
+   * row (`sectionLayout`).
+   */
+  displayLayout?: string;
   /** `null`: the section offers no "See all". */
   seeAll: HomepageSeeAll | null;
   /** The category of a section with `source: "category"`, else `null`. */

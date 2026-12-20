@@ -275,3 +275,60 @@ describe("the rules of a section", () => {
     );
   });
 });
+
+describe("the display layout of a section", () => {
+  it("is answered with every section: the row unless the admin chose the grid", async () => {
+    await mock.control("homepage", { enabled: true });
+    const { sections } = await mock.guestApi().getHomepage();
+    expect(sections.map((s) => [s.title, s.displayLayout])).toEqual([
+      ["Top Categories", "full_grid"],
+      ["Deals & Offers", "horizontal_scroll"],
+      ["Featured Brands", "horizontal_scroll"],
+      ["New Arrivals", "horizontal_scroll"],
+      ["Rice", "horizontal_scroll"],
+    ]);
+  });
+
+  it("is taken by every type, and changes nothing but the layout", async () => {
+    const { items } = await mock.guestApi().listProducts({ limit: 3 });
+    const picks = items.map((p) => ({
+      productId: p.id,
+      variantId: p.variantId,
+    }));
+    const of = async (displayLayout?: string) => {
+      await mock.control("homepage", {
+        enabled: true,
+        sections: [
+          { title: "Products", type: "products", items: picks, displayLayout },
+          {
+            title: "Aisles",
+            type: "categories",
+            source: "main",
+            displayLayout,
+          },
+          {
+            title: "Brands",
+            type: "brands",
+            items: [{ brand: "MDH" }, { brand: "Amul" }],
+            displayLayout,
+          },
+        ],
+      });
+      return (await mock.guestApi().getHomepage()).sections;
+    };
+    const rows = await of();
+    const grids = await of("full_grid");
+    expect(rows.map((s) => s.displayLayout)).toEqual([
+      "horizontal_scroll",
+      "horizontal_scroll",
+      "horizontal_scroll",
+    ]);
+    expect(grids.map((s) => s.displayLayout)).toEqual([
+      "full_grid",
+      "full_grid",
+      "full_grid",
+    ]);
+    // The same items in the same order, whichever the layout.
+    expect(grids.map((s) => s.items)).toEqual(rows.map((s) => s.items));
+  });
+});

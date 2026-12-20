@@ -1,6 +1,10 @@
 import type { ComponentProps } from "react";
 import type { Link } from "@/i18n/navigation";
-import type { Homepage, HomepageSection } from "@/lib/api/types";
+import type {
+  Homepage,
+  HomepageLayout,
+  HomepageSection,
+} from "@/lib/api/types";
 import { shopLink, type ShopLink } from "@/lib/navigation/shop-link";
 
 type Href = ComponentProps<typeof Link>["href"];
@@ -30,6 +34,20 @@ export function homepageSections(
       Array.isArray(section.items) &&
       section.items.length > 0,
   );
+}
+
+/**
+ * How a section lays its items out (homepage.md 1.4): every item at once
+ * in rows (`full_grid`), or one row that moves sideways. The row is also
+ * what a section without the field shows (an API older than 2026-12-20)
+ * and what any value this shop does not know is laid out as.
+ */
+export function sectionLayout(
+  section: Pick<HomepageSection, "displayLayout">,
+): HomepageLayout {
+  return section.displayLayout === "full_grid"
+    ? "full_grid"
+    : "horizontal_scroll";
 }
 
 /**

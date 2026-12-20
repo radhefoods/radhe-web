@@ -37,6 +37,32 @@ export function rowQuery(category: string, page = 1): ProductQuery {
   };
 }
 
+/** How far an arrow moves a row: one screen, or one card. */
+export type RowStep = "page" | "card";
+
+/**
+ * Where a press on an arrow of a row scrolls to, in pixels from the row's
+ * start. By the screen (`page`): the width of the row further, as every
+ * row of the shop turns. By the card (`card`, the rows of the admin's
+ * sections, homepage.md 1.4): to the next card after the one the row
+ * stands at, or the one before it. The cards of a row are of one width
+ * and a gap apart, so card `n` begins at `n` times that distance; counting
+ * from the card the row is nearest to keeps a press made while the row
+ * still moves on a card's edge. Without a measured card the row turns by
+ * the screen. The browser stops at the row's ends by itself.
+ */
+export function rowTurn(
+  step: RowStep,
+  direction: -1 | 1,
+  row: { at: number; width: number; card: number | null; gap: number },
+): number {
+  if (step === "page" || !row.card || row.card <= 0) {
+    return row.at + direction * row.width;
+  }
+  const distance = row.card + row.gap;
+  return Math.max(0, (Math.round(row.at / distance) + direction) * distance);
+}
+
 /** The page of a row to ask for after this one; `null` after the last. */
 export function nextRowPage(list: Pick<ProductList, "page" | "totalPages">) {
   return list.page < list.totalPages ? list.page + 1 : null;

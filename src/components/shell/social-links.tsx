@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Tooltip } from "@/components/ui/tooltip";
-import { SOCIAL_PROFILES, type SocialNetwork } from "@/config/contact";
+import type { FooterContact } from "@/features/footer/contact";
+import type { SocialNetwork } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
 /**
@@ -41,23 +42,30 @@ const MARK: Record<SocialNetwork, { path: string; size: string }> = {
 };
 
 /**
- * The profiles of the shop on other sites (`SOCIAL_PROFILES`): one round
- * button of glass per profile with the mark of its network, in the order
- * of the list. Each is a link that opens in a new tab, says where it leads
- * ("Radhe Foods on Instagram, opens in a new tab") and shows the name of
- * its network as a tip under the pointer and on keyboard focus. Nothing at
- * all while the list is empty.
+ * The profiles of the shop on other sites, as the admin keeps them in the
+ * panel (`footer.socialLinks` of the settings, through `footerContact`):
+ * one round button of glass per profile with the mark of its network, in
+ * the order answered. Each is a link that opens in a new tab, says where
+ * it leads ("Radhe Foods on Instagram, opens in a new tab") and shows the
+ * name of its network as a tip under the pointer and on keyboard focus.
+ * Nothing at all while the list is empty.
  */
-export async function SocialLinks({ className }: { className?: string }) {
-  if (SOCIAL_PROFILES.length === 0) return null;
+export async function SocialLinks({
+  links,
+  className,
+}: {
+  links: FooterContact["social"];
+  className?: string;
+}) {
+  if (links.length === 0) return null;
   const t = await getTranslations("footer");
   return (
     <ul aria-label={t("social")} className={cn("flex gap-2", className)}>
-      {SOCIAL_PROFILES.map(({ network, href }) => (
+      {links.map(({ network, url }) => (
         <li key={network}>
           <Tooltip label={NAME[network]}>
             <a
-              href={href}
+              href={url}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("socialProfile", { network: NAME[network] })}

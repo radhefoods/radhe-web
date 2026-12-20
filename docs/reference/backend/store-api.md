@@ -506,11 +506,11 @@ Marketing emails carry a link `<SHOP_URL>/unsubscribe/<token>`. The shop needs a
 
 ## 6. Shop settings and legal texts
 
-Public. Used by the layout (currency, delivery-fee hint, delivery estimate, return window) and by checkout (the legal texts the customer accepts).
+Public. Used by the layout (currency, delivery-fee hint, delivery estimate, return window, the footer) and by checkout (the legal texts the customer accepts).
 
 ### `GET /v1/store/settings`
 
-**Purpose:** What the shop needs to render prices, the delivery-fee hint, the delivery estimate and the return window.
+**Purpose:** What the shop needs to render prices, the delivery-fee hint, the delivery estimate, the return window and its footer.
 
 **Authentication:** none.
 
@@ -540,7 +540,21 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
   },
   "returns": { "windowDays": 14 },
   "stockAlerts": { "enabled": false },
-  "newsletter": { "enabled": true }
+  "newsletter": { "enabled": true },
+  "footer": {
+    "company": {
+      "name": "Radhe Foods",
+      "email": "info@radhefoods.de",
+      "phone": "+49 155 12345678",
+      "addressLines": ["Hauptstraße 1", "67655 Kaiserslautern"]
+    },
+    "openingDays": { "en": "Monday to Friday", "de": "Montag bis Freitag" },
+    "openingHours": { "en": "9:00 to 17:00", "de": "9:00 bis 17:00 Uhr" },
+    "socialLinks": [
+      { "network": "instagram", "url": "https://www.instagram.com/radhefoods.de/" },
+      { "network": "facebook", "url": "https://www.facebook.com/profile.php?id=61594678580069" }
+    ]
+  }
 }
 ```
 
@@ -555,8 +569,13 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `returns.windowDays` | int | Days after delivery in which a return can be requested; `0` = returns switched off. |
 | `stockAlerts.enabled` | boolean | Whether the shop offers "Notify me" for a pack size that cannot be ordered (section 26). |
 | `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
+| `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
+| `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
+| `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`; `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
 
 The cancellation rule (until when a customer may cancel) is not part of this answer: use `canCancel` of each order (section 9).
+
+**The footer comes from this answer.** The social media links, the email address, the phone number, the opening times and the address are not written into the website: the admin changes them in the panel, and the website shows what `footer` holds at its next read. Keep the answer no longer than the catalogue (five minutes).
 
 ### `GET /v1/store/legal`
 
@@ -2290,6 +2309,7 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
       "type": "products",
       "source": "deals",
       "title": "Deals & Offers",
+      "displayLayout": "horizontal_scroll",
       "seeAll": { "linkUrl": null, "isExternal": false, "target": "deals" },
       "category": null,
       "items": [ { "…": "a product as in section 7" } ]
@@ -2305,6 +2325,7 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
 | `type` | `products`, `categories` or `brands`: what the `items` are. |
 | `source` | `manual`, or for products `bestsellers`, `deals`, `new_arrivals`, `featured`, `category`, for categories `main`, `all`. Information for the layout; the items are ready. |
 | `title` | The heading, in the language of the answer. |
+| `displayLayout` | How to lay the items out (since 2026-12-20), chosen by the admin per section, for every `type`. `horizontal_scroll` (the default, and what every section was until then): one row that moves sideways, an arrow moves it by one card per click, smooth scrolling and touch gestures. `full_grid`: every item at once in a grid of several rows that follows the width of the screen, without sideways scrolling and without arrows, cards of one size with the same spacing. Always present; lay out a value the website does not know as `horizontal_scroll`. |
 | `seeAll` | `null`: no "See all". Else `{ linkUrl, isExternal, target }`: with `linkUrl` the address the admin named (a path of the shop, or with `isExternal` an `https://` address for a new tab, as the `linkUrl` of a banner); without it the list `target` names. |
 | `category` | `{ id, slug, name }` of a section with `source: "category"`, else `null`. |
 | `items` | In the order to show them, never more than the section allows. `products`: exactly an entry of `GET /v1/store/products` (section 7), as the pack size `variantId`. `categories`: an entry of `GET /v1/store/categories` without `children`. `brands`: `{ name, productCount, image }`, `image` a picture of one product of the brand or `null`. |
@@ -2317,6 +2338,6 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
 | `category` | The page of `category.slug` |
 | `categories` | The page of all categories |
 
-**While `enabled` is `false` or `sections` is empty, show the built-in homepage.** Render every item of a section as answered: do not sort, filter, cut or fill up. A sold-out product arrives with `ordering.canOrder: false` as in the lists, unless the admin lets the section leave such products out. A brand leads to the product list with `brand=<name>`.
+**While `enabled` is `false` or `sections` is empty, show the built-in homepage.** Render every item of a section as answered, in either layout: do not sort, filter, cut or fill up. A sold-out product arrives with `ordering.canOrder: false` as in the lists, unless the admin lets the section leave such products out. A brand leads to the product list with `brand=<name>`.
 
 **Possible Errors:** `400 VALIDATION_FAILED` (an unknown `locale`).

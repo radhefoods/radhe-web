@@ -42,6 +42,13 @@ export interface HomepageSectionRecord {
   /** The days of sales the source `bestsellers` counts. */
   salesPeriodDays: number;
   maxItems: number;
+  /**
+   * How the shop lays the items out (homepage.md 1.4): `horizontal_scroll`
+   * or `full_grid`. A section stored before 2026-12-20 carries none and is
+   * answered as `horizontal_scroll`. The control of the mock keeps any
+   * text, so a test can play an API that knows a later layout.
+   */
+  displayLayout?: string;
   hideSoldOut: boolean;
   showSeeAll: boolean;
   /** A path of the shop, an `https://` address, or the list behind the section. */
@@ -56,6 +63,7 @@ export const HOMEPAGE_SECTION_DEFAULTS = {
   categoryId: null,
   salesPeriodDays: 30,
   maxItems: 8,
+  displayLayout: "horizontal_scroll",
   hideSoldOut: false,
   showSeeAll: false,
   seeAllUrl: null,
@@ -88,6 +96,8 @@ export const homepageSections: HomepageSectionRecord[] = [
     items: ["rice", "spices", "snacks", "fresh-fruit", "ghee-and-dairy"].map(
       (slug) => ({ categoryId: categoryId(slug) }),
     ),
+    // Every category at once, in rows: the other sections are rows.
+    displayLayout: "full_grid",
     showSeeAll: true,
   }),
   // Nothing is sold in the fixtures, so this section has nothing to show

@@ -32,6 +32,7 @@ import type {
   ProductVariant,
   SearchInfo,
   SearchSuggestions,
+  ShopFooter,
   ShopSettings,
   SuggestLimits,
   Totals,
@@ -147,6 +148,28 @@ export function settingsView(): ShopSettings {
     stockAlerts: { enabled: settings.stockAlerts.enabled },
     // Whether the footer takes newsletter sign-ups (29).
     newsletter: { enabled: settings.newsletter.enabled },
+    // What the footer says about the company (footer.md 4); an API older
+    // than 2026-12-20 answers none.
+    ...(settings.footer.answered ? { footer: footerView() } : {}),
+  };
+}
+
+/**
+ * The `footer` of the settings (footer.md 4): the company as it is kept,
+ * the opening times in both languages (German falls back to English), and
+ * the links that are switched on, in display order, without their switch.
+ */
+function footerView(): ShopFooter {
+  const { company, openingDays, openingHours, socialLinks } = settings.footer;
+  const both = (text: { en: string; de?: string | null } | null) =>
+    text ? { en: text.en, de: text.de || text.en } : null;
+  return {
+    company: { ...company, addressLines: [...company.addressLines] },
+    openingDays: both(openingDays),
+    openingHours: both(openingHours),
+    socialLinks: socialLinks
+      .filter((link) => link.isActive)
+      .map(({ network, url }) => ({ network, url })),
   };
 }
 
@@ -1753,6 +1776,8 @@ function sectionView(
     id: s.id,
     source: s.source,
     title: s.title[locale] || s.title.en,
+    // Filled in when read: a section stored before the layout carries none.
+    displayLayout: s.displayLayout || "horizontal_scroll",
     seeAll: s.showSeeAll
       ? {
           linkUrl: s.seeAllUrl,

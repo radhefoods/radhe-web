@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
-import { CONTACT } from "@/config/contact";
+import { hasContactRows, type FooterContact } from "@/features/footer/contact";
 import { Link } from "@/i18n/navigation";
 import type { LegalType } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
@@ -127,7 +127,8 @@ function ContactRow({
           <span id={id} className={cn(shown, copy && "select-all")}>
             {parts
               ? parts.map((part, index) => (
-                  <Fragment key={part}>
+                  // Two lines of an address can read the same.
+                  <Fragment key={`${index}-${part}`}>
                     {index > 0 && " "}
                     <span className="inline-block">
                       {part}
@@ -160,13 +161,21 @@ function ContactRow({
  * logo with the line about the shop and the profiles of the shop, the
  * range, help, the legal pages German law wants within reach of every
  * page, and "Help and contact" (owner, 2026-12-18: the email address, the
- * phone number, the opening hours and the postal address of
- * `src/config/contact.ts`). At its foot the small print, the payment
- * methods, the language and the way back to the top.
+ * phone number, the opening hours and the postal address). At its foot
+ * the small print, the payment methods, the language and the way back to
+ * the top.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
  *
+ * The contact details and the profiles are the admin's (footer.md, since
+ * 2026-12-20): they come with the settings and the shop holds no value of
+ * its own. A detail the answer does not hold has no row, the column goes
+ * with its last row, and without a profile there is no row of buttons.
+ *
+ * @param contact        what the settings say about the company
+ *                       (`footerContact`): the details of "Help and
+ *                       contact" and the profiles
  * @param publishedLegal the legal pages the admin has published
  *                       (`GET /v1/store/legal`), `null` when the API did
  *                       not answer: a page that would answer 404 gets no
@@ -178,9 +187,11 @@ function ContactRow({
  *                       columns
  */
 export async function Footer({
+  contact,
   publishedLegal,
   newsletter,
 }: {
+  contact: FooterContact;
   publishedLegal: readonly LegalType[] | null;
   newsletter: boolean;
 }) {
@@ -189,7 +200,9 @@ export async function Footer({
     getTranslations("nav"),
     getTranslations("product"),
   ]);
-  const addressParts = [...CONTACT.address, t("country")];
+  // The country is the shop's text: it reads differently in each language.
+  const addressParts =
+    contact.address.length > 0 ? [...contact.address, t("country")] : [];
   const address = addressParts.join(", ");
   const copied = t("copied");
   const legalPages = footerLegalPages(publishedLegal);
@@ -212,7 +225,10 @@ export async function Footer({
               <p className="text-ink-muted col-span-full max-w-[36ch] text-[0.9375rem]">
                 {t("about")}
               </p>
-              <SocialLinks className="max-xl:col-start-2 max-xl:row-start-1 max-xl:justify-self-end" />
+              <SocialLinks
+                links={contact.social}
+                className="max-xl:col-start-2 max-xl:row-start-1 max-xl:justify-self-end"
+              />
             </div>
             <Column
               title={t("shop")}
@@ -252,41 +268,55 @@ export async function Footer({
                 label: t(page),
               }))}
             />
-            <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
-              <h2 className={HEADING}>{t("contact")}</h2>
-              <ul className="grid gap-2.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
-                <ContactRow
-                  icon={Mail}
-                  id="footer-email"
-                  label={t("email")}
-                  text={CONTACT.email}
-                  href={`mailto:${CONTACT.email}`}
-                  copy={{ label: t("copyEmail"), copied }}
-                />
-                <ContactRow
-                  icon={Phone}
-                  id="footer-phone"
-                  label={t("phone")}
-                  text={CONTACT.phone.display}
-                  href={`tel:${CONTACT.phone.dial}`}
-                  copy={{ label: t("copyPhone"), copied }}
-                />
-                <ContactRow
-                  icon={Clock}
-                  id="footer-hours"
-                  label={t("hours")}
-                  text={t("hoursValue")}
-                />
-                <ContactRow
-                  icon={MapPin}
-                  id="footer-address"
-                  label={t("address")}
-                  text={address}
-                  parts={addressParts}
-                  copy={{ label: t("copyAddress"), copied }}
-                />
-              </ul>
-            </div>
+            {hasContactRows(contact) && (
+              <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
+                <h2 className={HEADING}>{t("contact")}</h2>
+                <ul className="grid gap-2.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
+                  {contact.email && (
+                    <ContactRow
+                      icon={Mail}
+                      id="footer-email"
+                      label={t("email")}
+                      text={contact.email}
+                      href={`mailto:${contact.email}`}
+                      copy={{ label: t("copyEmail"), copied }}
+                    />
+                  )}
+                  {contact.phone && (
+                    <ContactRow
+                      icon={Phone}
+                      id="footer-phone"
+                      label={t("phone")}
+                      text={contact.phone.text}
+                      href={
+                        contact.phone.dial
+                          ? `tel:${contact.phone.dial}`
+                          : undefined
+                      }
+                      copy={{ label: t("copyPhone"), copied }}
+                    />
+                  )}
+                  {contact.hours && (
+                    <ContactRow
+                      icon={Clock}
+                      id="footer-hours"
+                      label={t("hours")}
+                      text={contact.hours}
+                    />
+                  )}
+                  {addressParts.length > 0 && (
+                    <ContactRow
+                      icon={MapPin}
+                      id="footer-address"
+                      label={t("address")}
+                      text={address}
+                      parts={addressParts}
+                      copy={{ label: t("copyAddress"), copied }}
+                    />
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="border-ink/9 flex flex-wrap items-center gap-x-[1.375rem] gap-y-3 border-t pt-4">

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { CategoryCard } from "@/components/catalogue/category-card";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
+import { SectionGrid, SectionGridItem } from "@/components/home/section-grid";
 import type { StandInPictures } from "@/features/catalogue/categories";
 import type { CategoryEntry } from "@/lib/api/types";
 import type { ShopLink } from "@/lib/navigation/shop-link";
@@ -16,8 +17,10 @@ import type { ComponentProps } from "react";
  * no popularity. `standIns` gives the categories without a picture the
  * picture of their first product. As a section of the admin's homepage
  * (doc 30) the row shows the categories of the section, without stand-ins,
- * its "See all" can be missing (`href: null`), and the first pictures of
- * the first section load at once (`eager`).
+ * its "See all" can be missing (`href: null`), the first pictures of
+ * the first section load at once (`eager`), an arrow moves the row by one
+ * card (`step`), and with `grid` the cards all show at once in rows
+ * (`SectionGrid`) instead of in a row.
  */
 export async function CategoryTiles({
   id,
@@ -30,6 +33,8 @@ export async function CategoryTiles({
   standIns = {},
   linkLook,
   eager = 0,
+  step,
+  grid = false,
 }: {
   id: string;
   title: string;
@@ -47,33 +52,35 @@ export async function CategoryTiles({
   linkLook?: ComponentProps<typeof ProductRow>["linkLook"];
   /** How many of the first pictures load at once instead of lazily. */
   eager?: number;
+  /** Passed on to the row: how far an arrow moves it. */
+  step?: ComponentProps<typeof ProductRow>["step"];
+  /** Every card at once in rows, without arrows, instead of the row. */
+  grid?: boolean;
 }) {
   const t = await getTranslations("product");
   // A card of a row: two and a sliver on phones, then three, four, five.
   const sizes =
     "(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw";
 
-  return (
-    <ProductRow
-      id={id}
-      title={title}
-      href={href}
-      link={link}
-      linkLabel={linkLabel}
-      labels={labels}
-      linkLook={linkLook}
-    >
-      {categories.map((category, index) => (
-        <ProductRowItem key={category.id}>
-          <CategoryCard
-            category={category}
-            standIn={standIns[category.id] ?? null}
-            sizes={sizes}
-            eager={index < eager}
-            countLabel={t("productCount", { count: category.productCount })}
-          />
-        </ProductRowItem>
-      ))}
+  const head = { id, title, href, link, linkLabel, linkLook };
+  const Item = grid ? SectionGridItem : ProductRowItem;
+  const cards = categories.map((category, index) => (
+    <Item key={category.id}>
+      <CategoryCard
+        category={category}
+        standIn={standIns[category.id] ?? null}
+        sizes={sizes}
+        eager={index < eager}
+        countLabel={t("productCount", { count: category.productCount })}
+      />
+    </Item>
+  ));
+
+  return grid ? (
+    <SectionGrid {...head}>{cards}</SectionGrid>
+  ) : (
+    <ProductRow {...head} labels={labels} step={step}>
+      {cards}
     </ProductRow>
   );
 }

@@ -6,7 +6,12 @@ import type {
   HomepageSection,
   ProductSummary,
 } from "@/lib/api/types";
-import { brandLink, homepageSections, seeAllLink } from "./homepage";
+import {
+  brandLink,
+  homepageSections,
+  sectionLayout,
+  seeAllLink,
+} from "./homepage";
 
 const product = (id: string) => ({ id, variantId: id }) as ProductSummary;
 
@@ -179,5 +184,43 @@ describe("brandLink", () => {
       pathname: "/products",
       query: { brand: "Haldiram's" },
     });
+  });
+});
+
+describe("sectionLayout", () => {
+  it("is the layout the admin chose for the section", () => {
+    expect(sectionLayout({ displayLayout: "full_grid" })).toBe("full_grid");
+    expect(sectionLayout({ displayLayout: "horizontal_scroll" })).toBe(
+      "horizontal_scroll",
+    );
+  });
+
+  it("is the row for a section without one and for a value the shop does not know", () => {
+    // An API older than 2026-12-20.
+    expect(sectionLayout({})).toBe("horizontal_scroll");
+    expect(sectionLayout({ displayLayout: undefined })).toBe(
+      "horizontal_scroll",
+    );
+    // A layout of a later API, and a value that is none.
+    expect(sectionLayout({ displayLayout: "masonry" })).toBe(
+      "horizontal_scroll",
+    );
+    expect(sectionLayout({ displayLayout: "FULL_GRID" })).toBe(
+      "horizontal_scroll",
+    );
+    expect(sectionLayout({ displayLayout: "" })).toBe("horizontal_scroll");
+    expect(sectionLayout({ displayLayout: null } as never)).toBe(
+      "horizontal_scroll",
+    );
+  });
+
+  it("is the same for every type of section", () => {
+    const of = (type: HomepageSection["type"]) =>
+      sectionLayout(section("a", { type, displayLayout: "full_grid" }));
+    expect([of("products"), of("categories"), of("brands")]).toEqual([
+      "full_grid",
+      "full_grid",
+      "full_grid",
+    ]);
   });
 });

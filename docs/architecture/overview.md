@@ -35,7 +35,7 @@ Versions are those of `package.json`.
 | `src/features` | What a feature knows without drawing it: server readers, state in the browser, query keys, rules |
 | `src/lib` | Helpers no feature owns: the API client, formatting, addresses and search engines, storage in the browser |
 | `src/i18n` | Languages, the table of addresses, navigation helpers, which texts travel to the browser |
-| `src/config` | `src/config/env.ts`: the environment, read once ([configuration](configuration.md)); `src/config/contact.ts`: how to reach Radhe Foods, shown in the footer |
+| `src/config` | `src/config/env.ts`: the environment, read once ([configuration](configuration.md)) |
 | `src/proxy.ts` | Sends a request to its language and maps a localised address to its page ([routing](routing.md)) |
 | `messages/en.json`, `messages/de.json` | Every text of the interface, by namespace ([internationalisation](internationalization.md)) |
 | `mocks/` | A stand-in for the API for development and tests: `mocks/server.ts`, fixtures in `mocks/data`, its own tests ([mock API](../development/mock-api.md)) |
@@ -72,6 +72,7 @@ Versions are those of `package.json`.
 | `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the savings and the boxes of a bill, the leaves of the add button (`leaf-burst.ts`) |
 | `src/features/wishlist` | `WishlistProvider`, `useWishlist`, the named lists of a customer |
 | `src/features/stock-alerts` | "Notify me": `StockAlertsProvider`, `useNotifyMe`, what a refusal of the API means |
+| `src/features/footer` | What the footer says about the company, from the settings: `footerContact` (the contact rows and the profiles), `dialNumber` |
 | `src/features/newsletter` | The newsletter field of the footer: `signUp`, what one press of "Subscribe" sends and what its answer means |
 | `src/features/catalogue` | Server readers of the catalogue, the state of a list in the address, facets, availability, the home page's queries, the groups of the navigation, the icon of a category, the categories the search suggests, the delivery promise |
 | `src/features/content` | Server readers of the FAQ and the blog, the state of a blog list |

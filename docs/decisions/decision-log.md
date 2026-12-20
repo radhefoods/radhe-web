@@ -2,6 +2,39 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The layout of a homepage section, and the footer from the API (2026-12-20)
+
+The API's brief for the shop (`radhe-api/docs/integration/prompts/retail-website-homepage-layout-and-footer.md`, with the backend's documents copied to [homepage.md](../reference/backend/homepage.md), [footer.md](../reference/backend/footer.md) and sections 6 and 30 of [store-api.md](../reference/backend/store-api.md)): "Extend the existing homepage sections and footer of the shop. Do not rebuild them, and do not change the Liquid Glass / Glassmorphism theme, icons, copy buttons or unrelated functionality. No new package."
+
+What the customer sees is in [features/home.md](../features/home.md#the-layout-of-a-section) and [features/header-navigation-footer.md](../features/header-navigation-footer.md#footer).
+
+### The layout of a section
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Each section carries `displayLayout`: "horizontal_scroll" or "full_grid". Render every item answered, in the order answered, in both." | `sectionLayout` in `src/features/catalogue/homepage.ts` reads the value; `HomepageSections` lays the section out by it. The items and their order are untouched in both | One function decides, so products, categories and brands cannot differ |
+| "horizontal_scroll: the existing row. An arrow now moves it by one card per click; smooth scrolling and touch gestures stay." | `ProductRow` takes `step`: `"card"` for the admin's sections, `"page"` (unless told) for every other row. `rowTurn` in `src/features/catalogue/home.ts` says where a press scrolls to | The row itself, its snapping and its smooth scrolling are not touched. A press goes to the next card after the one the row is nearest to, not a fixed distance further, so a press made while the row still moves lands on the edge of a card |
+| "full_grid: all items in a responsive multi-row grid, without sideways scrolling and without arrows, with the same cards, size, spacing and alignment." | `SectionGrid` (`src/components/home/section-grid.tsx`): a grid of two columns on phones, three from `sm`, four from `lg`, five from `xl`, with the row's gaps (12 px, 16 px from `sm`) | These are the cards a row shows at rest, so from `sm` a card is exactly as wide in a grid as in a row and both begin at the same left edge. On phones the row's sliver of a third card has no meaning in a grid, so two whole cards fill the width |
+| – | The head of a region (heading, tagline, "See all") moved out of `ProductRow` into `SectionHeading`, which the row and the grid share | A section must read the same in either layout, and a second copy of the head would drift |
+| "Both layouts work for products, categories and brands." | `CategoryTiles` takes `grid` and `step`; products and brands are laid out in `HomepageSections` | The category cards need a text and a `sizes` value that `CategoryTiles` already holds |
+| "An unknown value is laid out as horizontal_scroll." | Everything but `full_grid` is the row: a missing field (an API older than 2026-12-20), another text, another case | The row is what every section was before |
+| "Rows outside the admin's sections keep their behaviour." | The built-in rows of the home page, the rows of the product page and of the cart turn by one screen as before; a browser test holds it | – |
+
+### The footer
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "`GET /v1/store/settings` (already read by the layout) carries `footer`" | The type `ShopFooter` on `ShopSettings.footer`; `footerContact` in `src/features/footer/contact.ts` turns it into the rows and the profiles, and the layout hands them to `Footer`. No further call | The rules of what shows are plain functions with tests, and the components only draw |
+| "Remove CONTACT and SOCIAL_PROFILES from src/config/contact.ts and the text footer.hoursValue; the footer shows what the answer holds, with no fallback values in the code." | `src/config/contact.ts` and its test are deleted (nothing else was in the file; the type of a network moved to the API's types), `footer.hoursValue` is gone in both languages. Settings that could not be read, or that carry no `footer`, show neither the contact rows nor the buttons | The brief's rule, and the backend's ([footer.md](../reference/backend/footer.md), section 4): the panel is the only place the values come from. It replaces the decisions of 2026-12-18 and 2026-12-20 below that put the details and the four profiles into the code |
+| "Social buttons: one per entry, in the order answered, with the existing marks, tooltips and labels." | `SocialLinks` takes the list; marks, tips and spoken names are unchanged | – |
+| – | An entry is left out when the shop has no mark for its `network`, when its address is no `https://` address, or when its network stood in the list before | The first is the backend's rule for a later site. The other two are a second guard: the API refuses both, and a link of the footer opens in a new tab on every page |
+| "Contact rows with their icons and copy buttons: email, phone (tel: link from the digits and a leading +), opening hours (days and hours of the page's language joined by ", "), address (name, address lines, then the country from the text footer.country). Leave out a row whose value is null or empty." | As asked. `dialNumber` builds the link. One of days and hours alone stands alone. The address needs an address line: the name alone is no address. The column "Help and contact" goes with its last row | The backend's document says "no row" for an empty list of address lines. A heading over nothing is never shown in the shop |
+| – | A phone number without a digit is shown as plain text, with its copy button | The API takes any text of 40 characters; a `tel:` link without a number would dial nothing |
+| "Keep the settings answer no longer than five minutes, so that a change in the panel shows by itself." | Nothing changed: `getSettings` keeps the answer for 300 seconds (`REVALIDATE.settings`) since before, and every page is made anew after 300 seconds at most | See [rendering and caching](../architecture/rendering-and-caching.md). A page made ahead shows a change from the visit after its first visit past that time, as it does for every setting |
+| "Add tests and the API mock values for both" | The mock answers `displayLayout` with every section ("Top Categories" as a grid) and `footer` with the settings; `POST /__mock/footer` changes it. Unit tests, tests against the mock, `e2e/footer.spec.ts` and a group in `e2e/homepage-sections.spec.ts` | The mock's company details are invented ("+49 155 12345678", "Hauptstraße 1"), so a test cannot pass on a value left in the code |
+
+**What the live API answered that day, and what it means for the release.** `footer` was there, with the four profiles and the opening times as the footer showed them. Two values differed from what was written into the shop, as [footer.md](../reference/backend/footer.md) (section 2) had announced: `company.phone` was `null`, and the street line read "Albert-Schweitzer-Straße, 60" with a comma. With this change the footer shows exactly that: no phone row until the number is typed into the company details, and the street as the company details hold it. Both are corrected in the admin panel, not in the shop.
+
 ## The header's promise of free delivery without "per box" (2026-12-20)
 
 The owner, of the band above the header: "Free delivery from €49.00 per box (up to 30 kg) to Free delivery from €49.00".

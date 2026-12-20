@@ -8,6 +8,7 @@ import { InvitationNotice } from "@/components/shell/invitation-notice";
 import { TabBar } from "@/components/shell/tab-bar";
 import { getCategories, getSettings } from "@/features/catalogue/data";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
+import { footerContact } from "@/features/footer/contact";
 import { getPublishedLegal } from "@/features/legal/data";
 import { newsletterOffered } from "@/features/newsletter/sign-up";
 import { StockAlertsProvider } from "@/features/stock-alerts/stock-alerts";
@@ -40,8 +41,11 @@ export default async function ShopLayout({
         {children}
       </main>
       {/* The newsletter field (doc 29) is the other way round: it belongs
-          to the footer and goes only when the API says it takes no sign-ups. */}
+          to the footer and goes only when the API says it takes no sign-ups.
+          The contact details and the profiles are what the settings hold
+          (footer.md): none are written into the shop. */}
       <Footer
+        contact={footerContact(settings, locale)}
         publishedLegal={legal && legal.map((page) => page.type)}
         newsletter={newsletterOffered(settings)}
       />

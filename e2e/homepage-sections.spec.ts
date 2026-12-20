@@ -421,3 +421,279 @@ test.describe("the sections of the admin", () => {
     );
   });
 });
+
+// The layout of a section (homepage.md 1.4), chosen by the admin for that
+// section alone: one row that moves sideways, or every item at once in a
+// grid. The cards and what they show are the same in both.
+test.describe("the display layout of a section", () => {
+  /** Where the cards of a region stand: one box per card, in reading order. */
+  const boxes = (page: Page, title: string) =>
+    region(page, title)
+      .getByRole("listitem")
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const box = item.getBoundingClientRect();
+          return {
+            x: Math.round(box.x),
+            y: Math.round(box.y + window.scrollY),
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+          };
+        }),
+      );
+
+  /** How far the list of a region is scrolled, and how far it could be. */
+  const scrolled = (page: Page, title: string) =>
+    region(page, title)
+      .getByRole("list")
+      .evaluate((list) => ({
+        left: Math.round(list.scrollLeft),
+        most: Math.round(list.scrollWidth - list.clientWidth),
+      }));
+
+  const arrows = (page: Page, title: string) =>
+    region(page, title).getByRole("button", {
+      name: /^Scroll (back|forward)$/,
+    });
+
+  test("a grid shows every item at once in rows, without arrows and without scrolling sideways", async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    const grid = { displayLayout: "full_grid", maxItems: 12 };
+    await arrange(request, {
+      enabled: true,
+      sections: [
+        {
+          title: "Grid of products",
+          type: "products",
+          source: "new_arrivals",
+          showSeeAll: true,
+          ...grid,
+        },
+        {
+          title: "Grid of aisles",
+          type: "categories",
+          source: "main",
+          ...grid,
+        },
+        {
+          title: "Grid of brands",
+          type: "brands",
+          items: [
+            "MDH",
+            "Amul",
+            "Haldiram's",
+            "Radhe",
+            "Wagh Bakri",
+            "India Gate",
+            "Aashirvaad",
+            "Frooti",
+          ].map((brand) => ({ brand })),
+          ...grid,
+        },
+        {
+          title: "Row of products",
+          type: "products",
+          source: "new_arrivals",
+          maxItems: 12,
+        },
+      ],
+    });
+    const offered = (await (
+      await request.get(`${MOCK}/v1/store/homepage`)
+    ).json()) as {
+      sections: { title: string; displayLayout: string; items: unknown[] }[];
+    };
+    const answered = (title: string) =>
+      offered.sections.find((s) => s.title === title)!;
+    expect(answered("Grid of products").displayLayout).toBe("full_grid");
+    expect(answered("Row of products").displayLayout).toBe("horizontal_scroll");
+
+    await page.goto("/en");
+    // The columns the row shows at rest: two on a phone, five at 1280 px.
+    const columns = isMobile ? 2 : 5;
+    for (const title of [
+      "Grid of products",
+      "Grid of aisles",
+      "Grid of brands",
+    ]) {
+      const cards = await boxes(page, title);
+      // Every item of the answer, none left for a turn.
+      expect(cards, title).toHaveLength(answered(title).items.length);
+      expect(cards.length, title).toBeGreaterThan(columns);
+      await expect(arrows(page, title), title).toHaveCount(0);
+      expect((await scrolled(page, title)).most, title).toBe(0);
+
+      // Lines of `columns` cards: one width, one left edge per column, and
+      // one top and one height per line.
+      const width = cards[0].width;
+      cards.forEach((card, place) => {
+        const first = cards[place - (place % columns)];
+        expect(Math.abs(card.width - width), title).toBeLessThanOrEqual(1);
+        expect(card.x, title).toBe(cards[place % columns].x);
+        expect(card.y, title).toBe(first.y);
+        expect(card.height, title).toBe(first.height);
+      });
+      // The lines follow each other with the gap of the columns.
+      const gap = cards[1].x - (cards[0].x + cards[0].width);
+      const below = cards[columns];
+      expect(
+        Math.abs(below.y - (cards[0].y + cards[0].height) - gap),
+        title,
+      ).toBeLessThanOrEqual(1);
+    }
+
+    // The same cards as the row beside it: the items, and their size
+    // (on a phone the row shows a sliver of a third card, so its cards
+    // are a little narrower).
+    const inGrid = region(page, "Grid of products").getByRole("article");
+    const inRow = region(page, "Row of products").getByRole("article");
+    expect(
+      await inGrid.evaluateAll((cards) =>
+        cards.map((card) => card.querySelector("a")?.getAttribute("href")),
+      ),
+    ).toEqual(
+      await inRow.evaluateAll((cards) =>
+        cards.map((card) => card.querySelector("a")?.getAttribute("href")),
+      ),
+    );
+    if (!isMobile) {
+      const gridCard = (await boxes(page, "Grid of products"))[0];
+      const rowCard = (await boxes(page, "Row of products"))[0];
+      expect(Math.abs(gridCard.width - rowCard.width)).toBeLessThanOrEqual(1);
+      expect(gridCard.x).toBe(rowCard.x);
+      // The row has its arrows, the grid has none.
+      await expect(arrows(page, "Row of products")).toHaveCount(2);
+    }
+    // "See all" stands in the head of a grid as in the head of a row.
+    await expect(
+      region(page, "Grid of products").getByRole("link", {
+        name: "See all Grid of products",
+      }),
+    ).toHaveAttribute("href", "/en/products?sort=newest");
+
+    const { violations } = await new AxeBuilder({ page })
+      .include("main")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      violations.map((violation) => `${violation.id}: ${violation.help}`),
+    ).toEqual([]);
+  });
+
+  test("an arrow moves a row of a section by one card", async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the arrows show from medium screens on");
+    await arrange(request, {
+      enabled: true,
+      sections: [
+        {
+          title: "Newest",
+          type: "products",
+          source: "new_arrivals",
+          maxItems: 12,
+        },
+        { title: "Aisles", type: "categories", source: "main", maxItems: 12 },
+      ],
+    });
+    await page.goto("/en");
+    for (const title of ["Newest", "Aisles"]) {
+      const cards = await boxes(page, title);
+      // From one card's left edge to the next one's.
+      const card = cards[1].x - cards[0].x;
+      // A card's width has a fraction of a pixel: within two of the place.
+      const at = async (cardsOn: number) =>
+        expect
+          .poll(
+            async () =>
+              Math.abs((await scrolled(page, title)).left - cardsOn * card),
+            { message: `${title} stands ${cardsOn} card(s) on` },
+          )
+          .toBeLessThanOrEqual(2);
+      const forward = region(page, title).getByRole("button", {
+        name: "Scroll forward",
+      });
+      const back = region(page, title).getByRole("button", {
+        name: "Scroll back",
+      });
+      await forward.scrollIntoViewIfNeeded();
+      await expect(back).toBeDisabled();
+      // The first press waits for the page to take presses (`next dev`
+      // sends the page before its script).
+      await expect(async () => {
+        if ((await scrolled(page, title)).left === 0) await forward.click();
+        await at(1);
+      }).toPass();
+      await forward.click();
+      await at(2);
+      await back.click();
+      await at(1);
+      await back.click();
+      await at(0);
+      await expect(back).toBeDisabled();
+    }
+  });
+
+  test("a row of the built-in page still turns by the screen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the arrows show from medium screens on");
+    // Three cards per screen at this width; "Spices" has seven cards.
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto("/en");
+    const title = "Spices";
+    await expect(region(page, title).getByRole("article")).toHaveCount(7);
+    const cards = await boxes(page, title);
+    const card = cards[1].x - cards[0].x;
+    const forward = region(page, title).getByRole("button", {
+      name: "Scroll forward",
+    });
+    await forward.scrollIntoViewIfNeeded();
+    // One press moves the row three cards on, not one. Pressed again while
+    // the page does not take presses yet (`next dev` sends the page before
+    // its script).
+    await expect(async () => {
+      if ((await scrolled(page, title)).left === 0) await forward.click();
+      await expect
+        .poll(
+          async () => Math.abs((await scrolled(page, title)).left - 3 * card),
+          { timeout: 2000 },
+        )
+        .toBeLessThanOrEqual(2);
+    }).toPass();
+  });
+
+  test("a layout the shop does not know is laid out as the row", async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    await arrange(request, {
+      enabled: true,
+      sections: [
+        {
+          title: "Later layout",
+          type: "products",
+          source: "new_arrivals",
+          maxItems: 12,
+          displayLayout: "masonry",
+        },
+      ],
+    });
+    await page.goto("/en");
+    const cards = await boxes(page, "Later layout");
+    expect(cards.length).toBeGreaterThan(5);
+    // One line of cards that scrolls sideways.
+    expect(new Set(cards.map((card) => card.y)).size).toBe(1);
+    expect((await scrolled(page, "Later layout")).most).toBeGreaterThan(0);
+    if (!isMobile) {
+      await expect(arrows(page, "Later layout")).toHaveCount(2);
+    }
+  });
+});

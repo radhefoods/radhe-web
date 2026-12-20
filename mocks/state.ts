@@ -30,6 +30,60 @@ export const TIMEZONE = "Europe/Berlin";
 
 const STOCK_ALERT_DEFAULTS = { enabled: false, guestConfirmation: true };
 
+/** A text of the footer in English and, optionally, German. */
+export type FooterText = { en: string; de?: string | null };
+
+export interface FooterRecord {
+  /** `false`: the settings carry no `footer`, as an API older than 2026-12-20. */
+  answered: boolean;
+  /** The four fields of the company details the footer shows. */
+  company: {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    /** Street, postcode and city, without the country. */
+    addressLines: string[];
+  };
+  openingDays: FooterText | null;
+  openingHours: FooterText | null;
+  /** Every link, switched on or not, in display order. */
+  socialLinks: { network: string; url: string; isActive: boolean }[];
+}
+
+/**
+ * The footer as the admin keeps it (footer.md): the defaults of the API
+ * for the links and the opening times, and invented company details.
+ */
+const FOOTER_DEFAULTS: FooterRecord = {
+  answered: true,
+  company: {
+    name: "Radhe Foods",
+    email: "info@radhefoods.de",
+    phone: "+49 155 12345678",
+    addressLines: ["Hauptstraße 1", "67655 Kaiserslautern"],
+  },
+  openingDays: { en: "Monday to Friday", de: "Montag bis Freitag" },
+  openingHours: { en: "9:00 to 17:00", de: "9:00 bis 17:00 Uhr" },
+  socialLinks: [
+    {
+      network: "instagram",
+      url: "https://www.instagram.com/radhefoods.de/",
+      isActive: true,
+    },
+    {
+      network: "facebook",
+      url: "https://www.facebook.com/profile.php?id=61594678580069",
+      isActive: true,
+    },
+    { network: "x", url: "https://x.com/radhefoods_de", isActive: true },
+    {
+      network: "reddit",
+      url: "https://www.reddit.com/user/radhefoods/",
+      isActive: true,
+    },
+  ],
+};
+
 // --- Settings (doc 6) -------------------------------------------------------
 
 export const settings = {
@@ -61,6 +115,12 @@ export const settings = {
    * the API; `POST /__mock/newsletter` switches it.
    */
   newsletter: { enabled: true },
+  /**
+   * What the footer says about the company (footer.md): the contact
+   * details, the opening times and the social media links.
+   * `POST /__mock/footer` changes them, as the admin would in the panel.
+   */
+  footer: structuredClone(FOOTER_DEFAULTS),
   /** How long a payment page stays open, in minutes (`payments.checkoutMinutes`). */
   checkoutMinutes: 60,
 };
@@ -731,6 +791,7 @@ export function resetState(): void {
   settings.stockAlerts = { ...STOCK_ALERT_DEFAULTS };
   db.newsletter.clear();
   settings.newsletter = { enabled: true };
+  settings.footer = structuredClone(FOOTER_DEFAULTS);
   customerSequence = 0;
   settings.shipping = structuredClone(SHIPPING_DEFAULTS);
   shippingMarks.clear();

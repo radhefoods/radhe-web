@@ -2788,6 +2788,102 @@ route("POST", "/__mock/newsletter", (ctx) => {
   return { body: { ...settings.newsletter } };
 });
 
+// Not part of the real API: the footer as the admin keeps it in the panel
+// (footer.md). Each part is optional, and a part that is left out stays:
+// `company` takes any of `name`, `email`, `phone` (`null` states none) and
+// `addressLines`, and keeps the fields it does not name; `openingDays` and
+// `openingHours` are `null` or `{ en, de? }`; `socialLinks` is the whole
+// list in display order, each `{ network, url, isActive? }` (on unless
+// said). `answered: false` leaves `footer` out of the settings, as an API
+// older than 2026-12-20 would.
+route("POST", "/__mock/footer", (ctx) => {
+  const body = objectBody(ctx.body, [
+    "answered",
+    "company",
+    "openingDays",
+    "openingHours",
+    "socialLinks",
+  ]);
+  const footer = settings.footer;
+  if (body.answered !== undefined) {
+    if (typeof body.answered !== "boolean") {
+      throw validationFailed("answered", "answered must be true or false");
+    }
+    footer.answered = body.answered;
+  }
+  if (body.company !== undefined) {
+    const company = objectBody(body.company, [
+      "name",
+      "email",
+      "phone",
+      "addressLines",
+    ]);
+    if (company.name !== undefined) {
+      if (typeof company.name !== "string") {
+        throw validationFailed("company.name", "name must be a text");
+      }
+      footer.company.name = company.name;
+    }
+    for (const key of ["email", "phone"] as const) {
+      const value = company[key];
+      if (value === undefined) continue;
+      if (value !== null && typeof value !== "string") {
+        throw validationFailed(
+          `company.${key}`,
+          `${key} must be a text or null`,
+        );
+      }
+      footer.company[key] = value;
+    }
+    if (company.addressLines !== undefined) {
+      const lines = company.addressLines;
+      if (
+        !Array.isArray(lines) ||
+        lines.some((line) => typeof line !== "string")
+      ) {
+        throw validationFailed(
+          "company.addressLines",
+          "addressLines must be a list of texts",
+        );
+      }
+      footer.company.addressLines = [...(lines as string[])];
+    }
+  }
+  for (const key of ["openingDays", "openingHours"] as const) {
+    const value = body[key];
+    if (value === undefined) continue;
+    if (value === null) {
+      footer[key] = null;
+      continue;
+    }
+    const text = objectBody(value, ["en", "de"]);
+    if (typeof text.en !== "string" || text.en === "") {
+      throw validationFailed(`${key}.en`, "the English text is required");
+    }
+    if (text.de != null && typeof text.de !== "string") {
+      throw validationFailed(`${key}.de`, "de must be a text or null");
+    }
+    footer[key] = { en: text.en, de: (text.de as string | null) ?? null };
+  }
+  if (body.socialLinks !== undefined) {
+    if (!Array.isArray(body.socialLinks)) {
+      throw validationFailed("socialLinks", "socialLinks must be a list");
+    }
+    footer.socialLinks = body.socialLinks.map((entry) => {
+      const link = objectBody(entry, ["network", "url", "isActive"]);
+      if (typeof link.network !== "string" || typeof link.url !== "string") {
+        throw validationFailed("socialLinks", "a link needs network and url");
+      }
+      return {
+        network: link.network,
+        url: link.url,
+        isActive: link.isActive !== false,
+      };
+    });
+  }
+  return { body: structuredClone(footer) };
+});
+
 // Not part of the real API: what is recorded for an address, and the token
 // the unsubscribe link of its emails would carry, for tests. `account` is
 // what the admin's list would read from the account of the address: whether
@@ -2949,9 +3045,11 @@ route("POST", "/__mock/banners", (ctx) => {
 // `enabled` is the switch of the page, off at the start. `sections`
 // replaces the sections, in display order: each needs `title` (a text, or
 // `{ en, de }`) and `type`, and takes `source`, `items`, `categoryId` or
-// `category` (a slug), `salesPeriodDays`, `maxItems`, `hideSoldOut`,
-// `showSeeAll`, `seeAllUrl` and `isActive` (on unless said). `failing`
-// lets the call answer an error, as an API that is away would.
+// `category` (a slug), `salesPeriodDays`, `maxItems`, `displayLayout`
+// (`horizontal_scroll` unless said, `full_grid`, or any other text, to
+// play an API that knows a later layout), `hideSoldOut`, `showSeeAll`,
+// `seeAllUrl` and `isActive` (on unless said). `failing` lets the call
+// answer an error, as an API that is away would.
 route("POST", "/__mock/homepage", (ctx) => {
   const body = objectBody(ctx.body, ["enabled", "failing", "sections"]);
   for (const key of ["enabled", "failing"] as const) {
@@ -2975,6 +3073,7 @@ route("POST", "/__mock/homepage", (ctx) => {
         "category",
         "salesPeriodDays",
         "maxItems",
+        "displayLayout",
         "hideSoldOut",
         "showSeeAll",
         "seeAllUrl",

@@ -61,7 +61,7 @@ test.describe("help and legal pages", () => {
     expect(pages.length).toBeGreaterThan(13);
     expect(hrefs.filter((href) => /^(mailto|tel):/.test(href))).toEqual([
       "mailto:info@radhefoods.de",
-      "tel:+4915567735485",
+      "tel:+4915512345678",
     ]);
     for (const href of new Set(pages)) {
       const response = await page.request.get(href);
@@ -99,14 +99,15 @@ test.describe("help and legal pages", () => {
     await expect(
       footer.getByRole("link", { name: "info@radhefoods.de" }),
     ).toHaveAttribute("href", "mailto:info@radhefoods.de");
+    // The details are the admin's, read with the settings: the mock holds
+    // invented ones, and none is written into the shop.
     await expect(
-      footer.getByRole("link", { name: "+49 155 67735485" }),
-    ).toHaveAttribute("href", "tel:+4915567735485");
+      footer.getByRole("link", { name: "+49 155 12345678" }),
+    ).toHaveAttribute("href", "tel:+4915512345678");
     await expect(
       footer.getByText("Monday to Friday, 9:00 to 17:00"),
     ).toBeVisible();
-    const address =
-      "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Germany";
+    const address = "Radhe Foods, Hauptstraße 1, 67655 Kaiserslautern, Germany";
     await expect(footer.locator("#footer-address")).toHaveText(address);
     // The sample of the design said so under its invented details.
     await expect(footer.getByText("Example details")).toHaveCount(0);
@@ -133,7 +134,7 @@ test.describe("help and legal pages", () => {
       footer.getByText("Montag bis Freitag, 9:00 bis 17:00 Uhr"),
     ).toBeVisible();
     await expect(footer.locator("#footer-address")).toHaveText(
-      "Radhe Foods, Albert-Schweitzer-Straße 60, 67655 Kaiserslautern, Deutschland",
+      "Radhe Foods, Hauptstraße 1, 67655 Kaiserslautern, Deutschland",
     );
     await expect(
       footer.getByRole("button", { name: "Telefonnummer kopieren" }),
@@ -151,7 +152,7 @@ test.describe("help and legal pages", () => {
     const profiles = footer
       .getByRole("list", { name: "Radhe Foods on social media" })
       .getByRole("link");
-    // The four profiles the owner named, in their order, each by the
+    // The four profiles the settings answer, in their order, each by the
     // official mark of its network and each in a new tab.
     await expect(profiles).toHaveCount(4);
     expect(

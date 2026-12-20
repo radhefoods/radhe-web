@@ -22,7 +22,7 @@ The same file holds the lifetimes and the tags:
 | Name | `REVALIDATE` | `TAGS` | For |
 | --- | --- | --- | --- |
 | `catalogue` | 300 | `catalogue` | Products, categories, facets |
-| `settings` | 300 | `settings` | Delivery fees, delivery estimate, return window, box rules |
+| `settings` | 300 | `settings` | Delivery fees, delivery estimate, return window, box rules, the switches of "Notify me" and the newsletter, the contact details and profiles of the footer |
 | `legal` | 300 | `legal` | Legal texts |
 | `content` | 300 | `content` | FAQ and blog |
 | `reviews` | 300 | `reviews` | Published reviews |
