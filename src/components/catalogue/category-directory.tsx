@@ -15,10 +15,13 @@ const EAGER = 4;
  * One category of the page of all categories: the card of the shop's
  * category cards (`tileCardStyles`: white, soft corners, lifting under the
  * pointer), one link. The picture leads, four to three, with the arrow in
- * its corner that turns leaf under the pointer; a pill of glass on its
- * upper left corner says how many products the category holds; under the
- * picture the name and the tagline, two lines of it at most. The cards of
- * a line are of one height, the pictures of the page of one size.
+ * its corner that turns leaf under the pointer; under the picture the name
+ * and the tagline, two lines of it at most, and at the foot of the card a
+ * leaf pill that says how many products the category holds. The cards of a
+ * line are of one height and their pills stand on one line; the pictures of
+ * the page are of one size. Nothing lies on the picture but the arrow: the
+ * admin's pictures carry the name of the category along their upper edge,
+ * and a pill in that corner covered its first letters.
  *
  * The picture is the one the admin gave the category, cropped to the
  * tile; a category without one shows its icon in a medallion of glass on
@@ -62,11 +65,11 @@ function DirectoryCard({
               {category.tagline}
             </span>
           )}
-        </span>
-        {/* After the name in the page, so that the link is read "Rice,
-            …, 75 products"; shown on the picture's corner. */}
-        <span className="glass-soft text-ink absolute top-4 left-4 rounded-full px-2.5 py-1 text-xs leading-4 font-bold tabular-nums">
-          {countLabel}
+          <span className="mt-auto flex pt-2">
+            <span className="bg-leaf-50 text-leaf-800 rounded-full px-2.5 py-1 text-xs leading-4 font-bold tabular-nums">
+              {countLabel}
+            </span>
+          </span>
         </span>
       </IntentLink>
     </li>

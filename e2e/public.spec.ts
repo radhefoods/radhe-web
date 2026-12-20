@@ -470,11 +470,17 @@ test.describe("all categories", () => {
       links.map((link) => {
         const card = link.getBoundingClientRect();
         const tile = link.firstElementChild!.getBoundingClientRect();
+        const pill = [...link.querySelectorAll("span")]
+          .filter((span) => /^\d+ products?$/.test(span.textContent ?? ""))
+          .at(-1)!
+          .getBoundingClientRect();
         return {
           top: Math.round(card.top),
           height: card.height,
           tileWidth: tile.width,
           tileHeight: tile.height,
+          tileBottom: tile.bottom,
+          pillTop: pill.top,
         };
       }),
     );
@@ -485,6 +491,13 @@ test.describe("all categories", () => {
     const line = boxes.filter((box) => box.top === boxes[0].top);
     expect(line.length).toBeGreaterThan(1);
     expect(spread(line.map((box) => box.height))).toBeLessThanOrEqual(1);
+    // The count stands under the picture, never on it (the admin's
+    // pictures carry the category's name along their upper edge), and the
+    // counts of a line stand on one line.
+    for (const box of boxes) {
+      expect(box.pillTop).toBeGreaterThanOrEqual(box.tileBottom);
+    }
+    expect(spread(line.map((box) => box.pillTop))).toBeLessThanOrEqual(1);
 
     await expect(page.locator('link[hreflang="de"]')).toHaveAttribute(
       "href",
