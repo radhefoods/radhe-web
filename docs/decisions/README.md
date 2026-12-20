@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-20 | The profiles of the shop in the footer: Instagram, Facebook, X and Reddit with their official marks, in the buttons that had waited for the addresses; beside the logo below `xl` so that the footer grows by no line; the shop's tip and a spoken name that says a new tab opens |
 | 2026-12-18 | Fields the browser fills in keep the shop's look: one rule for every field, and the red of a refused field as a shadow |
 | 2026-12-18 | The newsletter field of the footer: the owner's direct sign-up without a confirming email, built against the API's new call; where what is agreed to stands, and the band gone only when the API says that it takes no sign-ups (the default since the evening of that day) |
 | 2026-12-18 | A newsletter field in the footer is asked for and waits for the API, which has no sign-up for visitors; the small line under the band's button is gone |

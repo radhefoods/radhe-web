@@ -325,7 +325,8 @@
     "copyPhone": "Telefonnummer kopieren",
     "copyAddress": "Adresse kopieren",
     "copied": "Kopiert",
-    "social": "Radhe Foods in den sozialen Medien"
+    "social": "Radhe Foods in den sozialen Medien",
+    "socialProfile": "Radhe Foods auf {network}, öffnet in einem neuen Tab"
   },
   "cart": {
     "title": "Ihr Warenkorb",

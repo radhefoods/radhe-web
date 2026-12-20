@@ -98,6 +98,10 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 
 `PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows Visa, Mastercard, American Express and PayPal as small inline SVGs in the brands' own colours, so no file of a card scheme is hosted. Each mark is a `role="img"` with the brand's name; the list takes a spoken name (`label`). Each sits in a white chip of 48 by 32 px (`h-8 w-12`, `rounded-lg`, a hairline ring), or with `look="pill"` in a white pill of 54 by 34 px (`h-[2.125rem] w-[3.375rem]`, `rounded-full`). These brand colours are the only colours in the shop outside the tokens. Used as pills in "Delivery and payment" on the product page, and as chips in the summary of the checkout and at the foot of the footer; which methods the shop accepts is in [features/payments.md](../features/payments.md).
 
+## Marks of the social networks
+
+`SocialLinks` (`src/components/shell/social-links.tsx`) draws the official marks of Instagram, Facebook, X and Reddit as inline SVGs, since `lucide-react` carries no brand marks: one path each on a field of 24 by 24, taken from Simple Icons (version 15), so no file of a network is hosted and no package was added. Unlike the payment marks they are filled with the colour of the text (`fill="currentColor"`): `ink-muted` at rest, leaf green under the pointer, and the system's colour in a forced-colours mode. Each stands in a round button of glass of 42 px. Their sizes even them out to the eye: Instagram 19 px, Facebook and Reddit (discs) 21 px, X (which fills its field to the corners) 17 px. The mark is `aria-hidden`; the link carries the name.
+
 ## Product pictures
 
 `ProductImage` (`src/components/catalogue/product-image.tsx`) renders a picture of the API. The API delivers three WebP sizes (320, 800 and 1600 px wide) with their dimensions; `srcSetOf` (`src/lib/catalogue/pictures.ts`) builds the `srcset`, the medium size is the `src`, and the addresses are used exactly as given.
@@ -158,6 +162,6 @@ Content that is on its way is a `Skeleton` in the shape of what will come: a `cl
 | --- | --- |
 | Product, category, banner and post pictures | WebP, from the API |
 | The logo | WebP (`public/brand`), PNG and SVG sources (`logo/`) |
-| Icons of the interface | Inline SVG from `lucide-react`; the payment marks as inline SVG |
+| Icons of the interface | Inline SVG from `lucide-react`; the payment marks and the marks of the social networks as inline SVG |
 | The brand icon | ICO, SVG and PNG |
 | The social picture | JPEG, 1200 by 630 px |

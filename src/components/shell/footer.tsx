@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
-import { CONTACT, SOCIAL_PROFILES, type SocialNetwork } from "@/config/contact";
+import { CONTACT } from "@/config/contact";
 import { Link } from "@/i18n/navigation";
 import type { LegalType } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
@@ -18,6 +18,7 @@ import { CopyButton } from "./copy-button";
 import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
 import { NewsletterBand } from "./newsletter-band";
+import { SocialLinks } from "./social-links";
 
 type Href = ComponentProps<typeof Link>["href"];
 
@@ -71,50 +72,6 @@ function Column({
         ))}
       </ul>
     </nav>
-  );
-}
-
-/** A profile is named by its network: a brand name reads the same in both languages. */
-const SOCIAL_NAME: Record<SocialNetwork, string> = {
-  instagram: "Instagram",
-  facebook: "Facebook",
-  youtube: "YouTube",
-  whatsapp: "WhatsApp",
-};
-
-/** The marks of the networks, drawn in the line of the other icons. */
-function SocialIcon({ network }: { network: SocialNetwork }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-[1.1875rem]"
-    >
-      {network === "instagram" && (
-        <>
-          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <path d="M17.5 6.5h.01" />
-        </>
-      )}
-      {network === "facebook" && (
-        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-      )}
-      {network === "youtube" && (
-        <>
-          <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
-          <path d="m10 15 5-3-5-3z" />
-        </>
-      )}
-      {network === "whatsapp" && (
-        <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
-      )}
-    </svg>
   );
 }
 
@@ -207,8 +164,8 @@ function ContactRow({
  * `src/config/contact.ts`). At its foot the small print, the payment
  * methods, the language and the way back to the top.
  *
- * The profiles show one round button each (`SOCIAL_PROFILES`); the row is
- * left out while the list is empty.
+ * The profiles show one round button each (`SocialLinks`): under the
+ * line about the shop from `xl`, beside the logo below it.
  *
  * @param publishedLegal the legal pages the admin has published
  *                       (`GET /v1/store/legal`), `null` when the API did
@@ -246,28 +203,16 @@ export async function Footer({
           )}
 
           <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-3 xl:grid-cols-[1.3fr_0.8fr_1fr_1.05fr_1.75fr]">
-            <div className="col-span-2 grid content-start justify-items-start gap-3.5 md:col-span-3 xl:col-span-1">
+            {/* Below `xl` the block spans the pane, and the profiles stand
+                at its right end in the line of the logo: a row of their
+                own would make the footer taller. From `xl` it is a column
+                with room under its text, and they stand there. */}
+            <div className="col-span-2 grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-3.5 md:col-span-3 xl:col-span-1 xl:grid-cols-1 xl:justify-items-start">
               <Logo className="h-11" />
-              <p className="text-ink-muted max-w-[36ch] text-[0.9375rem]">
+              <p className="text-ink-muted col-span-full max-w-[36ch] text-[0.9375rem]">
                 {t("about")}
               </p>
-              {SOCIAL_PROFILES.length > 0 && (
-                <ul aria-label={t("social")} className="flex flex-wrap gap-2">
-                  {SOCIAL_PROFILES.map((profile) => (
-                    <li key={profile.network}>
-                      <a
-                        href={profile.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={SOCIAL_NAME[profile.network]}
-                        className="ease-glass hover:text-leaf-600 grid size-[2.625rem] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform] duration-200 hover:-translate-y-[3px] hover:bg-white/95"
-                      >
-                        <SocialIcon network={profile.network} />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <SocialLinks className="max-xl:col-start-2 max-xl:row-start-1 max-xl:justify-self-end" />
             </div>
             <Column
               title={t("shop")}

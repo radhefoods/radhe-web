@@ -16,16 +16,23 @@ export const CONTACT = {
   ],
 } as const;
 
-export type SocialNetwork = "instagram" | "facebook" | "youtube" | "whatsapp";
+export type SocialNetwork = "instagram" | "facebook" | "x" | "reddit";
 
 /**
- * The profiles of the shop, in the order the footer shows them. Empty
- * until the owner names their addresses: the footer shows a round button
- * per entry and no row at all without one, so no button leads nowhere.
- *
- * @example { network: "instagram", href: "https://www.instagram.com/…" }
+ * The profiles of the shop on other sites, as the owner gave them on
+ * 2026-12-20, in the order the footer shows them: one round button per
+ * entry (`SocialLinks`), and no row at all for an empty list. A further
+ * network needs its name and its mark there.
  */
 export const SOCIAL_PROFILES: readonly {
   network: SocialNetwork;
   href: string;
-}[] = [];
+}[] = [
+  { network: "instagram", href: "https://www.instagram.com/radhefoods.de/" },
+  {
+    network: "facebook",
+    href: "https://www.facebook.com/profile.php?id=61594678580069",
+  },
+  { network: "x", href: "https://x.com/radhefoods_de" },
+  { network: "reddit", href: "https://www.reddit.com/user/radhefoods/" },
+];

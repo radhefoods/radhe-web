@@ -141,6 +141,98 @@ test.describe("help and legal pages", () => {
     expect(missing).toEqual([]);
   });
 
+  test("the footer leads to the profiles of the shop on other sites", async ({
+    page,
+    isMobile,
+  }) => {
+    const missing = missingTexts(page);
+    await page.goto("/en");
+    const footer = page.getByRole("contentinfo");
+    const profiles = footer
+      .getByRole("list", { name: "Radhe Foods on social media" })
+      .getByRole("link");
+    // The four profiles the owner named, in their order, each by the
+    // official mark of its network and each in a new tab.
+    await expect(profiles).toHaveCount(4);
+    expect(
+      await profiles.evaluateAll((links) =>
+        links.map((a) => [
+          a.getAttribute("aria-label"),
+          (a as HTMLAnchorElement).href,
+        ]),
+      ),
+    ).toEqual([
+      [
+        "Radhe Foods on Instagram, opens in a new tab",
+        "https://www.instagram.com/radhefoods.de/",
+      ],
+      [
+        "Radhe Foods on Facebook, opens in a new tab",
+        "https://www.facebook.com/profile.php?id=61594678580069",
+      ],
+      [
+        "Radhe Foods on X (Twitter), opens in a new tab",
+        "https://x.com/radhefoods_de",
+      ],
+      [
+        "Radhe Foods on Reddit, opens in a new tab",
+        "https://www.reddit.com/user/radhefoods/",
+      ],
+    ]);
+    for (const profile of await profiles.all()) {
+      await expect(profile).toHaveAttribute("target", "_blank");
+      await expect(profile).toHaveAttribute("rel", "noopener noreferrer");
+      await expect(profile.locator("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      // A round button a finger meets: 42 px each way.
+      const box = await profile.boundingBox();
+      expect(box?.width).toBeCloseTo(42, 0);
+      expect(box?.height).toBeCloseTo(42, 0);
+    }
+
+    // The buttons take no line of their own where the logo's block spans
+    // the pane: they stand in the line of the logo, at its right end.
+    const logo = await footer
+      .getByRole("img", { name: "Radhe Foods" })
+      .boundingBox();
+    const first = await profiles.first().boundingBox();
+    const wide = (page.viewportSize()?.width ?? 0) >= 1280;
+    if (logo && first) {
+      if (wide) expect(first.y).toBeGreaterThan(logo.y + logo.height);
+      else expect(first.y).toBeLessThan(logo.y + logo.height);
+    }
+
+    // Under the pointer and on keyboard focus a tip names the network; a
+    // touch opens none.
+    if (!isMobile) {
+      const tip = (name: string) => page.getByRole("tooltip", { name });
+      await profiles.first().scrollIntoViewIfNeeded();
+      await profiles.first().hover();
+      await expect(tip("Instagram")).toBeVisible();
+      // In steps, as a hand moves: the tip goes with the first movement
+      // outside the button and its tip, not with the leaving alone.
+      await page.mouse.move(0, 0, { steps: 8 });
+      await expect(tip("Instagram")).toHaveCount(0);
+      // The tip follows the focus of the keyboard.
+      await profiles.nth(1).focus();
+      await page.keyboard.press("Tab");
+      await expect(profiles.nth(2)).toBeFocused();
+      await expect(tip("X (Twitter)")).toBeVisible();
+    }
+
+    await page.goto("/de");
+    await expect(
+      footer
+        .getByRole("list", { name: "Radhe Foods in den sozialen Medien" })
+        .getByRole("link", {
+          name: "Radhe Foods auf Reddit, öffnet in einem neuen Tab",
+        }),
+    ).toHaveAttribute("href", "https://www.reddit.com/user/radhefoods/");
+    expect(missing).toEqual([]);
+  });
+
   test("the old address of the pre-order terms leads to the terms", async ({
     request,
   }) => {

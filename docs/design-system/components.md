@@ -149,7 +149,7 @@ Focus stays inside and Escape closes it. Body and footer add `env(safe-area-inse
 
 ## Tooltip
 
-`src/components/ui/tooltip.tsx`: a small `glass-dark` pill under a control (Radix `Tooltip`, `side="bottom"`, 8 px away, opens after 350 ms), on hover and on keyboard focus, never on touch. The control keeps its own spoken label; the tip is its description. `children` must take a ref. Used by the wishlist heart of the header.
+`src/components/ui/tooltip.tsx`: a small `glass-dark` pill under a control (Radix `Tooltip`, `side="bottom"`, 8 px away, opens after 350 ms), on hover and on keyboard focus, never on touch. The control keeps its own spoken label; the tip is its description. `children` must take a ref. Used by the wishlist heart of the header and by the buttons of the profiles in the footer (`SocialLinks`).
 
 ## Disclosure
 
