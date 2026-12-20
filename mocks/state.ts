@@ -348,6 +348,16 @@ export interface CustomerRecord {
     marketingOptInAt: string | null;
     marketingOptOutAt: string | null;
   };
+  /**
+   * What the API keeps for the yes that switched the news on (doc 29,
+   * `communication.marketingConsent`): where it was given, and whether it
+   * was given signed in to this account. `null` before the first yes. No
+   * route of the shop answers it; `GET /__mock/newsletter` does, for tests.
+   */
+  marketingConsent: {
+    source: "footer" | "profile";
+    signedIn: boolean;
+  } | null;
   createdAt: string;
   /** One line per pack size. */
   cart: { variantId: string; quantity: number }[];
@@ -672,6 +682,7 @@ export function newCustomer(input: {
       marketingOptInAt: null,
       marketingOptOutAt: null,
     },
+    marketingConsent: null,
     createdAt: now,
     cart: [],
     discountCode: null,

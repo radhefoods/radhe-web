@@ -15,6 +15,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { useErrorText } from "@/lib/api/error-text";
+import type { Customer } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { LEGAL_HREF } from "@/lib/legal/pages";
 
@@ -30,7 +31,10 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * Pressing the button is the yes; nothing is ticked for the visitor and
  * nothing else sends it. The same field serves a signed-in customer: with
  * the address of the account the API switches the news of that account
- * on, and the customer is read again so that the profile shows it.
+ * on, and the customer is read again so that the profile shows it. That
+ * customer is sent through the call of the account
+ * (`POST /v1/store/me/newsletter`), which renews a session that ran out:
+ * only so the API surely records the yes as given signed in.
  *
  * The footer shows the band only while the settings say
  * `newsletter.enabled`. When the sign-up was switched off after the page
@@ -55,8 +59,20 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await signUp(email, locale, (input) =>
-      api.subscribeNewsletter(input),
+    // Who is signed in, as the shop holds it at this press: nothing is
+    // asked anew for it. While that is not known yet the public call goes,
+    // as for a visitor.
+    const customer = client.getQueryData<Customer | null>(SESSION_QUERY_KEY);
+    const result = await signUp(
+      email,
+      locale,
+      (input) => api.subscribeNewsletter(input),
+      customer
+        ? {
+            email: customer.email,
+            send: (input) => api.subscribeAccountNewsletter(input),
+          }
+        : null,
     );
     setBusy(false);
     setOutcome(result);

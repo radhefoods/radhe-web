@@ -2,6 +2,7 @@ import { checkEmail, normalizeEmail } from "@/features/auth/validation";
 import type { Locale } from "@/i18n/routing";
 import { hasErrorCode } from "@/lib/api/errors";
 import type {
+  AccountNewsletterInput,
   NewsletterInput,
   NewsletterSubscribed,
   ShopSettings,
@@ -10,6 +11,13 @@ import type {
 // The newsletter field of the footer (doc 29): what one press of
 // "Subscribe" leads to. The address is subscribed at once; no email
 // follows, so nothing here ever says "check your inbox".
+//
+// There are two calls. The API keeps with every yes whether it was given
+// signed in, and the public call cannot renew a session that ran out (the
+// access cookie lives 15 minutes): a customer who signs up with the
+// address of the account would be recorded as a guest. So that customer
+// is sent through the call of the account, which the browser's client
+// repeats after renewing the session.
 
 /**
  * Whether the footer has the newsletter field. It has, unless the API
@@ -46,27 +54,66 @@ export const OUTCOME_TEXT = {
   later: "later",
 } as const satisfies Partial<Record<NewsletterOutcome["kind"], string>>;
 
+/** The signed-in customer, as far as a sign-up needs to know. */
+export interface NewsletterAccount {
+  /** The address of the account, as the session of the shop holds it. */
+  email: string;
+  /** The call of the account (`api.subscribeAccountNewsletter`). */
+  send: (input: AccountNewsletterInput) => Promise<NewsletterSubscribed>;
+}
+
+/**
+ * Whether the address typed is the one of the account: compared trimmed
+ * and in lower case, as the API stores both.
+ */
+export function isAccountAddress(typed: string, account: string): boolean {
+  return normalizeEmail(typed) === normalizeEmail(account);
+}
+
 /**
  * Signs an address up. The address is checked first, by the rule of the
  * shop's other forms, and one that fails is never sent. `consent: true`
  * is sent here and nowhere else: this function runs when the visitor
  * pressed "Subscribe" under the text of what is agreed to.
  *
- * @param locale the language of the page: the emails come in it
- * @param send   the call (`api.subscribeNewsletter`)
+ * Which call is sent (doc 29, "Which call the footer sends"):
+ *
+ * - signed in, and the address typed is the one of the account: the call
+ *   of the account, without an address and without a language;
+ * - signed in with any other address, or not signed in: the public call.
+ *
+ * When the call of the account finds the session over (the renewal was
+ * refused, `AUTH_TOKEN_INVALID`), the visitor is a guest: the public call
+ * follows, with the address typed. Whatever else either call answers is
+ * sorted the same way.
+ *
+ * @param locale  the language of the page: the emails of the public call
+ *                come in it
+ * @param send    the public call (`api.subscribeNewsletter`)
+ * @param account the signed-in customer; `null` for a visitor
  */
 export async function signUp(
   email: string,
   locale: Locale,
   send: (input: NewsletterInput) => Promise<NewsletterSubscribed>,
+  account: NewsletterAccount | null = null,
 ): Promise<NewsletterOutcome> {
   if (checkEmail(email) !== null) return { kind: "invalid" };
+  const asVisitor = () =>
+    send({ email: normalizeEmail(email), consent: true, locale });
+  const asCustomer = async (customer: NewsletterAccount) => {
+    try {
+      return await customer.send({ consent: true });
+    } catch (error) {
+      if (!hasErrorCode(error, "AUTH_TOKEN_INVALID")) throw error;
+      return asVisitor();
+    }
+  };
   try {
-    const answer = await send({
-      email: normalizeEmail(email),
-      consent: true,
-      locale,
-    });
+    const answer =
+      account !== null && isAccountAddress(email, account.email)
+        ? await asCustomer(account)
+        : await asVisitor();
     return { kind: answer.alreadySubscribed ? "already" : "subscribed" };
   } catch (error) {
     // The form sends nothing but the address the visitor typed: a refused

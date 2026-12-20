@@ -222,6 +222,7 @@ Every other code is shown as its sentence.
 | `STOCK_ALERTS_DISABLED` | same | Every "Notify me" control of the page goes |
 | `NEWSLETTER_DISABLED` | `src/components/shell/newsletter-band.tsx` | The band of the news leaves the footer; the sentence is never shown |
 | `VALIDATION_FAILED`, `RATE_LIMITED` (on a newsletter sign-up) | same | Sentences of the band's own: "Please enter a valid email address." with the field in red, "Please try again in a moment." (`signUp` in `src/features/newsletter/sign-up.ts`) |
+| `AUTH_TOKEN_INVALID` (on the newsletter call of the signed-in customer, after a refused renewal) | `src/features/newsletter/sign-up.ts` | Never shown: the session is over, so the public call follows with the address typed, and its answer is the one said |
 | `PRODUCT_VARIANT_NOT_FOUND` (on a request) | same | The control of that pack size goes |
 | `AUTH_TOKEN_INVALID`, `AUTH_REFRESH_INVALID`, `UNAUTHENTICATED`, `CUSTOMER_NOT_FOUND` (on a customer's request) | same | The visitor's form opens |
 | `STOCK_ALERT_TOKEN_INVALID`, and `VALIDATION_FAILED` on the two link pages (a token cut short) | `src/components/public/stock-alert-links.tsx` | "This link is no longer valid." in the place of the page's content |

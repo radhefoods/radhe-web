@@ -11,6 +11,9 @@ import { MOCK, createAccount, missingTexts, settled } from "./helpers";
 // subscribes with an email address, at once and without an account. The
 // field shows only while the settings say `newsletter.enabled`, and the
 // link of the emails leads to the page that unsubscribes customers too.
+// A signed-in customer who types the address of the account is sent through
+// the call of the account (`POST /v1/store/me/newsletter`), which renews a
+// session that ran out; everybody else through the public call.
 //
 // The shop reads the switch with the settings on its server and keeps them
 // for five minutes. `next dev` reads them afresh for a page that is asked
@@ -22,6 +25,7 @@ import { MOCK, createAccount, missingTexts, settled } from "./helpers";
 test.describe.configure({ timeout: 180_000 });
 
 const CALL = "**/v1/store/newsletter";
+const ACCOUNT_CALL = "**/v1/store/me/newsletter";
 
 test.beforeEach(async ({ page, request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -42,8 +46,49 @@ async function recordOf(request: APIRequestContext, email: string) {
   );
   return (await response.json()) as {
     subscriber: { email: string; locale: string; status: string } | null;
+    /** The account of the address: its news, and how the yes was given. */
+    account: {
+      marketingOptIn: boolean;
+      consent: { source: string; signedIn: boolean } | null;
+    } | null;
     unsubscribeToken: string;
   };
+}
+
+/** The sign-up calls the page sends from now on: which, and with what. */
+function signUpCalls(page: Page) {
+  const calls: { path: string; body: unknown }[] = [];
+  page.on("request", (call) => {
+    const { pathname } = new URL(call.url());
+    if (
+      call.method() === "POST" &&
+      (pathname === "/v1/store/newsletter" ||
+        pathname === "/v1/store/me/newsletter")
+    ) {
+      calls.push({
+        path: pathname,
+        body: JSON.parse(call.postData() ?? "null") as unknown,
+      });
+    }
+  });
+  return calls;
+}
+
+/**
+ * A customer, signed in, on a page of the shop that needs no account, with
+ * the session read: the band chooses its call by what the shop holds.
+ */
+async function signedInOn(page: Page, email: string, path = "/en/faq") {
+  await createAccount(page.request, { email });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("rf.session.v1", "1");
+  });
+  const read = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/v1/store/me" && response.ok(),
+  );
+  await page.goto(path);
+  await read;
 }
 
 /** The band of the news in the footer: its field, its button, its answer. */
@@ -73,8 +118,8 @@ function band(page: Page, language: "en" | "de" = "en") {
 }
 
 /** The answer of the API, said by the test instead of the mock. */
-const refuse = (page: Page, status: number, code: string) =>
-  page.route(CALL, (route) =>
+const refuse = (page: Page, status: number, code: string, call = CALL) =>
+  page.route(call, (route) =>
     route.fulfill({
       status,
       contentType: "application/json",
@@ -266,8 +311,10 @@ test("the band is not there while the shop takes no sign-ups", async ({
 
 test("a signed-in customer switches the news of the account on with the same field", async ({
   page,
+  request,
 }) => {
   const email = `news-${Date.now()}@example.com`;
+  const calls = signUpCalls(page);
   await createAccount(page.request, { email });
   await page.goto("/en/account/profile");
   const news = page.getByRole("checkbox", {
@@ -287,12 +334,182 @@ test("a signed-in customer switches the news of the account on with the same fie
   await field.fill(email);
   await button.click();
   await expect(answer).toHaveText("You are already subscribed.");
+  // Both presses went through the call of the account: no address and no
+  // language, only the yes. The yes is recorded as given signed in.
+  expect(calls).toEqual([
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+  ]);
+  expect((await recordOf(request, email)).account).toEqual({
+    marketingOptIn: true,
+    consent: { source: "footer", signedIn: true },
+  });
 
   // And the profile still switches them off.
   await news.uncheck();
   await expect(news).not.toBeChecked();
   await page.reload();
   await expect(news).not.toBeChecked();
+});
+
+test("the address typed decides which call a signed-in customer sends", async ({
+  page,
+  request,
+}) => {
+  const email = `news-${Date.now()}@example.com`;
+  const other = `other-${Date.now()}@example.com`;
+  await signedInOn(page, email);
+  const calls = signUpCalls(page);
+  const { field, button, answer } = band(page);
+
+  // Any other address: the public call, as for a visitor. Nothing shows
+  // that the address is the customer's.
+  await field.fill(other);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(field).toHaveValue("");
+  expect(calls).toEqual([
+    {
+      path: "/v1/store/newsletter",
+      body: { email: other, consent: true, locale: "en" },
+    },
+  ]);
+  expect(await recordOf(request, other)).toMatchObject({
+    subscriber: { status: "subscribed" },
+    account: null,
+  });
+  expect((await recordOf(request, email)).account).toMatchObject({
+    marketingOptIn: false,
+    consent: null,
+  });
+
+  // The address of the account, whatever its case and the spaces around
+  // it: the call of the account.
+  await field.fill(`  ${email.toUpperCase()} `);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  expect(calls.slice(1)).toEqual([
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+  ]);
+  expect((await recordOf(request, email)).account).toEqual({
+    marketingOptIn: true,
+    consent: { source: "footer", signedIn: true },
+  });
+});
+
+test("a visitor who types the address of an account is sent through the public call", async ({
+  page,
+  request,
+}) => {
+  const email = `news-${Date.now()}@example.com`;
+  // The account exists; this browser is not signed in to it.
+  await createAccount(request, { email });
+  await page.goto("/en/faq");
+  const calls = signUpCalls(page);
+  const { field, button, answer } = band(page);
+  await field.fill(email);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  expect(calls).toEqual([
+    {
+      path: "/v1/store/newsletter",
+      body: { email, consent: true, locale: "en" },
+    },
+  ]);
+});
+
+test("a session that ran out is renewed, and the yes is recorded as given signed in", async ({
+  page,
+  request,
+}) => {
+  const email = `news-${Date.now()}@example.com`;
+  await signedInOn(page, email);
+  const calls = signUpCalls(page);
+  // The access cookie lives 15 minutes; the page was open for longer.
+  await page.context().clearCookies({ name: "rf_customer_access" });
+  const { field, button, answer } = band(page);
+  await field.fill(email);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(field).toHaveValue("");
+  // Refused once, repeated after the renewal; the public call never went.
+  expect(calls).toEqual([
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+  ]);
+  expect((await recordOf(request, email)).account).toEqual({
+    marketingOptIn: true,
+    consent: { source: "footer", signedIn: true },
+  });
+});
+
+test("when the session is over the address typed is signed up as a guest's", async ({
+  page,
+  request,
+}) => {
+  const email = `news-${Date.now()}@example.com`;
+  await signedInOn(page, email);
+  const calls = signUpCalls(page);
+  // Neither cookie is left: the renewal is refused.
+  await page.context().clearCookies();
+  const { field, button, answer } = band(page);
+  await field.fill(email);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(field).toHaveValue("");
+  expect(calls).toEqual([
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+    {
+      path: "/v1/store/newsletter",
+      body: { email, consent: true, locale: "en" },
+    },
+  ]);
+  expect((await recordOf(request, email)).account).toEqual({
+    marketingOptIn: true,
+    consent: { source: "footer", signedIn: false },
+  });
+  // The shop knows that nobody is signed in any more.
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("rf.session.v1")),
+  ).toBeNull();
+});
+
+test("what the API refuses the call of the account is said as for the public call", async ({
+  page,
+}) => {
+  const email = `news-${Date.now()}@example.com`;
+  await signedInOn(page, email);
+  const { footer, heading, field, button, answer } = band(page);
+
+  await refuse(page, 429, "RATE_LIMITED", ACCOUNT_CALL);
+  await field.fill(email);
+  await button.click();
+  await expect(answer).toHaveText("Please try again in a moment.");
+  // The address stays, to be sent again.
+  await expect(field).toHaveValue(email);
+  await page.unroute(ACCOUNT_CALL);
+
+  await refuse(page, 400, "VALIDATION_FAILED", ACCOUNT_CALL);
+  await button.click();
+  await expect(answer).toHaveText("Please enter a valid email address.");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await page.unroute(ACCOUNT_CALL);
+
+  await refuse(page, 500, "INTERNAL_ERROR", ACCOUNT_CALL);
+  await button.click();
+  await expect(answer).toHaveText(
+    "Something went wrong on our side. Please try again.",
+  );
+  await page.unroute(ACCOUNT_CALL);
+
+  // The sign-up was switched off after the page was made: the band goes.
+  await refuse(page, 409, "NEWSLETTER_DISABLED", ACCOUNT_CALL);
+  await button.click();
+  await expect(heading).toHaveCount(0);
+  await expect(field).toHaveCount(0);
+  await expect(
+    footer.getByRole("heading", { name: "Help and contact" }),
+  ).toBeVisible();
 });
 
 test("the link of a newsletter email unsubscribes an address without an account", async ({

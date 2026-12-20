@@ -8,7 +8,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 
 | File | Holds |
 | --- | --- |
-| `mocks/server.ts` | The server, every route of the store API, and the test controls. The newsletter sign-up of 2026-12-18 lives here whole: a visitor's address gets a record, the address of an account switches the news of the account on, and the unsubscribe link serves both. It has no limit of sign-ups per minute, and an account made later does not take a record over |
+| `mocks/server.ts` | The server, every route of the store API, and the test controls. The newsletter sign-up of 2026-12-18 lives here whole: a visitor's address gets a record, the address of an account switches the news of the account on, and the unsubscribe link serves both. Since 2026-12-20 it has the call of the signed-in customer too (`POST /v1/store/me/newsletter`: `401 AUTH_TOKEN_INVALID` without a live session, a body of `consent: true` and nothing else), and it keeps with the yes that switches the news of an account on where it was given and whether signed in, as the API does: signed in for the call of the account and the switch of the profile, and for the public call only when it carries a live session of that very account. No route of the shop answers that record. It has no limit of sign-ups per minute, and an account made later does not take a record over |
 | `mocks/state.ts` | The state in memory: customers, sessions, carts, orders, wishlists |
 | `mocks/views.ts` | How the state becomes the answers of the API |
 | `mocks/data/` | The fixtures: catalogue, banners, FAQ, blog, discount codes |
@@ -70,8 +70,8 @@ Routes under `/__mock/` are not part of the real API. They do what an admin, Str
 | `POST /__mock/stock-alerts` | "Notify me": `{ enabled: true }` switches it on; `guestConfirmation: false` lets a visitor's request count without the confirmation link |
 | `GET /__mock/stock-alerts?email=…` | The requests of an address, each with its `status`, `locale`, `cycle` and the tokens its emails would carry (`confirmToken`, `unsubscribeToken`) |
 | `POST /__mock/stock-alerts/run` | What the API does every five minutes: the customers who wait for a pack size that can be ordered again are marked as told |
-| `POST /__mock/newsletter` | The newsletter field of the footer: `{ enabled: false }` switches the sign-up off (the settings say so, and `POST /v1/store/newsletter` answers `409 NEWSLETTER_DISABLED`). On at the start, as in the API |
-| `GET /__mock/newsletter?email=…` | What is recorded for an address without an account (`subscriber`: `email`, `locale`, `status`, `subscribedAt`; `null` for an address that never signed up or has an account) and `unsubscribeToken`, the token the link of its emails would carry (it begins with `n.`) |
+| `POST /__mock/newsletter` | The newsletter field of the footer: `{ enabled: false }` switches the sign-up off (the settings say so, and `POST /v1/store/newsletter` and `POST /v1/store/me/newsletter` answer `409 NEWSLETTER_DISABLED`). On at the start, as in the API |
+| `GET /__mock/newsletter?email=…` | What is recorded for an address without an account (`subscriber`: `email`, `locale`, `status`, `subscribedAt`; `null` for an address that never signed up or has an account), what the admin's list would read from the account of the address (`account`: `marketingOptIn`, and `consent` with `source` (`footer`, `profile`) and `signedIn` for the yes that switched the news on, `null` before the first yes; `account` is `null` for an address without an account) and `unsubscribeToken`, the token the link of its emails would carry (it begins with `n.`) |
 | `POST /__mock/order` | Moves an order along: process, dispatch, deliver, refund |
 | `POST /__mock/payment` | What Stripe would report about a payment page: settle, fail, expire |
 | `POST /__mock/stripe` | Online payment configured or not |

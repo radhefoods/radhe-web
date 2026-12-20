@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 import type { RequestOptions, Requester } from "./http";
 import type {
+  AccountNewsletterInput,
   AccountOverview,
   Address,
   AddressInput,
@@ -783,6 +784,22 @@ export function createStoreApi(request: Requester) {
      */
     subscribeNewsletter: (input: NewsletterInput, o?: CallOptions) =>
       localized<NewsletterSubscribed>("/v1/store/newsletter", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
+    /**
+     * The signed-in customer signs up with the address of the account
+     * (200): the news of the account are switched on, and the API records
+     * the yes as given signed in. It needs the session, so the browser's
+     * client renews one that ran out and repeats the call, which the
+     * public call above cannot. No address and no language are sent.
+     */
+    subscribeAccountNewsletter: (
+      input: AccountNewsletterInput,
+      o?: CallOptions,
+    ) =>
+      localized<NewsletterSubscribed>("/v1/store/me/newsletter", {
         ...o,
         method: "POST",
         body: input,

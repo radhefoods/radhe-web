@@ -2214,6 +2214,8 @@ Added on 2026-12-18 ([newsletter.md](../features/newsletter.md) has the long ver
 
 No email is sent in either case. With the address of an account the news of that account are switched on (`communication.marketingOptIn`, section 2), and `alreadySubscribed` says whether they were on already.
 
+The API keeps with every yes whether it was given signed in (the admin sees "Signed in" or "Guest"). This call counts a yes as signed in only when it carries the session of the account of the address, and it cannot renew a session that ran out: **a signed-in customer who signs up with the address of the account uses the call below.**
+
 **Possible Errors:**
 
 | Status | Code | When |
@@ -2221,6 +2223,45 @@ No email is sent in either case. With the address of an account the news of that
 | 400 | `VALIDATION_FAILED` | Not an email address, `consent` not `true`, an unknown `locale`, an unknown field. |
 | 409 | `NEWSLETTER_DISABLED` | The shop does not take sign-ups: hide the field. |
 | 429 | `RATE_LIMITED` | More than 5 sign-ups per minute from one IP address. |
+
+### `POST /v1/store/me/newsletter`
+
+Added on 2026-12-20.
+
+**Purpose:** The signed-in customer subscribes with the address of the account. The news of the account are switched on, and the yes is recorded as given signed in.
+
+**Authentication:** the customer session. `401 AUTH_TOKEN_INVALID` without one: renew the session and repeat the call, as for every call under `/v1/store/me`. Rate limit 5 per minute.
+
+**Request Body:**
+
+```json
+{ "consent": true }
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `consent` | boolean | yes | Must be `true`: the customer pressed "Subscribe" under the text of what is agreed to. |
+
+**Success Response (200):** as above, `{ "subscribed": true, "alreadySubscribed": false }`. The emails come in the language of the account.
+
+**Possible Errors:**
+
+| Status | Code | When |
+| ------ | ---- | ---- |
+| 400 | `VALIDATION_FAILED` | `consent` not `true`, an unknown field. |
+| 401 | `AUTH_TOKEN_INVALID` | No customer session. |
+| 409 | `NEWSLETTER_DISABLED` | The shop does not take sign-ups: hide the field. |
+| 429 | `RATE_LIMITED` | More than 5 sign-ups per minute. |
+
+**Which call the footer sends:**
+
+| The visitor | The address typed | Call |
+| --- | --- | --- |
+| Signed in | The address of the account | `POST /v1/store/me/newsletter` |
+| Signed in | Any other address | `POST /v1/store/newsletter` |
+| Not signed in | Any | `POST /v1/store/newsletter` |
+
+The switch in the profile (`PATCH /v1/store/me/communication`, section 2) is unchanged, and a yes given there is recorded as signed in too.
 
 **Unsubscribing** needs nothing new: the emails link to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for such an address as for a customer.
 

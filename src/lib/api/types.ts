@@ -2002,7 +2002,17 @@ export interface NewsletterInput {
   locale?: Locale;
 }
 
-/** The answer (200). No email follows a sign-up. */
+/**
+ * `POST /v1/store/me/newsletter`: the signed-in customer signs up. The
+ * address is the one of the account, and the emails come in its language:
+ * neither is sent.
+ */
+export interface AccountNewsletterInput {
+  /** Must be `true`: the customer pressed "Subscribe" under what is agreed to. */
+  consent: true;
+}
+
+/** The answer of both calls (200). No email follows a sign-up. */
 export interface NewsletterSubscribed {
   subscribed: true;
   /** True: the address was subscribed before this call, and nothing changed. */

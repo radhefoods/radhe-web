@@ -939,6 +939,7 @@ route("POST", "/v1/store/me/delete", (ctx) => {
     marketingOptInAt: null,
     marketingOptOutAt: null,
   };
+  customer.marketingConsent = null;
   customer.deletedAt = new Date().toISOString();
   db.referrals = db.referrals.filter(
     (record) =>
@@ -1036,6 +1037,11 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
     communication.whatsappOptInAt = body.whatsappOptIn ? now : null;
   }
   if (typeof body.marketingOptIn === "boolean") {
+    // A yes that switches the news on is kept as given signed in (doc 29);
+    // one in force keeps its first record.
+    if (body.marketingOptIn && !communication.marketingOptIn) {
+      customer.marketingConsent = { source: "profile", signedIn: true };
+    }
     communication.marketingOptIn = body.marketingOptIn;
     if (body.marketingOptIn) communication.marketingOptInAt = now;
     else communication.marketingOptOutAt = now;
@@ -2656,6 +2662,45 @@ route("POST", "/__mock/stock-alerts/run", () => ({
 
 // --- 29 Newsletter sign-up for visitors (doc 29) -----------------------------
 
+/** `409 NEWSLETTER_DISABLED` while the shop takes no sign-ups. */
+function requireNewsletter(): void {
+  if (!settings.newsletter.enabled) {
+    throw new HttpError(
+      409,
+      "NEWSLETTER_DISABLED",
+      "The newsletter sign-up is not offered at the moment.",
+    );
+  }
+}
+
+/**
+ * The yes of an account in the footer: switches its news on, as the switch
+ * in the profile does. `signedIn` is kept with a yes that switches them
+ * on; one in force keeps its first record.
+ */
+function subscribeAccount(customer: CustomerRecord, signedIn: boolean): Result {
+  db.newsletter.delete(customer.email);
+  const alreadySubscribed = customer.communication.marketingOptIn;
+  if (!alreadySubscribed) {
+    customer.communication.marketingOptIn = true;
+    customer.communication.marketingOptInAt = new Date().toISOString();
+    customer.marketingConsent = { source: "footer", signedIn };
+  }
+  return { body: { subscribed: true, alreadySubscribed } };
+}
+
+/**
+ * The customer a call is signed in as, if it is. On an open route a
+ * missing or expired session is no error: the sign-up is a guest's then.
+ */
+function sessionCustomer(ctx: Context): CustomerRecord | null {
+  try {
+    return requireCustomer(ctx);
+  } catch {
+    return null;
+  }
+}
+
 route("POST", "/v1/store/newsletter", (ctx) => {
   const body = objectBody(ctx.body, ["email", "consent", "locale"]);
   // Every refused field is named at once, as the API does.
@@ -2691,25 +2736,15 @@ route("POST", "/v1/store/newsletter", (ctx) => {
       problems,
     );
   }
-  if (!settings.newsletter.enabled) {
-    throw new HttpError(
-      409,
-      "NEWSLETTER_DISABLED",
-      "The newsletter sign-up is not offered at the moment.",
-    );
-  }
+  requireNewsletter();
   const now = new Date().toISOString();
   // The address of an account gets no record: the sign-up switches the
-  // news of that account on, as the switch in the profile does.
+  // news of that account on, as the switch in the profile does. The yes
+  // counts as given signed in only when the call carries a live session
+  // of that very account; this route cannot renew one that ran out.
   const customer = customerByEmail(email);
   if (customer) {
-    db.newsletter.delete(email);
-    const alreadySubscribed = customer.communication.marketingOptIn;
-    if (!alreadySubscribed) {
-      customer.communication.marketingOptIn = true;
-      customer.communication.marketingOptInAt = now;
-    }
-    return { body: { subscribed: true, alreadySubscribed } };
+    return subscribeAccount(customer, sessionCustomer(ctx)?.id === customer.id);
   }
   const known = db.newsletter.get(email);
   const alreadySubscribed = known?.status === "subscribed";
@@ -2726,6 +2761,23 @@ route("POST", "/v1/store/newsletter", (ctx) => {
   return { body: { subscribed: true, alreadySubscribed } };
 });
 
+// The signed-in customer, with the address of the account (2026-12-20).
+// Without a session `401 AUTH_TOKEN_INVALID`, which makes the shop's client
+// renew the session and repeat the call: the yes is known to be given
+// signed in.
+route("POST", "/v1/store/me/newsletter", (ctx) => {
+  const customer = requireCustomer(ctx);
+  const body = objectBody(ctx.body, ["consent"]);
+  if (body.consent !== true) {
+    throw validationFailed(
+      "consent",
+      "consent must be true: the customer agrees to get the newsletter",
+    );
+  }
+  requireNewsletter();
+  return subscribeAccount(customer, true);
+});
+
 // Not part of the real API: the admin's switch for the newsletter sign-up.
 route("POST", "/__mock/newsletter", (ctx) => {
   const body = objectBody(ctx.body, ["enabled"]);
@@ -2737,13 +2789,24 @@ route("POST", "/__mock/newsletter", (ctx) => {
 });
 
 // Not part of the real API: what is recorded for an address, and the token
-// the unsubscribe link of its emails would carry, for tests.
+// the unsubscribe link of its emails would carry, for tests. `account` is
+// what the admin's list would read from the account of the address: whether
+// its news are on, and how the yes in force was given.
 route("GET", "/__mock/newsletter", (ctx) => {
   const email = (ctx.url.searchParams.get("email") ?? "").toLowerCase();
   const subscriber = db.newsletter.get(email);
+  const customer = customerByEmail(email);
   return {
     body: {
       subscriber: subscriber ? { ...subscriber } : null,
+      account: customer
+        ? {
+            marketingOptIn: customer.communication.marketingOptIn,
+            consent: customer.marketingConsent
+              ? { ...customer.marketingConsent }
+              : null,
+          }
+        : null,
       unsubscribeToken: newsletterTokenOf(email),
     },
   };
