@@ -255,7 +255,6 @@
     "trustPay": "Sichere Zahlung an der Kasse",
     "trustDelivery": "Lieferung in ganz Deutschland",
     "trustFree": "Kostenlose Lieferung ab {amount}",
-    "trustFreeBox": "Kostenlose Lieferung ab {amount} pro Box (bis {weight})",
     "stepsTitle": "So funktioniert’s",
     "step1Title": "Auswählen",
     "step1Text": "Wählen Sie Ihre Lebensmittel aus dem, was auf Lager ist. Alle Preise inkl. MwSt.; die Lieferkosten sehen Sie im Warenkorb.",

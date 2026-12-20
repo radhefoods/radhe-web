@@ -41,7 +41,7 @@ A band above the header, from `lg`: a gradient from leaf through wheat and back 
 
 | Order | Promise | Shown |
 | --- | --- | --- |
-| 1 | "Free delivery from {amount}"; where delivery is priced by the box "Free delivery from {amount} per box (up to {weight})" | Only when the settings name an amount (`deliveryFee.freeFrom`) |
+| 1 | "Free delivery from {amount}", the same line where delivery is priced by the box (owner, 2026-12-20: without "per box (up to {weight})") | Only when the settings name an amount (`deliveryFee.freeFrom`) |
 | 2 | "Delivery across Germany" | Always |
 | 3 | "Secure payment at checkout" | Always |
 

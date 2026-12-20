@@ -255,7 +255,6 @@
     "trustPay": "Secure payment at checkout",
     "trustDelivery": "Delivery across Germany",
     "trustFree": "Free delivery from {amount}",
-    "trustFreeBox": "Free delivery from {amount} per box (up to {weight})",
     "stepsTitle": "How it works",
     "step1Title": "Choose",
     "step1Text": "Pick your groceries from what is in stock. Every price includes VAT; the delivery fee shows in your cart.",

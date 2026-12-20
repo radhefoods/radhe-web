@@ -4,7 +4,6 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { Category } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format/money";
-import { formatWeight } from "@/lib/format/weight";
 import { AccountMenu } from "./account-menu";
 import { AnnouncementBar } from "./announcement-bar";
 import { CartLink } from "./cart-link";
@@ -36,21 +35,21 @@ import { WishlistLink } from "./wishlist-link";
  * the menu button, and the tab bar at the bottom does the everyday
  * navigation; the header then scrolls away with the page.
  *
- * Where the shop prices delivery by the box (2026-11-20), the promise of
- * free delivery says so: "from … per box (up to … kg)".
+ * The promise of free delivery is one short line, "Free delivery from …",
+ * also where the shop prices delivery by the box (owner, 2026-12-20; from
+ * 2026-11-20 it had gone on "per box (up to … kg)"). What a box is and
+ * holds is said on the product page, in the cart and on "Delivery and
+ * payment".
  */
 export async function Header({
   locale,
   categories,
   freeFrom,
-  boxCapacity = null,
 }: {
   locale: Locale;
   categories: Category[];
   /** The order value from which delivery is free, or null when unknown. */
   freeFrom: number | null;
-  /** Under the box rules: the grams of goods one box holds; else null. */
-  boxCapacity?: number | null;
 }) {
   const [t, tHome] = await Promise.all([
     getTranslations("nav"),
@@ -60,12 +59,7 @@ export async function Header({
   const freeDelivery =
     freeFrom === null
       ? null
-      : boxCapacity !== null
-        ? tHome("trustFreeBox", {
-            amount: formatMoney(freeFrom, locale),
-            weight: formatWeight(boxCapacity, locale),
-          })
-        : tHome("trustFree", { amount: formatMoney(freeFrom, locale) });
+      : tHome("trustFree", { amount: formatMoney(freeFrom, locale) });
 
   return (
     <>

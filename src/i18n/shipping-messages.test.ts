@@ -262,9 +262,9 @@ describe("the delivery of the bill", () => {
 describe("what the shop promises and refuses", () => {
   it("says 'per box' where delivery is priced by the box", () => {
     const values = { amount: "€39.00", weight: "25 kg", fee: "€4.99" };
-    expect(english("home.trustFreeBox", values)).toBe(
-      "Free delivery from €39.00 per box (up to 25 kg)",
-    );
+    // The header's line stays short under the box rules too (owner,
+    // 2026-12-20): the product page and the hero's card say "per box".
+    expect(english("home.trustFree", values)).toBe("Free delivery from €39.00");
     expect(english("product.info.freeFromBox", values)).toBe(
       "Free from €39.00 per box (up to 25 kg)",
     );
@@ -273,8 +273,8 @@ describe("what the shop promises and refuses", () => {
     );
     expect(english("home.card.perBox", values)).toBe("Per box of up to 25 kg");
     const werte = { amount: "39,00 €", weight: "25 kg", fee: "4,99 €" };
-    expect(german("home.trustFreeBox", werte)).toBe(
-      "Kostenlose Lieferung ab 39,00 € pro Box (bis 25 kg)",
+    expect(german("home.trustFree", werte)).toBe(
+      "Kostenlose Lieferung ab 39,00 €",
     );
     expect(german("product.info.freeFromBox", werte)).toBe(
       "Kostenlos ab 39,00 € pro Box (bis 25 kg)",

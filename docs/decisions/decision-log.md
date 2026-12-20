@@ -2,6 +2,15 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The header's promise of free delivery without "per box" (2026-12-20)
+
+The owner, of the band above the header: "Free delivery from €49.00 per box (up to 30 kg) to Free delivery from €49.00".
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| The band says "Free delivery from €49.00" | `Header` (`src/components/shell/header.tsx`) writes `home.trustFree` whichever way delivery is priced; the text `home.trustFreeBox` is gone in both languages (German: "Kostenlose Lieferung ab 49,00 €"), and the header no longer takes the weight of a box | The owner's wording. It replaces the line of 2026-11-20, which followed the backend's document ("Under the box rules, say what it is") |
+| – | The other promises keep "per box": "Free from {amount} per box (up to {weight})" in "Delivery and payment" on the product page, "Per box of up to {weight}" on the ticket card of the home page, and the page "Delivery and payment" | The owner named the header's line alone. The amount frees one box, not the whole order, and these places, the cart and the checkout still say so before an order is placed |
+
 ## The pictures of the product page on one white card (2026-12-20)
 
 From a screenshot of the live product page (Acecook Hảo Hảo, Chilli & Lime Shrimp) with the owner's words: "The product image appears inside two nested containers with separate rounded borders, creating an unnecessary double-frame effect and excessive white space." They asked first for the cause ("the uploaded product image itself, image processing or frontend styling?") and for "a clean, seamless and consistent product image presentation across the entire website", and after the answer: "yes, build the single white card and write the API brief".

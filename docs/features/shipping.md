@@ -10,7 +10,7 @@ How the shop shows what delivery costs. The API knows two ways of pricing it: a 
 | **Code** | `src/features/cart/shipping.ts`, `src/components/cart/box-shipping.tsx`, `src/components/cart/bill-summary.tsx`, `src/components/cart/free-delivery-progress.tsx`, `src/features/catalogue/delivery-promise.ts`, `src/lib/format/weight.ts` |
 | **API** | [Cart](../api/endpoints.md#cart), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
 | **State** | None of its own: `shipping` and `delivery` of the bill, `shipping` and `deliveryFee` of the settings. The note on a lost free box is kept in the checkout page |
-| **Texts** | `shipping`; `cart` (`freeMissing`, `freeReached`, `freeFromLabel`, `delivery`, `deliveryFree`, `issue.too_heavy`); `home` (`trustFree`, `trustFreeBox`, `card.perBox`); `product.info`; `orders.boxes` |
+| **Texts** | `shipping`; `cart` (`freeMissing`, `freeReached`, `freeFromLabel`, `delivery`, `deliveryFree`, `issue.too_heavy`); `home` (`trustFree`, `card.perBox`); `product.info`; `orders.boxes` |
 | **Tests** | `e2e/shipping.spec.ts`, `e2e/checkout.spec.ts`, `src/features/cart/shipping.test.ts`, `src/i18n/shipping-messages.test.ts`, `src/lib/format/weight.test.ts`, `mocks/shipping.test.ts` |
 | **Backend reference** | [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), [reference/backend/box-based-shipping.md](../reference/backend/box-based-shipping.md) |
 
@@ -113,11 +113,11 @@ A discount code and coins are taken off the goods before the API counts the boxe
 
 | Place | Flat fee | By the box |
 | --- | --- | --- |
-| The band above the header, from `lg`, and the right end of the category bar, from 90 rem (`src/components/shell/header.tsx`) | "Free delivery from {amount}" | "Free delivery from {amount} per box (up to {weight})" |
+| The band above the header, from `lg` (`src/components/shell/header.tsx`) | "Free delivery from {amount}" | The same line (owner, 2026-12-20; from 2026-11-20 it had gone on "per box (up to {weight})") |
 | The ticket card of the home page's hero (`src/components/home/delivery-promise-card.tsx`) | The tiles "Delivery" and "Free from" | The same tiles, and under them "Per box of up to {weight}" |
 | "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`) | "Free from {amount}", or without a free tier "Delivery {fee} per order" | "Free from {amount} per box (up to {weight})", or "Delivery {fee} per box (up to {weight})" |
 
-Without `freeFrom` the header leaves the promise out in both places. No threshold, weight or fee is written into the shop.
+Without `freeFrom` the header leaves the promise out. No threshold, weight or fee is written into the shop.
 
 The page "Delivery and payment" (`/en/delivery-and-payment` · `/de/lieferung-und-zahlung`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`) lists the fees in full from the same settings: the steps of the flat fee, or, while `shipping.boxBased` is `true` and the box rules are complete, what a box holds, from which value of goods a box is free, and the fee per box by value. That page is described in [help and support](help-and-support.md).
 

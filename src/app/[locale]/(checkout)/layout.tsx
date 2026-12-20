@@ -29,7 +29,6 @@ export default async function CheckoutLayout({
         locale={locale}
         categories={categories}
         freeFrom={promise.freeFrom}
-        boxCapacity={promise.boxCapacity}
       />
       <main id="main" className="flex-1 pb-28 lg:pb-16">
         <AreaMessages area="checkout">{children}</AreaMessages>

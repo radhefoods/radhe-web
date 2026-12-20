@@ -34,7 +34,6 @@ export default async function ShopLayout({
         locale={locale}
         categories={categories}
         freeFrom={promise.freeFrom}
-        boxCapacity={promise.boxCapacity}
       />
       <InvitationNotice />
       <main id="main" className="flex-1">
