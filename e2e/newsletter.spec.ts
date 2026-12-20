@@ -502,8 +502,25 @@ test("what the API refuses the call of the account is said as for the public cal
   );
   await page.unroute(ACCOUNT_CALL);
 
+  // An API that does not know the call of the account yet (older than
+  // 2026-12-20): the public call follows, and the sign-up works as before.
+  await refuse(page, 404, "NOT_FOUND", ACCOUNT_CALL);
+  const calls = signUpCalls(page);
+  await button.click();
+  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(field).toHaveValue("");
+  expect(calls).toEqual([
+    { path: "/v1/store/me/newsletter", body: { consent: true } },
+    {
+      path: "/v1/store/newsletter",
+      body: { email, consent: true, locale: "en" },
+    },
+  ]);
+  await page.unroute(ACCOUNT_CALL);
+
   // The sign-up was switched off after the page was made: the band goes.
   await refuse(page, 409, "NEWSLETTER_DISABLED", ACCOUNT_CALL);
+  await field.fill(email);
   await button.click();
   await expect(heading).toHaveCount(0);
   await expect(field).toHaveCount(0);

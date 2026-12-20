@@ -84,8 +84,10 @@ export function isAccountAddress(typed: string, account: string): boolean {
  *
  * When the call of the account finds the session over (the renewal was
  * refused, `AUTH_TOKEN_INVALID`), the visitor is a guest: the public call
- * follows, with the address typed. Whatever else either call answers is
- * sorted the same way.
+ * follows, with the address typed. It follows too when the API does not
+ * know the call of the account (`404 NOT_FOUND`, an API older than
+ * 2026-12-20): the sign-up works there as it did before that day.
+ * Whatever else either call answers is sorted the same way.
  *
  * @param locale  the language of the page: the emails of the public call
  *                come in it
@@ -105,7 +107,10 @@ export async function signUp(
     try {
       return await customer.send({ consent: true });
     } catch (error) {
-      if (!hasErrorCode(error, "AUTH_TOKEN_INVALID")) throw error;
+      const publicCall =
+        hasErrorCode(error, "AUTH_TOKEN_INVALID") ||
+        hasErrorCode(error, "NOT_FOUND");
+      if (!publicCall) throw error;
       return asVisitor();
     }
   };

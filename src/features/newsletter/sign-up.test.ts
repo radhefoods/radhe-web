@@ -321,7 +321,24 @@ describe("which call a press of Subscribe sends", () => {
     }
   });
 
-  it("falls back to the public call for nothing but a session that is over", async () => {
+  it("sends the public call when the API does not know the call of the account yet", async () => {
+    const send = answers(false);
+    const account = accountRefuses(404, "NOT_FOUND");
+    const outcome = await signUp(ACCOUNT, "de", send, {
+      email: ACCOUNT,
+      send: account,
+    });
+    expect(account).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      email: ACCOUNT,
+      consent: true,
+      locale: "de",
+    });
+    expect(outcome).toEqual({ kind: "subscribed" });
+  });
+
+  it("falls back to the public call for nothing else", async () => {
     for (const [status, code] of [
       [400, "VALIDATION_FAILED"],
       [409, "NEWSLETTER_DISABLED"],
