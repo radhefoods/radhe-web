@@ -92,7 +92,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | `GET /v1/store/settings` | The server (`getSettings` in `src/features/catalogue/data.ts`), for "Delivery and payment" | 300 seconds (`REVALIDATE.settings`, tag `settings`) | `null`: the fallback sentences above |
 | `GET /v1/store/rewards/program` | The server, for "How it works" | 300 seconds | No coins section |
 
-"Delivery and payment" exports `revalidate = 300`, so a change of the fees in the admin panel shows within five minutes. Both pages are in the sitemap. The browser calls nothing.
+"Delivery and payment" is rendered at every visit (`revalidate = 0`, since 2026-12-20) from the settings the server keeps for 300 seconds, so a change of the threshold, the fees or the weight of a box in the admin panel shows within five minutes. Until then the page itself was kept for 300 seconds on top of the kept settings and could be two intervals behind, longer on a page nobody visited: the owner saw "up to 25 kg" on it while the panel and the product page said 30. Every figure of the fee section is the API's: the weight of a box (`shipping.boxCapacity`), the amount that frees a box (`shipping.freeThresholdPerBox`), the fee steps with their order values (`shipping.feeTiers`), or under the flat fee `deliveryFee.tiers`; the delivery time is `delivery.estimate` and the days to return `returns.windowDays`. Both pages are in the sitemap. The browser calls nothing.
 
 ## Ways to reach Radhe Foods
 

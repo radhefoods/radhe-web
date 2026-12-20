@@ -65,7 +65,8 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 | `/blog`, `/blog/category/[slug]`, `/blog/tag/[tag]` | Reads `searchParams` | At every request | Posts, categories, tags |
 | `/products/[slug]` | `revalidate = 300`; `generateStaticParams` returns `[]` | At its first visit, then kept and renewed after 300 s | The product, the related row, the popular row, settings, categories |
 | `/blog/[slug]` | `revalidate = 300`; `generateStaticParams` returns `[]` | At its first visit, then kept and renewed after 300 s | The post |
-| `/categories`, `/faq`, `/delivery-and-payment` | `revalidate = 300` | Built per language, renewed after 300 s | Categories and first products; the FAQ; the settings |
+| `/categories`, `/faq` | `revalidate = 300` | Built per language, renewed after 300 s | Categories and first products; the FAQ |
+| `/delivery-and-payment` | `revalidate = 0` | At every request (since 2026-12-20) | The settings (kept 300 s) |
 | `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal`, `/legal/shipping`, `/legal/refund-policy` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
 | `/how-it-works`, `/legal/cookies` | – | Built per language, renewed after 300 s | The rules of the coins; a file |
 | `/cart` | – | Built per language, renewed after 300 s | The settings; the cart itself is the browser's |
@@ -78,7 +79,7 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 
 Every page inside the shop frame also carries what `src/app/[locale]/(shop)/layout.tsx` reads: categories, settings and the published legal pages. The checkout carries the categories and the settings its layout reads for the same header. Addresses and files are in [routing](routing.md).
 
-The home page is rendered at every request on purpose: a page kept on top of kept data showed a price change later than the category pages did; rendered each time, both lag by the same 300 s at most ([decision log](../decisions/decision-log.md), "Home page, second look").
+The home page is rendered at every request on purpose: a page kept on top of kept data showed a price change later than the category pages did; rendered each time, both lag by the same 300 s at most ([decision log](../decisions/decision-log.md), "Home page, second look"). "Delivery and payment" is rendered at every request for the same reason: it states the delivery fee, and showed a box of 25 kg after the admin had set 30.
 
 | File | `dynamic` | Behaviour |
 | --- | --- | --- |

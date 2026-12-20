@@ -13,6 +13,7 @@ import {
 import { alternates, pageUrl, sameHref } from "@/lib/seo/alternates";
 import { JsonLd, webPageJsonLd } from "@/lib/seo/json-ld";
 import { sharedOpenGraph } from "@/lib/seo/open-graph";
+import { legalCard, legalPage } from "./legal-frame";
 import { LegalText } from "./legal-text";
 import {
   StaticLegalPage,
@@ -94,7 +95,7 @@ export async function LegalDocumentPage({
   const language = document.contentLanguage ?? locale;
 
   return (
-    <article className="container-page max-w-3xl py-6 sm:py-10">
+    <article className={legalPage}>
       <JsonLd
         data={webPageJsonLd({
           url: pageUrl(LEGAL_HREF[type], locale),
@@ -104,7 +105,7 @@ export async function LegalDocumentPage({
           modified: document.publishedAt,
         })}
       />
-      <div className="glass-strong space-y-6 rounded-3xl p-5 sm:p-8">
+      <div className={legalCard}>
         <header className="space-y-2">
           <h1 className="font-display text-ink text-3xl sm:text-4xl">
             {document.title}

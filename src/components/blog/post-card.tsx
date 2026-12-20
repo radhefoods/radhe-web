@@ -37,12 +37,12 @@ export async function PostCard({
   const Heading = headingLevel;
 
   return (
-    <article className="group surface hover:shadow-lift ease-glass flex h-full flex-col overflow-hidden rounded-2xl transition-[box-shadow,transform] duration-300 hover:-translate-y-1">
+    <article className="group surface hover:shadow-lift ease-glass hold-pointer relative flex h-full flex-col rounded-2xl transition-[box-shadow,transform,translate,scale] duration-300 hover:-translate-y-1">
       <Link
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="bg-mist block aspect-[16/9] overflow-hidden"
+        className="bg-mist block aspect-[16/9] overflow-hidden rounded-t-2xl [corner-shape:squircle]"
       >
         <PostImage
           image={post.featuredImage}

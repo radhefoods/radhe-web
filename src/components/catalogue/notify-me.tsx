@@ -287,7 +287,7 @@ export function NotifyMeBell({
         onFocus={warmUp}
         onClick={() => void tap()}
         className={cn(
-          "group/notify ease-glass inline-flex h-10 max-w-full min-w-10 shrink-0 items-center justify-center rounded-full pr-3.5 pl-[0.6875rem] whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.96] @max-[10.25rem]:pr-2.5 @max-[10.25rem]:pl-2 @max-[8.25rem]:pr-0 @max-[8.25rem]:pl-0 [&:lang(de)]:@max-[9.25rem]:pr-0 [&:lang(de)]:@max-[9.25rem]:pl-0",
+          "group/notify ease-glass inline-flex h-10 max-w-full min-w-10 shrink-0 items-center justify-center rounded-full pr-3.5 pl-[0.6875rem] whitespace-nowrap transition-[background-color,color,box-shadow,transform,translate,scale] duration-200 active:scale-[0.96] @max-[10.25rem]:pr-2.5 @max-[10.25rem]:pl-2 @max-[8.25rem]:pr-0 @max-[8.25rem]:pl-0 [&:lang(de)]:@max-[9.25rem]:pr-0 [&:lang(de)]:@max-[9.25rem]:pl-0",
           waiting
             ? "bg-leaf-50 text-leaf-800 shadow-[inset_0_0_0_1px_var(--color-leaf-200)]"
             : "text-leaf-700 hover:bg-leaf-50 bg-white shadow-[inset_0_0_0_1.5px_var(--color-leaf-600)]",

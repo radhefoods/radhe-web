@@ -30,7 +30,7 @@ export default async function CheckoutPage({ params }: Props) {
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link
           href="/cart"
-          className="ease-glass flex min-h-10 items-center gap-1 rounded-full bg-white/70 pr-3.5 pl-2 text-sm font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
+          className="ease-glass flex min-h-10 items-center gap-1 rounded-full bg-white/70 pr-3.5 pl-2 text-sm font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-white active:scale-[0.98]"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
           {t("back")}

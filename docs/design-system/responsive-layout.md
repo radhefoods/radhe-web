@@ -21,6 +21,7 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | --- | --- | --- |
 | `container-page` | `width: 100%`, `max-width: 84rem`, centred; `padding-inline` 1 rem, 1.5 rem from 40 rem, 2 rem from 64 rem | Every section of the shop frame: the header bar, the category bar, pages, the footer |
 | `max-w-[72.5rem]` | A narrower page | The checkout's page, under the header of the shop |
+| `max-w-3xl` | A column of text, 48 rem | "Delivery and payment", the FAQ, an article of the blog. The legal pages had it until 2026-12-20 and are as wide as the page since (`src/components/legal/legal-frame.ts`) |
 | `lg:max-w-[54rem]` | The search field, centred in the first row of the header | `src/components/shell/header.tsx` |
 | `lg:max-w-[80rem]` | The dark band as a rounded tile | The home page while no banner is live |
 | `sm:container-page` | Edge to edge on phones, inside the page from `sm` | The hero carousel |
@@ -39,7 +40,7 @@ The body is a column of at least the height of the window (`flex min-h-dvh flex-
 | Product lists and search (`wide`) | 2 | 2 | 3 | 4 | 5 | `src/components/catalogue/product-listing.tsx` |
 | The wishlist | 2 | 2 | 3 | 4 | 5 | `src/components/wishlist/wishlist-view.tsx` |
 | A row (`ProductRowItem`) | 44% of the row each: two and a sliver of the third | 3 | 3 | 4 | 5 | `src/components/home/product-row.tsx` |
-| All categories (cards with their sub-categories) | 1 | 1 | 2 | 2 | 2 | `src/components/catalogue/category-directory.tsx` |
+| All categories (picture cards) | 2 | 2 | 3 | 3 | 4 | `src/components/catalogue/category-directory.tsx` |
 | The blog | 1 | 2 | 2 | 3 | 3 | `src/components/blog/blog-listing.tsx` |
 
 A row bleeds into the gutter of the page on either side (`-mx-4 px-4`, `sm:-mx-6`, `lg:-mx-8`) so that a swipe on a phone runs edge to edge, snaps card by card (`snap-x snap-mandatory`, `scroll-px-*` equal to the gutter) and hides its scrollbar (`no-scrollbar`). The arrows show from `md`, and only while the row holds more than fits.

@@ -92,32 +92,27 @@ describe("rowTurn", () => {
   // Five cards of 228 px, 16 px apart, fill a row of 1204 px.
   const row = { width: 1204, card: 228, gap: 16 };
 
-  it("turns a row of the shop by one screen", () => {
-    expect(rowTurn("page", 1, { ...row, at: 0 })).toBe(1204);
-    expect(rowTurn("page", -1, { ...row, at: 1500 })).toBe(296);
-  });
-
-  it("moves a row of the admin's sections by one card per press", () => {
-    expect(rowTurn("card", 1, { ...row, at: 0 })).toBe(244);
-    expect(rowTurn("card", 1, { ...row, at: 244 })).toBe(488);
-    expect(rowTurn("card", -1, { ...row, at: 488 })).toBe(244);
-    expect(rowTurn("card", -1, { ...row, at: 244 })).toBe(0);
+  it("moves a row by one card per press", () => {
+    expect(rowTurn(1, { ...row, at: 0 })).toBe(244);
+    expect(rowTurn(1, { ...row, at: 244 })).toBe(488);
+    expect(rowTurn(-1, { ...row, at: 488 })).toBe(244);
+    expect(rowTurn(-1, { ...row, at: 244 })).toBe(0);
   });
 
   it("lands on the edge of a card when pressed while the row still moves", () => {
     // On its way from the first card to the second: the nearest counts.
-    expect(rowTurn("card", 1, { ...row, at: 90 })).toBe(244);
-    expect(rowTurn("card", 1, { ...row, at: 200 })).toBe(488);
-    expect(rowTurn("card", -1, { ...row, at: 300 })).toBe(0);
+    expect(rowTurn(1, { ...row, at: 90 })).toBe(244);
+    expect(rowTurn(1, { ...row, at: 200 })).toBe(488);
+    expect(rowTurn(-1, { ...row, at: 300 })).toBe(0);
   });
 
   it("never asks for a place before the start", () => {
-    expect(rowTurn("card", -1, { ...row, at: 0 })).toBe(0);
-    expect(rowTurn("card", -1, { ...row, at: 40 })).toBe(0);
+    expect(rowTurn(-1, { ...row, at: 0 })).toBe(0);
+    expect(rowTurn(-1, { ...row, at: 40 })).toBe(0);
   });
 
   it("turns by the screen while no card is measured", () => {
-    expect(rowTurn("card", 1, { ...row, card: null, at: 100 })).toBe(1304);
-    expect(rowTurn("card", 1, { ...row, card: 0, at: 100 })).toBe(1304);
+    expect(rowTurn(1, { ...row, card: null, at: 100 })).toBe(1304);
+    expect(rowTurn(1, { ...row, card: 0, at: 100 })).toBe(1304);
   });
 });

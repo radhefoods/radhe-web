@@ -54,7 +54,7 @@ function Figure({
     <li>
       <Link
         href={href}
-        className="ease-glass grid h-full grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 gap-y-0.5 rounded-[1.125rem] bg-white/55 px-4 py-3.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white/80"
+        className="ease-glass hold-pointer relative grid h-full grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 gap-y-0.5 rounded-[1.125rem] bg-white/55 px-4 py-3.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[transform,translate,scale,background-color] duration-200 [--lift:0.125rem] hover:-translate-y-0.5 hover:bg-white/80"
       >
         <span
           aria-hidden="true"

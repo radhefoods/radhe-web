@@ -703,7 +703,9 @@
 
 /* The quiet rim of the panel under the search field: it catches two of the
    prism's colours. Drawn above the content; takes no click. (The field
-   itself carried a flowing band of all of them until 2026-12-07.) */
+   itself carried a flowing band of all of them until 2026-12-07.) The rim
+   takes the panel's corners whole, their shape too: a round rim inside a
+   squircle panel showed as a second border at the corners (2026-12-20). */
 @utility prism-edge {
   &::after {
     content: "";
@@ -711,6 +713,7 @@
     inset: 0;
     z-index: 1;
     border-radius: inherit;
+    corner-shape: inherit;
     padding: 1.5px;
     pointer-events: none;
     background: linear-gradient(
@@ -727,6 +730,25 @@
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
+  }
+}
+
+/* A card that rises under the pointer keeps the pointer (2026-12-20). A
+   lifted card leaves a strip at its foot uncovered; a pointer resting
+   there was no longer over the card, the card fell back under it, rose
+   again, and so on with every frame: the card shook. While the card is
+   hovered, this strip belongs to it. `--lift` is how far the card rises
+   (4 px unless told). The card must be positioned and must not clip what
+   stands outside it. */
+@utility hold-pointer {
+  @media (hover: hover) {
+    &:hover::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      height: var(--lift, 0.25rem);
+    }
   }
 }
 

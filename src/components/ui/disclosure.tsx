@@ -58,7 +58,7 @@ export function Disclosure({
         </Heading>
         <span
           aria-hidden="true"
-          className="bg-ink/6 text-ink-subtle group-hover:bg-ink/10 grid size-8 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-200 ease-[var(--ease-glass)] group-open:rotate-180"
+          className="bg-ink/6 text-ink-subtle group-hover:bg-ink/10 grid size-8 shrink-0 place-items-center rounded-full transition-[transform,translate,scale,background-color] duration-200 ease-[var(--ease-glass)] group-open:rotate-180"
         >
           <ChevronDown className="size-4" strokeWidth={2.25} />
         </span>

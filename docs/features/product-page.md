@@ -173,13 +173,13 @@ Every number comes from the settings; nothing is promised that the API does not 
 
 | Settings | First row | Its second line |
 | --- | --- | --- |
-| A free-delivery amount above 0 | "Free delivery across Germany" | "Free from {amount}" |
-| The same, delivery priced by the box | "Free delivery across Germany" | "Free from {amount} per box (up to {weight})" |
+| A free-delivery amount above 0 | "Free delivery across Germany" | "Free delivery from {amount}" · "Kostenlose Lieferung ab {amount}" |
+| The same, delivery priced by the box | "Free delivery across Germany" | The same line (owner, 2026-12-20; "Free from {amount} per box (up to {weight})" from 2026-11-20 until then). What a box holds and what a further box costs is on the page the foot of the card leads to, and in the cart |
 | No free-delivery amount, a fee above 0 | "Delivery across Germany" | "Delivery {fee} per order", or "… per box (up to {weight})" |
 | No free-delivery amount, a fee of 0 | "Free delivery across Germany" | None |
 | The settings cannot be read | "Delivery across Germany" | None |
 
-The second row is always "Secure payment at checkout", "Card or PayPal on the secure page of Stripe" and the four marks (`PaymentMarks` with `look="pill"`). With the mock the first row reads "Free delivery across Germany" and "Free from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
+The second row is always "Secure payment at checkout", "Card or PayPal on the secure page of Stripe" and the four marks (`PaymentMarks` with `look="pill"`). With the mock the first row reads "Free delivery across Germany" and "Free delivery from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
 
 ### The three rows under the product
 

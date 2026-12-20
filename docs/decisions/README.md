@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-20 | Eight improvements from the owner's screenshots: the promise "Free delivery from {amount}" everywhere and "Delivery and payment" rendered at every visit; the 404 page and the page of all categories redesigned (the latter without sub-categories); why a product card shook under the pointer and how every lift now glides and rests; the legal pages as wide as the page; the rim of the search dropdown; the shape of the current page number; every row moving by one card |
 | 2026-12-20 | The layout of a homepage section (a row whose arrows move it by one card, or a grid of all items in the row's columns) and the footer from the API: contact details and profiles read from the settings, nothing of them written into the shop; what the live API answered that day (no phone number, a comma in the street line) |
 | 2026-12-20 | The header's promise of free delivery is "Free delivery from {amount}" also where delivery is priced by the box; the product page, the home page's card and "Delivery and payment" keep "per box" |
 | 2026-12-20 | The pictures of the product page on one white card: the glass box around the white tile is gone, the card is the surface of the product cards; equal margins inside the picture files are the API's to make |

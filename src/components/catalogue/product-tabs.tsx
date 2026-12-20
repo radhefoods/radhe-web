@@ -98,7 +98,7 @@ export function ProductTabs({
               tabIndex={on ? 0 : -1}
               onClick={() => setChosenKey(tab.key)}
               className={cn(
-                "ease-glass inline-flex min-h-11 flex-none items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-[color,background-color,transform] duration-200 active:scale-[0.97] lg:px-[1.125rem]",
+                "ease-glass inline-flex min-h-11 flex-none items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-[color,background-color,transform,translate,scale] duration-200 active:scale-[0.97] lg:px-[1.125rem]",
                 on
                   ? "bg-leaf-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_10px_18px_-10px_rgb(15_92_56/0.7)]"
                   : "text-ink-muted hover:bg-ink/5 hover:text-ink",

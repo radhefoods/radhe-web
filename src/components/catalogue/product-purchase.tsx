@@ -618,7 +618,7 @@ function BuyControls({
           href="/cart"
           aria-label={t("inCartNamed", { name })}
           className={cn(
-            "bg-leaf-50/90 text-leaf-800 hover:bg-leaf-100 ease-glass inline-flex items-center justify-center gap-2 rounded-full text-[0.9375rem] leading-tight font-bold whitespace-nowrap shadow-[inset_0_0_0_1.5px_rgb(21_122_75/0.22)] transition-[background-color,transform] duration-200 active:scale-[0.98] @min-[22rem]/buy:text-base",
+            "bg-leaf-50/90 text-leaf-800 hover:bg-leaf-100 ease-glass inline-flex items-center justify-center gap-2 rounded-full text-[0.9375rem] leading-tight font-bold whitespace-nowrap shadow-[inset_0_0_0_1.5px_rgb(21_122_75/0.22)] transition-[background-color,transform,translate,scale] duration-200 active:scale-[0.98] @min-[22rem]/buy:text-base",
             pill,
             justAdded && "animate-rise",
           )}

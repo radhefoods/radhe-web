@@ -122,7 +122,7 @@ export async function AuthPage({
             </ul>
             <Link
               href={switchHref}
-              className="group/ghost ease-glass mt-1 inline-flex min-h-12 items-center gap-[0.5625rem] rounded-full bg-white/14 px-[1.625rem] font-semibold shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.72)] transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-white/26 focus-visible:outline-white lg:mt-2 lg:min-h-13"
+              className="group/ghost ease-glass mt-1 inline-flex min-h-12 items-center gap-[0.5625rem] rounded-full bg-white/14 px-[1.625rem] font-semibold shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.72)] transition-[background-color,transform,translate,scale] duration-200 hover:-translate-y-px hover:bg-white/26 focus-visible:outline-white lg:mt-2 lg:min-h-13"
             >
               {up ? t("signIn") : t("createAccount")}
               <ArrowRight

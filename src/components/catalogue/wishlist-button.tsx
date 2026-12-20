@@ -89,7 +89,7 @@ const WishlistHeart = memo(function WishlistHeart({
         }
         onClick={toggle}
         className={cn(
-          "text-ink ease-glass grid shrink-0 place-items-center rounded-full transition-[color,box-shadow,background-color,transform] duration-200 hover:text-red-600 active:scale-90",
+          "text-ink ease-glass grid shrink-0 place-items-center rounded-full transition-[color,box-shadow,background-color,transform,translate,scale] duration-200 hover:text-red-600 active:scale-90",
           look === "tile"
             ? "glass-soft hover:shadow-lift size-9 hover:bg-white"
             : look === "plain"

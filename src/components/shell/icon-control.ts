@@ -5,7 +5,7 @@
  * header "Frosted Bar"; icon-only and minimal since 2026-10-16).
  */
 export const iconControl =
-  "relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2.5 text-ink transition-[background-color,color,transform] duration-200 ease-glass hover:bg-ink/7 aria-expanded:bg-ink/7 active:scale-[0.94]";
+  "relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2.5 text-ink transition-[background-color,color,transform,translate,scale] duration-200 ease-glass hover:bg-ink/7 aria-expanded:bg-ink/7 active:scale-[0.94]";
 
 /**
  * The count at the corner of a tool: white numerals on leaf, parted from

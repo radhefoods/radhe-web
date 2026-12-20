@@ -111,7 +111,7 @@ export async function BlogListing({
           <button
             type="submit"
             aria-label={t("search")}
-            className="leaf-gradient shadow-leaf absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-white transition-[filter,transform] duration-150 hover:brightness-[1.06] active:scale-95"
+            className="leaf-gradient shadow-leaf absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-white transition-[filter,transform,translate,scale] duration-150 hover:brightness-[1.06] active:scale-95"
           >
             <Search aria-hidden="true" className="size-4" strokeWidth={2.5} />
           </button>

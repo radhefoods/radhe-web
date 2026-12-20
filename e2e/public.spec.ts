@@ -424,7 +424,7 @@ test.describe("help and legal pages", () => {
 });
 
 test.describe("all categories", () => {
-  test("lists the parent categories group by group with their sub-categories, in both languages", async ({
+  test("shows every parent category as a card of one size, without its sub-categories, in both languages", async ({
     page,
   }) => {
     await page.goto("/en/categories");
@@ -433,8 +433,7 @@ test.describe("all categories", () => {
       "All categories",
     );
     const main = page.getByRole("main");
-    // The head of a category's card: its name, its tagline, its count.
-    // (The pill of the group "Rice, Flour & Dal" begins alike.)
+    // A card is one link: its name, its tagline, its count.
     const rice = main.getByRole("link", { name: /^Rice.*products$/ });
     await expect(rice).toHaveAttribute("href", "/en/category/rice");
     // The rice category of the mock has a picture of its own; a category
@@ -447,34 +446,46 @@ test.describe("all categories", () => {
     const spices = main.getByRole("link", { name: /^Spices.*products$/ });
     await expect(spices.locator("img")).toHaveCount(0);
     await expect(spices.locator("svg").first()).toBeVisible();
-    const sub = page.getByRole("list", { name: "Subcategories of Rice" });
-    await expect(
-      sub.getByRole("link", { name: "Basmati Rice" }),
-    ).toHaveAttribute("href", "/en/category/basmati-rice");
 
-    // The sub-categories are tiles of one width, whatever their names.
-    const widths = await page
-      .getByRole("list", { name: "Subcategories of Spices" })
-      .getByRole("link")
-      .evaluateAll((links) =>
-        links.map((link) => Math.round(link.getBoundingClientRect().width)),
-      );
-    expect(widths.length).toBeGreaterThan(1);
-    expect(new Set(widths).size).toBe(1);
-
-    // The groups of the header's bar head the page; a pill leads to each.
-    const groups = page.getByRole("navigation", {
-      name: "Groups of categories",
-    });
-    const staples = groups.getByRole("link", { name: "Rice, Flour & Dal" });
-    await expect(staples).toHaveAttribute("href", "#group-staples");
+    // One card per parent category; the pill beside the title counts them.
+    const cards = main.locator("li > a[href*='/category/']");
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(4);
     await expect(
-      main
-        .getByRole("region", { name: "Rice, Flour & Dal" })
-        .getByRole("link", { name: /^Rice.*products$/ }),
+      main.getByText(`${count} categories`, { exact: true }),
     ).toBeVisible();
-    await groups.getByRole("link").last().click();
-    await expect(page).toHaveURL(/#group-/);
+
+    // No sub-category on this page (owner, 2026-12-20): they stay in the
+    // header's menus and on the page of their category.
+    await expect(main.getByRole("link", { name: "Basmati Rice" })).toHaveCount(
+      0,
+    );
+    await expect(
+      main.getByRole("list", { name: /^Subcategories of/ }),
+    ).toHaveCount(0);
+
+    // The pictures of the page are of one size, and the cards of a line
+    // of one height, whatever the length of a name or a tagline.
+    const boxes = await cards.evaluateAll((links) =>
+      links.map((link) => {
+        const card = link.getBoundingClientRect();
+        const tile = link.firstElementChild!.getBoundingClientRect();
+        return {
+          top: Math.round(card.top),
+          height: card.height,
+          tileWidth: tile.width,
+          tileHeight: tile.height,
+        };
+      }),
+    );
+    const spread = (values: number[]) =>
+      Math.max(...values) - Math.min(...values);
+    expect(spread(boxes.map((box) => box.tileWidth))).toBeLessThanOrEqual(1);
+    expect(spread(boxes.map((box) => box.tileHeight))).toBeLessThanOrEqual(1);
+    const line = boxes.filter((box) => box.top === boxes[0].top);
+    expect(line.length).toBeGreaterThan(1);
+    expect(spread(line.map((box) => box.height))).toBeLessThanOrEqual(1);
+
     await expect(page.locator('link[hreflang="de"]')).toHaveAttribute(
       "href",
       "http://localhost:3001/de/kategorien",
@@ -485,12 +496,10 @@ test.describe("all categories", () => {
       "Alle Kategorien",
     );
     await expect(
-      // The head of the category's card; the pill of its group and the
-      // tile of a sub-category start alike.
       page.getByRole("main").getByRole("link", { name: /^Reis.*Produkte$/ }),
     ).toHaveAttribute("href", "/de/kategorie/reis");
     await expect(
-      page.getByRole("navigation", { name: "Gruppen der Kategorien" }),
+      page.getByRole("main").getByText(`${count} Kategorien`, { exact: true }),
     ).toBeVisible();
   });
 });

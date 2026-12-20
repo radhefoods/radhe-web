@@ -150,8 +150,7 @@
       "deliveryFree": "Free delivery across Germany",
       "fee": "Delivery {fee} per order",
       "feeFree": "Free delivery",
-      "freeFrom": "Free from {amount}",
-      "freeFromBox": "Free from {amount} per box (up to {weight})",
+      "freeFrom": "Free delivery from {amount}",
       "feeBox": "Delivery {fee} per box (up to {weight})",
       "paymentText": "Card or PayPal on the secure page of Stripe",
       "paymentMethods": "Accepted payment methods",
@@ -174,7 +173,7 @@
     "categoriesIntro": "Every category of the shop at a glance. Pick one to see its products.",
     "categoriesDescription": "All categories of Radhe Foods: rice, flour, dal, spices, snacks and more, in stock and delivered across Germany.",
     "categoriesEmpty": "No categories to show right now. Please try again later.",
-    "categoriesGroups": "Groups of categories",
+    "categoriesCount": "{count, plural, one {# category} other {# categories}}",
     "searchTitle": "Results for “{query}”",
     "resultCount": "{count, plural, =0 {No products} one {# product} other {# products}}",
     "subcategories": "In this category",
@@ -354,7 +353,7 @@
     "totalNote": "Tax included.",
     "freeMissing": "Add <strong>{amount}</strong> more for free delivery",
     "freeReached": "Delivery is free for this order",
-    "freeFromLabel": "Free from {amount}",
+    "freeFromLabel": "Free delivery from {amount}",
     "checkout": "Go to checkout",
     "signInHint": "Continue to checkout: sign in, create an account, or order as a guest.",
     "payNote": "You pay in the next step, by card or PayPal.",
@@ -1411,9 +1410,31 @@
     "dismiss": "Hide this note"
   },
   "notFound": {
+    "eyebrow": "Error 404",
     "title": "Page not found",
-    "text": "This page does not exist or has moved.",
-    "home": "Back to the shop"
+    "text": "This page does not exist or has moved. Maybe the address has a typo, or the product is no longer in the shop.",
+    "home": "Back to the shop",
+    "products": "See all products",
+    "waysTitle": "Where to next",
+    "ways": {
+      "categories": {
+        "title": "All categories",
+        "text": "Every aisle of the shop at a glance"
+      },
+      "wishlist": {
+        "title": "Your wishlist",
+        "text": "The products you saved for later"
+      },
+      "delivery": {
+        "title": "Delivery and payment",
+        "text": "Fees, delivery time and how you pay"
+      },
+      "help": {
+        "title": "Questions and answers",
+        "text": "Orders, delivery, returns and your account"
+      }
+    },
+    "popular": "Popular categories"
   },
   "errors": {
     "NETWORK_ERROR": "We could not reach the shop. Check your internet connection and try again.",

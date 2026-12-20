@@ -44,7 +44,7 @@ Of the three only `glass-pop` sets `corner-shape: squircle`. Four utilities add 
 | --- | --- | --- |
 | `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The pane of the footer, the greeting of the account's overview |
 | `glass-light` | A round light of 340 px that follows the pointer: the pane sets `--lx` and `--ly` in pixels from its top left corner; until then the light rests near the upper left (`::before`, under the content) | The dropdown of the search |
-| `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content) | The dropdown of the search |
+| `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content). The rim takes the corners of its pane whole, the radius and the shape (`border-radius: inherit`, `corner-shape: inherit`): a pane of glass has squircle corners where the browser draws them, and a rim with round corners inside it showed as a second border at the corners (owner, 2026-12-20) | The dropdown of the search |
 
 The prism colours are in [README.md](README.md#prism-the-search-only).
 

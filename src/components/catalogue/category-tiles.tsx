@@ -18,9 +18,8 @@ import type { ComponentProps } from "react";
  * picture of their first product. As a section of the admin's homepage
  * (doc 30) the row shows the categories of the section, without stand-ins,
  * its "See all" can be missing (`href: null`), the first pictures of
- * the first section load at once (`eager`), an arrow moves the row by one
- * card (`step`), and with `grid` the cards all show at once in rows
- * (`SectionGrid`) instead of in a row.
+ * the first section load at once (`eager`), and with `grid` the cards all
+ * show at once in rows (`SectionGrid`) instead of in a row.
  */
 export async function CategoryTiles({
   id,
@@ -33,7 +32,6 @@ export async function CategoryTiles({
   standIns = {},
   linkLook,
   eager = 0,
-  step,
   grid = false,
 }: {
   id: string;
@@ -52,8 +50,6 @@ export async function CategoryTiles({
   linkLook?: ComponentProps<typeof ProductRow>["linkLook"];
   /** How many of the first pictures load at once instead of lazily. */
   eager?: number;
-  /** Passed on to the row: how far an arrow moves it. */
-  step?: ComponentProps<typeof ProductRow>["step"];
   /** Every card at once in rows, without arrows, instead of the row. */
   grid?: boolean;
 }) {
@@ -79,7 +75,7 @@ export async function CategoryTiles({
   return grid ? (
     <SectionGrid {...head}>{cards}</SectionGrid>
   ) : (
-    <ProductRow {...head} labels={labels} step={step}>
+    <ProductRow {...head} labels={labels}>
       {cards}
     </ProductRow>
   );

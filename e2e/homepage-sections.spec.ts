@@ -639,7 +639,7 @@ test.describe("the display layout of a section", () => {
     }
   });
 
-  test("a row of the built-in page still turns by the screen", async ({
+  test("a row of the built-in page moves by one card too", async ({
     page,
     isMobile,
   }) => {
@@ -655,18 +655,28 @@ test.describe("the display layout of a section", () => {
       name: "Scroll forward",
     });
     await forward.scrollIntoViewIfNeeded();
-    // One press moves the row three cards on, not one. Pressed again while
-    // the page does not take presses yet (`next dev` sends the page before
-    // its script).
-    await expect(async () => {
-      if ((await scrolled(page, title)).left === 0) await forward.click();
-      await expect
+    // One press moves the row one card on, not the three of a screen
+    // (every row of the shop since 2026-12-20). Pressed again while the
+    // page does not take presses yet (`next dev` sends the page before its
+    // script).
+    const at = (cardsOn: number) =>
+      expect
         .poll(
-          async () => Math.abs((await scrolled(page, title)).left - 3 * card),
+          async () =>
+            Math.abs((await scrolled(page, title)).left - cardsOn * card),
           { timeout: 2000 },
         )
         .toBeLessThanOrEqual(2);
+    await expect(async () => {
+      if ((await scrolled(page, title)).left === 0) await forward.click();
+      await at(1);
     }).toPass();
+    await forward.click();
+    await at(2);
+    await region(page, title)
+      .getByRole("button", { name: "Scroll back" })
+      .click();
+    await at(1);
   });
 
   test("a layout the shop does not know is laid out as the row", async ({

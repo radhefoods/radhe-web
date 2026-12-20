@@ -108,7 +108,7 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 
 | Element | Under the pointer | Pressed |
 | --- | --- | --- |
-| `ProductCard`, `CategoryCard` | Rises 4 px (`hover:-translate-y-1`) with `shadow-lift`, 300 ms in the glass easing; the picture grows to 105% in 500 ms (`motion-safe:` only) | – |
+| `ProductCard`, `CategoryCard`, `BrandCard`, a card of the blog, a card of the page of all categories, a tile of the "not found" page | Rises 4 px (`hover:-translate-y-1`) with `shadow-lift`, 300 ms in the glass easing, and holds the pointer (`hold-pointer`, below); the picture grows to 105% in 500 ms (`motion-safe:` only) | – |
 | `Button` | Deeper glow or tint, 200 ms | `scale(0.98)` |
 | The tools of the header (wishlist, account, cart) | A breath of grey (`ink` at 7 %), 200 ms; the heart turns red and fills faintly, the cart nods (`animate-wiggle`) | `scale(0.94)` |
 | Arrows of a row, page numbers | Frosted white, leaf word, 200 ms | `scale(0.95)` |
@@ -134,6 +134,19 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 | The chevron of a `details`, of a menu item, of a group | Turns 180° while open, 150 to 300 ms | – |
 
 A row's scroll box keeps vertical padding (taken back by a negative margin) so that a card that lifts is never cut.
+
+### A lift that glides and holds the pointer
+
+Two faults made a product card shake under the pointer until 2026-12-20 (owner: "the card continuously vibrates or shakes slightly instead of remaining stable"); both are closed for every element that lifts.
+
+| Fault | Cause | Cure |
+| --- | --- | --- |
+| The lift jumped instead of gliding | Tailwind 4 moves and sizes with the properties `translate` and `scale`; a transition that lists its properties by hand and named only `transform` (`transition-[box-shadow,transform]`) animated neither. Forty such lists in the shop, so every lift, every press and the entrance of the search dropdown were instant | Every hand-written list names `transform,translate,scale`. `src/components/motion.test.ts` reads the source and fails on a list that names `transform` alone |
+| A pointer resting on the lowest 4 px of a card flipped the hover with every frame | The lifted card no longer covered that strip, so the pointer was off the card, the card fell back under it, was hovered again, and so on | `hold-pointer` (`src/app/globals.css`): while the card is hovered, a strip as high as the lift (`--lift`, 4 px unless told) under its foot belongs to it (`::after`). The card must be positioned and must not clip what stands outside it, so the card of the blog rounds its picture itself instead of clipping the whole card |
+
+`hold-pointer` is on the product card, the category and brand card, the card of the blog, the cards of orders and reports (`--lift: 0.125rem`), the figures of the account's overview, the buttons of the profiles in the footer (`--lift: 3px`) and the tiles of the "not found" page. A thumbnail of the product page (2 px) clips its picture and has no such strip.
+
+**Worked example.** A card of 411 px stands with its foot at 600 px. The pointer rests at 598 px. Hovered, the card rises 4 px, its foot is at 596 px, and the strip from 596 to 600 px is the card's: the pointer is still on it, and the card rests. Moved to 601 px, the pointer is off the card and the strip, and the card comes down once.
 
 ## Reduced motion
 
@@ -165,7 +178,7 @@ So every CSS animation and transition ends at once in its final state, the shimm
 ## Rules for adding motion
 
 1. Motion answers something the customer did or reports something that changed. Nothing moves to decorate.
-2. Animate `transform` and `opacity`. A size is animated only where the code already does (the height of the search dropdown, of the header's first row and of the search field, the fold of a `details` and of the announcement band, the width of a bar).
+2. Animate `transform` and `opacity`; in a hand-written list of transition properties that means `transform,translate,scale` (and `rotate` where something turns), since the utilities that move and size an element set those properties. A size is animated only where the code already does (the height of the search dropdown, of the header's first row and of the search field, the fold of a `details` and of the announcement band, the width of a bar).
 3. Use `ease-glass` and a duration from the tables: 150 to 220 ms for a control, 260 to 420 ms for a panel. Longer only for a journey across the page.
 4. An animation that should repeat on a change is mounted afresh by `key` (`<span key={value} className="animate-count-pop">`), not restarted by script.
 5. An animation of an entrance runs when it follows an action, not when a page opens with the state already there (`unfolds` in `AddToCart`).

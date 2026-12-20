@@ -54,7 +54,7 @@ export function IssuesList() {
         <ul className="flex flex-col gap-3">
           {issues.map((issue) => (
             <li key={issue.issueNumber}>
-              <article className="glass-strong hover:shadow-lift ease-glass relative flex flex-col gap-2 rounded-2xl p-4 transition-[box-shadow,transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
+              <article className="glass-strong hover:shadow-lift ease-glass hold-pointer relative flex flex-col gap-2 rounded-2xl p-4 transition-[box-shadow,transform,translate,scale,background-color] duration-300 [--lift:0.125rem] hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="text-lg font-bold">
                     <Link

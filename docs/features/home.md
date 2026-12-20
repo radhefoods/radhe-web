@@ -69,7 +69,7 @@ Since 2026-12-20 each section carries `displayLayout`, the admin's choice for th
 
 | `displayLayout` | What shows | Arrows | Component |
 | --- | --- | --- | --- |
-| `horizontal_scroll` | One row that moves sideways, as before: it scrolls smoothly, follows a finger and snaps card by card | From `md`, while the row holds more than fits. One press moves the row by **one card** | `ProductRow` with `step="card"` |
+| `horizontal_scroll` | One row that moves sideways, as before: it scrolls smoothly, follows a finger and snaps card by card | From `md`, while the row holds more than fits. One press moves the row by **one card** | `ProductRow` |
 | `full_grid` | Every item at once, in as many lines as they need. Nothing scrolls sideways | None | `SectionGrid` in `src/components/home/section-grid.tsx` |
 | Missing, or any other value | The row: an API older than 2026-12-20 sends none, and a later API may know a layout this shop does not | As the row | `sectionLayout` in `src/features/catalogue/homepage.ts` |
 
@@ -142,7 +142,7 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | Whether the admin's sections or the built-in regions show | The sections, when the answer says `enabled: true` and holds a section the page can show; else the built-in regions (`homepageSections`) | The API's switch; the shop only reads it |
 | What a section holds, in which order, how many, and whether sold-out products are in it | Shown as answered: nothing is sorted, filtered, cut or filled up | The API ([homepage.md](../reference/backend/homepage.md), section 2) |
 | How a section is laid out | As its `displayLayout` says: `full_grid` is the grid, everything else the row (`sectionLayout`). The layout changes nothing about which items show, their order or their number | The API stores the admin's choice; how a row and a grid look is the shop's |
-| How far an arrow moves a row | A row of an admin's section: one card (`rowTurn` with `"card"`). Every other row of the shop (the built-in rows of the home page, the rows of the product page and of the cart): one screen, as before | The shop |
+| How far an arrow moves a row | One card, for every row of the shop: the rows of the admin's sections, the built-in rows of the home page, the rows of the product page and of the cart (`rowTurn`; owner, 2026-12-20: "I want the carousel to move only one product per click". The rows outside the admin's sections moved by one screen until then). The distance is measured at the press: the width of the row's first card plus the gap of the row | The shop |
 | A section of a type the shop does not know, or without an item | Passed over. The API answers neither today; a later type would otherwise break the page | The browser's side of the shop |
 | "See all" with an address that is no `https://` address (external) or no path of the shop (internal) | No link. The API refuses such addresses already | The shop, as a second guard |
 | A "See all" path the shop does not know by name, or one with `#` | Used as it is; the proxy adds the language, as for a banner | The shop |
@@ -156,7 +156,7 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 
 **Worked example, "See all" of three sections.** A section "Angebote" with `seeAll: { linkUrl: null, target: "deals" }` links to `/de/produkte?onSale=1` on the German page. One with `linkUrl: "/products?brand=MDH"` links to `/de/produkte?brand=MDH`: the path is translated, the query string kept. One with `linkUrl: "https://example.com/recipes", isExternal: true` opens that address in a new tab. A section with `seeAll: null` has no link at all.
 
-**Worked example, one card per press.** At 1280 px a row shows five cards of 230.4 px, 16 px apart, so card `n` begins 246.4 px times `n` from the row's start. The row stands at its start. "Scroll forward" scrolls it to 246.4 px: the second card is now the first in view. Pressed again while the row is still on its way, at 200 px, the row counts from the card it is nearest to (card 1) and goes to card 2, 492.8 px: a press always lands on the edge of a card (`rowTurn`). "Scroll back" at the start does nothing; the button is dimmed there. A built-in row of the same width moves by its own width per press, about 1280 px: one screen.
+**Worked example, one card per press.** At 1280 px a row shows five cards of 230.4 px, 16 px apart, so card `n` begins 246.4 px times `n` from the row's start. The row stands at its start. "Scroll forward" scrolls it to 246.4 px: the second card is now the first in view. Pressed again while the row is still on its way, at 200 px, the row counts from the card it is nearest to (card 1) and goes to card 2, 492.8 px: a press always lands on the edge of a card (`rowTurn`). "Scroll back" at the start does nothing; the button is dimmed there. At 800 px the same row shows three cards of 240 px: a press moves it by 256 px, one card, and two cards stay in view from before.
 
 **Worked example, a grid.** A section "Deals & Offers" with `displayLayout: "full_grid"` answers ten products. At 1280 px they stand in two lines of five; at 800 px in three lines of three and one card; on a phone in five lines of two. No arrow shows at any width, and "See all" stands beside the heading as in a row.
 
@@ -209,7 +209,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | Screen reader | A region named "Offers and news", each slide a group "Slide 1 of 3", the dots buttons "Go to slide 1"; slides that are not shown cannot be reached |
 | Pictures | The first loads at once with high priority, the others lazily; the browser picks one of the API's three widths |
 
-**The rows.** Two cards and a sliver on phones, three from `sm`, four from `lg`, five from `xl`. A row snaps card by card, scrolls smoothly, follows a finger and bleeds into the page gutter. From `md` two round arrows ("Scroll back", "Scroll forward") move it: a built-in row by one screen, a row of an admin's section by one card. They are hidden while everything fits and no further page exists, and each is dimmed at its end of the row. A turn asked for at the end while a page loads goes on when the cards arrive.
+**The rows.** Two cards and a sliver on phones, three from `sm`, four from `lg`, five from `xl`. A row snaps card by card, scrolls smoothly, follows a finger and bleeds into the page gutter. From `md` two round arrows ("Scroll back", "Scroll forward") move it by one card per press, so the number of cards in view stays as it is. They are hidden while everything fits and no further page exists, and each is dimmed at its end of the row. A turn asked for at the end while a page loads goes on when the cards arrive.
 
 **The grids.** A section in the layout `full_grid` has no arrows and no scroll box: its list is a grid, and the page scrolls past it. On a touch screen a swipe across it scrolls nothing sideways.
 
@@ -233,7 +233,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | `src/components/home/hero-carousel.tsx` | The banner carousel: track, drag, dots, autoplay |
 | `src/components/home/delivery-promise-card.tsx` | The ticket of the hero band |
 | `src/components/home/homepage-sections.tsx` | `HomepageSections`: one region per section of the admin, by its type and its layout |
-| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with its arrows, shared with the product page and the cart. `step` says how far an arrow moves it: one screen (`"page"`, unless told) or one card (`"card"`, the admin's sections) |
+| `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with its arrows, shared with the product page and the cart. An arrow moves it by one card (`rowTurn`) |
 | `src/components/home/section-grid.tsx` | `SectionGrid` and `SectionGridItem`: a section whose cards all show at once, in lines |
 | `src/components/home/section-heading.tsx` | `SectionHeading`: the head of a row and of a grid, the heading with its tagline and the link to the full list. The link can be missing, a plain path or another site |
 | `src/components/home/category-row.tsx` | A row that fetches its further pages in the browser |

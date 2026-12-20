@@ -150,8 +150,7 @@
       "deliveryFree": "Kostenlose Lieferung in ganz Deutschland",
       "fee": "Lieferung {fee} pro Bestellung",
       "feeFree": "Kostenlose Lieferung",
-      "freeFrom": "Kostenlos ab {amount}",
-      "freeFromBox": "Kostenlos ab {amount} pro Box (bis {weight})",
+      "freeFrom": "Kostenlose Lieferung ab {amount}",
       "feeBox": "Lieferung {fee} pro Box (bis {weight})",
       "paymentText": "Karte oder PayPal auf der sicheren Seite von Stripe",
       "paymentMethods": "Akzeptierte Zahlungsarten",
@@ -174,7 +173,7 @@
     "categoriesIntro": "Alle Kategorien des Shops auf einen Blick. Wählen Sie eine, um ihre Produkte zu sehen.",
     "categoriesDescription": "Alle Kategorien von Radhe Foods: Reis, Mehl, Dal, Gewürze, Snacks und mehr, auf Lager und deutschlandweit geliefert.",
     "categoriesEmpty": "Derzeit sind keine Kategorien zu zeigen. Bitte versuchen Sie es später noch einmal.",
-    "categoriesGroups": "Gruppen der Kategorien",
+    "categoriesCount": "{count, plural, one {# Kategorie} other {# Kategorien}}",
     "searchTitle": "Ergebnisse für „{query}“",
     "resultCount": "{count, plural, =0 {Keine Produkte} one {# Produkt} other {# Produkte}}",
     "subcategories": "In dieser Kategorie",
@@ -354,7 +353,7 @@
     "totalNote": "Inkl. MwSt.",
     "freeMissing": "Noch <strong>{amount}</strong> bis zur kostenlosen Lieferung",
     "freeReached": "Die Lieferung ist für diese Bestellung kostenlos",
-    "freeFromLabel": "Kostenlos ab {amount}",
+    "freeFromLabel": "Kostenlose Lieferung ab {amount}",
     "checkout": "Zur Kasse",
     "signInHint": "Weiter zur Kasse: anmelden, ein Konto anlegen oder als Gast bestellen.",
     "payNote": "Sie zahlen im nächsten Schritt, mit Karte oder PayPal.",
@@ -1411,9 +1410,31 @@
     "dismiss": "Hinweis ausblenden"
   },
   "notFound": {
+    "eyebrow": "Fehler 404",
     "title": "Seite nicht gefunden",
-    "text": "Diese Seite gibt es nicht oder sie ist umgezogen.",
-    "home": "Zurück zum Shop"
+    "text": "Diese Seite gibt es nicht oder sie ist umgezogen. Vielleicht steckt ein Tippfehler in der Adresse, oder das Produkt ist nicht mehr im Shop.",
+    "home": "Zurück zum Shop",
+    "products": "Alle Produkte ansehen",
+    "waysTitle": "Wohin als Nächstes",
+    "ways": {
+      "categories": {
+        "title": "Alle Kategorien",
+        "text": "Alle Regale des Shops auf einen Blick"
+      },
+      "wishlist": {
+        "title": "Ihre Merkliste",
+        "text": "Die Produkte, die Sie sich gemerkt haben"
+      },
+      "delivery": {
+        "title": "Lieferung und Zahlung",
+        "text": "Gebühren, Lieferzeit und Zahlungsarten"
+      },
+      "help": {
+        "title": "Fragen und Antworten",
+        "text": "Bestellung, Lieferung, Rückgabe und Ihr Konto"
+      }
+    },
+    "popular": "Beliebte Kategorien"
   },
   "errors": {
     "NETWORK_ERROR": "Wir konnten den Shop nicht erreichen. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",

@@ -90,7 +90,7 @@ export function OrderCard({
   const t = useTranslations("orders");
   const locale = useLocale() as Locale;
   return (
-    <article className="glass-strong hover:shadow-lift ease-glass relative flex flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
+    <article className="glass-strong hover:shadow-lift ease-glass hold-pointer relative flex flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform,translate,scale,background-color] duration-300 [--lift:0.125rem] hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div>
           <Heading className="text-lg font-bold">

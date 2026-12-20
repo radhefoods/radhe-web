@@ -32,7 +32,7 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 
 | `delivery.missingForFree` | Sentence | Bar |
 | --- | --- | --- |
-| Above 0 | "Add **{amount}** more for free delivery", the amount being `missingForFree` | Part of the way; under its ends the value of the goods and "Free from {amount}" |
+| Above 0 | "Add **{amount}** more for free delivery", the amount being `missingForFree` | Part of the way; under its ends the value of the goods and "Free delivery from {amount}" |
 | 0 | "Delivery is free for this order" | Full, also when a code and not the goods reached it |
 
 ### Delivery by the box: the pills
@@ -115,9 +115,12 @@ A discount code and coins are taken off the goods before the API counts the boxe
 | --- | --- | --- |
 | The band above the header, from `lg` (`src/components/shell/header.tsx`) | "Free delivery from {amount}" | The same line (owner, 2026-12-20; from 2026-11-20 it had gone on "per box (up to {weight})") |
 | The ticket card of the home page's hero (`src/components/home/delivery-promise-card.tsx`) | The tiles "Delivery" and "Free from" | The same tiles, and under them "Per box of up to {weight}" |
-| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`) | "Free from {amount}", or without a free tier "Delivery {fee} per order" | "Free from {amount} per box (up to {weight})", or "Delivery {fee} per box (up to {weight})" |
+| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`) | "Free delivery from {amount}", or without a free tier "Delivery {fee} per order" | The same line "Free delivery from {amount}" (owner, 2026-12-20; "Free from {amount} per box (up to {weight})" before), or without a free tier "Delivery {fee} per box (up to {weight})" |
+| The free-delivery hint of the cart (`src/components/cart/free-delivery-progress.tsx`) | "Free delivery from {amount}" under the end of the bar | Not shown: the cart shows the boxes instead |
 
 Without `freeFrom` the header leaves the promise out. No threshold, weight or fee is written into the shop.
+
+Since 2026-12-20 the promise is one sentence wherever it is made: "Free delivery from {amount}" · "Kostenlose Lieferung ab {amount}". Under the box rules the amount frees one box, not every order (an order of that value that needs two boxes pays for the second), so the conditions stay stated where a customer decides: the page "Delivery and payment" (what a box holds, the amount that frees a box, the fee of every other box), which the product page links right under the promise, the ticket card of the home page ("Per box of up to {weight}"), and the cart and the checkout, which show the boxes of the order and the exact fee before the order is placed.
 
 The page "Delivery and payment" (`/en/delivery-and-payment` · `/de/lieferung-und-zahlung`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`) lists the fees in full from the same settings: the steps of the flat fee, or, while `shipping.boxBased` is `true` and the box rules are complete, what a box holds, from which value of goods a box is free, and the fee per box by value. That page is described in [help and support](help-and-support.md).
 

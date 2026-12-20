@@ -284,7 +284,7 @@ export function ProductGallery({
                     aria-pressed={current}
                     onClick={() => show(position)}
                     className={cn(
-                      "ease-glass block size-[3.625rem] overflow-hidden rounded-[0.875rem] bg-white p-1.5 transition-[box-shadow,opacity,transform] duration-200 active:scale-95 lg:size-auto lg:w-full",
+                      "ease-glass block size-[3.625rem] overflow-hidden rounded-[0.875rem] bg-white p-1.5 transition-[box-shadow,opacity,transform,translate,scale] duration-200 active:scale-95 lg:size-auto lg:w-full",
                       current
                         ? "shadow-[0_0_0_2px_var(--color-leaf-600)]"
                         : "opacity-75 shadow-[0_0_0_1px_rgb(23_33_27/0.09)] hover:-translate-y-0.5 hover:opacity-100",

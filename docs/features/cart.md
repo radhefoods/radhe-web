@@ -53,7 +53,7 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | Order | Content | Shown |
 | --- | --- | --- |
 | 1 | "Summary" | Always |
-| 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
+| 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free delivery from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
 | 3 | The totals: Subtotal, Discount, Discount code, Coins redeemed, Delivery, Total with "Tax included." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
 | 4 | "Please sort out the marked products first." | While a line has an issue |
 | 5 | "Go to checkout" | A link while the bill can be ordered and is up to date; otherwise switched off |

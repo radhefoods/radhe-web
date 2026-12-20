@@ -56,9 +56,13 @@ function Row({
  * full page, at the owner's ask of 2026-10-22.) Every number comes from
  * `GET /v1/store/settings`: without a free-delivery threshold the row
  * falls back to "Delivery across Germany" with the fee per order, so
- * nothing is promised that the API does not say. Where the shop prices
- * delivery by the box (2026-11-20), both lines say "per box (up to … kg)":
- * the threshold then frees one box, and the fee is one box's.
+ * nothing is promised that the API does not say. The promise is one short
+ * line, "Free delivery from €49.00", under the box rules too (owner,
+ * 2026-12-20; "Free from €49.00 per box (up to 25 kg)" from 2026-11-20
+ * until then): what a box holds and what a further box costs is on the
+ * page the foot of the card leads to, and in the cart. A fee without a
+ * free threshold still says "per box (up to … kg)" where the shop prices
+ * delivery by the box, because it is one box's.
  */
 export async function PurchaseInfo({
   settings,
@@ -82,17 +86,13 @@ export async function PurchaseInfo({
   const { freeFrom, boxCapacity } = deliveryPromiseOf(settings);
   const free = freeFrom !== null || fee === 0;
   const deliveryTitle = free ? t("deliveryFree") : tHome("trustDelivery");
-  // Under the box rules: what one box holds, for "per box (up to 25 kg)".
+  // Under the box rules: what one box holds, for a fee "per box (up to
+  // 25 kg)". The promise of free delivery is one short line in every case.
   const perBox =
     boxCapacity === null ? null : formatWeight(boxCapacity, locale);
   const deliveryText =
     freeFrom !== null && freeFrom > 0
-      ? perBox === null
-        ? t("freeFrom", { amount: formatMoney(freeFrom, locale) })
-        : t("freeFromBox", {
-            amount: formatMoney(freeFrom, locale),
-            weight: perBox,
-          })
+      ? t("freeFrom", { amount: formatMoney(freeFrom, locale) })
       : fee !== null && fee > 0
         ? perBox === null
           ? t("fee", { fee: formatMoney(fee, locale) })
@@ -136,7 +136,7 @@ export async function PurchaseInfo({
         <span className="min-w-0">{t("more")}</span>
         <span
           aria-hidden="true"
-          className="bg-leaf-50 text-leaf-700 ease-glass group-hover/more:bg-leaf-100 grid size-10 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-200 group-hover/more:translate-x-[3px]"
+          className="bg-leaf-50 text-leaf-700 ease-glass group-hover/more:bg-leaf-100 grid size-10 shrink-0 place-items-center rounded-full transition-[transform,translate,scale,background-color] duration-200 group-hover/more:translate-x-[3px]"
         >
           <ArrowRight className="size-[18px]" strokeWidth={2.25} />
         </span>

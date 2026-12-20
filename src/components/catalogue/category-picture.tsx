@@ -95,8 +95,9 @@ export function PictureTile({
  * none, the picture of its first product stands in on white (`standIn`: a
  * packshot, owner 2026-10-23); and without either the tile shows what
  * `fallback` says: the Radhe mark, ghosted (the cards of a row), or the
- * icon of the category on a wash of leaf (the page of all categories,
- * where most tiles would otherwise be the same mark).
+ * icon of the category in a medallion of glass on a wash of leaf (the
+ * page of all categories, where most tiles would otherwise be the same
+ * mark).
  *
  * @param sizes how wide the tile is shown, as for `<img sizes>`
  */
@@ -126,11 +127,15 @@ export function CategoryPicture({
       eager={eager}
       placeholder={
         fallback === "icon" ? (
-          <span className="from-leaf-50 to-mist text-leaf-700 grid size-full place-items-center bg-linear-to-br">
-            <CategoryIcon
-              name={categoryIconKey(category)}
-              className="ease-glass size-[40%] transition-transform duration-500 motion-safe:group-hover:scale-110"
-            />
+          // The icon in a medallion of glass, lit from above, on a wash of
+          // leaf: a tile of its own kind, not a missing picture.
+          <span className="from-leaf-50 via-mist to-leaf-100/80 grid size-full place-items-center bg-linear-to-br">
+            <span className="ease-glass text-leaf-700 grid aspect-square h-[50%] place-items-center rounded-full bg-white/70 shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgb(255_255_255/0.7),0_16px_30px_-18px_rgb(21_122_75/0.6)] transition-transform duration-500 motion-safe:group-hover:scale-110">
+              <CategoryIcon
+                name={categoryIconKey(category)}
+                className="size-[46%]"
+              />
+            </span>
           </span>
         ) : undefined
       }

@@ -55,7 +55,7 @@ export function CopyButton({
         type="button"
         aria-label={label}
         onClick={() => void copy()}
-        className="ease-glass text-ink-muted hover:text-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/50 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform] duration-200 hover:bg-white/95 active:scale-90"
+        className="ease-glass text-ink-muted hover:text-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/50 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-white/95 active:scale-90"
       >
         <Icon
           aria-hidden="true"

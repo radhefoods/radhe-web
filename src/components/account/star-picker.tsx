@@ -32,7 +32,7 @@ export function StarPicker({
           return (
             <label
               key={star}
-              className="ease-glass has-focus-visible:outline-leaf-600 relative grid size-11 cursor-pointer place-items-center rounded-full transition-[background-color,transform] duration-150 hover:bg-white/70 active:scale-95 has-focus-visible:outline-2 has-focus-visible:outline-offset-1"
+              className="ease-glass has-focus-visible:outline-leaf-600 relative grid size-11 cursor-pointer place-items-center rounded-full transition-[background-color,transform,translate,scale] duration-150 hover:bg-white/70 active:scale-95 has-focus-visible:outline-2 has-focus-visible:outline-offset-1"
             >
               <input
                 type="radio"

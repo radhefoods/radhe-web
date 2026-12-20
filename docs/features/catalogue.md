@@ -5,7 +5,7 @@ The lists a visitor browses: all products, the page of a category, and the page 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory since 2026-12-13 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20 |
 | **Pages** | `/en/products` · `/de/produkte`, `/en/category/[slug]` · `/de/kategorie/[slug]`, `/en/categories` · `/de/kategorien` |
 | **Code** | `src/app/[locale]/(shop)/products/page.tsx`, `src/app/[locale]/(shop)/category`, `src/app/[locale]/(shop)/categories`, `src/components/catalogue`, `src/features/catalogue` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
@@ -31,24 +31,25 @@ Breadcrumbs ("Home", the categories above, the category itself, not a link), the
 | Controls | Wide screens: one pill per filter, the two switches, "N products" and the sorting at the right. Phones: the buttons "Filters" (with the number of applied values) and "Sort", and "N products" |
 | Applied filters | One wheat chip per applied value, each a link that takes that value off, and "Clear all filters" |
 | Grid | Two cards in a row on phones, three from `md`, four from `lg`, five from `xl`; the first four pictures load at once |
-| Pages | Round numbers with an arrow at either end, only when there is more than one page |
+| Pages | Numbers of one size and one shape (44 px, the current page the same shape in leaf) with an arrow at either end, only when there is more than one page |
 
 ### The page of all categories
 
-A directory of the range (owner, 2026-12-13: "clean, premium and consistent"; `CategoryDirectory`). Under the heading "All categories" and its intro line:
+One grid of picture cards (owner, 2026-12-20: "beautiful, premium and professionally designed category cards", without the sub-categories; `CategoryDirectory`). Under the heading "All categories" and its intro line, and beside them a pill of glass that counts the categories ("19 categories" · "19 Kategorien"):
 
 | Part | What it shows |
 | --- | --- |
-| A row of pills, the navigation "Groups of categories" | The groups of the header's bar ("Rice, Flour & Dal", "Spices & Pantry", …), each with its icon; a pill leads to its group further down the page (`#group-staples` and so on). On a phone the row scrolls sideways |
-| A group | Its icon and its name as a heading over a hairline, then its parent categories as cards: one to a row, two from `md` |
-| A card (`CategoryPanel`) | Its head is one link to the category: a tile of one size (64 px, 80 px on a wide card), the name, the tagline on two lines at most, "N products", and from a card of 24 rem an arrow that turns leaf under the pointer. Under a hairline the sub-categories with products, each a link |
-| The sub-categories | Tiles of one width and at least 44 px high: two to a row, three where the card is 36 rem wide (from `xl`). A long name takes a second line (German words break at a syllable); no name is cut. The cards of a row are one height |
+| The grid | Every parent category with products, in the admin's order: two cards to a line on phones, three from `md`, four from `xl`. The cards of a line are one height |
+| A card | One link to the category, in the build of the shop's category cards (white, soft corners, rising 4 px under the pointer): the picture, four to three and of one size on the whole page; on its upper left corner a pill of glass "N products"; in its lower right corner an arrow that turns leaf under the pointer; under the picture the name and the tagline, the tagline on two lines at most |
+| The picture | The one the admin gave the category, cropped to the tile. Until there is one: the icon of the category, the icon of the header's menus, in a round medallion of glass on a wash of leaf |
 
-The tile of a card shows the picture the admin gave the category, cropped; until there is one, the icon of the category on a wash of leaf, the icon of the header's menus. A product's picture does not stand in here as it does in the rows of the home page: on 2026-12-13 eight of the nineteen live categories would have shown a packshot and eleven the mark, and tiles of two kinds were what made the page look patched.
+The sub-categories are not on this page (owner, 2026-12-20: "Remove subcategories from the presentation of this page only"). They stay in the header's menus, in the phone menu, on the page of their category and in the filters; nothing of the category structure changed.
 
-Before 2026-12-13 the page was a grid of the home page's cards (two, three, four to a row) with the sub-categories as chips under each. Chips are as wide as their words, so every column wrapped differently and ended at another height; under a card with six of them stood a column of chips beside empty space.
+A product's picture does not stand in for a missing picture here as it does in the rows of the home page: a packshot on white beside the photographs is what made the page look patched on 2026-12-13.
 
-A catalogue the header shows without groups (six parent categories or fewer), or one whose categories all belong to one group, is one grid of cards without pills and headings.
+**Worked example.** On 2026-12-20 the live shop has nineteen parent categories, six of them with a picture of their own. At 1280 px the page shows them in five lines (four, four, four, four, three); a card is 292 px wide and its picture 276 by 207 px. On a phone they stand in ten lines of two.
+
+Before: from 2026-12-13 a directory, group by group (the groups of the header's bar as headings with a row of pills leading to them, each parent category a panel with a tile of 64 to 80 px and its sub-categories as tiles of one width); before that a grid of the home page's cards with the sub-categories as chips under each.
 
 ### States
 
@@ -182,7 +183,7 @@ A non-empty list carries an `ItemList` block of structured data, a category page
 | `src/app/[locale]/(shop)/products/page.tsx` | "All products" and the search results |
 | `src/app/[locale]/(shop)/category/[slug]/page.tsx` | A category page: breadcrumbs, heading, sub-categories, the list |
 | `src/app/[locale]/(shop)/categories/page.tsx` | The page of all categories: the heading and the categories with products |
-| `src/components/catalogue/category-directory.tsx` | `CategoryDirectory`: the pills, the groups and the cards of that page (`CategoryPanel`) |
+| `src/components/catalogue/category-directory.tsx` | `CategoryDirectory`: the grid of that page and its cards (`DirectoryCard`) |
 | `src/components/catalogue/category-picture.tsx` | `CategoryPicture`: the tile of a category (picture, stand-in, icon or mark), shared with `CategoryCard`; `PictureTile` under it, shared with the brand card of the home page |
 | `src/components/catalogue/product-listing.tsx` | The list: reads products and facets, empty states, pages |
 | `src/components/catalogue/filters/listing-controls.tsx` | The controls: pills, switches, sorting, chips, the sheet |

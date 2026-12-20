@@ -31,7 +31,7 @@ On the results page the field holds the words of the search; on every other page
 
 ### The dropdown
 
-With the focus in the field (a click, Tab, typing or an arrow key) the page behind dims and a panel of frosted glass unfolds under the field, exactly as wide as the field, with a quieter rim of colour and a light that follows the pointer.
+With the focus in the field (a click, Tab, typing or an arrow key) the page behind dims and a panel of frosted glass unfolds under the field, exactly as wide as the field, with a quieter rim of colour and a light that follows the pointer. The rim runs along the edge of the panel in its corners too: since 2026-12-20 it takes the shape of the panel's corners, where a round rim inside the squircle panel had shown as a second border ([liquid glass](../design-system/liquid-glass.md)).
 
 | State | When | What it holds |
 | --- | --- | --- |

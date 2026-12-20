@@ -11,7 +11,7 @@ What a visitor sees when something is wrong: an address that does not exist, a p
 | **API** | None of its own; see [Error handling](../api/error-handling.md) |
 | **State** | None |
 | **Texts** | `notFound`; `common.errorTitle`, `common.errorText`, `common.retry`; `errors.reference`. The last-resort page carries its own two languages in the code |
-| **Tests** | `e2e/catalogue.spec.ts` (404 in the language of the address), `e2e/public.spec.ts` (404 for drafts and unpublished legal pages), `scripts/smoke.mjs` (the health route). No test opens an `error.tsx` or the last-resort page |
+| **Tests** | `e2e/catalogue.spec.ts` (404 in the language of the address; the ways the page offers), `e2e/public.spec.ts` (404 for drafts and unpublished legal pages), `scripts/smoke.mjs` (the health route). No test opens an `error.tsx` or the last-resort page |
 | **Backend reference** | – |
 
 ## What the customer sees
@@ -21,10 +21,14 @@ What a visitor sees when something is wrong: an address that does not exist, a p
 | Region | Content |
 | --- | --- |
 | The frame | The header and the footer of the shop, as on every page |
-| A small pill | "404" |
+| A panel of glass | A small pill "Error 404"; the figure "404" in leaf, its nought a compass in a medallion of glass that swings once as the page arrives (decoration, hidden from screen readers) |
 | Heading | "Page not found" · "Seite nicht gefunden" |
-| Text | "This page does not exist or has moved." |
-| Button | "Back to the shop", to the home page of the language |
+| Text | "This page does not exist or has moved. Maybe the address has a typo, or the product is no longer in the shop." |
+| Two buttons | "Back to the shop", to the home page of the language, and "See all products", to the list of all products |
+| Four tiles, the navigation "Where to next" | "All categories", "Your wishlist", "Delivery and payment" and "Questions and answers", each with an icon and one line that says what is there; two to a line on phones, four from `lg`; a tile rises 4 px under the pointer |
+| A panel "Popular categories" | The first eight parent categories with products, in the admin's order, as pills with their icons. Left out while the API does not answer |
+
+Since 2026-12-20 (owner: "beautiful, premium", with "intuitive navigation options to help customers return to shopping"); a pill "404", the heading, one sentence and one button before. The shop has one look, light, on every page (`color-scheme: light`): there is no dark variant of the shop, so this page has none either.
 
 The answer has status 404. The page is `src/app/[locale]/(shop)/not-found.tsx`; its texts are the `notFound` namespace, so it speaks the language of the address.
 
@@ -117,7 +121,8 @@ X-Robots-Tag: noindex
 
 ## Not built
 
-- A "not found" page with a search field or suggested products: it offers the way home only.
+- A search field of its own or suggested products on the "not found" page: the search is the header's, right above it.
+- A dark variant of the "not found" page: the shop has no dark mode.
 - A support address, a phone number or a link to report the problem on any error page.
 - A maintenance page or a banner that says the API is away: each page degrades as the table above says.
 - Error reporting to an outside service: a failure is in the log of the server under its digest and nowhere else.
@@ -130,7 +135,7 @@ X-Robots-Tag: noindex
 | File | What it is |
 | --- | --- |
 | `src/app/[locale]/(shop)/[...rest]/page.tsx` | The catch-all: calls `notFound()` for every address no page answers |
-| `src/app/[locale]/(shop)/not-found.tsx` | The "not found" page in the frame of the shop |
+| `src/app/[locale]/(shop)/not-found.tsx` | The "not found" page in the frame of the shop: the panel, the two buttons, the four tiles (`WAYS`) and the categories, which it reads through `getCategories` (the request of the header, an empty list on a failure) |
 | `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(checkout)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | The error page of each frame; each exports `PageError` |
 | `src/components/shell/page-error.tsx` | The message, "Try again" and the reference |
 | `src/app/global-error.tsx` | The last resort when the outermost layout fails |

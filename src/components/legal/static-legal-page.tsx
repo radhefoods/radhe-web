@@ -6,6 +6,7 @@ import { cache } from "react";
 import { Alert } from "@/components/ui/alert";
 import type { Locale } from "@/i18n/routing";
 import { alternates, sameHref } from "@/lib/seo/alternates";
+import { legalCard, legalPage } from "./legal-frame";
 import { LegalText, PLACEHOLDER } from "./legal-text";
 
 // Legal texts of the shop's own files: the cookie page, and the legal
@@ -64,8 +65,8 @@ export async function StaticLegalPage({
     loadText(name, locale),
   ]);
   return (
-    <article className="container-page max-w-3xl py-6 sm:py-10">
-      <div className="glass-strong space-y-6 rounded-3xl p-5 sm:p-8">
+    <article className={legalPage}>
+      <div className={legalCard}>
         <h1 className="font-display text-ink text-3xl sm:text-4xl">
           {t(name)}
         </h1>

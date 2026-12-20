@@ -6,14 +6,18 @@ import { cn } from "@/lib/cn";
 
 type Href = ComponentProps<typeof Link>["href"];
 
+// One shape for every control of the row: the squircle of the glass
+// (`glass-soft` draws it), named here so that the leaf of the current
+// page, which is no glass, has it too (owner, 2026-12-20: it was a circle
+// beside rounded squares).
 const pageLink =
-  "grid size-11 place-items-center rounded-full transition-[background-color,color,box-shadow,transform] duration-200 ease-[var(--ease-glass)]";
+  "grid size-11 place-items-center rounded-full [corner-shape:squircle] transition-[background-color,color,box-shadow,transform,translate,scale] duration-200 ease-[var(--ease-glass)]";
 const quiet = "glass-soft text-ink hover:bg-white/85 active:scale-95";
 
 /**
- * The pages of a list as round glass numbers with an arrow at either end:
- * the first, the last and those around the current one, the gaps as dots;
- * the current page is the leaf pill. Every number is a link, so the pages
+ * The pages of a list as glass numbers with an arrow at either end, all of
+ * one size and one shape: the first, the last and those around the current
+ * one, the gaps as dots; the current page is the same shape in leaf. Every number is a link, so the pages
  * work without scripts and can be shared. Rendered only when there is
  * more than one page. The product lists and the blog share it.
  */

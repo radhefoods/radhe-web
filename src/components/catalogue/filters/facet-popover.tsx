@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 /** A filter as a pill: frosted white at rest, a leaf tint while it narrows the list. */
 export const pill =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-glass active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-leaf-600";
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap select-none transition-[background-color,border-color,color,box-shadow,transform,translate,scale] duration-200 ease-glass active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-leaf-600";
 export const pillIdle =
   "glass-soft border-transparent text-ink hover:bg-white/90";
 export const pillActive =

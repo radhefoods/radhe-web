@@ -34,7 +34,7 @@ Three old addresses redirect permanently (`next.config.ts`): `/legal/preorder-te
 
 ### A text published in the admin panel
 
-`LegalDocumentPage` in `src/components/legal/legal-document-page.tsx`, one glass panel in a column of `max-w-3xl`:
+`LegalDocumentPage` in `src/components/legal/legal-document-page.tsx`, one glass panel as wide as the content of every other page (`container-page`, at most 84 rem; see "The width of a legal page" below):
 
 1. The title the admin gave the text (the `h1`).
 2. The line "Version 2, published on 11 November 2026".
@@ -63,6 +63,18 @@ A file page has no version line. The comment at the head of a file is a note for
 ### How a text is rendered
 
 Both kinds go through `LegalText` in `src/components/legal/legal-text.tsx`: Markdown with tables (`react-markdown`, `remark-gfm`), never HTML (`skipHtml`), so nothing pasted into a text can run in a customer's browser. Plain text is valid Markdown and renders as paragraphs. Headings keep the level the text gives them (`demoteHeadings` is not set here): the files of the shop start at `##`, under the `h1` of the page, and a `#` in a text of the admin would be a second `h1`. A wide table scrolls inside its own box, which takes keyboard focus and is named "Table".
+
+### The width of a legal page
+
+Since 2026-12-20 (owner: "the legal pages have excessive unused space on both sides. Increase the content container width to approximately 90% of the available screen width on desktop") the panel of every legal page, the seven addresses alike, is as wide as the content of every other page: the page's container (`container-page`), which is 95 % of a window of 1280 px and stops at 84 rem (1344 px), so the panel lines up with the header and the footer. The column of 48 rem (`max-w-3xl`) is gone. `legalPage` and `legalCard` in `src/components/legal/legal-frame.ts` hold the frame for both kinds of page.
+
+| Width of the window | The panel | Inside the panel |
+| --- | --- | --- |
+| A phone | The window less 16 px on either side | 20 px of padding |
+| From `sm` (640 px) | The window less 24 px on either side | 32 px of padding |
+| From `lg` (1024 px) | The window less 32 px on either side, at most 1280 px | 48 px of padding; the text 17 px with a line height of 1.75 (16 px and the page's line height below) |
+
+The texts themselves are unchanged. A line of text is long on a wide screen (about 135 letters at 1280 px, where 60 to 90 read most easily); the larger type and the wider line spacing from `lg` are there for that.
 
 ## Rules
 
@@ -150,6 +162,7 @@ The six pages of the API export `revalidate = 300`, so a newly published version
 | --- | --- |
 | `src/app/[locale]/(shop)/legal` | The seven pages; six call `LegalDocumentPage` with their type, the cookie page calls `StaticLegalPage` |
 | `src/components/legal/legal-document-page.tsx` | A page of the API, its metadata and structured data, the fall-back to a file |
+| `src/components/legal/legal-frame.ts` | `legalPage` and `legalCard`: the width, the padding and the size of the text of every legal page |
 | `src/components/legal/static-legal-page.tsx` | A page from a file, its metadata, the warning about placeholders |
 | `src/components/legal/legal-text.tsx` | The Markdown renderer, shared with the FAQ and the blog; `PLACEHOLDER` |
 | `src/features/legal/data.ts` | `getLegalDocument`, `getPublishedLegal` |

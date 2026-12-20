@@ -74,7 +74,7 @@ export function CodeField({
             <span
               key={index}
               data-at={index === at ? "" : undefined}
-              className="ease-glass text-ink relative grid h-14 place-items-center rounded-[0.9375rem] bg-white/78 text-[1.625rem] font-semibold tabular-nums shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.16)] transition-[box-shadow,transform,background-color] duration-200 group-data-bad/boxes:shadow-[inset_0_0_0_2px_var(--color-red-600)] sm:h-[3.875rem]"
+              className="ease-glass text-ink relative grid h-14 place-items-center rounded-[0.9375rem] bg-white/78 text-[1.625rem] font-semibold tabular-nums shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.16)] transition-[box-shadow,transform,translate,scale,background-color] duration-200 group-data-bad/boxes:shadow-[inset_0_0_0_2px_var(--color-red-600)] sm:h-[3.875rem]"
             >
               {value[index] ?? ""}
               {/* The caret of the box that waits for its digit. */}

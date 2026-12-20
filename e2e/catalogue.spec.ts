@@ -626,6 +626,50 @@ test.describe("languages and addresses", () => {
     await expect(
       page.getByRole("heading", { name: "Seite nicht gefunden" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Zurück zum Shop" }),
+    ).toHaveAttribute("href", "/de");
+  });
+
+  test("the page of an unknown address leads back to shopping", async ({
+    page,
+  }) => {
+    const response = await page.goto("/en/no-such-page");
+    expect(response?.status()).toBe(404);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      "Page not found",
+    );
+    // The two ways most visitors want.
+    await expect(
+      main.getByRole("link", { name: "Back to the shop" }),
+    ).toHaveAttribute("href", "/en");
+    await expect(
+      main.getByRole("link", { name: "See all products" }),
+    ).toHaveAttribute("href", "/en/products");
+    // Four tiles lead on.
+    const ways = main.getByRole("navigation", { name: "Where to next" });
+    await expect(ways.getByRole("link")).toHaveCount(4);
+    for (const [name, href] of [
+      ["All categories", "/en/categories"],
+      ["Your wishlist", "/en/wishlist"],
+      ["Delivery and payment", "/en/delivery-and-payment"],
+      ["Questions and answers", "/en/faq"],
+    ]) {
+      await expect(
+        ways.getByRole("link", { name: new RegExp(`^${name}`) }),
+      ).toHaveAttribute("href", href);
+    }
+    // The first categories of the shop, as pills.
+    const popular = main.getByRole("region", { name: "Popular categories" });
+    await expect(popular.getByRole("link", { name: "Rice" })).toHaveAttribute(
+      "href",
+      "/en/category/rice",
+    );
+    // The header's search is there too: the page stands in the shop's frame.
+    await expect(
+      page.getByRole("banner").getByRole("combobox").first(),
+    ).toBeVisible();
   });
 
   test.describe("with a German browser", () => {
@@ -1608,7 +1652,7 @@ test.describe("the cart of a visitor", () => {
     // no fee per order since 2026-11-02, the free delivery leads.
     const info = page.getByRole("region", { name: "Delivery and payment" });
     await expect(info).toContainText("Free delivery across Germany");
-    await expect(info).toContainText("Free from €50.00");
+    await expect(info).toContainText("Free delivery from €50.00");
     await expect(info).not.toContainText("per order");
     await expect(info).toContainText("Secure payment at checkout");
     await expect(info).toContainText(

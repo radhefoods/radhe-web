@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { rowTurn, type RowStep } from "@/features/catalogue/home";
+import { rowTurn } from "@/features/catalogue/home";
 import { cn } from "@/lib/cn";
 import type { ShopLink } from "@/lib/navigation/shop-link";
 import { SectionHeading } from "./section-heading";
@@ -16,8 +16,8 @@ import { SectionHeading } from "./section-heading";
 /**
  * A section with a row of cards that scrolls sideways (owner, 2026-10-16):
  * the heading with its tagline, the link to the full list, and from medium
- * screens on two round arrows that move one page at a time and dim at the
- * ends. The arrows exist only while the row holds more than fits (owner,
+ * screens on two round arrows that move the row by one card and dim at
+ * the ends (owner, 2026-12-20; one screen at a time before). The arrows exist only while the row holds more than fits (owner,
  * 2026-10-19). The row snaps card by card, bleeds into the page gutter so
  * a swipe on a phone runs edge to edge, and shows a sliver of the next
  * card as a hint. Its scroll box has room above and below, so a card that
@@ -39,10 +39,9 @@ import { SectionHeading } from "./section-heading";
  *
  * A section of the admin's homepage (doc 30) may offer no "See all" (no
  * `href`: the heading stands alone), or lead to a path the router does not
- * know by name or to another site, which opens in a new tab. In such a
- * section an arrow moves the row by one card (`step="card"`, homepage.md
- * 1.4); every other row keeps its turn of one screen. The head of the row
- * is `SectionHeading`, shared with the grid of a section (`SectionGrid`).
+ * know by name or to another site, which opens in a new tab. The head of
+ * the row is `SectionHeading`, shared with the grid of a section
+ * (`SectionGrid`).
  */
 export function ProductRow({
   id,
@@ -54,7 +53,6 @@ export function ProductRow({
   labels,
   more,
   linkLook = "text",
-  step = "page",
   children,
 }: {
   id: string;
@@ -71,8 +69,6 @@ export function ProductRow({
   more?: { hasMore: boolean; load: () => void };
   /** The link to the full list: text, or a glass pill with an arrow. */
   linkLook?: "text" | "pill";
-  /** How far an arrow moves the row: one screen, or one card. */
-  step?: RowStep;
   children: ReactNode;
 }) {
   const scroller = useRef<HTMLUListElement>(null);
@@ -103,24 +99,20 @@ export function ProductRow({
     return () => observer.disconnect();
   }, [measure]);
 
-  const turn = useCallback(
-    (direction: -1 | 1) => {
-      const element = scroller.current;
-      if (!element) return;
-      element.scrollTo({
-        left: rowTurn(step, direction, {
-          at: element.scrollLeft,
-          width: element.clientWidth,
-          // The cards of a row are of one width, a gap apart.
-          card:
-            element.firstElementChild?.getBoundingClientRect().width ?? null,
-          gap: parseFloat(getComputedStyle(element).columnGap) || 0,
-        }),
-        behavior: "smooth",
-      });
-    },
-    [step],
-  );
+  const turn = useCallback((direction: -1 | 1) => {
+    const element = scroller.current;
+    if (!element) return;
+    element.scrollTo({
+      left: rowTurn(direction, {
+        at: element.scrollLeft,
+        width: element.clientWidth,
+        // The cards of a row are of one width, a gap apart.
+        card: element.firstElementChild?.getBoundingClientRect().width ?? null,
+        gap: parseFloat(getComputedStyle(element).columnGap) || 0,
+      }),
+      behavior: "smooth",
+    });
+  }, []);
 
   // The cards changed (a page arrived, or its placeholders): the ends
   // moved, and a turn that waited for them goes on.
@@ -152,7 +144,7 @@ export function ProductRow({
   };
 
   const arrow =
-    "glass-soft hover:text-leaf-700 ease-glass grid size-11 place-items-center rounded-full transition-[background-color,color,opacity,transform,box-shadow] duration-200 hover:bg-white/90 hover:shadow-lift active:scale-95 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink disabled:hover:shadow-none disabled:active:scale-100";
+    "glass-soft hover:text-leaf-700 ease-glass grid size-11 place-items-center rounded-full transition-[background-color,color,opacity,transform,translate,scale,box-shadow] duration-200 hover:bg-white/90 hover:shadow-lift active:scale-95 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink disabled:hover:shadow-none disabled:active:scale-100";
 
   return (
     <section aria-labelledby={id}>

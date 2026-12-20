@@ -180,7 +180,7 @@ test.describe("switched off (scenario 10)", () => {
     const summary = cartSummary(page);
     // The flat fee of the mock: 4.99 €, free from 50.00 €.
     await expect(summary).toContainText("Add €40.00 more for free delivery");
-    await expect(summary).toContainText("Free from €50.00");
+    await expect(summary).toContainText("Free delivery from €50.00");
     await expect(summary).toContainText("€4.99");
     await expect(summary).toContainText("€14.99");
     // Nothing of the boxes.

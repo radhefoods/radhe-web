@@ -1,3 +1,4 @@
+import { Grid2x2 } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CategoryDirectory } from "@/components/catalogue/category-directory";
@@ -24,11 +25,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Every category of the shop on one page (owner, 2026-10-24: "See all"
- * beside the popular categories of the home page leads here), as a
- * directory since 2026-12-13 (`CategoryDirectory`): the parent categories
- * in the groups of the header's bar, each a card of one build with its
- * sub-categories as tiles of one width. Only categories with products are
- * shown; the order is the admin's.
+ * beside the popular categories of the home page leads here), since
+ * 2026-12-20 as one grid of picture cards (`CategoryDirectory`): the
+ * parent categories, each a card with its picture, its name, its tagline
+ * and how many products it holds, without its sub-categories. Beside the
+ * title a pill of glass says how many categories there are. Only
+ * categories with products are shown; the order is the admin's.
  */
 export default async function CategoriesPage({ params }: Props) {
   const locale = await localeOf(params);
@@ -39,11 +41,22 @@ export default async function CategoriesPage({ params }: Props) {
 
   return (
     <div className="container-page space-y-6 py-6 sm:space-y-7 sm:py-8">
-      <header className="space-y-1.5">
-        <h1 className="font-display text-ink text-3xl sm:text-4xl">
-          {t("categoriesTitle")}
-        </h1>
-        <p className="text-ink-muted max-w-2xl">{t("categoriesIntro")}</p>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-ink text-3xl sm:text-4xl">
+            {t("categoriesTitle")}
+          </h1>
+          <p className="text-ink-muted max-w-2xl">{t("categoriesIntro")}</p>
+        </div>
+        {categories.length > 0 && (
+          <p className="glass-soft text-ink inline-flex h-10 items-center gap-2 rounded-full pr-4 pl-3 text-sm font-semibold tabular-nums">
+            <Grid2x2
+              aria-hidden="true"
+              className="text-leaf-600 size-[1.0625rem] shrink-0"
+            />
+            {t("categoriesCount", { count: categories.length })}
+          </p>
+        )}
       </header>
 
       {categories.length === 0 ? (

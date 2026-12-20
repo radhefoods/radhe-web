@@ -263,7 +263,7 @@ function CategoryList({
                   <ChevronDown
                     aria-hidden="true"
                     className={cn(
-                      "text-ink-subtle group-hover/row:text-leaf-700 size-5 shrink-0 transition-[transform,color] duration-200",
+                      "text-ink-subtle group-hover/row:text-leaf-700 size-5 shrink-0 transition-[transform,translate,scale,color] duration-200",
                       isOpen && "rotate-180",
                     )}
                   />

@@ -47,7 +47,7 @@ export function SuccessToast({
     <div
       role="status"
       className={cn(
-        "glass-strong shadow-float animate-dropdown-in ring-leaf-600/15 text-ink fixed inset-x-3 top-3 z-50 flex items-start gap-3 rounded-2xl py-3 pr-2 pl-4 text-[0.9375rem] font-semibold ring-1 transition-[opacity,transform] duration-200 ease-out sm:right-5 sm:left-auto sm:max-w-sm",
+        "glass-strong shadow-float animate-dropdown-in ring-leaf-600/15 text-ink fixed inset-x-3 top-3 z-50 flex items-start gap-3 rounded-2xl py-3 pr-2 pl-4 text-[0.9375rem] font-semibold ring-1 transition-[opacity,transform,translate,scale] duration-200 ease-out sm:right-5 sm:left-auto sm:max-w-sm",
         leaving && "-translate-y-1 opacity-0",
       )}
     >

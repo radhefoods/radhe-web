@@ -24,7 +24,10 @@ const badge =
  * A product in a list, as the one pack size the API shows it as (doc 7).
  * A solid white card with soft corners that lifts under the pointer
  * (2026-10-31: no glass here, so the picture, the name and the price stay
- * crisp). The picture on white, as the packshots are shot (owner,
+ * crisp). The lift glides (the transition names `translate`, which is what
+ * the lift sets) and the card stays under a pointer that rests on its
+ * lower edge (`hold-pointer`): until 2026-12-20 it jumped, and shook
+ * there. The picture on white, as the packshots are shot (owner,
  * 2026-10-23); in its top left corner the badge of a reduced price
  * (`DealBadge`: a deep red pill with a flame and the discount, crossed by
  * a band of light; owner, 2026-12-07) and "only N left", in its top right
@@ -80,7 +83,7 @@ export function ProductCard({
   const Heading = headingLevel;
 
   return (
-    <article className="group surface hover:shadow-lift ease-glass @container relative flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1">
+    <article className="group surface hover:shadow-lift ease-glass hold-pointer @container relative flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform,translate,scale] duration-300 hover:-translate-y-1">
       <div className="relative">
         <IntentLink
           href={href}

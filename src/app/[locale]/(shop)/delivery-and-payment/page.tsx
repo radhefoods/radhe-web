@@ -9,7 +9,12 @@ import { alternates, sameHref } from "@/lib/seo/alternates";
 
 type Props = PageProps<"/[locale]/delivery-and-payment">;
 
-export const revalidate = 300;
+// Rendered at every visit, from the settings the server keeps for five
+// minutes (owner, 2026-12-20: the page showed a box of 25 kg while the
+// panel and the product page said 30). A page kept on top of kept
+// settings can be two intervals behind, and longer when nobody visits;
+// like the home page, this one is at most one behind.
+export const revalidate = 0;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await localeOf(params);

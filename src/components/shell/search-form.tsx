@@ -974,7 +974,7 @@ export function SearchForm({
   /* A chip: a pill of clear glass. */
   const chipLook = (index: number) =>
     cn(
-      "ease-glass inline-flex min-h-11 items-center gap-[0.4375rem] rounded-full px-3.5 py-1 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200 sm:min-h-10",
+      "ease-glass inline-flex min-h-11 items-center gap-[0.4375rem] rounded-full px-3.5 py-1 text-sm font-semibold transition-[background-color,box-shadow,transform,translate,scale] duration-200 sm:min-h-10",
       active === index
         ? "bg-white shadow-[inset_0_0_0_1.5px_var(--color-prism-violet)]"
         : "bg-white/62 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.1)] hover:bg-white",
@@ -1610,7 +1610,7 @@ export function SearchForm({
           <button
             type="submit"
             aria-label={t("search")}
-            className="bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-9 items-center justify-center rounded-full px-3.5 text-white transition-[background-color,transform] duration-200 active:scale-[0.97] lg:h-10 lg:px-[1.125rem]"
+            className="bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-9 items-center justify-center rounded-full px-3.5 text-white transition-[background-color,transform,translate,scale] duration-200 active:scale-[0.97] lg:h-10 lg:px-[1.125rem]"
           >
             <ArrowRight
               aria-hidden="true"
@@ -1648,7 +1648,7 @@ export function SearchForm({
           onPointerDown={(event) => event.preventDefault()}
           onPointerMove={onPanelPointerMove}
           style={{ height: entered ? height : 0 }}
-          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 motion-reduce:transition-none"
+          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform,translate,scale] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 motion-reduce:transition-none"
         >
           <div
             ref={measure}

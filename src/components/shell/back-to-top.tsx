@@ -21,7 +21,7 @@ export function BackToTop({ label }: { label: string }) {
             : "smooth",
         })
       }
-      className="group/top ease-glass grid size-[2.625rem] shrink-0 place-items-center rounded-full bg-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,transform] duration-200 hover:bg-white/95 active:scale-95"
+      className="group/top ease-glass grid size-[2.625rem] shrink-0 place-items-center rounded-full bg-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-white/95 active:scale-95"
     >
       <ArrowUp
         aria-hidden="true"

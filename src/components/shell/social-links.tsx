@@ -69,7 +69,7 @@ export async function SocialLinks({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("socialProfile", { network: NAME[network] })}
-              className="ease-glass text-ink-muted hover:text-leaf-600 grid size-[2.625rem] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform] duration-200 hover:-translate-y-[3px] hover:bg-white/95"
+              className="ease-glass hold-pointer text-ink-muted hover:text-leaf-600 relative grid size-[2.625rem] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform,translate,scale] duration-200 [--lift:3px] hover:-translate-y-[3px] hover:bg-white/95"
             >
               <svg
                 aria-hidden="true"

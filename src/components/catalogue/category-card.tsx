@@ -4,16 +4,19 @@ import { IntentLink } from "./intent-link";
 import type { ApiImage, CategoryEntry } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
-/** The card around a picture tile and its name: one link, lifting on hover. */
+/**
+ * The card around a picture tile and its name: one link, lifting on hover
+ * and steady under a pointer that rests on its lower edge (`hold-pointer`).
+ */
 export const tileCardStyles =
-  "group surface hover:shadow-lift ease-glass flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1";
+  "group surface hover:shadow-lift ease-glass hold-pointer relative flex h-full flex-col rounded-xl p-2 transition-[box-shadow,transform,translate,scale] duration-300 hover:-translate-y-1";
 
 /** The arrow in the corner of the tile; it turns leaf while the card is hovered. */
 export function TileArrow() {
   return (
     <span
       aria-hidden="true"
-      className="glass-soft text-leaf-700 ease-glass group-hover:leaf-gradient group-hover:shadow-leaf absolute right-2 bottom-2 grid size-9 place-items-center rounded-full transition-[background-color,color,box-shadow,transform] duration-200 group-hover:scale-105 group-hover:text-white"
+      className="glass-soft text-leaf-700 ease-glass group-hover:leaf-gradient group-hover:shadow-leaf absolute right-2 bottom-2 grid size-9 place-items-center rounded-full transition-[background-color,color,box-shadow,transform,translate,scale] duration-200 group-hover:scale-105 group-hover:text-white"
     >
       <ArrowRight className="size-4" strokeWidth={2.5} />
     </span>

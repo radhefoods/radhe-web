@@ -135,7 +135,7 @@ const AddToCartControl = memo(function AddToCartControl({
           aria-label={t("addShortNamed", { name })}
           onClick={add}
           className={cn(
-            "group/add leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass grid size-10 shrink-0 place-items-center rounded-full text-white transition-[box-shadow,transform] duration-200 active:scale-[0.94]",
+            "group/add leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass grid size-10 shrink-0 place-items-center rounded-full text-white transition-[box-shadow,transform,translate,scale] duration-200 active:scale-[0.94]",
             className,
           )}
         >

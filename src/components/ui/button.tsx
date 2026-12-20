@@ -52,7 +52,7 @@ export function buttonStyles({
   className,
 }: ButtonStyleOptions = {}): string {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent text-center leading-tight font-semibold transition-[background-color,border-color,color,box-shadow,transform,filter] duration-200 ease-[var(--ease-glass)] select-none active:scale-[0.98]",
+    "inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-transparent text-center leading-tight font-semibold transition-[background-color,border-color,color,box-shadow,transform,translate,scale,filter] duration-200 ease-[var(--ease-glass)] select-none active:scale-[0.98]",
     "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-cloud disabled:bg-none disabled:text-ink-subtle disabled:shadow-none disabled:brightness-100 disabled:active:scale-100",
     "aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-cloud aria-disabled:bg-none aria-disabled:text-ink-subtle aria-disabled:shadow-none",
     SIZES[size],

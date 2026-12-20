@@ -164,7 +164,7 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             type="submit"
             disabled={busy}
             aria-busy={busy || undefined}
-            className="group/news bg-leaf-600 hover:bg-leaf-700 ease-glass disabled:hover:bg-leaf-600 inline-flex h-[3.125rem] flex-none items-center justify-center gap-2 rounded-full px-[1.375rem] font-semibold whitespace-nowrap text-white transition-[background-color,transform] duration-200 active:scale-[0.97] disabled:cursor-progress disabled:active:scale-100 max-sm:flex-1"
+            className="group/news bg-leaf-600 hover:bg-leaf-700 ease-glass disabled:hover:bg-leaf-600 inline-flex h-[3.125rem] flex-none items-center justify-center gap-2 rounded-full px-[1.375rem] font-semibold whitespace-nowrap text-white transition-[background-color,transform,translate,scale] duration-200 active:scale-[0.97] disabled:cursor-progress disabled:active:scale-100 max-sm:flex-1"
           >
             {t("subscribe")}
             {busy ? (

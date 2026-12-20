@@ -166,7 +166,7 @@ The chevron sits in a 32 px circle and turns when open; the content glides where
 
 ## Pagination
 
-`src/components/ui/pagination.tsx`: the pages of a list as round 44 px numbers with an arrow at either end: the first, the last and those around the current one, the gaps as dots. Every number is a link, so the pages work without scripts and can be shared. Renders nothing for one page.
+`src/components/ui/pagination.tsx`: the pages of a list as 44 px numbers with an arrow at either end, all of one shape: the first, the last and those around the current one, the gaps as dots. Every number is a link, so the pages work without scripts and can be shared. Renders nothing for one page.
 
 | Prop | Meaning |
 | --- | --- |
@@ -174,7 +174,7 @@ The chevron sits in a 32 px circle and turns when open; the content glides where
 | `hrefOf` | The address of a page |
 | `labels` | `pagination` (the name of the `nav`), `previous`, `next`, `pageOf(page, total)` |
 
-The current page is the leaf pill with `aria-current="page"`; the others are `glass-soft`. An arrow with nowhere to go is a dimmed, hidden `span`. Used by the product lists, the blog and the reviews page.
+The current page is leaf with `aria-current="page"`; the others are `glass-soft`. Every control of the row has the squircle corners of the glass (`corner-shape: squircle` on a full radius: a rounded square in a browser that draws it, a circle elsewhere). `glass-soft` brings that shape with it and the leaf of the current page did not, so until 2026-12-20 the current page was a circle beside rounded squares; the shape is now named on the shared class of the row (`pageLink`). An arrow with nowhere to go is a dimmed, hidden `span`. Used by the product lists, the blog and the reviews page.
 
 ## Skeleton and Spinner
 
@@ -199,10 +199,10 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 | `PageError` | `src/components/shell/page-error.tsx` | The page that could not be loaded, with "Try again" | The `error.tsx` of the three frames |
 | `ProductCard` | `src/components/catalogue/product-card.tsx` | A product in a list, see [features/product-card.md](../features/product-card.md) | Lists, the rows of the home page and of the product page, the wishlist, the notifications of the account |
 | `ProductGrid` | `src/components/catalogue/product-grid.tsx` | Cards in a grid; `wide` adds a fifth column | Product lists, the wishlist, the styleguide |
-| `ProductRow`, `ProductRowItem` | `src/components/home/product-row.tsx` | A heading, a link and a row of cards that scrolls sideways with arrows. The heading is of one size wherever the row stands; `linkLook`: `text` (the default) or `pill`. The link can be missing (`href: null`), a plain path or an address of another site, which opens in a new tab: the "See all" of a section of the admin's homepage | Home page, product page, `CategoryTiles` |
+| `ProductRow`, `ProductRowItem` | `src/components/home/product-row.tsx` | A heading, a link and a row of cards that scrolls sideways with arrows; an arrow moves the row by one card, wherever the row stands. The heading is of one size wherever the row stands; `linkLook`: `text` (the default) or `pill`. The link can be missing (`href: null`), a plain path or an address of another site, which opens in a new tab: the "See all" of a section of the admin's homepage | Home page, product page, `CategoryTiles` |
 | `CategoryCard`, `CategoryTiles` | `src/components/catalogue/category-card.tsx`, `src/components/catalogue/category-tiles.tsx` | A category as one card; the row of them, with `href` for where its link leads (all products unless told, no link with `null`) and `eager` for how many first pictures load at once | Home page, product page |
 | `BrandCard` | `src/components/catalogue/brand-card.tsx` | A brand as the same card: the tile with its arrow, the name under it, one link to the product list of the brand. It shares `tileCardStyles`, `TileArrow` and `PictureTile` with the category card | Home page, in a brands section of the admin |
-| `CategoryDirectory`, `CategoryPicture` | `src/components/catalogue/category-directory.tsx`, `src/components/catalogue/category-picture.tsx` | The parent categories group by group, each a card with its sub-categories as tiles of one width; the picture tile of a category (`fallback`: the mark or the icon), drawn by `PictureTile` of the same file (a picture cropped on mist or whole on white, or a placeholder) | The page of all categories; the tile also in `CategoryCard`, `PictureTile` also in `BrandCard` |
+| `CategoryDirectory`, `CategoryPicture` | `src/components/catalogue/category-directory.tsx`, `src/components/catalogue/category-picture.tsx` | The parent categories as one grid of picture cards (two, three, four to a line), each with a pill of glass that counts its products, without its sub-categories; the picture tile of a category (`fallback`: the mark, or the icon in a medallion of glass), drawn by `PictureTile` of the same file (a picture cropped on mist or whole on white, or a placeholder) | The page of all categories; the tile also in `CategoryCard`, `PictureTile` also in `BrandCard` |
 | `Price` | `src/components/catalogue/price.tsx` | The price of a card: the price, the struck regular price, and under them the price per unit. One size, no options | Cards. The product page sets its own price line (`PackSizePrice`) |
 | `ProductImage` | `src/components/catalogue/product-image.tsx` | A product picture with its fallback | Cards, gallery, cart, checkout, search |
 | `ProductGallery` | `src/components/catalogue/product-gallery.tsx` | The pictures of one pack size on one white card (`surface`): the large picture, thumbnails, arrows, a counter, and a zoom in place for a pointer that hovers | The product page ([features/product-page.md](../features/product-page.md#the-gallery)) |

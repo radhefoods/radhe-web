@@ -59,7 +59,6 @@ export async function HomepageSections({
           labels={labels}
           categories={section.items}
           eager={eager}
-          step="card"
           grid={grid}
         />
       );
@@ -91,7 +90,7 @@ export async function HomepageSections({
         {cards}
       </SectionGrid>
     ) : (
-      <ProductRow key={section.id} {...head} labels={labels} step="card">
+      <ProductRow key={section.id} {...head} labels={labels}>
         {cards}
       </ProductRow>
     );

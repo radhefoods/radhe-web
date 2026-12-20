@@ -192,7 +192,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
           type="button"
           aria-label={t("removeNamed", { name })}
           onClick={() => cart.setQuantity(line.variantId, 0)}
-          className="text-ink-muted ease-glass grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-200 hover:bg-red-50 hover:text-red-600 active:scale-90"
+          className="text-ink-muted ease-glass grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-red-50 hover:text-red-600 active:scale-90"
         >
           <Trash2 aria-hidden="true" className="size-[18px]" />
         </button>

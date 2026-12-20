@@ -69,7 +69,7 @@ export function QuantityStepper({
   const outline = look === "outline";
   const field = look === "field";
   const button = cn(
-    "grid shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-90 disabled:hover:bg-transparent disabled:active:scale-100",
+    "grid shrink-0 place-items-center rounded-full transition-[background-color,color,transform,translate,scale] duration-150 active:scale-90 disabled:hover:bg-transparent disabled:active:scale-100",
     // Inside the pill, with a hair of the pill's colour around each button.
     size === "lg" ? "m-[0.3125rem]" : "m-0.5",
     BUTTON_SIZE[size],
