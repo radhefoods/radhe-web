@@ -4,6 +4,7 @@ import type {
   Cents,
   ConsentVersions,
   DiscountReason,
+  RefusalMessages,
   Id,
   IsoDateTime,
   LegalType,
@@ -64,6 +65,7 @@ export const API_ERROR_CODES = [
   "ORDER_ITEMS_NOT_ORDERABLE",
   "ORDER_TOTAL_CHANGED",
   "DISCOUNT_NOT_APPLICABLE",
+  "DISCOUNT_EMAIL_CODE_INVALID",
   "DELIVERY_COUNTRY_NOT_SERVED",
   "ORDER_NOT_PAYABLE",
   "PAYMENT_PROVIDER_ERROR",
@@ -161,7 +163,14 @@ export interface ErrorDetails {
   };
   ORDER_TOTAL_CHANGED: { expectedTotal: Cents; total: Cents; totals: Totals };
   /** `400` on applying a code, `409` at checkout when it stopped applying (9.6). */
-  DISCOUNT_NOT_APPLICABLE: { code: string; reason: DiscountReason };
+  DISCOUNT_NOT_APPLICABLE: {
+    code: string;
+    reason: DiscountReason;
+    /** The text for the reason in both languages (since 2026-12-24). */
+    messages?: RefusalMessages;
+  };
+  /** `400`: a guest's confirmation code is wrong or dead, or none was sent (9.6). */
+  DISCOUNT_EMAIL_CODE_INVALID: { messages?: RefusalMessages } | undefined;
   /** `409` at checkout: the address is in a country the shop does not deliver to. */
   DELIVERY_COUNTRY_NOT_SERVED: { countryCode: string; countries: string[] };
   ORDER_NOT_PAYABLE: { status: OrderStatus; paymentStatus: PaymentStatus };

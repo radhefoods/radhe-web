@@ -947,7 +947,23 @@ export type DiscountReason =
   | "below_minimum"
   | "nothing_eligible"
   /** Since 2026-12-14: the cart has none of the products the code is for. */
-  | "no_matching_products";
+  | "no_matching_products"
+  // Since 2026-12-24, who a code is for (discount-codes.md 2.2).
+  /** For customers with an account, and nobody is signed in. */
+  | "sign_in_required"
+  /** For some email addresses, and the guest gave none yet. */
+  | "email_required"
+  /** For some email addresses, and the guest's is not confirmed (5.1). */
+  | "email_verification_required"
+  /** For some email addresses, and the confirmed one is not one of them. */
+  | "email_not_eligible";
+
+/**
+ * The text of a refusal in the languages of the shop (since 2026-12-24):
+ * `details.messages` of `DISCOUNT_NOT_APPLICABLE` and of
+ * `DISCOUNT_EMAIL_CODE_INVALID`. Absent from an older API.
+ */
+export type RefusalMessages = Partial<Record<Locale, string>>;
 
 /**
  * `free_delivery` (since 2026-11-20) takes nothing off the goods (`value`
@@ -979,8 +995,46 @@ export interface BillDiscount {
   amount: Cents;
   applied: boolean;
   reason: DiscountReason | null;
+  /**
+   * The text for `reason` in the language of the request, ready to show
+   * (since 2026-12-24); `null` for a code that is applied, absent from an
+   * older API.
+   */
+  message?: string | null;
   /** `null`: for all products; absent from an API older than 2026-12-14. */
   scope?: DiscountScope | null;
+}
+
+// A guest confirms the email address, for a code that is for some email
+// addresses (discount-codes.md 5.1). Both calls need no session.
+
+/** Body of `POST /v1/store/checkout/discount/email-verification`. */
+export interface DiscountEmailCodeInput {
+  discountCode: string;
+  email: string;
+}
+
+/**
+ * Its answer (`202`), the same whatever happened: a code is emailed only
+ * to an address the discount code is for, and nobody learns which.
+ */
+export interface DiscountEmailCodeRequested {
+  accepted: true;
+  validMinutes: number;
+  resendAfterSeconds: number;
+}
+
+/** Body of `POST /v1/store/checkout/discount/email-verification/confirm`. */
+export interface DiscountEmailConfirmInput {
+  email: string;
+  /** The six digits of the email. */
+  verificationCode: string;
+}
+
+/** The proof of the address: counts for two hours, for this address only. */
+export interface DiscountEmailConfirmed {
+  discountEmailToken: string;
+  expiresAt: IsoDateTime;
 }
 
 /** The code of an order: one use is reserved until paid, then counted. */
@@ -1002,6 +1056,10 @@ export interface CartItemInput {
 export interface CartPreviewInput {
   items: CartItemInput[];
   discountCode?: string;
+  /** With a code: the guest's address, for a code for some email addresses (9.6). */
+  email?: string;
+  /** The proof that `email` was confirmed (`DiscountEmailConfirmed`). */
+  discountEmailToken?: string;
 }
 
 // --- 9 Orders and checkout --------------------------------------------------
@@ -1221,6 +1279,8 @@ export interface GuestCheckoutInput {
   items: CartItemInput[];
   address: GuestAddressInput;
   discountCode?: string;
+  /** Next to a code for some email addresses: the proof that `email` was confirmed (9.6). */
+  discountEmailToken?: string;
   /** `totals.total` of the preview the visitor saw. */
   expectedTotal: Cents;
   consent: { accepted: true; versions: ConsentVersions };

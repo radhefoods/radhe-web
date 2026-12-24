@@ -610,6 +610,8 @@
       "apply": "Apply",
       "applied": "Code {code} applied",
       "notApplied": "Code {code} no longer applies",
+      "waiting": "Code {code} is not applied yet",
+      "notUsable": "Code {code} cannot be used",
       "saving": "You save {amount}.",
       "freeDelivery": "Free delivery.",
       "validFor": "Valid for: {names}",
@@ -625,10 +627,28 @@
         "already_used": "You have already used this code.",
         "below_minimum": "Add more to your cart to use this code.",
         "nothing_eligible": "This code does not apply to products on sale.",
-        "no_matching_products": "This code is not valid for the products in your cart."
+        "no_matching_products": "This code is not valid for the products in your cart.",
+        "sign_in_required": "This code is for customers with an account. Please sign in to use it.",
+        "email_required": "This code is for certain email addresses. Please enter your email address first.",
+        "email_verification_required": "This code is for certain email addresses. Please confirm your email address to use it.",
+        "email_not_eligible": "This code is not valid for your email address."
+      },
+      "signIn": "Sign in",
+      "confirm": {
+        "title": "Confirm your email address",
+        "intro": "We send a six-digit code to {email}.",
+        "send": "Send code",
+        "sent": "If this code is for your address, we have sent a confirmation code to {email}.",
+        "code": "Confirmation code",
+        "submit": "Confirm",
+        "sendAgain": "Send again",
+        "sendAgainIn": "Send again ({seconds} s)",
+        "invalid": "The confirmation code is not right or no longer valid. Please request a new one."
       },
       "removedTitle": "Your discount code {code} was removed",
       "removedText": "You can place the order without it or try another code.",
+      "pendingTitle": "Your discount code {code} is not applied yet",
+      "pendingText": "You can do that at the discount code, or remove the code to order without it.",
       "add": "Add a discount code"
     },
     "rewards": {
@@ -1563,6 +1583,7 @@
     "ORDER_ITEMS_NOT_ORDERABLE": "Some products in your cart cannot be ordered right now. Please check your cart.",
     "ORDER_TOTAL_CHANGED": "The total has changed. Please check the new total and confirm again.",
     "DISCOUNT_NOT_APPLICABLE": "This discount code cannot be applied.",
+    "DISCOUNT_EMAIL_CODE_INVALID": "The confirmation code is not right or no longer valid. Please request a new one.",
     "DELIVERY_COUNTRY_NOT_SERVED": "We do not deliver to this country yet.",
     "ORDER_NOT_PAYABLE": "This order can no longer be paid. Please check your orders.",
     "ORDER_NOT_FOUND": "We could not find this order.",

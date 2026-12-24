@@ -65,7 +65,7 @@ At the checkout the labels rest inside the fields and rise when a field has the 
 | --- | --- | --- |
 | 1 | The lines | Per pack size: the picture with the quantity on its corner, the name with the size, the price per pack (a reduced one with the regular price struck through and the percent), the line total. About five lines show; more scroll inside, with "Scroll to see more items" under the list until the customer scrolls |
 | 2 | Delivery estimate | "Delivery: …" with `delivery.estimate` of the settings; left out when there is none |
-| 3 | Discount code | "Add a discount code" opens the field ([discount codes](discount-codes.md)) |
+| 3 | Discount code | "Add a discount code" opens the field ([discount codes](discount-codes.md)). A guest's code that is for some email addresses shows the step "Confirm your email address" here ([who a code is for](discount-codes.md#who-a-code-is-for)) |
 | 4 | Coins | For customers ([rewards](rewards.md)) |
 | 5 | Notes on free boxes | When a code or coins cost a free box ([shipping](shipping.md)) |
 | 6 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0 |
@@ -106,7 +106,7 @@ The button itself is switched off while `bill.canOrder` is `false`, while the bi
 | The goods | The cart stored by the API; nothing is sent | `items`: the browser's cart, `{ variantId, quantity }` each |
 | Who | The session | `email`, trimmed and in lower case |
 | Where | `addressId` of the chosen address | `address`: the typed fields with `countryCode` `"DE"`; empty optional fields as `null`; the phone number normalised |
-| Code | Kept with the cart by the API | `discountCode`, only when one is applied |
+| Code | Kept with the cart by the API | `discountCode`, only when the page keeps one; next to it `discountEmailToken`, the proof that `email` was confirmed, for a code that is for some email addresses |
 | `expectedTotal` | `totals.total` of the bill on the screen | The same, of the preview on the screen |
 | `consent` | `{ accepted: true, versions }` | The same |
 | `language` | The language of the page | The same |
@@ -139,7 +139,8 @@ The fingerprint is a 32-bit FNV-1a hash of the request and the lines of the bill
 | `409 ORDER_TOTAL_CHANGED` | "The total has changed", with the total before and after from the error's details | Reads the bill again |
 | `409 LEGAL_VERSION_CHANGED` | "Our terms were updated": "Please read the current version and accept it again." | Unticks the consent and reads the versions again |
 | `409 ORDER_ITEMS_NOT_ORDERABLE` | "Some products cannot be ordered right now.", the refused products by name (a pack that is too heavy says so), and "To the cart" | Reads the bill again |
-| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason | Drops a guest's code and reads the bill again |
+| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason (the API's sentence, [discount codes](discount-codes.md#the-reasons)) | Drops a guest's code and reads the bill again |
+| `409 DISCOUNT_NOT_APPLICABLE` with `email_verification_required` (guest: the proof of the address ran out) | "Your discount code {code} is not applied yet", with the reason and how to go on | Keeps the code, drops the proof and reads the bill again; the discount code shows the step that confirms the address |
 | `409 REWARDS_NOT_APPLICABLE` | "Your coins were not redeemed", with the reason | Reads the bill again |
 | `503 PAYMENTS_NOT_CONFIGURED` | "Checkout is not available right now": online payment is not set up; the cart stays saved | "Buy now" stays switched off until the page is loaded again |
 | `409 COMPANY_DETAILS_MISSING`, `409 LEGAL_DOCUMENTS_MISSING` | "Ordering is not possible yet": the shop is still being completed; the cart stays saved | The same |

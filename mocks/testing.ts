@@ -91,6 +91,20 @@ export function startMockApi() {
       return tokens.signupCode;
     },
     /**
+     * The six digits that confirm an email address for a discount code
+     * (discount-codes.md 5.1), or `null` when none was "emailed".
+     */
+    async discountEmailCode(email: string): Promise<string | null> {
+      const response = await fetch(
+        `${base}/__mock/tokens?email=${encodeURIComponent(email)}`,
+      );
+      if (!response.ok) return null;
+      const tokens = (await response.json()) as {
+        discountEmailCode: string | null;
+      };
+      return tokens.discountEmailCode;
+    },
+    /**
      * A signed-in customer; the account is created when it is new, with
      * the code the mock "emailed" (doc 1).
      */

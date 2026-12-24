@@ -179,7 +179,7 @@ The checkout asks for the bill afresh every time it opens (`staleTime` 0) and se
 | --- | --- | --- |
 | `409 ORDER_TOTAL_CHANGED` | "The total has changed", with the two totals from the error's details | Read again |
 | `409 ORDER_ITEMS_NOT_ORDERABLE` | The refused lines by name, and the way to the cart | Read again |
-| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason | Read again; a guest's code is dropped first |
+| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason | Read again; a guest's code is dropped first. A guest's code whose address has to be confirmed again stays ("Your discount code {code} is not applied yet"); its proof is dropped |
 | `409 REWARDS_NOT_APPLICABLE` | "Your coins were not redeemed", with the reason | Read again |
 | `409 LEGAL_VERSION_CHANGED` | "Our terms were updated"; the consent is unticked | Kept; the legal versions are read again |
 | Any other error | The text of the error | Read again; the addresses too after `ADDRESS_NOT_FOUND` |

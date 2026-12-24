@@ -32,7 +32,7 @@ Every failed call rejects with an `ApiError` (`src/lib/api/errors.ts`), made in 
 | `isUnexpectedError(error)` | Nothing the customer did wrong: not an `ApiError`, status 500 or above, status `0`, `INTERNAL_ERROR`, `UNEXPECTED_RESPONSE` |
 | `isRetryable(error)` | Asking again can help and is safe for a read: `NETWORK_ERROR`, `RATE_LIMITED`, status 502, 503, 504 |
 
-`ErrorDetails` types the `details` of `VALIDATION_FAILED`, `SIGNUP_CODE_INVALID`, `CUSTOMER_EMAIL_TAKEN`, `CUSTOMER_HAS_OPEN_ORDERS`, `ADDRESS_LIMIT_REACHED`, `CART_FULL`, `COMPANY_DETAILS_MISSING`, `LEGAL_DOCUMENTS_MISSING`, `LEGAL_VERSION_CHANGED`, `ORDER_ITEMS_NOT_ORDERABLE`, `ORDER_TOTAL_CHANGED`, `DISCOUNT_NOT_APPLICABLE`, `DELIVERY_COUNTRY_NOT_SERVED`, `ORDER_NOT_PAYABLE`, `ORDER_CANNOT_BE_CANCELLED`, `RETURN_NOT_POSSIBLE`, `RETURN_WINDOW_CLOSED`, `ORDER_ITEM_NOT_FOUND`, `RETURN_QUANTITY_INVALID`, `RETURN_TRANSITION_NOT_ALLOWED`, `WISHLIST_FULL`, `REWARDS_NOT_APPLICABLE`, `STOCK_ALERT_NOT_NEEDED` and `STOCK_ALERT_LIMIT_REACHED`.
+`ErrorDetails` types the `details` of `VALIDATION_FAILED`, `SIGNUP_CODE_INVALID`, `CUSTOMER_EMAIL_TAKEN`, `CUSTOMER_HAS_OPEN_ORDERS`, `ADDRESS_LIMIT_REACHED`, `CART_FULL`, `COMPANY_DETAILS_MISSING`, `LEGAL_DOCUMENTS_MISSING`, `LEGAL_VERSION_CHANGED`, `ORDER_ITEMS_NOT_ORDERABLE`, `ORDER_TOTAL_CHANGED`, `DISCOUNT_NOT_APPLICABLE`, `DISCOUNT_EMAIL_CODE_INVALID`, `DELIVERY_COUNTRY_NOT_SERVED`, `ORDER_NOT_PAYABLE`, `ORDER_CANNOT_BE_CANCELLED`, `RETURN_NOT_POSSIBLE`, `RETURN_WINDOW_CLOSED`, `ORDER_ITEM_NOT_FOUND`, `RETURN_QUANTITY_INVALID`, `RETURN_TRANSITION_NOT_ALLOWED`, `WISHLIST_FULL`, `REWARDS_NOT_APPLICABLE`, `STOCK_ALERT_NOT_NEEDED` and `STOCK_ALERT_LIMIT_REACHED`.
 
 ## 2. Network failures, time limits and retries
 
@@ -95,6 +95,7 @@ Every code has a text of its own:
 | `ORDER_ITEMS_NOT_ORDERABLE` | Some products in your cart cannot be ordered right now. Please check your cart. |
 | `ORDER_TOTAL_CHANGED` | The total has changed. Please check the new total and confirm again. |
 | `DISCOUNT_NOT_APPLICABLE` | This discount code cannot be applied. |
+| `DISCOUNT_EMAIL_CODE_INVALID` | The confirmation code is not right or no longer valid. Please request a new one. |
 | `DELIVERY_COUNTRY_NOT_SERVED` | We do not deliver to this country yet. |
 | `ORDER_NOT_PAYABLE` | This order can no longer be paid. Please check your orders. |
 | `PAYMENT_PROVIDER_ERROR` | The payment service could not be reached. Please try again in a moment. |
@@ -205,12 +206,13 @@ Every other code is shown as its sentence.
 | `CUSTOMER_HAS_OPEN_ORDERS` | `src/components/account/delete-account.tsx` | Shows what is still open, from `details` |
 | `CUSTOMER_NOT_FOUND` | `src/components/public/unsubscribe-view.tsx` | The page says the link is not valid |
 | `WISHLIST_NAME_TAKEN` | `src/components/wishlist/wishlist-lists.tsx` | A text at the name field |
-| `DISCOUNT_NOT_APPLICABLE` (`400`) | `src/components/checkout/discount-code.tsx` | The reason of `details.reason` under the field |
+| `DISCOUNT_NOT_APPLICABLE` (`400`) | `src/components/checkout/discount-code.tsx` | Under the field: the API's sentence for the reason (`details.messages` in the language of the page, since 2026-12-24), else the shop's own for `details.reason`; after `sign_in_required` the link to the sign-in |
+| `DISCOUNT_EMAIL_CODE_INVALID` | same | Under the field of the six digits: the API's sentence (`details.messages`), else the shop's own; the field is emptied, and a new code can be asked for |
 | `REWARDS_NOT_APPLICABLE` (`400`) | `src/components/checkout/redeem-coins.tsx` | The reason of `details.reason` under the field |
 | `ORDER_TOTAL_CHANGED` | `src/components/checkout/checkout-view.tsx` | A notice with the total before and after (`details.expectedTotal`, `details.total`); the bill is read again |
 | `LEGAL_VERSION_CHANGED` | same | A notice; the consent is unticked and the legal versions are read again |
 | `ORDER_ITEMS_NOT_ORDERABLE` | same | Names the refused lines with their issue (`details.lines`); the bill is read again |
-| `DISCOUNT_NOT_APPLICABLE` (`409`) | same | A notice that the code was removed, with the reason; a guest's code is dropped; the bill is read again |
+| `DISCOUNT_NOT_APPLICABLE` (`409`) | same | A notice that the code was removed, with the reason; a guest's code is dropped; the bill is read again. With `email_verification_required` for a guest: a notice that the code is not applied yet; the code stays, the proof of the address is dropped, and the discount code shows the step that confirms it |
 | `REWARDS_NOT_APPLICABLE` (`409`) | same | A notice that the coins were dropped, with the reason; the bill is read again |
 | `PAYMENTS_NOT_CONFIGURED` | same | "Not available" notice; the button is disabled |
 | `COMPANY_DETAILS_MISSING`, `LEGAL_DOCUMENTS_MISSING` | same | "Ordering is not possible" notice; the button is disabled |

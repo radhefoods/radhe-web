@@ -1,21 +1,116 @@
-// Discount codes on the checkout page (doc/DISCOUNT_CODES.md, sections 1 to
-// 3 and 5): the rules of a code, the proportional split over the lines, and
-// the uses that are reserved at checkout, counted at payment and released
-// when an order is given up.
+// Discount codes on the checkout page (docs/reference/backend/
+// discount-codes.md, sections 1 to 3 and 5): the rules of a code, who it is
+// for and how a guest proves an email address (2.2 and 5.1), the
+// proportional split over the lines, and the uses that are reserved at
+// checkout, counted at payment and released when an order is given up.
 
+import { randomBytes, randomInt } from "node:crypto";
 import type {
   BillDiscount,
   BillLine,
+  DiscountEmailCodeRequested,
+  DiscountEmailConfirmed,
   DiscountReason,
 } from "../src/lib/api/types.ts";
 import { categories, products } from "./data/catalogue.ts";
 import { discounts, type DiscountRecord } from "./data/discounts.ts";
-import {
-  db,
-  type CustomerRecord,
-  type Locale,
-  type OrderRecord,
-} from "./state.ts";
+import { HttpError, emailOf, objectBody, validationFailed } from "./errors.ts";
+import { db, type Locale, type OrderRecord } from "./state.ts";
+
+/**
+ * Why a code cannot be applied, in both languages of the shop, word for
+ * word as the API has them (`REFUSAL_MESSAGES` and `REFUSAL_MESSAGES_DE` of
+ * its `discount-rules.ts`): `discount.message` of the bill, and
+ * `details.messages` of `DISCOUNT_NOT_APPLICABLE`.
+ */
+export const REFUSAL_MESSAGES: Record<
+  DiscountReason,
+  Record<Locale, string>
+> = {
+  not_found: {
+    en: "This code does not exist.",
+    de: "Diesen Code gibt es nicht.",
+  },
+  inactive: {
+    en: "This code is no longer valid.",
+    de: "Dieser Code ist nicht mehr gültig.",
+  },
+  not_started: {
+    en: "This code is not valid yet.",
+    de: "Dieser Code ist noch nicht gültig.",
+  },
+  expired: {
+    en: "This code has expired.",
+    de: "Dieser Code ist abgelaufen.",
+  },
+  exhausted: {
+    en: "This code has been used up.",
+    de: "Dieser Code ist aufgebraucht.",
+  },
+  already_used: {
+    en: "This code can be used once per customer, and you have used it.",
+    de: "Dieser Code kann einmal pro Kunde eingelöst werden, und Sie haben ihn bereits eingelöst.",
+  },
+  below_minimum: {
+    en: "The goods in the cart are worth less than this code requires.",
+    de: "Der Warenwert im Warenkorb liegt unter dem Mindestbestellwert für diesen Code.",
+  },
+  nothing_eligible: {
+    en: "This code does not apply to products that are on sale already.",
+    de: "Dieser Code gilt nicht für Produkte, die bereits reduziert sind.",
+  },
+  no_matching_products: {
+    en: "This code is not valid for the products in your cart.",
+    de: "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb.",
+  },
+  sign_in_required: {
+    en: "This code is for customers with an account. Please sign in to use it.",
+    de: "Dieser Code gilt für Kundinnen und Kunden mit Konto. Bitte melden Sie sich an, um ihn einzulösen.",
+  },
+  email_required: {
+    en: "This code is for certain email addresses. Please enter your email address first.",
+    de: "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte geben Sie zuerst Ihre E-Mail-Adresse ein.",
+  },
+  email_verification_required: {
+    en: "This code is for certain email addresses. Please confirm your email address to use it.",
+    de: "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte bestätigen Sie Ihre E-Mail-Adresse, um ihn einzulösen.",
+  },
+  email_not_eligible: {
+    en: "This code is not valid for your email address.",
+    de: "Dieser Code gilt nicht für Ihre E-Mail-Adresse.",
+  },
+};
+
+/** `details` of `DISCOUNT_NOT_APPLICABLE` (section 7). */
+export function refusalDetails(code: string, reason: DiscountReason) {
+  return { code, reason, messages: REFUSAL_MESSAGES[reason] };
+}
+
+/** `400` on applying a code, `409` at checkout; the message is the English text. */
+export function discountRefused(
+  status: 400 | 409,
+  code: string,
+  reason: DiscountReason,
+): HttpError {
+  return new HttpError(
+    status,
+    "DISCOUNT_NOT_APPLICABLE",
+    REFUSAL_MESSAGES[reason].en,
+    refusalDetails(code, reason),
+  );
+}
+
+/**
+ * Who asks for a code: a customer of the mock, or for a visitor's preview
+ * and a guest's order the address of the body and the proof that it was
+ * confirmed (section 5.1).
+ */
+export interface DiscountCustomer {
+  id: string;
+  kind?: "registered" | "guest";
+  email?: string | null;
+  discountEmailToken?: string | null;
+}
 
 export function findDiscount(code: string): DiscountRecord | undefined {
   const wanted = code.trim().toUpperCase();
@@ -108,7 +203,7 @@ const goodsOf = (line: BillLine) => line.lineTotal + line.discountAmount;
 export function checkDiscount(
   record: DiscountRecord,
   lines: BillLine[],
-  customer: Pick<CustomerRecord, "id">,
+  customer: DiscountCustomer,
 ): DiscountReason | null {
   switch (stateOf(record)) {
     case "inactive":
@@ -120,6 +215,10 @@ export function checkDiscount(
     case "exhausted":
       return "exhausted";
   }
+  // Who the customer is comes after the state of the code and before
+  // everything about the cart (section 2.2, "Order of the checks").
+  const notFor = notEligible(record, customer);
+  if (notFor) return notFor;
   if (record.oncePerCustomer) {
     const paidWithIt = [...db.orders.values()].some(
       (order) =>
@@ -145,6 +244,209 @@ export function checkDiscount(
   return orderable.length > 0 && scopeLines(record, orderable).length === 0
     ? "no_matching_products"
     : "nothing_eligible";
+}
+
+/**
+ * Whether the code is for this customer (section 2.2): everybody; somebody
+ * with an account who is signed in; or the people behind some addresses.
+ * An account uses its own address, which the sign-up proved. Anybody else
+ * gives an address and proves it with the token of section 5.1; whether
+ * the address is on the code is told only once it is proven.
+ */
+function notEligible(
+  record: DiscountRecord,
+  customer: DiscountCustomer,
+): DiscountReason | null {
+  if (record.customerEligibility === "all") return null;
+  const registered = customer.kind === "registered";
+  if (record.customerEligibility === "registered") {
+    return registered ? null : "sign_in_required";
+  }
+  const email = customer.email?.trim().toLowerCase() ?? "";
+  if (!registered) {
+    if (email === "") return "email_required";
+    if (!isEmailProven(email, customer.discountEmailToken)) {
+      return "email_verification_required";
+    }
+  }
+  return record.eligibleEmails.includes(email) ? null : "email_not_eligible";
+}
+
+// --- A guest proves an email address (section 5.1) ----------------------------
+
+const EMAIL_CODE_TTL_MINUTES = 15;
+const EMAIL_CODE_RESEND_AFTER_SECONDS = 60;
+/** Codes to one address while one is alive, and wrong guesses per code. */
+const EMAIL_CODE_MAX_SENDS = 5;
+const EMAIL_CODE_MAX_ATTEMPTS = 5;
+const EMAIL_PROOF_TTL_MINUTES = 120;
+/** The shape of a token, as the API checks it before it looks at it. */
+const EMAIL_TOKEN = /^[a-z0-9]{6,12}\.[A-Za-z0-9_-]{43}$/;
+
+interface EmailCodeRecord {
+  /** Kept as typed: this is a mock, and the tests read it (`GET /__mock/tokens`). */
+  code: string;
+  expiresAt: number;
+  lastSentAt: number;
+  sends: number;
+  attempts: number;
+}
+
+/** The code that waits to be typed in, one per address. */
+const emailCodes = new Map<string, EmailCodeRecord>();
+/** The proofs that were given out, by token. */
+const emailProofs = new Map<string, { email: string; expiresAt: number }>();
+
+/** A new code for the address, or `null` when none may be sent now. */
+function issueEmailCode(email: string, now: number): string | null {
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const fresh = {
+    code,
+    expiresAt: now + EMAIL_CODE_TTL_MINUTES * 60_000,
+    lastSentAt: now,
+    attempts: 0,
+  };
+  const waits = emailCodes.get(email);
+  if (waits && waits.expiresAt > now) {
+    // Another code for an address that waits for one: not within the
+    // minute, and a few at most.
+    if (
+      waits.sends >= EMAIL_CODE_MAX_SENDS ||
+      waits.lastSentAt > now - EMAIL_CODE_RESEND_AFTER_SECONDS * 1000
+    ) {
+      return null;
+    }
+    emailCodes.set(email, { ...fresh, sends: waits.sends + 1 });
+    return code;
+  }
+  emailCodes.set(email, { ...fresh, sends: 1 });
+  return code;
+}
+
+/**
+ * `POST /v1/store/checkout/discount/email-verification`: the same answer
+ * whatever happened. A code is "emailed" only when the discount code is
+ * switched on, is for some addresses, and names this one.
+ */
+export function requestDiscountEmailCode(
+  raw: unknown,
+  locale: Locale,
+): DiscountEmailCodeRequested {
+  const body = objectBody(raw, ["discountCode", "email"]);
+  const { discountCode } = body;
+  if (
+    typeof discountCode !== "string" ||
+    discountCode.trim() === "" ||
+    discountCode.length > 40
+  ) {
+    throw validationFailed(
+      "discountCode",
+      "discountCode must be 1 to 40 characters",
+    );
+  }
+  const email = emailOf(body.email);
+  const record = findDiscount(discountCode);
+  if (
+    record?.isActive &&
+    record.customerEligibility === "emails" &&
+    record.eligibleEmails.includes(email)
+  ) {
+    const code = issueEmailCode(email, Date.now());
+    if (code) {
+      console.log(
+        `[mock] discount confirmation code email (${locale}) to ${email}: ${code}`,
+      );
+    }
+  }
+  return {
+    accepted: true,
+    validMinutes: EMAIL_CODE_TTL_MINUTES,
+    resendAfterSeconds: EMAIL_CODE_RESEND_AFTER_SECONDS,
+  };
+}
+
+/**
+ * `POST /v1/store/checkout/discount/email-verification/confirm`: the code
+ * came back, and the address is proven for two hours. A wrong code, a dead
+ * one and an address nobody sent a code to are answered the same way.
+ */
+export function confirmDiscountEmail(raw: unknown): DiscountEmailConfirmed {
+  const body = objectBody(raw, ["email", "verificationCode"]);
+  const email = emailOf(body.email);
+  const typed = body.verificationCode;
+  if (typeof typed !== "string" || !/^\d{6}$/.test(typed)) {
+    throw validationFailed(
+      "verificationCode",
+      "verificationCode must be six digits",
+    );
+  }
+  const now = Date.now();
+  const invalid = () =>
+    new HttpError(
+      400,
+      "DISCOUNT_EMAIL_CODE_INVALID",
+      "The confirmation code is not right or no longer valid. Please request a new one.",
+      {
+        messages: {
+          en: "The confirmation code is not right or no longer valid. Please request a new one.",
+          de: "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
+        },
+      },
+    );
+  const waits = emailCodes.get(email);
+  if (
+    !waits ||
+    waits.expiresAt <= now ||
+    waits.attempts >= EMAIL_CODE_MAX_ATTEMPTS
+  ) {
+    throw invalid();
+  }
+  // The attempt counts before the code is looked at.
+  waits.attempts += 1;
+  if (waits.code !== typed) throw invalid();
+  emailCodes.delete(email);
+  const expiresAt = now + EMAIL_PROOF_TTL_MINUTES * 60_000;
+  const token = `${expiresAt.toString(36)}.${randomBytes(32).toString("base64url")}`;
+  emailProofs.set(token, { email, expiresAt });
+  return {
+    discountEmailToken: token,
+    expiresAt: new Date(expiresAt).toISOString(),
+  };
+}
+
+/** `discountEmailToken` of a body: absent, or of the shape of a token (`400` otherwise). */
+export function discountEmailTokenOf(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !EMAIL_TOKEN.test(value)) {
+    throw validationFailed(
+      "discountEmailToken",
+      "discountEmailToken is not valid",
+    );
+  }
+  return value;
+}
+
+/** Whether the token says that this address was proven, and still does. */
+function isEmailProven(email: string, token?: string | null): boolean {
+  const proof = token ? emailProofs.get(token) : undefined;
+  return (
+    proof !== undefined && proof.email === email && proof.expiresAt > Date.now()
+  );
+}
+
+/** For tests (`GET /__mock/tokens`): the code that waits for this address. */
+export function discountEmailCodeOf(email: string): string | null {
+  const waits = emailCodes.get(email);
+  return waits && waits.expiresAt > Date.now() ? waits.code : null;
+}
+
+/**
+ * For tests (`POST /__mock/discount-email-proofs/expire`): the two hours
+ * of every proof are over. Answers how many there were.
+ */
+export function expireEmailProofs(): number {
+  for (const proof of emailProofs.values()) proof.expiresAt = 0;
+  return emailProofs.size;
 }
 
 /**
@@ -199,6 +501,8 @@ export function discountView(
     amount,
     applied: reason === null,
     reason,
+    // The text for the reason in the language of the request (2026-12-24).
+    message: reason ? REFUSAL_MESSAGES[reason][locale] : null,
     // What the code is for, the names in the language of the request.
     scope: scoped
       ? {
@@ -263,4 +567,6 @@ export function resetDiscounts(): void {
     record.reservedCount = reserved;
     record.isActive = record.code !== "PAUSED";
   }
+  emailCodes.clear();
+  emailProofs.clear();
 }

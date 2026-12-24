@@ -2,6 +2,36 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## Who a discount code is for: the API's sentences, the way to the sign-in, a guest's confirmation of the email address (2026-12-24, late night)
+
+The brief (`radhe-api/docs/integration/prompts/retail-website-discount-customer-eligibility.md`, pasted by the owner): "On 2026-12-24 the API added customer eligibility to discount codes: a code is for all customers (as every code until now), for customers with an account, or for some email addresses. The API decides; the shop explains the answer and, for a guest, lets them confirm the email address. Extend the discount field of the checkout page; do not rebuild it." And: "Never compute a discount in the shop. Reuse the discount field, form fields and API client the checkout has. No new package." The two backend documents of the same day were in the working tree and are committed with this round ([reference/backend](../reference/backend/README.md)). What the shop does now is in [discount codes](../features/discount-codes.md#who-a-code-is-for).
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Four more reasons wherever the shop turns a reason into a text … Show these; keep the shop's own texts as the fallback" | One component, `DiscountRefusal`, writes the sentence in the three places it stands: under the field, in the tile of a kept code, in the warning after a refused order. It takes the API's text (`discount.message`, `details.messages` in the language of the page) and falls back to the shop's own for the reason | The nine older reasons are shown in the API's words too once it sends them; some differ from the shop's ("This code has expired." for "This code is no longer valid.") |
+| "sign_in_required: show the text and a link to the sign-in that comes back to the checkout" | The link "Sign in" after the sentence, to `/sign-in?returnTo=/checkout` | The way the guest checkout leads to the sign-in already; the cart of the browser comes along |
+| "A signed-in customer has nothing more to do" | No step for a customer. `email_not_eligible` shows under the field, as any refusal | – |
+| "email_required: once the guest typed the email address of the checkout form, price again with email" | A code the API answers `email_required` for is kept, and priced with the address once the email field holds a whole one: 600 ms after the last key, or when the field is left | A key at a time would ask the API once per letter |
+| "email_verification_required: show a small step 'Confirm your email address' at the discount field" | `ConfirmEmail`, inside the tile of the code: "Send code", the sentence the brief gives, a field for the six digits with "Confirm", "Send again" after `resendAfterSeconds` | The field and the buttons are the compact ones of the discount field and the coins. The six boxes of the sign-up are made for a page of their own; the summary is a narrow column, and the brief asks for a small step |
+| "On 200 keep discountEmailToken in memory with the address" | React state of the checkout page: the token with its address. It is not in the key of the cached bill, not in storage, and gone after a reload | "In memory" |
+| "When the guest changes the email address, drop the token and price again" | The first key that makes the field another address drops the token; the bill follows as above | – |
+| "When the checkout answers 409 … with email_verification_required … ask to confirm again" | The code stays, the token is dropped, a warning says "Your discount code {code} is not applied yet", and the tile shows the step again | The other reasons remove the code, as before: there the customer cannot do anything about it on this page |
+| "Never show, guess or store which addresses a code is for" | The page knows one thing about a code: that the API asked for an address. The sentence after "Send code" is the same for every address | – |
+
+**Decided while building.**
+
+- **Only a code for some email addresses is priced with the address.** It was first built so that every code of a guest was priced with the address. The browser test of the guest order showed what that does: a guest types the address last and presses "Buy now", the bill is asked for again, the button is switched off for that moment, and the press is lost. Now the page asks the preview without the address first; only when the API answers `email_required` does the address travel, from then on.
+- **A code that waits is kept; a code that is refused is not.** `email_required` and `email_verification_required` are things the guest can still do on this page. Everything else is refused under the field as before, `sign_in_required` included: the page changes with the sign-in, and the code is typed again.
+- **The titles of the tile are the shop's:** "Code {code} is not applied yet" while the address or its confirmation is missing, "Code {code} cannot be used" for a code that is not for this customer. "Code {code} no longer applies" stays for the nine older reasons.
+- **"Send again" waits for the API's 60 seconds after a refused code too.** The brief says to "let the guest ask for a new code"; the API sends none within a minute of the last and answers `202` all the same, so a button that could be pressed earlier would promise an email that does not come.
+- **The countdown of the sign-up is shared** (`src/lib/countdown.ts`), not copied.
+
+**Not built.** A code carried through the sign-in; the proof kept across a reload.
+
+**The mock** knows who a code is for (`MEMBERS10`, `VIP10`, `FRIENDS5`), answers the sentences word for word as the API has them, and has the two confirmation calls with the API's limits (15 minutes, one code a minute, five codes, five guesses, two hours).
+
+**What was checked.** `npm run check` (68 files, 650 unit tests) and `node docs/tools/check-docs.mjs`; the mock's tests of who a code is for; six new browser tests in `desktop` and `phone`, one of them with an axe check of the step; the older tests of the discount code and the guest order; the states of the step in screenshots at 1440 and 390 px, in English and German. Against the live API nothing was sent: the two new calls are `POST` calls.
+
 ## The chosen address card of the checkout without its ring (2026-12-24, night)
 
 The owner's brief, with a screenshot of the checkout in which the chosen address card is framed: "Remove the unwanted outer shadows, glows and additional focus rings from the checkout page, particularly around selected delivery address cards", and "Only modify UI styling in `radhe-web`. Do not change any existing functionality, validation, APIs or checkout business logic."

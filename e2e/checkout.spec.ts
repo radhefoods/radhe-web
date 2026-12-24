@@ -488,8 +488,9 @@ test.describe("discount codes on the checkout page", () => {
       .getByRole("alert")
       .filter({ hasText: "Your discount code WELCOME5 was removed" });
     await expect(alert).toBeVisible();
+    // The API's own sentence for the reason (since 2026-12-24).
     await expect(alert).toContainText(
-      "Add more to your cart to use this code.",
+      "The goods in the cart are worth less than this code requires.",
     );
     await expect(order(page)).toContainText("€17.98");
     await expect(page.getByLabel("Discount code")).toBeVisible();

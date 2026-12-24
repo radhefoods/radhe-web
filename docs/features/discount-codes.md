@@ -5,14 +5,14 @@ A customer who has a promotional code enters it at the checkout. The API checks 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15 |
+| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15. Who a code is for (customers with an account, some email addresses, a guest who confirms the address) and the API's own sentences for a refusal: 2026-12-24 |
 | **Pages** | `/en/checkout` · `/de/kasse`; the row of an applied code also on `/en/cart` · `/de/warenkorb` and on the order pages |
-| **Code** | `src/components/checkout/discount-code.tsx`, `src/components/checkout/checkout-view.tsx`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts` |
+| **Code** | `src/components/checkout/discount-code.tsx`, `src/components/checkout/checkout-view.tsx`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts`, `src/lib/countdown.ts` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart) |
-| **State** | A customer's code: the API, with the stored cart. A guest's code: the checkout page (it is gone after a reload) |
-| **Texts** | `checkout.discount`, `cart.discountCode`, `shipping` (`withCode`, `summaryWithCode`, `regularFee`, `lostByCode`, `statusByCode`, `nextByCode`) |
-| **Tests** | `e2e/checkout.spec.ts` ("discount codes on the checkout page"), `e2e/discounts.spec.ts` ("a discount code for one category"), `e2e/shipping.spec.ts` (scenarios 7 and 8), `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts` |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, with the rules, the arithmetic and the codes for categories and brands (section 2.1): [reference/backend/discount-codes.md](../reference/backend/discount-codes.md), copied on 2026-12-14 |
+| **State** | A customer's code: the API, with the stored cart. A guest's code, and the proof that the guest's email address was confirmed: the checkout page, in memory (both are gone after a reload) |
+| **Texts** | `checkout.discount` (with `confirm` for the guest's step), `errors.DISCOUNT_EMAIL_CODE_INVALID`, `cart.discountCode`, `shipping` (`withCode`, `summaryWithCode`, `regularFee`, `lostByCode`, `statusByCode`, `nextByCode`) |
+| **Tests** | `e2e/checkout.spec.ts` ("discount codes on the checkout page"), `e2e/discounts.spec.ts` ("a discount code for one category", "who a discount code is for"), `e2e/shipping.spec.ts` (scenarios 7 and 8), `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts` |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, with the rules, the arithmetic, the codes for categories and brands (section 2.1), who may use a code (section 2.2) and how a guest confirms the email address (section 5.1): [reference/backend/discount-codes.md](../reference/backend/discount-codes.md), copied on 2026-12-24 |
 
 ## What the customer sees
 
@@ -29,6 +29,8 @@ The code has one place: the summary "Your order" of the checkout, between the de
 | Another error (the network, too many attempts) | The error's text under the field |
 | A code is applied | A white tile: the ticket icon in green, "Code {code} applied", what it does, what it is for when it is not for every product, and "Remove" |
 | A code is kept with the cart and stopped applying | The same tile in a warning tone: "Code {code} no longer applies" with the reason, what the code is for when it is not for every product, and "Remove" |
+| A guest's code that is for some email addresses, before the address is confirmed (`email_required`, `email_verification_required`) | The tile in the warning tone: "Code {code} is not applied yet", what is missing, and "Remove"; once the address of the checkout is typed, the step "Confirm your email address" inside the tile ([below](#a-guest-confirms-the-email-address)) |
+| A code on the bill that is not for this customer (`sign_in_required`, `email_not_eligible`) | The tile in the warning tone: "Code {code} cannot be used", the reason, and "Remove" |
 
 What an applied code does, in the second line of the tile:
 
@@ -52,9 +54,9 @@ The API takes the discount off the lines of those products only; the other lines
 
 ### The reasons
 
-The API names why a code cannot be applied or stopped applying (`DiscountReason`); the shop has a sentence for each:
+The API names why a code cannot be applied or stopped applying (`DiscountReason`). Since 2026-12-24 it sends the sentence too, and the shop shows that one: `discount.message` of the bill, in the language the bill was asked for, and `details.messages.en` / `.de` of `DISCOUNT_NOT_APPLICABLE`, of which the page takes its own language. Where the API sends none (an older API), the shop's own sentence for the reason stands in. The two can differ in wording: for `expired` the API says "This code has expired.", the shop's own sentence is "This code is no longer valid."
 
-| `reason` | Sentence |
+| `reason` | The shop's own sentence (the fallback) |
 | --- | --- |
 | `not_found` | "This code does not exist." |
 | `inactive` | "This code is no longer valid." |
@@ -65,6 +67,41 @@ The API names why a code cannot be applied or stopped applying (`DiscountReason`
 | `below_minimum` | "Add more to your cart to use this code." |
 | `nothing_eligible` | "This code does not apply to products on sale." |
 | `no_matching_products` (since 2026-12-15) | "This code is not valid for the products in your cart." · "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb.": the code is for some categories or brands, and the cart has none of their products |
+| `sign_in_required` (since 2026-12-24) | "This code is for customers with an account. Please sign in to use it." · "Dieser Code gilt für Kundinnen und Kunden mit Konto. Bitte melden Sie sich an, um ihn einzulösen." |
+| `email_required` (since 2026-12-24) | "This code is for certain email addresses. Please enter your email address first." · "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte geben Sie zuerst Ihre E-Mail-Adresse ein." |
+| `email_verification_required` (since 2026-12-24) | "This code is for certain email addresses. Please confirm your email address to use it." · "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte bestätigen Sie Ihre E-Mail-Adresse, um ihn einzulösen." |
+| `email_not_eligible` (since 2026-12-24) | "This code is not valid for your email address." · "Dieser Code gilt nicht für Ihre E-Mail-Adresse." |
+
+The four of 2026-12-24 are the API's sentences word for word. The sentence stands in three places, each fed the same way (`DiscountRefusal` in `src/components/checkout/discount-code.tsx`): under the field, in the tile of a code that is kept, and in the warning after the order was refused.
+
+### Who a code is for
+
+Since 2026-12-24. A code is for all customers (as every code until then), for customers with an account, or for some email addresses. The API decides who may use it, when the code is applied, on every later bill and again when the order is made; the shop explains the answer and, for a guest, lets them confirm the address.
+
+| `reason` | Who gets it | What the page does |
+| --- | --- | --- |
+| `sign_in_required` | A guest, with a code for customers with an account | The sentence, followed by the link "Sign in" · "Anmelden" to `/sign-in?returnTo=/checkout`: the sign-in comes back to the checkout, and the cart of the browser comes along. Nothing is kept; the code is typed again after the sign-in |
+| `email_required` | A guest, with a code for some email addresses, while the email field of the checkout holds no whole address | The code is kept and its tile says so. As soon as the field holds a whole address, the bill is asked for again with `email` |
+| `email_verification_required` | A guest whose address is not confirmed: no proof yet, a proof of another address, a proof that ran out | The code is kept, and its tile shows the step "Confirm your email address" |
+| `email_not_eligible` | A customer whose account's address is not on the code; a guest whose confirmed address is not on it | The sentence. For a customer the code is refused under the field; for a guest who confirmed the address under a kept code the tile reads "Code {code} cannot be used" |
+
+A customer who is signed in has nothing to do: the address of the account counts, and the sign-up confirmed it. No step shows for a customer.
+
+#### A guest confirms the email address
+
+The step stands inside the tile of the code, under a hairline, with the heading "Confirm your email address" · "E-Mail-Adresse bestätigen".
+
+| Step | What shows | Call |
+| --- | --- | --- |
+| At first | "We send a six-digit code to {email}." and the button "Send code" | – |
+| "Send code" | "If this code is for your address, we have sent a confirmation code to {email}.", the field "Confirmation code" (six digits, it takes the focus) with "Confirm", and "Send again ({seconds} s)", switched off until the API's `resendAfterSeconds` are over, then "Send again" | `POST /v1/store/checkout/discount/email-verification` with `{ discountCode, email }`; the answer is always `202` |
+| "Confirm" with six digits | The button is busy until the bill with the discount is there; then the tile reads "Code {code} applied" and the step is gone | `POST /v1/store/checkout/discount/email-verification/confirm` with `{ email, verificationCode }`; on `200` the page keeps `discountEmailToken` with the address and asks for the bill again with `{ items, discountCode, email, discountEmailToken }` |
+| The digits are refused (`400 DISCOUNT_EMAIL_CODE_INVALID`) | The API's sentence in red under the field ("The confirmation code is not right or no longer valid. Please request a new one."; the shop's own text is the same), the field emptied and marked invalid. "Send again" asks for a new code | – |
+| The confirmed address is not on the code | The tile: "Code {code} cannot be used", "This code is not valid for your email address." | – |
+| Another error (the network, too many attempts) | The error's text under the step | – |
+
+The sentence after "Send code" is the same whether the code is for the address or not, as the API's answer is: the page cannot tell, and does not try to.
+
 
 ### On the bill
 
@@ -81,6 +118,7 @@ The row shows wherever the bill is printed: at the checkout, on the cart page of
 | --- | --- |
 | The code still applies | The order is placed with it |
 | The code stopped applying since the page loaded (`409 DISCOUNT_NOT_APPLICABLE`) | A warning in the summary: "Your discount code {code} was removed", the reason, and "You can place the order without it or try another code." The bill is read again without the code, and "Buy now" places the order at the new total |
+| A guest's address is not confirmed any more: the proof ran out after its two hours (`409 DISCOUNT_NOT_APPLICABLE` with `email_verification_required`) | A warning in the summary: "Your discount code {code} is not applied yet", the reason, and "You can do that at the discount code, or remove the code to order without it." No order is made. The code stays, the proof is dropped, the bill is read again, and the tile shows the step "Confirm your email address" again |
 
 ## Rules
 
@@ -90,6 +128,12 @@ The row shows wherever the bill is printed: at the checkout, on the cart page of
 | What the code takes off, and off which lines | `totals.discount`, `lines[].discountAmount`, `lines[].lineTotal` | The API |
 | One code per order | A second code replaces the first | The API |
 | Which products a code is for, and their names | `discount.scope`; the discount is on their lines only | The API. The browser joins the names it is given and decides nothing about any product |
+| Who a code is for | A bill with the discount, or one of the four reasons above | The API. The browser never learns, guesses or stores which addresses a code is for: no answer carries them, and an address that is not confirmed gets the same answer whether it is on the code or not |
+| The sentence of a refusal | The API's (`discount.message`, `details.messages`); the shop's own where there is none | The API; the fallback is the browser's (`DiscountRefusal`, `refusalText`) |
+| Which guest code is priced with the email address | Only a code the API answered `email_required` for. Any other code is priced without the address, and typing the address changes nothing about its bill | The browser (`applyGuestCode` in `src/components/checkout/checkout-view.tsx`), from the API's answer |
+| When the address prices the code | Once the email field holds a whole address (`checkEmail`): 600 ms after the last key, or at once when the field is left | The browser |
+| The proof of the address | `discountEmailToken`, kept in memory with the address it is for. It travels with the bill and the order only while the email field holds that address; another address drops it | The browser keeps it; the API decides what it is worth (two hours, this address only) |
+| When a new confirmation code can be asked for | After `resendAfterSeconds` of the API's answer | The API; the browser counts the seconds down |
 | How the code is sent | As typed, trimmed; the API puts it in capitals. The capitals in the field are only how it is shown | The browser (`src/components/checkout/discount-code.tsx`) |
 | An empty field | Nothing is sent | The browser |
 | Which line the tile shows | By `discount.type`, as in the table above | The browser |
@@ -102,12 +146,13 @@ The browser computes nothing here: no percentage, no share, no total.
 
 | | A customer | A guest |
 | --- | --- | --- |
-| Applying | `PUT /v1/store/checkout/discount` with `{ code }`; the answer is the bill with the discount | `POST /v1/store/cart/preview` with the browser's cart and `discountCode`; the answer is the bill |
-| A refusal | `400 DISCOUNT_NOT_APPLICABLE` with `details.reason` | The preview answers a bill whose `discount` has `applied: false` and a `reason`; the page treats it as the same refusal (`refusedDiscount` in `src/components/checkout/checkout-view.tsx`) and keeps no code |
+| Applying | `PUT /v1/store/checkout/discount` with `{ code }`; the answer is the bill with the discount | `POST /v1/store/cart/preview` with the browser's cart and `discountCode`; the answer is the bill. When it answers `email_required` and the email field holds a whole address, the preview is asked a second time with `email` and, when there is one for that address, `discountEmailToken` |
+| A refusal | `400 DISCOUNT_NOT_APPLICABLE` with `details.reason` and `details.messages` | The preview answers a bill whose `discount` has `applied: false`, a `reason` and a `message`; the page treats it as the same refusal (`refusedDiscount` in `src/components/checkout/checkout-view.tsx`) and keeps no code. The exception: a code that waits for the address or its confirmation (`email_required`, `email_verification_required`) is kept |
+| Who the customer is | The session: the address of the account | The email field of the checkout, and the proof that it was confirmed |
 | Where the code lives | With the stored cart, in the API: it is on every bill until the order is paid or the code is removed | In the checkout page. Every preview of that page carries it; the cart page and a reload do not |
 | Removing | `DELETE /v1/store/checkout/discount`; the answer is the bill without it | The page forgets the code and asks the preview without it |
-| At the order | Nothing is sent: the API uses the code of the cart | `discountCode` travels with `POST /v1/store/guest/checkout` |
-| Stopped applying at the order | The API takes it off the cart | The page forgets it |
+| At the order | Nothing is sent: the API uses the code of the cart | `discountCode` travels with `POST /v1/store/guest/checkout`, and next to it `discountEmailToken` for a code for some email addresses |
+| Stopped applying at the order | The API takes it off the cart | The page forgets it; a code whose address has to be confirmed again stays |
 
 In both cases the bill the API answers replaces the one on the page, so the row and the total change at once. For a customer the answer is written into the cached cart; for a guest the page asks the preview again under the code it keeps.
 
@@ -140,7 +185,19 @@ The detail is in [shipping](shipping.md). Worked example of the count, from the 
 "Remove" →  customer: DELETE /v1/store/checkout/discount   guest: POST /v1/store/cart/preview { items }
 "Buy now"→  customer: POST /v1/store/checkout              guest: POST /v1/store/guest/checkout { …, discountCode }
          →  409 DISCOUNT_NOT_APPLICABLE  →  the warning; the bill is read again
+
+A guest, with a code for some email addresses:
+"Apply"     →  POST /v1/store/cart/preview { items, discountCode }                →  email_required
+            →  POST /v1/store/cart/preview { items, discountCode, email }         →  email_verification_required: the step
+"Send code" →  POST /v1/store/checkout/discount/email-verification { discountCode, email }   →  202, always
+"Confirm"   →  POST /v1/store/checkout/discount/email-verification/confirm { email, verificationCode }
+            →  200 { discountEmailToken, expiresAt }
+            →  POST /v1/store/cart/preview { items, discountCode, email, discountEmailToken } →  the bill with the discount
+"Buy now"   →  POST /v1/store/guest/checkout { …, discountCode, discountEmailToken }
+            →  409 DISCOUNT_NOT_APPLICABLE, email_verification_required  →  the proof is dropped; the step again
 ```
+
+The two confirmation calls carry the language of the page as `Accept-Language`: the email with the six digits comes in it.
 
 Nothing is cached apart from the bill itself. The API limits how often a code can be tried; the answer to too many attempts shows as the general error under the field ([error handling](../api/error-handling.md)). The mock API knows codes in every state (`mocks/data/discounts.ts`, `mocks/discounts.ts`; see [mock API](../development/mock-api.md)).
 
@@ -148,7 +205,8 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 
 - **The field opens on a tap** and takes the focus it was opened for. It is a size smaller than the fields of a form; on phones its text stays 16 px, since a smaller one makes iOS zoom.
 - **Keyboard and screen reader.** Enter in the field applies. A refusal is an alert tied to the field (`aria-describedby`, `aria-invalid`). "Remove" is announced as "Remove the code {code}".
-- **While a call is on its way** "Apply" and "Remove" do not act twice.
+- **While a call is on its way** "Apply" and "Remove" do not act twice; neither do "Send code", "Send again" and "Confirm".
+- **The step of a guest.** Its sentence is a status that is read out when "Send code" replaces it; the field of the six digits takes the focus then, takes digits only, and offers the code from the message on phones (`autocomplete="one-time-code"`). Refused digits are an alert tied to the field. A new address in the email field starts the step again.
 
 ## Not built
 
@@ -158,17 +216,21 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 | Several codes on one order | One code per order |
 | A code in a link (`?code=…`) or one that applies by itself | – |
 | A list of the customer's codes, or of codes on offer | – |
-| A guest's code kept across a reload or carried into an account | It is page state |
+| A guest's code kept across a reload or carried into an account | It is page state. After the sign-in that a code for customers with an account asks for, the code is typed again |
+| The proof of a guest's address kept across a reload | It is kept in memory only; after a reload the address is confirmed again |
+| Which addresses a code is for, shown or guessed | The API tells nobody but the admin |
+| The step for a customer who is signed in | The address of the account counts; there is nothing to confirm |
 | A percentage or an amount worked out in the browser | The API's figures are printed |
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/components/checkout/discount-code.tsx` | `DiscountCode`: the line, the field, the tile, the reasons; `compactInput`, shared with the coins |
-| `src/components/checkout/checkout-view.tsx` | Where the field stands; `applyGuestCode`, `removeGuestCode`, `refusedDiscount`; the warning after `409 DISCOUNT_NOT_APPLICABLE`; the note on a lost free box |
+| `src/components/checkout/discount-code.tsx` | `DiscountCode`: the line, the field, the tile, the reasons; `DiscountRefusal` (the sentence of a refusal, with the link to the sign-in) and `refusalText`; `ConfirmEmail`, the step of a guest; `compactInput`, shared with the coins |
+| `src/components/checkout/checkout-view.tsx` | Where the field stands; `applyGuestCode`, `removeGuestCode`, `refusedDiscount`; which guest code is priced with the email address, and the proof of the address (`emailProof`); the warning after `409 DISCOUNT_NOT_APPLICABLE`; the note on a lost free box |
+| `src/lib/countdown.ts` | `useNow`, `secondsUntil`: the seconds until a code can be sent again, shared with the sign-up |
 | `src/components/cart/bill-summary.tsx` | The row "Discount code {code}" and the line under "Delivery" |
 | `src/features/cart/shipping.ts` | `freeDeliveryCodeOf`, `lostFreeBoxes` |
-| `src/lib/api/store-api.ts` | `applyDiscount`, `removeDiscount`, `previewCart` with `discountCode` |
-| `src/lib/api/types.ts` | `BillDiscount`, `DiscountScope`, `DiscountReason`, `DiscountType`, `OrderDiscount` |
+| `src/lib/api/store-api.ts` | `applyDiscount`, `removeDiscount`, `previewCart` with `discountCode`, `email` and `discountEmailToken`, `requestDiscountEmailCode`, `confirmDiscountEmail` |
+| `src/lib/api/types.ts` | `BillDiscount`, `DiscountScope`, `DiscountReason`, `DiscountType`, `OrderDiscount`, `RefusalMessages`, `DiscountEmailCodeInput`, `DiscountEmailCodeRequested`, `DiscountEmailConfirmInput`, `DiscountEmailConfirmed` |
 | `mocks/discounts.ts` | The mock's rules for codes |

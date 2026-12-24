@@ -77,6 +77,25 @@ export async function signupCode(
 }
 
 /**
+ * The six digits that confirm an email address for a discount code
+ * (`GET /__mock/tokens`), or `null` when the mock "emailed" none: it sends
+ * one only to an address the discount code is for.
+ */
+export async function discountEmailCode(
+  request: APIRequestContext,
+  email: string,
+): Promise<string | null> {
+  const response = await request.get(
+    `${MOCK}/__mock/tokens?email=${encodeURIComponent(email)}`,
+  );
+  if (!response.ok()) return null;
+  const tokens = (await response.json()) as {
+    discountEmailCode: string | null;
+  };
+  return tokens.discountEmailCode;
+}
+
+/**
  * The field of the discount code at the checkout. It starts as the one
  * line "Add a discount code" (2026-11-24); this opens it when it still is.
  */

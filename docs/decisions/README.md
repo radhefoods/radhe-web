@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-24 | Late night: who a discount code is for. The API's sentences for a refusal, the way to the sign-in, a guest's confirmation of the email address at the discount field; only a code for some email addresses is priced with the address |
 | 2026-12-24 | Night: the chosen address card of the checkout has one leaf border of 2 px and no ring around it; the same cards of the account wait for the owner's word |
 | 2026-12-24 | Evening: the withdrawal page as one centred column without the "other ways" and without the copy button; the footer's column "About us & FAQ" with five links in the owner's order and no link twice; one leaf line of 2 px as the focus of every field, set by one rule, with no ring and no glow |
 | 2026-12-24 | The footer: the columns "About us" (with the new page of that name) and "Support" (email and phone with a line under each; no rows for the opening hours and the address), ten legal links with the new pages "Legal Guarantee", "Accessibility" and "Withdraw from a contract", YouTube among the profiles the shop has a mark for, the newsletter field with an arrow button inside it; what the API cannot do yet |

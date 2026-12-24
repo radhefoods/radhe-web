@@ -39,6 +39,7 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 28. Product search (the search field, corrections, "Did you mean?")
 29. Newsletter sign-up for visitors (the field in the footer)
 30. Homepage sections (the homepage as the admin arranges it)
+31. Withdrawal declarations ("Vertrag widerrufen")
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
 
@@ -571,7 +572,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
 | `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
 | `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
-| `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`; `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
+| `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`, `youtube` (since 2026-12-24); `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
 
 The cancellation rule (until when a customer may cancel) is not part of this answer: use `canCancel` of each order (section 9).
 
@@ -601,7 +602,7 @@ The cancellation rule (until when a customer may cancel) is not part of this ans
 }
 ```
 
-There are six types (since 2026-11-11; before, `terms` and `privacy`): `imprint`, `shipping`, `refund`, `terms`, `privacy`, `withdrawal`, answered in this order. **Only published types appear.** `slug` is the part of the URL of the page in the language of the answer, `slugs` in both; the admin can change them. Only `terms` and `privacy` have `requiresConsent: true`: both must be published before any order can be placed, and only their versions are sent back at checkout. The other pages are never part of the consent.
+There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `guarantee` and `accessibility` since 2026-12-24): `imprint`, `shipping`, `refund`, `terms`, `privacy`, `withdrawal`, `guarantee`, `accessibility`, answered in this order. **Only published types appear.** `slug` is the part of the URL of the page in the language of the answer, `slugs` in both; the admin can change them. Only `terms` and `privacy` have `requiresConsent: true`: both must be published before any order can be placed, and only their versions are sent back at checkout. The other pages are never part of the consent.
 
 ### `GET /v1/store/legal/{key}`
 
@@ -1386,7 +1387,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 - `409 ORDER_TOTAL_CHANGED` – `details: { expectedTotal, total, totals }` (`totals` is the new bill's totals). Show the new total and let the customer confirm again.
 - `409 DELIVERY_COUNTRY_NOT_SERVED` – `details: { countryCode, countries }`. The delivery address is in a country the shop does not deliver to (`countries` lists where it does). No order was created.
 - `409 ORDER_TOTAL_TOO_LOW` – `details: { total, minimum }`, both in cents. The total is under the smallest amount that can be paid online (`minimum`, 50 = 0.50 euros, the payment provider's limit). No order was created. Tell the customer the minimum and send them back to the cart; trying again does not help.
-- `409 DISCOUNT_NOT_APPLICABLE` – `details: { code, reason }`: the discount code stopped applying and was removed from the cart (section 9.6). Load the bill again.
+- `409 DISCOUNT_NOT_APPLICABLE` – `details: { code, reason, messages: { en, de } }`: the discount code stopped applying and was removed from the cart (section 9.6). Load the bill again.
 - `409 ORDER_NOT_PAYABLE` – the key was sent again for an order that was paid or cancelled meanwhile (`details: { status, paymentStatus }`).
 - `502 PAYMENT_PROVIDER_ERROR` – Stripe could not be reached or returned no page; ask to try again.
 - `429 RATE_LIMITED`.
@@ -1474,8 +1475,10 @@ A customer may enter one promotional code on the checkout page (not on the cart 
 The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the line), `totals.discount` (the amount; `totals.subtotal` stays the goods before it, `totals.total = subtotal − discount + deliveryFee`) and:
 
 ```json
-"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "scope": null }
+"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "message": null, "scope": null }
 ```
+
+`message` (since 2026-12-24) is `null` for a code that is applied, else the text for `reason` in the language of the request, ready to show.
 
 `scope` (since 2026-12-14) is `null` for a code for all products. A code for some categories or brands answers `{ "categories": [{ "id", "slug", "name" }], "brands": ["Daawat"] }`: it takes its discount off the lines of those products only (`lines[].discountAmount` is 0 on the others), and the page can say what the code is for.
 
@@ -1486,15 +1489,35 @@ The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the lin
 **Body:** `{ "code": "diwali10" }` (any case, at most 40 characters). **Rate limit:** 20 per minute.
 
 - `200`: the bill with the discount (the code replaces one applied before).
-- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason }`; nothing is kept. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart that the code is for is on sale, and the code excludes those), `no_matching_products` (since 2026-12-14: the code is for some categories or brands, and the cart has none of their products).
+- `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason, messages: { en, de } }`; nothing is kept. `messages` (since 2026-12-24) is the text for the reason in English and German; `message` of the error is the English one. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart that the code is for is on sale, and the code excludes those), `no_matching_products` (since 2026-12-14: the code is for some categories or brands, and the cart has none of their products), `email_not_eligible` (since 2026-12-24: the code is for some email addresses, and the address of the account is not one of them).
 
 #### `DELETE /v1/store/checkout/discount`
 
 Removes the code. `200` with the bill.
 
+#### Who may use a code (since 2026-12-24)
+
+A code is for all customers (as every code before), for customers with an account, or for some email addresses. The API checks who the customer is when the code is applied, on every later bill, and again when the order is made. Four more values of `reason` come with it, on the bill and in `details` of the refusals:
+
+| `reason` | Who gets it | What the page does |
+|---|---|---|
+| `sign_in_required` | a visitor or a guest, with a code for customers with an account | says so and offers the sign-in |
+| `email_required` | a guest, with a code for some email addresses, before the address is known | asks for the email address, then sends `email` with the preview |
+| `email_verification_required` | a guest whose address is not confirmed (no token, a token of another address, one that ran out) | confirms the address, below |
+| `email_not_eligible` | a customer or a guest whose confirmed address is not one of the code's | says so; the code is not for this address |
+
+A customer who is signed in has nothing to confirm: the address of the account counts, and it was confirmed at the sign-up. The answer never tells whether an address that is not confirmed is on a code, and no answer carries the addresses of a code.
+
+**A guest confirms the address** in two calls, both without a session:
+
+- `POST /v1/store/checkout/discount/email-verification` – body `{ "discountCode": "VIP10", "email": "gita@example.com" }`, `?locale=` for the language of the email. Rate limit 5 per minute. Always `202 { "accepted": true, "validMinutes": 15, "resendAfterSeconds": 60 }`: a six-digit code is emailed only when the discount code is for that address, and at most once in 60 seconds, but the answer is the same either way. Say "If this code is for your address, we have sent you a confirmation code."
+- `POST /v1/store/checkout/discount/email-verification/confirm` – body `{ "email": "gita@example.com", "verificationCode": "482913" }`. Rate limit 10 per minute. `200 { "discountEmailToken": "…", "expiresAt": "…" }`: keep the token in memory with the address; it counts for two hours and for this address only. `400 DISCOUNT_EMAIL_CODE_INVALID` (`details.messages { en, de }`) for a wrong code, one that ran out (15 minutes, five wrong codes) and an address no code was sent to alike: offer a new code.
+
+Then send `email` and `discountEmailToken` with `POST /v1/store/cart/preview`, and `discountEmailToken` with `POST /v1/store/guest/checkout` (section 20). [discount-codes.md](../features/discount-codes.md), sections 2.2 and 5.1.
+
 #### At `POST /v1/store/checkout`
 
-`expectedTotal` is the `totals.total` of the bill with the discount. The order is made with the code, one use of it is reserved for the order, and the payment counts it; an order given up unpaid frees the use again. New refusal: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason }`: the code stopped applying and was removed from the cart; load the bill again and tell the customer.
+`expectedTotal` is the `totals.total` of the bill with the discount. The order is made with the code, one use of it is reserved for the order, and the payment counts it; an order given up unpaid frees the use again. New refusal: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }`: the code stopped applying and was removed from the cart; load the bill again and tell the customer.
 
 The order carries `discount { code, type, value, amount, state }` (`state`: `reserved` until paid, `used` once paid, `released` when given up), `items[].discountAmount`, `totals.discount` and `finalTotals.discount`; orders from before discount codes answer `discount: null` and `0`. Invoices and credit notes (section 11) list the discount as negative lines per VAT rate named `Discount DIWALI10` / `Rabatt DIWALI10`, and carry `totals.discount`.
 
@@ -2040,7 +2063,7 @@ A list entry:
 
 ## 20. Guest checkout
 
-Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, discountCode?, expectedTotal, consent, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt } }` and is sent to Stripe. The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first. `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
+Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, discountCode?, discountEmailToken?, expectedTotal, consent, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt } }` and is sent to Stripe. The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first; for a code that is for some email addresses it takes `email` and `discountEmailToken` too, and the guest checkout `discountEmailToken` (section 9.6, "Who may use a code"). A code for customers with an account is refused to a guest (`409 DISCOUNT_NOT_APPLICABLE`, `reason: "sign_in_required"`). `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
 
 ## 21. Referrals
 
@@ -2341,3 +2364,45 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
 **While `enabled` is `false` or `sections` is empty, show the built-in homepage.** Render every item of a section as answered, in either layout: do not sort, filter, cut or fill up. A sold-out product arrives with `ordering.canOrder: false` as in the lists, unless the admin lets the section leave such products out. A brand leads to the product list with `brand=<name>`.
 
 **Possible Errors:** `400 VALIDATION_FAILED` (an unknown `locale`).
+
+---
+
+## 31. Withdrawal declarations ("Vertrag widerrufen")
+
+Added on 2026-12-24 ([withdrawals.md](../features/withdrawals.md) has the long version, with the rules, the emails and the workflow of the page). The page behind "Vertrag widerrufen" sends the declaration here. The API keeps it with the time of the server, links it to its order when the order number and the email address are those of one order, and sends a confirmation of receipt to the address at once, with the content of the declaration and the date and time it arrived. The shop is told by email. Nothing about an order changes.
+
+### `POST /v1/store/withdrawals`
+
+**Authentication:** none. 5 calls per minute per IP address.
+
+**Request Body:**
+
+```json
+{
+  "name": "Anna Schmidt",
+  "orderNumber": "RF-1084",
+  "email": "anna@example.com",
+  "items": "1 x Basmati Rice 5 kg",
+  "locale": "de"
+}
+```
+
+| Field | Type | Validation |
+| ----- | ---- | ---------- |
+| `name` | string | required, 1–120 after trimming |
+| `orderNumber` | string | required, 1–40 after trimming; any text, not checked against a pattern |
+| `email` | string | required; an email address, ≤254; trimmed and put in lower case |
+| `items` | string | optional, ≤2000; which goods, in the customer's words; line breaks are kept. Empty: not said |
+| `locale` | string | optional, `en` or `de`: the language of the confirmation. Default: `Accept-Language`, else English |
+
+There is no field for a reason, and the page must not ask for one.
+
+**Success Response:** `201`
+
+```json
+{ "received": true, "receivedAt": "2026-12-24T13:05:09.412Z" }
+```
+
+`receivedAt` is the moment of receipt (UTC), the one the confirmation email names. **The answer is the same whether or not an order was found**, so the page says the same for every `201`: the declaration was received at this time, and a confirmation went to the address. The same declaration sent again within ten minutes (word for word) is answered as the first and creates no second one, so a repeated request after a timeout is safe.
+
+**Possible Errors:** `400 VALIDATION_FAILED` (a required field missing or empty, a text too long, no email address, an unknown `locale`, a field the API does not know; nothing was stored), `429 RATE_LIMITED`. There is no "order not found".

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { hasErrorCode } from "../src/lib/api/errors.ts";
-import type { AddressInput, CheckoutInput } from "../src/lib/api/types.ts";
+import type {
+  AddressInput,
+  CheckoutInput,
+  GuestCheckoutInput,
+} from "../src/lib/api/types.ts";
 import { consentVersions } from "../src/lib/checkout/order-attempt.ts";
 import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
@@ -42,12 +46,16 @@ function payOnPage(url: string) {
   return fetch(`${url}/pay?type=card`, { redirect: "manual" });
 }
 
+/** The code and the reason of a refusal; its texts have a test of their own. */
 async function reasonOf(promise: Promise<unknown>) {
   try {
     await promise;
     return null;
   } catch (error) {
-    if (hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) return error.details;
+    if (hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) {
+      const { code, reason } = error.details;
+      return { code, reason };
+    }
     throw error;
   }
 }
@@ -64,6 +72,8 @@ describe("applying a code", () => {
       amount: 260,
       applied: true,
       reason: null,
+      // Nothing to say about a code that is applied.
+      message: null,
       // A code for all products.
       scope: null,
     });
@@ -262,6 +272,11 @@ describe("at the checkout", () => {
       expect(error.details).toEqual({
         code: "WELCOME5",
         reason: "below_minimum",
+        // The text for the reason in both languages (2026-12-24).
+        messages: {
+          en: "The goods in the cart are worth less than this code requires.",
+          de: "Der Warenwert im Warenkorb liegt unter dem Mindestbestellwert für diesen Code.",
+        },
       });
     }
     expect((await api.getCart()).discount).toBeNull();
@@ -282,6 +297,349 @@ describe("at the checkout", () => {
       .applyDiscount("  ")
       .catch((caught: unknown) => caught);
     expect(hasErrorCode(empty, "VALIDATION_FAILED")).toBe(true);
+  });
+});
+
+// Who a code is for (discount-codes.md 2.2 and 5.1, 2026-12-24): everybody,
+// customers with an account, or the people behind some email addresses.
+// MEMBERS10 is for customers with an account; VIP10 for gita@example.com
+// and priya@example.com; FRIENDS5 for anna@example.com.
+describe("who a code is for", () => {
+  const atta = [{ variantId: SKU.chakkiAtta5kg, quantity: 2 }];
+
+  /** A guest's order of two bags of atta, as the checkout page sends it. */
+  async function guestOrder(
+    email: string,
+    code: { discountCode: string; discountEmailToken?: string },
+    expectedTotal: number,
+  ): Promise<GuestCheckoutInput> {
+    const legal = await mock.guestApi().listLegal();
+    return {
+      email,
+      items: atta,
+      address: home,
+      ...code,
+      expectedTotal,
+      consent: { accepted: true, versions: consentVersions(legal.items) },
+    };
+  }
+
+  /** The address confirmed with the six digits the mock "emailed". */
+  async function confirmed(email: string, discountCode = "VIP10") {
+    const api = mock.guestApi();
+    await api.requestDiscountEmailCode({ discountCode, email });
+    const verificationCode = await mock.discountEmailCode(email);
+    if (!verificationCode) throw new Error(`No code was sent to ${email}.`);
+    return api.confirmDiscountEmail({ email, verificationCode });
+  }
+
+  it("says why in the language of the request on the bill, and in both languages on the error", async () => {
+    const api = mock.guestApi();
+    const english = await api.previewCart(atta, { discountCode: "OLDTIMES" });
+    expect(english.discount).toMatchObject({
+      applied: false,
+      reason: "expired",
+      message: "This code has expired.",
+    });
+    const german = await api.previewCart(atta, {
+      discountCode: "OLDTIMES",
+      locale: "de",
+    });
+    expect(german.discount?.message).toBe("Dieser Code ist abgelaufen.");
+    // A code nobody made has its text too.
+    const unknown = await api.previewCart(atta, { discountCode: "NOPE" });
+    expect(unknown.discount).toMatchObject({
+      reason: "not_found",
+      message: "This code does not exist.",
+    });
+
+    const { api: customer } = await withAtta();
+    const error = await customer
+      .applyDiscount("OLDTIMES")
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")).toBe(true);
+    if (hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) {
+      expect(error.status).toBe(400);
+      // The message of the error is the English text.
+      expect(error.message).toBe("This code has expired.");
+      expect(error.details.messages).toEqual({
+        en: "This code has expired.",
+        de: "Dieser Code ist abgelaufen.",
+      });
+    }
+  });
+
+  it("a code for customers with an account is refused to a visitor and taken from a customer", async () => {
+    const visitor = await mock
+      .guestApi()
+      .previewCart(atta, { discountCode: "members10" });
+    expect(visitor.discount).toMatchObject({
+      code: "MEMBERS10",
+      amount: 0,
+      applied: false,
+      reason: "sign_in_required",
+      message:
+        "This code is for customers with an account. Please sign in to use it.",
+    });
+    expect(visitor.totals.discount).toBe(0);
+
+    // The guest checkout refuses it too, and makes no order.
+    const refused = await mock
+      .guestApi()
+      .guestCheckout(
+        await guestOrder(
+          "gita@example.com",
+          { discountCode: "MEMBERS10" },
+          visitor.totals.total,
+        ),
+        "eligibility-0001",
+      )
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(refused, "DISCOUNT_NOT_APPLICABLE")).toBe(true);
+    if (hasErrorCode(refused, "DISCOUNT_NOT_APPLICABLE")) {
+      expect(refused.status).toBe(409);
+      expect(refused.details.reason).toBe("sign_in_required");
+    }
+
+    const { api } = await withAtta();
+    const bill = await api.applyDiscount("MEMBERS10");
+    expect(bill.discount).toMatchObject({ applied: true, amount: 260 });
+  });
+
+  it("a customer uses a code for some addresses with the address of the account, and has nothing to confirm", async () => {
+    const { api } = await withAtta("priya@example.com");
+    const bill = await api.applyDiscount("VIP10");
+    expect(bill.discount).toMatchObject({
+      code: "VIP10",
+      applied: true,
+      amount: 260,
+      message: null,
+    });
+
+    // An account whose address is not on the code is told so.
+    const other = await withAtta("anna@example.com");
+    expect(await reasonOf(other.api.applyDiscount("VIP10"))).toEqual({
+      code: "VIP10",
+      reason: "email_not_eligible",
+    });
+    expect((await other.api.getCart()).discount).toBeNull();
+  });
+
+  it("a guest gives the address, confirms it, and the bill and the order carry the discount", async () => {
+    const api = mock.guestApi();
+    // No address yet.
+    const first = await api.previewCart(atta, { discountCode: "VIP10" });
+    expect(first.discount).toMatchObject({
+      applied: false,
+      reason: "email_required",
+      message:
+        "This code is for certain email addresses. Please enter your email address first.",
+    });
+    // An address, not confirmed: the answer is the same for an address of
+    // the code and for any other.
+    for (const email of ["gita@example.com", "stranger@example.com"]) {
+      const bill = await api.previewCart(atta, {
+        discountCode: "VIP10",
+        email,
+      });
+      expect(bill.discount).toMatchObject({
+        applied: false,
+        reason: "email_verification_required",
+      });
+    }
+
+    const proof = await confirmed("gita@example.com");
+    expect(proof.discountEmailToken).toMatch(
+      /^[a-z0-9]{6,12}\.[A-Za-z0-9_-]{43}$/,
+    );
+    // Two hours from now.
+    const minutes = (Date.parse(proof.expiresAt) - Date.now()) / 60_000;
+    expect(minutes).toBeGreaterThan(119);
+    expect(minutes).toBeLessThanOrEqual(120);
+
+    const bill = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "Gita@Example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(bill.discount).toMatchObject({ applied: true, amount: 260 });
+    expect(bill.totals).toMatchObject({ discount: 260, total: 2837 });
+
+    // The proof is of that one address.
+    const borrowed = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "priya@example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(borrowed.discount?.reason).toBe("email_verification_required");
+
+    const result = await api.guestCheckout(
+      await guestOrder(
+        "gita@example.com",
+        { discountCode: "VIP10", discountEmailToken: proof.discountEmailToken },
+        bill.totals.total,
+      ),
+      "eligibility-0002",
+    );
+    expect(result.order.discount).toMatchObject({
+      code: "VIP10",
+      amount: 260,
+      state: "reserved",
+    });
+    expect(result.order.totals.total).toBe(2837);
+  });
+
+  it("sends a code only to an address of the discount code, and answers the same either way", async () => {
+    const api = mock.guestApi();
+    const answer = { accepted: true, validMinutes: 15, resendAfterSeconds: 60 };
+    expect(
+      await api.requestDiscountEmailCode({
+        discountCode: "vip10",
+        email: "Gita@Example.com",
+      }),
+    ).toEqual(answer);
+    const code = await mock.discountEmailCode("gita@example.com");
+    expect(code).toMatch(/^\d{6}$/);
+    // Not within the minute: the code that waits stays the one.
+    await api.requestDiscountEmailCode({
+      discountCode: "VIP10",
+      email: "gita@example.com",
+    });
+    expect(await mock.discountEmailCode("gita@example.com")).toBe(code);
+
+    // An address the code does not name, a code for everybody, a code
+    // nobody made: the same answer, and nothing is sent.
+    for (const [discountCode, email] of [
+      ["VIP10", "stranger@example.com"],
+      ["DIWALI10", "gita2@example.com"],
+      ["NOPE", "gita3@example.com"],
+    ]) {
+      expect(
+        await api.requestDiscountEmailCode({ discountCode, email }),
+      ).toEqual(answer);
+      expect(await mock.discountEmailCode(email)).toBeNull();
+    }
+  });
+
+  it("answers a wrong code, a dead one and an address without a code alike, and five wrong codes end it", async () => {
+    const api = mock.guestApi();
+    const invalid = async (email: string, verificationCode: string) => {
+      const error = await api
+        .confirmDiscountEmail({ email, verificationCode })
+        .catch((caught: unknown) => caught);
+      if (!hasErrorCode(error, "DISCOUNT_EMAIL_CODE_INVALID")) throw error;
+      expect(error.status).toBe(400);
+      return error.details?.messages;
+    };
+    const texts = {
+      en: "The confirmation code is not right or no longer valid. Please request a new one.",
+      de: "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
+    };
+    // Nobody sent a code to this address.
+    expect(await invalid("stranger@example.com", "123456")).toEqual(texts);
+
+    await api.requestDiscountEmailCode({
+      discountCode: "VIP10",
+      email: "gita@example.com",
+    });
+    const code = (await mock.discountEmailCode("gita@example.com"))!;
+    const wrong = code === "000000" ? "000001" : "000000";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect(await invalid("gita@example.com", wrong)).toEqual(texts);
+    }
+    // The right code is dead by now.
+    expect(await invalid("gita@example.com", code)).toEqual(texts);
+
+    // Not six digits: the body is refused.
+    const malformed = await api
+      .confirmDiscountEmail({
+        email: "gita@example.com",
+        verificationCode: "12",
+      })
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(malformed, "VALIDATION_FAILED")).toBe(true);
+  });
+
+  it("a proven address that is not on the code is told so, and a proof that ran out is asked for again", async () => {
+    const api = mock.guestApi();
+    const proof = await confirmed("gita@example.com");
+    // The proof is of the address, whatever code it is used with.
+    const applied = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "gita@example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(applied.discount?.applied).toBe(true);
+
+    // The two hours are over: the bill and the guest checkout ask again.
+    await mock.control("discount-email-proofs/expire");
+    const late = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "gita@example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(late.discount?.reason).toBe("email_verification_required");
+    const refused = await api
+      .guestCheckout(
+        await guestOrder(
+          "gita@example.com",
+          {
+            discountCode: "VIP10",
+            discountEmailToken: proof.discountEmailToken,
+          },
+          applied.totals.total,
+        ),
+        "eligibility-0003",
+      )
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(refused, "DISCOUNT_NOT_APPLICABLE")).toBe(true);
+    if (hasErrorCode(refused, "DISCOUNT_NOT_APPLICABLE")) {
+      expect(refused.status).toBe(409);
+      expect(refused.details).toMatchObject({
+        code: "VIP10",
+        reason: "email_verification_required",
+      });
+    }
+
+    // A token that is not one is a body that is refused.
+    const malformed = await api
+      .previewCart(atta, {
+        discountCode: "VIP10",
+        email: "gita@example.com",
+        discountEmailToken: "not-a-token",
+      })
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(malformed, "VALIDATION_FAILED")).toBe(true);
+  });
+
+  it("tells an address that is not on the code only once it is proven", async () => {
+    const api = mock.guestApi();
+    // Anna's address is on FRIENDS5 and proven with it; VIP10 is not for her.
+    const unproven = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "anna@example.com",
+    });
+    expect(unproven.discount?.reason).toBe("email_verification_required");
+    const proof = await confirmed("anna@example.com", "FRIENDS5");
+    const bill = await api.previewCart(atta, {
+      discountCode: "VIP10",
+      email: "anna@example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(bill.discount).toMatchObject({
+      applied: false,
+      reason: "email_not_eligible",
+      message: "This code is not valid for your email address.",
+    });
+    // No answer of the shop carries the addresses of a code.
+    expect(JSON.stringify(bill)).not.toContain("gita@example.com");
+    // The proof is of the address: her own code takes it.
+    const own = await api.previewCart(atta, {
+      discountCode: "FRIENDS5",
+      email: "anna@example.com",
+      discountEmailToken: proof.discountEmailToken,
+    });
+    expect(own.discount).toMatchObject({ applied: true, amount: 500 });
   });
 });
 

@@ -5,11 +5,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { hasErrorCode } from "@/lib/api/errors";
-import type { Bill, BillDiscount, DiscountReason } from "@/lib/api/types";
+import type {
+  Bill,
+  BillDiscount,
+  DiscountReason,
+  RefusalMessages,
+} from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { secondsUntil, useNow } from "@/lib/countdown";
 import { formatMoney } from "@/lib/format/money";
 
 /**
@@ -19,6 +26,61 @@ import { formatMoney } from "@/lib/format/money";
  */
 export const compactInput =
   "border-line-strong text-ink placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 disabled:bg-cloud disabled:text-ink-subtle min-h-10 min-w-0 flex-1 rounded-full border-[1.5px] bg-white/90 px-3.5 text-base transition-[border-color,outline-color,box-shadow] duration-200 aria-invalid:border-red-600 aria-invalid:bg-red-50 sm:text-sm";
+
+/**
+ * The API's text for a refusal in the language of the page (since
+ * 2026-12-24: `details.messages` of the error), or `null` when it sent
+ * none: the shop's own text for the reason stands in then.
+ */
+export function refusalText(
+  messages: RefusalMessages | null | undefined,
+  locale: Locale,
+): string | null {
+  const text = messages?.[locale];
+  return typeof text === "string" && text.trim() !== "" ? text : null;
+}
+
+/** A guest's proof that an email address is theirs (discount-codes.md 5.1). */
+export interface EmailProof {
+  /** Trimmed and in lower case, as it was confirmed. */
+  email: string;
+  token: string;
+}
+
+/**
+ * Why a code cannot be used, as a sentence: the API's text where it sent
+ * one (`discount.message` of the bill, `details.messages` of the error),
+ * else the shop's own for the reason. A code for customers with an account
+ * is followed by the way to the sign-in, which comes back to the checkout;
+ * a visitor's cart comes along (doc 20).
+ */
+export function DiscountRefusal({
+  reason,
+  message,
+  linkClassName = "text-leaf-700 font-semibold underline underline-offset-4",
+}: {
+  reason: DiscountReason;
+  message?: string | null;
+  linkClassName?: string;
+}) {
+  const t = useTranslations("checkout.discount");
+  return (
+    <>
+      {message?.trim() || t(`reason.${reason}`)}
+      {reason === "sign_in_required" && (
+        <>
+          {" "}
+          <Link
+            href={{ pathname: "/sign-in", query: { returnTo: "/checkout" } }}
+            className={cn("rounded-xs", linkClassName)}
+          >
+            {t("signIn")}
+          </Link>
+        </>
+      )}
+    </>
+  );
+}
 
 /**
  * The discount code of the checkout page (doc 9.6): a field with "Apply"
@@ -42,6 +104,14 @@ export const compactInput =
  * the brands; with both, a product must be of one of the brands in one of
  * the categories. The API names them and takes the discount off their
  * lines only; the shop decides nothing.
+ *
+ * Who a code is for (discount-codes.md 2.2, 2026-12-24) is the API's to
+ * say, and its text is shown: a code for customers with an account sends a
+ * visitor to the sign-in; a code for some email addresses waits, for a
+ * guest, until the address of the checkout is typed and confirmed with the
+ * six digits the API emails (`ConfirmEmail`, section 5.1). A customer has
+ * nothing to confirm: the address of the account counts. The shop never
+ * learns which addresses a code is for.
  */
 export function DiscountCode({
   discount,
@@ -49,6 +119,7 @@ export function DiscountCode({
   onBill,
   apply: applyCode = (code) => api.applyDiscount(code),
   remove: removeCode = () => api.removeDiscount(),
+  confirmEmail,
   collapsed = false,
   className,
 }: {
@@ -65,6 +136,17 @@ export function DiscountCode({
    */
   apply?: (code: string) => Promise<Bill>;
   remove?: () => Promise<Bill>;
+  /**
+   * A guest only: how the address of the checkout is confirmed for a code
+   * that is for some email addresses. `email` is the address the bill was
+   * priced with; the proof the API answers is handed up and travels with
+   * the next bill and with the order. `pending`: that bill is on its way.
+   */
+  confirmEmail?: {
+    email: string;
+    onConfirmed: (proof: EmailProof) => void;
+    pending?: boolean;
+  };
   /**
    * Starts as one quiet line, "Add a discount code", that opens the field
    * (the checkout, after the design "Liquid Glass" of the lab): most
@@ -87,8 +169,11 @@ export function DiscountCode({
   }, [open]);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  /** Why the typed code was refused (`400 DISCOUNT_NOT_APPLICABLE`). */
-  const [reason, setReason] = useState<DiscountReason | null>(null);
+  /** Why the typed code was refused (`400 DISCOUNT_NOT_APPLICABLE`), with the API's text. */
+  const [refusal, setRefusal] = useState<{
+    reason: DiscountReason;
+    message: string | null;
+  } | null>(null);
   /** Anything else that went wrong: the network, the rate limit. */
   const [error, setError] = useState<unknown>(null);
 
@@ -97,7 +182,7 @@ export function DiscountCode({
     const typed = code.trim();
     if (!typed || busy) return;
     setBusy(true);
-    setReason(null);
+    setRefusal(null);
     setError(null);
     try {
       // Sent as typed; the API upper-cases it.
@@ -105,7 +190,10 @@ export function DiscountCode({
       setCode("");
     } catch (caught) {
       if (hasErrorCode(caught, "DISCOUNT_NOT_APPLICABLE")) {
-        setReason(caught.details.reason);
+        setRefusal({
+          reason: caught.details.reason,
+          message: refusalText(caught.details.messages, locale),
+        });
       } else {
         setError(caught);
       }
@@ -129,6 +217,26 @@ export function DiscountCode({
 
   if (discount) {
     const applied = discount.applied;
+    const reason = discount.reason ?? "not_found";
+    // A code for some email addresses that waits for the guest's address,
+    // or for its confirmation: not refused, not applied yet.
+    const waiting =
+      !applied &&
+      (reason === "email_required" || reason === "email_verification_required");
+    const title = applied
+      ? "applied"
+      : waiting
+        ? "waiting"
+        : reason === "sign_in_required" || reason === "email_not_eligible"
+          ? "notUsable"
+          : "notApplied";
+    const toConfirm =
+      !applied &&
+      reason === "email_verification_required" &&
+      confirmEmail &&
+      confirmEmail.email !== ""
+        ? confirmEmail
+        : null;
     // What the applied code does, in a line. The types of a code are
     // `percent`, `fixed` and `free_delivery`; a newer API may know more.
     const type: string = discount.type;
@@ -155,43 +263,61 @@ export function DiscountCode({
           : null;
     return (
       <div className={cn("flex flex-col gap-2", className)}>
-        <div className="ring-ink/6 flex items-center gap-3 rounded-xl bg-white/80 px-3 py-2.5 ring-1">
-          <TicketPercent
-            aria-hidden="true"
-            className={cn(
-              "size-5 shrink-0",
-              applied ? "text-leaf-700" : "text-wheat-800",
-            )}
-          />
-          <p className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
-            <span className="block text-sm font-bold">
-              {t(applied ? "applied" : "notApplied", { code: discount.code })}
-            </span>
-            {(!applied || effect) && (
-              <span
-                className={cn(
-                  "block",
-                  applied ? "text-leaf-700" : "text-wheat-800 font-semibold",
-                )}
-              >
-                {applied
-                  ? effect
-                  : t(`reason.${discount.reason ?? "not_found"}`)}
+        <div className="ring-ink/6 rounded-xl bg-white/80 px-3 py-2.5 ring-1">
+          <div className="flex items-center gap-3">
+            <TicketPercent
+              aria-hidden="true"
+              className={cn(
+                "size-5 shrink-0",
+                applied ? "text-leaf-700" : "text-wheat-800",
+              )}
+            />
+            <p className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
+              <span className="block text-sm font-bold">
+                {t(title, { code: discount.code })}
               </span>
-            )}
-            {validFor && (
-              <span className="text-ink-muted block">{validFor}</span>
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => void remove()}
-            disabled={busy}
-            aria-label={t("removeNamed", { code: discount.code })}
-            className="text-leaf-700 disabled:text-ink-subtle min-h-10 shrink-0 rounded-sm px-1 text-sm font-semibold underline underline-offset-4"
-          >
-            {t("remove")}
-          </button>
+              {(!applied || effect) && (
+                <span
+                  className={cn(
+                    "block",
+                    applied ? "text-leaf-700" : "text-wheat-800 font-semibold",
+                  )}
+                >
+                  {applied ? (
+                    effect
+                  ) : (
+                    <DiscountRefusal
+                      reason={reason}
+                      message={discount.message}
+                    />
+                  )}
+                </span>
+              )}
+              {validFor && (
+                <span className="text-ink-muted block">{validFor}</span>
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => void remove()}
+              disabled={busy}
+              aria-label={t("removeNamed", { code: discount.code })}
+              className="text-leaf-700 disabled:text-ink-subtle min-h-10 shrink-0 rounded-sm px-1 text-sm font-semibold underline underline-offset-4"
+            >
+              {t("remove")}
+            </button>
+          </div>
+          {toConfirm && (
+            // A new address starts the step again: the code that was sent
+            // belongs to the address it was sent to.
+            <ConfirmEmail
+              key={toConfirm.email}
+              code={discount.code}
+              email={toConfirm.email}
+              onConfirmed={toConfirm.onConfirmed}
+              pending={toConfirm.pending ?? false}
+            />
+          )}
         </div>
         {error !== null && <ErrorAlert error={error} />}
       </div>
@@ -242,14 +368,14 @@ export function DiscountCode({
           value={code}
           onChange={(event) => {
             setCode(event.target.value);
-            setReason(null);
+            setRefusal(null);
           }}
           maxLength={40}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          aria-invalid={reason ? true : undefined}
-          aria-describedby={reason ? errorId : undefined}
+          aria-invalid={refusal ? true : undefined}
+          aria-describedby={refusal ? errorId : undefined}
           // Shown in capitals like the code is stored; sent as typed.
           className={cn(compactInput, "uppercase")}
         />
@@ -264,16 +390,212 @@ export function DiscountCode({
           {t("apply")}
         </Button>
       </div>
-      {reason && (
+      {refusal && (
         <p
           id={errorId}
           role="alert"
           className="text-sm font-semibold text-red-800"
         >
-          {t(`reason.${reason}`)}
+          <DiscountRefusal reason={refusal.reason} message={refusal.message} />
         </p>
       )}
       {error !== null && <ErrorAlert error={error} />}
     </form>
+  );
+}
+
+/** Six digits, as the email carries them. */
+const DIGITS = /^\d{6}$/;
+
+/**
+ * The small step "Confirm your email address" of a guest, under a code that
+ * is for some email addresses (discount-codes.md 5.1). "Send code" asks the
+ * API to email six digits to the address of the checkout; the answer is the
+ * same whether the code is for that address or not, and so is the sentence
+ * of the page. The digits typed in are exchanged for the proof of the
+ * address, which is handed up and kept in memory, nowhere else. A wrong or
+ * dead code says so, and a new one can be asked for once the API's wait is
+ * over ("Send again").
+ */
+function ConfirmEmail({
+  code,
+  email,
+  onConfirmed,
+  pending,
+}: {
+  /** The discount code the address is confirmed for. */
+  code: string;
+  email: string;
+  onConfirmed: (proof: EmailProof) => void;
+  /** The bill is priced again with the proof. */
+  pending: boolean;
+}) {
+  const t = useTranslations("checkout.discount.confirm");
+  const locale = useLocale() as Locale;
+  /** When a code may be asked for again; `null`: none was asked for yet. */
+  const [resendAt, setResendAt] = useState<number | null>(null);
+  /** The API's wait; the clock of the step is a second behind at first. */
+  const [resendAfter, setResendAfter] = useState(0);
+  const now = useNow(resendAt ?? 0);
+  const wait =
+    resendAt === null ? 0 : Math.min(secondsUntil(resendAt, now), resendAfter);
+  const [sending, setSending] = useState(false);
+  const [digits, setDigits] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  /** The proof was handed up; the bill with it is on its way. */
+  const [confirmed, setConfirmed] = useState(false);
+  /** The digits were refused (`400 DISCOUNT_EMAIL_CODE_INVALID`), in the API's words. */
+  const [invalid, setInvalid] = useState<string | null>(null);
+  /** Anything else that went wrong: the network, the rate limit. */
+  const [error, setError] = useState<unknown>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // The field of the digits takes the focus when the first code is sent:
+  // the button that was pressed is gone by then.
+  const sentFirst = useRef(false);
+  useEffect(() => {
+    if (resendAt !== null && sentFirst.current) {
+      sentFirst.current = false;
+      field.current?.focus();
+    }
+  }, [resendAt]);
+
+  async function send() {
+    if (sending || wait > 0) return;
+    setSending(true);
+    setError(null);
+    setInvalid(null);
+    try {
+      const answer = await api.requestDiscountEmailCode({
+        discountCode: code,
+        email,
+      });
+      sentFirst.current = resendAt === null;
+      setResendAfter(answer.resendAfterSeconds);
+      setResendAt(Date.now() + answer.resendAfterSeconds * 1000);
+      setDigits("");
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function confirm(event: FormEvent) {
+    event.preventDefault();
+    if (confirming || !DIGITS.test(digits)) return;
+    setConfirming(true);
+    setError(null);
+    setInvalid(null);
+    try {
+      const answer = await api.confirmDiscountEmail({
+        email,
+        verificationCode: digits,
+      });
+      setConfirmed(true);
+      onConfirmed({ email, token: answer.discountEmailToken });
+    } catch (caught) {
+      if (hasErrorCode(caught, "DISCOUNT_EMAIL_CODE_INVALID")) {
+        setInvalid(
+          refusalText(caught.details?.messages, locale) ?? t("invalid"),
+        );
+        setDigits("");
+        field.current?.focus();
+      } else {
+        setError(caught);
+      }
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  const fieldId = "checkout-discount-email-code";
+  const invalidId = `${fieldId}-error`;
+  return (
+    <section
+      aria-labelledby="checkout-discount-confirm"
+      className="border-ink/8 animate-rise mt-2.5 flex flex-col gap-2 border-t pt-3"
+    >
+      <h3 id="checkout-discount-confirm" className="text-sm font-bold">
+        {t("title")}
+      </h3>
+      {/* One place for what happens, there from the start, so that the
+          sentence about the email is read out when it replaces the first. */}
+      <p role="status" className="text-ink-muted text-[0.8125rem] leading-snug">
+        {resendAt === null ? t("intro", { email }) : t("sent", { email })}
+      </p>
+      {resendAt === null ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          loading={sending}
+          onClick={() => void send()}
+          className="min-h-10 self-start px-4 text-sm"
+        >
+          {t("send")}
+        </Button>
+      ) : (
+        <form
+          method="post"
+          onSubmit={(event) => void confirm(event)}
+          noValidate
+          className="flex flex-col gap-1.5"
+        >
+          <label
+            htmlFor={fieldId}
+            className="text-ink-subtle text-xs font-bold tracking-[0.1em] uppercase"
+          >
+            {t("code")}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={fieldId}
+              ref={field}
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={digits}
+              onChange={(event) => {
+                setDigits(event.target.value.replace(/\D/g, "").slice(0, 6));
+                setInvalid(null);
+              }}
+              aria-invalid={invalid ? true : undefined}
+              aria-describedby={invalid ? invalidId : undefined}
+              className={cn(compactInput, "tracking-[0.2em] tabular-nums")}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              loading={confirming || (confirmed && pending)}
+              disabled={!DIGITS.test(digits)}
+              className="min-h-10 shrink-0 px-4 text-sm"
+            >
+              {t("submit")}
+            </Button>
+          </div>
+          {invalid && (
+            <p
+              id={invalidId}
+              role="alert"
+              className="text-sm font-semibold text-red-800"
+            >
+              {invalid}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void send()}
+            disabled={sending || wait > 0}
+            className="text-leaf-700 disabled:text-ink-subtle min-h-10 self-start rounded-sm text-sm font-semibold underline underline-offset-4 disabled:no-underline"
+          >
+            {wait > 0 ? t("sendAgainIn", { seconds: wait }) : t("sendAgain")}
+          </button>
+        </form>
+      )}
+      {error !== null && <ErrorAlert error={error} />}
+    </section>
   );
 }

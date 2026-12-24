@@ -66,7 +66,12 @@ import { formatDiscount, formatMoney } from "@/lib/format/money";
 import { LEGAL_HREF } from "@/lib/legal/pages";
 import { rememberGuestToken } from "@/lib/orders/guest-token";
 import { AddressForm, type AddressFormHandle } from "./address-form";
-import { DiscountCode } from "./discount-code";
+import {
+  DiscountCode,
+  DiscountRefusal,
+  refusalText,
+  type EmailProof,
+} from "./discount-code";
 import { RedeemCoins } from "./redeem-coins";
 import { productTitle } from "@/lib/format/product-name";
 
@@ -269,16 +274,37 @@ function GuestChooser({ onGuest }: { onGuest: () => void }) {
   );
 }
 
-/** A `DISCOUNT_NOT_APPLICABLE` as the API would answer it, from a preview that says so. */
-function refusedDiscount(bill: Bill): ApiError | null {
+/**
+ * A `DISCOUNT_NOT_APPLICABLE` as the API would answer it, from a preview
+ * that says so; the bill's text for the reason goes along in the language
+ * the bill was asked for.
+ */
+function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
   if (!bill.discount || bill.discount.applied) return null;
   return new ApiError({
     status: 400,
     code: "DISCOUNT_NOT_APPLICABLE",
     message: "This discount code cannot be applied.",
-    details: { code: bill.discount.code, reason: bill.discount.reason },
+    details: {
+      code: bill.discount.code,
+      reason: bill.discount.reason,
+      ...(bill.discount.message && {
+        messages: { [locale]: bill.discount.message },
+      }),
+    },
   });
 }
+
+/**
+ * A code for some email addresses that waits for a guest's address, or
+ * for its confirmation (discount-codes.md 5.1): the guest can still do
+ * what is missing, so the code is kept with the page.
+ */
+const waitsForEmail = (reason: DiscountReason | null) =>
+  reason === "email_required" || reason === "email_verification_required";
+
+/** How long after the last key a guest's address prices the code again. */
+const EMAIL_SETTLE_MS = 600;
 
 /**
  * The checkout (owner, 2026-11-24, after the checkout design "Liquid
@@ -334,6 +360,27 @@ export function CheckoutView({
   /** A guest pressed the button with a field of the page refused. */
   const [fieldsMissing, setFieldsMissing] = useState(false);
   const [guestCode, setGuestCode] = useState<string | null>(null);
+  // A code may be for some email addresses (discount-codes.md 2.2). The
+  // API says so (`email_required`), and only such a code is priced with
+  // the address of the form: once that is a whole address, a moment after
+  // the last key, and with the proof that the address was confirmed, once
+  // there is one. The proof is kept in memory, with its address, and is
+  // dropped when the address changes. Any other code never sees the
+  // address, and typing it changes nothing about the bill.
+  const [codeWantsEmail, setCodeWantsEmail] = useState(false);
+  const withEmail = guestCode !== null && codeWantsEmail;
+  const typedEmail = checkEmail(guestEmail) ? "" : normalizeEmail(guestEmail);
+  const [pricedEmail, setPricedEmail] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setPricedEmail(typedEmail),
+      EMAIL_SETTLE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [typedEmail]);
+  const [emailProof, setEmailProof] = useState<EmailProof | null>(null);
+  const proofOf = (email: string) =>
+    email !== "" && emailProof?.email === email ? emailProof.token : undefined;
   const consentBox = useRef<HTMLInputElement>(null);
   const addressSection = useRef<HTMLElement>(null);
   const asGuest = isGuest && guestMode;
@@ -348,11 +395,32 @@ export function CheckoutView({
   const billQuery = useQuery({
     queryKey: isCustomer
       ? cartQueryKey(locale)
-      : ["cart", "preview", locale, guestItems, guestCode],
+      : [
+          "cart",
+          "preview",
+          locale,
+          guestItems,
+          guestCode,
+          // Only a code for some email addresses is priced with the
+          // address; the proof itself stays out of the key.
+          withEmail ? pricedEmail : "",
+          withEmail ? proofOf(pricedEmail) !== undefined : false,
+        ],
     queryFn: () =>
       isCustomer
         ? api.getCart()
-        : api.previewCart(guestItems, { discountCode: guestCode ?? undefined }),
+        : api.previewCart(
+            guestItems,
+            guestCode
+              ? {
+                  discountCode: guestCode,
+                  ...(withEmail && {
+                    email: pricedEmail || undefined,
+                    discountEmailToken: proofOf(pricedEmail),
+                  }),
+                }
+              : {},
+          ),
     enabled: ready && !guestCartEmpty,
     staleTime: 0,
     // A guest's code changes the key: the old bill stays until the new one is there.
@@ -396,10 +464,18 @@ export function CheckoutView({
   const [boxesLostByCoins, setBoxesLostByCoins] = useState(0);
   /** The key was used for an order that is paid or cancelled meanwhile. */
   const [keyUsed, setKeyUsed] = useState(false);
-  /** The discount code stopped applying at checkout and was removed (9.6). */
+  /**
+   * The discount code stopped applying at checkout and was removed (9.6).
+   * `kept`: a guest's code whose address has to be confirmed (again, when
+   * the proof ran out after its two hours); it stays, and the field shows
+   * the step.
+   */
   const [discountRemoved, setDiscountRemoved] = useState<{
     code: string;
     reason: DiscountReason;
+    /** The API's text for the reason, where it sent one. */
+    message: string | null;
+    kept: boolean;
   } | null>(null);
   /** The coins stopped applying at checkout and were dropped (REWARDS 5). */
   const [rewardsRemoved, setRewardsRemoved] = useState<RewardsReason | null>(
@@ -533,11 +609,16 @@ export function CheckoutView({
       // with the new one.
       let result;
       if (asGuest) {
+        const email = normalizeEmail(guestEmail);
+        // The proof that this address was confirmed, for a code that is
+        // for some email addresses (discount-codes.md 5.1).
+        const proof = withEmail ? proofOf(email) : undefined;
         const request = {
-          email: normalizeEmail(guestEmail),
+          email,
           items: guestItems,
           address: toGuestAddressInput(guestAddress!),
           ...(guestCode && { discountCode: guestCode }),
+          ...(proof && { discountEmailToken: proof }),
           expectedTotal: bill.totals.total,
           consent: consentInput,
           language: locale,
@@ -608,12 +689,24 @@ export function CheckoutView({
         void billQuery.refetch();
       } else if (hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) {
         // The code stopped applying; the API took it off the cart. The bill
-        // is loaded again and the customer may order without it.
+        // is loaded again and the customer may order without it. A guest
+        // whose address is not confirmed (any more: the proof counts for
+        // two hours) keeps the code and confirms the address again.
+        const { reason } = error.details;
+        const kept = asGuest && guestCode !== null && waitsForEmail(reason);
         setDiscountRemoved({
           code: error.details.code,
-          reason: error.details.reason,
+          reason,
+          message: refusalText(error.details.messages, locale),
+          kept,
         });
-        setGuestCode(null);
+        if (kept) {
+          setCodeWantsEmail(true);
+          setEmailProof(null);
+        } else {
+          setGuestCode(null);
+          setCodeWantsEmail(false);
+        }
         void billQuery.refetch();
       } else if (hasErrorCode(error, "REWARDS_NOT_APPLICABLE")) {
         // The coins stopped applying (the balance shrank, the rules
@@ -661,14 +754,30 @@ export function CheckoutView({
   // A guest prices a code with the preview (doc 20): a bill whose code
   // does not apply is refused the way the account's cart would refuse it.
   async function applyGuestCode(code: string): Promise<Bill> {
-    const next = await api.previewCart(guestItems, { discountCode: code });
-    const refused = refusedDiscount(next);
-    if (refused) throw refused;
+    let next = await api.previewCart(guestItems, { discountCode: code });
+    // The API asks for the guest's address: the code is for some email
+    // addresses, and is priced again with the address of the form as it
+    // stands now, and its proof.
+    const wantsEmail = next.discount?.reason === "email_required";
+    if (wantsEmail && typedEmail !== "") {
+      setPricedEmail(typedEmail);
+      next = await api.previewCart(guestItems, {
+        discountCode: code,
+        email: typedEmail,
+        discountEmailToken: proofOf(typedEmail),
+      });
+    }
+    const refused = refusedDiscount(next, locale);
+    // A code that waits for the guest's address or its confirmation is
+    // kept: the bill says what is missing, and the field shows the step.
+    if (refused && !waitsForEmail(next.discount?.reason ?? null)) throw refused;
+    setCodeWantsEmail(wantsEmail);
     setGuestCode(next.discount?.code ?? code);
     return next;
   }
   async function removeGuestCode(): Promise<Bill> {
     setGuestCode(null);
+    setCodeWantsEmail(false);
     return api.previewCart(guestItems);
   }
 
@@ -724,9 +833,21 @@ export function CheckoutView({
               inputRef={guestEmailField}
               value={guestEmail}
               onChange={(event) => {
-                setGuestEmail(event.target.value);
+                const value = event.target.value;
+                setGuestEmail(value);
                 setGuestEmailProblem(null);
+                // The proof is of one address: another address has none,
+                // and the code is priced with what the field holds now,
+                // not once more with the address that was confirmed.
+                if (emailProof && normalizeEmail(value) !== emailProof.email) {
+                  setEmailProof(null);
+                  setPricedEmail(
+                    checkEmail(value) ? "" : normalizeEmail(value),
+                  );
+                }
               }}
+              // Leaving the field prices a code with the address at once.
+              onBlur={() => setPricedEmail(typedEmail)}
               error={guestEmailProblem}
             />
             <p className="text-ink-muted text-sm">
@@ -959,6 +1080,18 @@ export function CheckoutView({
               }}
               apply={asGuest ? applyGuestCode : undefined}
               remove={asGuest ? removeGuestCode : undefined}
+              confirmEmail={
+                asGuest
+                  ? {
+                      email: pricedEmail,
+                      onConfirmed: (proof) => {
+                        setDiscountRemoved(null);
+                        setEmailProof(proof);
+                      },
+                      pending: billQuery.isFetching,
+                    }
+                  : undefined
+              }
             />
 
             {/* The coins (REWARDS 8), for customers: the bill it answers
@@ -1078,12 +1211,23 @@ export function CheckoutView({
             {discountRemoved && (
               <Alert
                 tone="warn"
-                title={t("discount.removedTitle", {
-                  code: discountRemoved.code,
-                })}
+                title={t(
+                  discountRemoved.kept
+                    ? "discount.pendingTitle"
+                    : "discount.removedTitle",
+                  { code: discountRemoved.code },
+                )}
               >
-                {t(`discount.reason.${discountRemoved.reason}`)}{" "}
-                {t("discount.removedText")}
+                <DiscountRefusal
+                  reason={discountRemoved.reason}
+                  message={discountRemoved.message}
+                  linkClassName="font-bold underline underline-offset-4"
+                />{" "}
+                {t(
+                  discountRemoved.kept
+                    ? "discount.pendingText"
+                    : "discount.removedText",
+                )}
               </Alert>
             )}
             {rewardsRemoved && (

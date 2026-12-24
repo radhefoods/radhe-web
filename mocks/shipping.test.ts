@@ -151,6 +151,7 @@ describe("switched off (scenario 10)", () => {
       amount: 0,
       applied: true,
       reason: null,
+      message: null,
       scope: null,
     });
     // Nothing off the goods; the saving is not sent under the flat fee.

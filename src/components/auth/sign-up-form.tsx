@@ -31,6 +31,7 @@ import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { fieldProblems, hasErrorCode } from "@/lib/api/errors";
 import type { ReferralFailReason, SignUpStarted } from "@/lib/api/types";
+import { secondsUntil, useNow } from "@/lib/countdown";
 import {
   DEFAULT_RETURN_TARGET,
   returnHref,
@@ -60,25 +61,6 @@ type Problems = Partial<Record<Field, Problem>>;
 
 /** Six digits, as the email carries them. */
 const CODE = /^\d{6}$/;
-
-/** The seconds until a moment, never below zero. */
-function secondsUntil(at: number, now: number): number {
-  return Math.max(0, Math.ceil((at - now) / 1000));
-}
-
-/** A clock that ticks once a second until a moment, then stops by itself. */
-function useNow(until: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const next = Date.now();
-      setNow(next);
-      if (next >= until) window.clearInterval(timer);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [until]);
-  return now;
-}
 
 /**
  * The code step of the sign-up (doc 1): the six digits from the email,

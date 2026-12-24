@@ -21,6 +21,13 @@ export interface DiscountRecord {
    */
   categorySlugs: string[];
   brands: string[];
+  /**
+   * Who may use the code (discount-codes.md 2.2): everybody, customers
+   * with an account, or the people behind `eligibleEmails` (lower case),
+   * once the address is proven to be theirs.
+   */
+  customerEligibility: "all" | "registered" | "emails";
+  eligibleEmails: string[];
   /** Cents the orderable goods must be worth before the discount, or `null`. */
   minOrderValue: number | null;
   startsAt: string | null;
@@ -51,6 +58,8 @@ function code(
     appliesToSaleItems: true,
     categorySlugs: [],
     brands: [],
+    customerEligibility: "all",
+    eligibleEmails: [],
     minOrderValue: null,
     startsAt: null,
     expiresAt: null,
@@ -109,5 +118,20 @@ export const discounts: DiscountRecord[] = [
   code("66fd000000000000000000ab", "GATERICE5", "fixed", 500, {
     categorySlugs: ["rice"],
     brands: ["India Gate"],
+  }),
+  // Who a code is for (discount-codes.md 2.2, 2026-12-24): customers with
+  // an account; two email addresses, one of which has an account in most
+  // tests (priya) and one of which orders as a guest (gita); and one other
+  // address, so that an address can be proven and still not be on VIP10.
+  code("66fd000000000000000000ac", "MEMBERS10", "percent", 10, {
+    customerEligibility: "registered",
+  }),
+  code("66fd000000000000000000ad", "VIP10", "percent", 10, {
+    customerEligibility: "emails",
+    eligibleEmails: ["gita@example.com", "priya@example.com"],
+  }),
+  code("66fd000000000000000000ae", "FRIENDS5", "fixed", 500, {
+    customerEligibility: "emails",
+    eligibleEmails: ["anna@example.com"],
   }),
 ];

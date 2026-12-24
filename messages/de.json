@@ -610,6 +610,8 @@
       "apply": "Einlösen",
       "applied": "Code {code} eingelöst",
       "notApplied": "Code {code} gilt nicht mehr",
+      "waiting": "Code {code} ist noch nicht eingelöst",
+      "notUsable": "Code {code} kann nicht eingelöst werden",
       "saving": "Sie sparen {amount}.",
       "freeDelivery": "Kostenlose Lieferung.",
       "validFor": "Gilt für: {names}",
@@ -625,10 +627,28 @@
         "already_used": "Sie haben diesen Code bereits verwendet.",
         "below_minimum": "Legen Sie mehr in den Warenkorb, um diesen Code zu nutzen.",
         "nothing_eligible": "Dieser Code gilt nicht für reduzierte Produkte.",
-        "no_matching_products": "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb."
+        "no_matching_products": "Dieser Code gilt nicht für die Produkte in Ihrem Warenkorb.",
+        "sign_in_required": "Dieser Code gilt für Kundinnen und Kunden mit Konto. Bitte melden Sie sich an, um ihn einzulösen.",
+        "email_required": "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte geben Sie zuerst Ihre E-Mail-Adresse ein.",
+        "email_verification_required": "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte bestätigen Sie Ihre E-Mail-Adresse, um ihn einzulösen.",
+        "email_not_eligible": "Dieser Code gilt nicht für Ihre E-Mail-Adresse."
+      },
+      "signIn": "Anmelden",
+      "confirm": {
+        "title": "E-Mail-Adresse bestätigen",
+        "intro": "Wir senden einen sechsstelligen Code an {email}.",
+        "send": "Code senden",
+        "sent": "Wenn dieser Code für Ihre Adresse gilt, haben wir einen Bestätigungscode an {email} gesendet.",
+        "code": "Bestätigungscode",
+        "submit": "Bestätigen",
+        "sendAgain": "Erneut senden",
+        "sendAgainIn": "Erneut senden ({seconds} s)",
+        "invalid": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an."
       },
       "removedTitle": "Ihr Rabattcode {code} wurde entfernt",
       "removedText": "Sie können ohne ihn bestellen oder einen anderen Code eingeben.",
+      "pendingTitle": "Ihr Rabattcode {code} ist noch nicht eingelöst",
+      "pendingText": "Das geht beim Rabattcode. Oder Sie entfernen den Code und bestellen ohne ihn.",
       "add": "Rabattcode hinzufügen"
     },
     "rewards": {
@@ -1563,6 +1583,7 @@
     "ORDER_ITEMS_NOT_ORDERABLE": "Einige Produkte in Ihrem Warenkorb können gerade nicht bestellt werden. Bitte prüfen Sie Ihren Warenkorb.",
     "ORDER_TOTAL_CHANGED": "Der Gesamtbetrag hat sich geändert. Bitte prüfen Sie die neue Summe und bestätigen Sie erneut.",
     "DISCOUNT_NOT_APPLICABLE": "Dieser Rabattcode kann nicht eingelöst werden.",
+    "DISCOUNT_EMAIL_CODE_INVALID": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
     "DELIVERY_COUNTRY_NOT_SERVED": "In dieses Land liefern wir noch nicht.",
     "ORDER_NOT_PAYABLE": "Diese Bestellung kann nicht mehr bezahlt werden. Bitte prüfen Sie Ihre Bestellungen.",
     "ORDER_NOT_FOUND": "Wir konnten diese Bestellung nicht finden.",

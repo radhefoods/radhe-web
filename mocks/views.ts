@@ -55,6 +55,7 @@ import {
 import { redeemOnBill } from "./rewards.ts";
 import { marksOf, namedBy, searchCatalogue, termsOf } from "./search.ts";
 import {
+  REFUSAL_MESSAGES,
   checkDiscount,
   discountView,
   findDiscount,
@@ -1392,7 +1393,10 @@ export function billOf(
   locale: Locale,
   /** The customer, or for a visitor's preview with a code just that (doc 20). */
   customer?: Pick<CustomerRecord, "id" | "discountCode"> &
-    Partial<Pick<CustomerRecord, "kind" | "rewardCoins">>,
+    Partial<Pick<CustomerRecord, "kind" | "rewardCoins" | "email">> & {
+      /** A guest's proof of `email`, for a code for some addresses (9.6). */
+      discountEmailToken?: string | null;
+    },
 ): Bill {
   const lines = items.map((item) => lineOf(item, locale));
   let discount: Bill["discount"] = null;
@@ -1406,6 +1410,7 @@ export function billOf(
         amount: 0,
         applied: false,
         reason: "not_found",
+        message: REFUSAL_MESSAGES.not_found[locale],
         scope: null,
       };
     } else {

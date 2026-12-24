@@ -138,6 +138,7 @@ The limits of the report and the review are constants (`ISSUE_TEXT_MIN`, `ISSUE_
 | Control | Rule in the browser | Message |
 | --- | --- | --- |
 | Discount code (`src/components/checkout/discount-code.tsx`) | Not empty after trimming ("Apply" is disabled until then); at most 40 characters. Shown in capitals, sent as typed | None of its own: whether a code exists and applies is the API's answer, shown by its reason ("This code does not exist.", "This code has been used up.", …; see [discount-codes.md](../features/discount-codes.md)) |
+| The confirmation code of a guest's email address, under a discount code that is for some email addresses (`ConfirmEmail` in `src/components/checkout/discount-code.tsx`) | Digits only, six of them ("Confirm" is disabled until then) | None of its own: a wrong or dead code is the API's answer (`400 DISCOUNT_EMAIL_CODE_INVALID`), shown in its words |
 | Coins to redeem (`src/components/checkout/redeem-coins.tsx`) | A whole number from 1 up. A number above the most allowed is sent and cut down by the API | "Enter a whole number of coins, 1 or more." (`checkout.rewards.invalid`); the API's reasons are in [rewards.md](../features/rewards.md) |
 | The guest's email address | `checkEmail` | "Please enter a valid email address." |
 | The guest's address | `addressSchema`, in the `order` mode | The messages of the address |

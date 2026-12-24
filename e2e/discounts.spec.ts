@@ -1,5 +1,13 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { MOCK, createAccount, discountCode } from "./helpers";
+import {
+  MOCK,
+  createAccount,
+  discountCode,
+  discountEmailCode,
+  missingTexts,
+  settled,
+} from "./helpers";
 
 // The discounts of 2026-12-14 (docs/reference/backend/automatic-discounts.md
 // and discount-codes.md 2.1): a price the admin reduced for a brand or a
@@ -268,5 +276,357 @@ test.describe("a discount code for one category", () => {
     );
     await expect(summary).toContainText("Valid for: Rice");
     await expect(summary).toContainText("€30.97");
+  });
+});
+
+// Who a code is for (docs/reference/backend/discount-codes.md 2.2 and 5.1,
+// 2026-12-24). MEMBERS10 is for customers with an account; VIP10 for
+// gita@example.com and priya@example.com; FRIENDS5 for anna@example.com.
+// The API decides and says why in the language of the page; the shop shows
+// that, leads a guest to the sign-in, or lets a guest confirm the address
+// of the checkout with the six digits the API emails.
+test.describe("who a discount code is for", () => {
+  /** Two bags of atta in a visitor's cart (25.98 of goods), and the guest checkout. */
+  async function asGuest(page: Page, path = "/en/checkout") {
+    const id = await variantId(page, "chakki-atta-5kg");
+    await page.addInitScript(
+      (cart) => {
+        window.localStorage.setItem("rf.cart.v2", JSON.stringify(cart));
+      },
+      [{ variantId: id, quantity: 2 }],
+    );
+    await page.goto(path);
+    await page
+      .getByRole("button", { name: /Continue as guest|Als Gast fortfahren/ })
+      .click();
+  }
+
+  const guestEmail = (page: Page) => page.locator("#checkout-guest-email");
+  const apply = (page: Page) =>
+    order(page).getByRole("button", { name: "Apply" });
+  /** The small step under a code that waits for the guest's address. */
+  const step = (page: Page) =>
+    order(page).getByRole("region", { name: "Confirm your email address" });
+
+  /** Asks for the six digits, and types in the ones the mock "emailed". */
+  async function confirm(page: Page, email: string) {
+    await step(page).getByRole("button", { name: "Send code" }).click();
+    await expect(step(page)).toContainText(
+      `If this code is for your address, we have sent a confirmation code to ${email}.`,
+    );
+    const digits = await discountEmailCode(page.request, email);
+    if (!digits) throw new Error(`No code was sent to ${email}.`);
+    await step(page).getByLabel("Confirmation code").fill(digits);
+    await step(page).getByRole("button", { name: "Confirm" }).click();
+  }
+
+  test("a code for customers with an account leads a guest to the sign-in, in English and in German", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const missing = missingTexts(page);
+    await asGuest(page);
+    await (await discountCode(page)).fill("members10");
+    await apply(page).click();
+    const refusal = order(page)
+      .getByRole("alert")
+      .filter({ hasText: "This code is for customers with an account." });
+    await expect(refusal).toContainText("Please sign in to use it.");
+    await expect(page.getByLabel("Discount code")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    // Nothing is kept, and nothing is taken off.
+    await expect(order(page)).toContainText("€30.97");
+    // The sign-in comes back to the checkout.
+    const signIn = refusal.getByRole("link", { name: "Sign in" });
+    await expect(signIn).toHaveAttribute(
+      "href",
+      "/en/sign-in?returnTo=%2Fcheckout",
+    );
+
+    await asGuest(page, "/de/kasse");
+    await page.getByRole("button", { name: "Rabattcode hinzufügen" }).click();
+    await page.getByLabel("Rabattcode").fill("members10");
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: "Einlösen" })
+      .click();
+    const abgelehnt = page.getByRole("alert").filter({
+      hasText: "Dieser Code gilt für Kundinnen und Kunden mit Konto.",
+    });
+    await expect(abgelehnt).toContainText(
+      "Bitte melden Sie sich an, um ihn einzulösen.",
+    );
+    await expect(
+      abgelehnt.getByRole("link", { name: "Anmelden" }),
+    ).toBeVisible();
+    expect(missing).toEqual([]);
+  });
+
+  test("a customer has nothing to confirm: the address of the account counts", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    // Priya's address is on VIP10.
+    await seedCustomer(page);
+    await put(page, await variantId(page, "chakki-atta-5kg"), 2);
+    await page.goto("/en/checkout");
+    await (await discountCode(page)).fill("vip10");
+    await apply(page).click();
+    await expect(order(page)).toContainText("Code VIP10 applied");
+    await expect(order(page)).toContainText("€28.37");
+    await expect(step(page)).toHaveCount(0);
+    // A code for customers with an account replaces it.
+    await order(page)
+      .getByRole("button", { name: "Remove the code VIP10" })
+      .click();
+    await (await discountCode(page)).fill("members10");
+    await apply(page).click();
+    await expect(order(page)).toContainText("Code MEMBERS10 applied");
+  });
+
+  test("an account whose address is not on the code is told so", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await seedCustomer(page, "lakshmi@example.com");
+    await put(page, await variantId(page, "chakki-atta-5kg"), 2);
+    await page.goto("/en/checkout");
+    const field = await discountCode(page);
+    await field.fill("vip10");
+    await apply(page).click();
+    await expect(
+      order(page)
+        .getByRole("alert")
+        .filter({ hasText: "This code is not valid for your email address." }),
+    ).toBeVisible();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(step(page)).toHaveCount(0);
+    await expect(order(page)).toContainText("€30.97");
+  });
+
+  test("a guest types the address, confirms it with the six digits, and orders with the discount", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const missing = missingTexts(page);
+    await asGuest(page);
+    const summary = order(page);
+    await (await discountCode(page)).fill("vip10");
+    await apply(page).click();
+
+    // No address yet: the code waits, and nothing is taken off.
+    await expect(summary).toContainText("Code VIP10 is not applied yet");
+    await expect(summary).toContainText(
+      "This code is for certain email addresses. Please enter your email address first.",
+    );
+    await expect(step(page)).toHaveCount(0);
+    await expect(summary).toContainText("€30.97");
+
+    // The address of the checkout form prices the code again.
+    await guestEmail(page).fill("Gita@Example.com");
+    await expect(step(page)).toBeVisible();
+    await expect(summary).toContainText(
+      "Please confirm your email address to use it.",
+    );
+    await expect(step(page)).toContainText(
+      "We send a six-digit code to gita@example.com.",
+    );
+
+    await step(page).getByRole("button", { name: "Send code" }).click();
+    await expect(step(page)).toContainText(
+      "If this code is for your address, we have sent a confirmation code to gita@example.com.",
+    );
+    const digits = step(page).getByLabel("Confirmation code");
+    await expect(digits).toBeFocused();
+    // Another code can be asked for once the API's wait is over.
+    await expect(
+      step(page).getByRole("button", { name: /^Send again \(\d+ s\)$/ }),
+    ).toBeDisabled();
+    const confirmButton = step(page).getByRole("button", { name: "Confirm" });
+    await expect(confirmButton).toBeDisabled();
+
+    // A wrong code says so, in the API's words.
+    const code = (await discountEmailCode(page.request, "gita@example.com"))!;
+    await digits.fill(code === "000000" ? "000001" : "000000");
+    await confirmButton.click();
+    await expect(step(page).getByRole("alert")).toHaveText(
+      "The confirmation code is not right or no longer valid. Please request a new one.",
+    );
+    await expect(digits).toHaveValue("");
+
+    // The step with its field, its refusal and its waiting button has no
+    // barrier axe can find (WCAG 2.2 A and AA, and the best practices).
+    await settled(page);
+    const { violations } = await new AxeBuilder({ page })
+      .include("[aria-labelledby='checkout-summary']")
+      .withTags([
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa",
+        "wcag22aa",
+        "best-practice",
+      ])
+      .analyze();
+    expect(
+      violations.map((violation) => `${violation.id}: ${violation.help}`),
+    ).toEqual([]);
+
+    // The right one: the bill carries the discount.
+    await digits.fill(code);
+    await confirmButton.click();
+    await expect(summary).toContainText("Code VIP10 applied");
+    await expect(summary).toContainText("You save €2.60.");
+    await expect(summary).toContainText("€28.37");
+    await expect(step(page)).toHaveCount(0);
+
+    // The order carries the code and the proof of the address.
+    await page.getByLabel("First name").fill("Gita");
+    await page.getByLabel("Last name").fill("Guest");
+    await page.getByLabel("Street").fill("Hauptstraße");
+    await page.getByLabel("House number").fill("12a");
+    await page.getByLabel("Postcode").fill("60311");
+    await page.getByLabel("City").fill("Frankfurt am Main");
+    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    const sent = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        request.url().includes("/v1/store/guest/checkout"),
+    );
+    await page.getByRole("button", { name: "Buy now" }).click();
+    const body = (await sent).postDataJSON() as Record<string, unknown>;
+    expect(body).toMatchObject({
+      email: "gita@example.com",
+      discountCode: "VIP10",
+      expectedTotal: 2837,
+    });
+    expect(body.discountEmailToken).toMatch(
+      /^[a-z0-9]{6,12}\.[A-Za-z0-9_-]{43}$/,
+    );
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await expect(page.getByText("28.37 EUR")).toBeVisible();
+    expect(missing).toEqual([]);
+  });
+
+  test("another address has no proof, and a proof that ran out is asked for again at the order", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await asGuest(page);
+    const summary = order(page);
+    await guestEmail(page).fill("gita@example.com");
+    await (await discountCode(page)).fill("vip10");
+    await apply(page).click();
+    await confirm(page, "gita@example.com");
+    await expect(summary).toContainText("Code VIP10 applied");
+
+    // Another address: the proof is dropped, and the code waits again.
+    // The page says the same for an address the code is not for, and the
+    // API sends that address nothing.
+    await guestEmail(page).fill("stranger@example.com");
+    await expect(summary).toContainText("Code VIP10 is not applied yet");
+    await expect(summary).toContainText("€30.97");
+    await expect(step(page)).toContainText(
+      "We send a six-digit code to stranger@example.com.",
+    );
+    await step(page).getByRole("button", { name: "Send code" }).click();
+    await expect(step(page)).toContainText(
+      "If this code is for your address, we have sent a confirmation code to stranger@example.com.",
+    );
+    expect(
+      await discountEmailCode(page.request, "stranger@example.com"),
+    ).toBeNull();
+
+    // Back to the first address: it is confirmed anew.
+    await guestEmail(page).fill("gita@example.com");
+    await expect(step(page)).toContainText(
+      "We send a six-digit code to gita@example.com.",
+    );
+    await confirm(page, "gita@example.com");
+    await expect(summary).toContainText("Code VIP10 applied");
+    await expect(summary).toContainText("€28.37");
+
+    // Two hours later the proof has run out: the order is not made, the
+    // code stays, and the page asks to confirm again.
+    await page.request.post(`${MOCK}/__mock/discount-email-proofs/expire`);
+    await page.getByLabel("First name").fill("Gita");
+    await page.getByLabel("Last name").fill("Guest");
+    await page.getByLabel("Street").fill("Hauptstraße");
+    await page.getByLabel("House number").fill("12a");
+    await page.getByLabel("Postcode").fill("60311");
+    await page.getByLabel("City").fill("Frankfurt am Main");
+    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    await page.getByRole("button", { name: "Buy now" }).click();
+    const alert = page
+      .getByRole("alert")
+      .filter({ hasText: "Your discount code VIP10 is not applied yet" });
+    await expect(alert).toContainText(
+      "Please confirm your email address to use it.",
+    );
+    await expect(alert).toContainText(
+      "You can do that at the discount code, or remove the code to order without it.",
+    );
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    await expect(summary).toContainText("Code VIP10 is not applied yet");
+    await expect(summary).toContainText("€30.97");
+    await expect(
+      step(page).getByRole("button", { name: "Send code" }),
+    ).toBeVisible();
+
+    // Without the code the order goes through at the plain total.
+    await summary
+      .getByRole("button", { name: "Remove the code VIP10" })
+      .click();
+    await expect(alert).toHaveCount(0);
+    await page.getByRole("button", { name: "Buy now" }).click();
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await expect(page.getByText("30.97 EUR")).toBeVisible();
+  });
+
+  test("a confirmed address that is not on the code is told so", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await asGuest(page);
+    const summary = order(page);
+    await guestEmail(page).fill("anna@example.com");
+    await (await discountCode(page)).fill("vip10");
+    await apply(page).click();
+    // Not confirmed: the page cannot tell whether the code is for Anna.
+    await expect(summary).toContainText("Code VIP10 is not applied yet");
+    await step(page).getByRole("button", { name: "Send code" }).click();
+    await expect(step(page)).toContainText(
+      "If this code is for your address, we have sent a confirmation code to anna@example.com.",
+    );
+    expect(
+      await discountEmailCode(page.request, "anna@example.com"),
+    ).toBeNull();
+
+    // Anna confirms her address with a code of her own (FRIENDS5 is for
+    // her): the proof is of the address, and VIP10 is still not for it.
+    await page.request.post(
+      `${MOCK}/v1/store/checkout/discount/email-verification`,
+      { data: { discountCode: "FRIENDS5", email: "anna@example.com" } },
+    );
+    const digits = (await discountEmailCode(page.request, "anna@example.com"))!;
+    await step(page).getByLabel("Confirmation code").fill(digits);
+    await step(page).getByRole("button", { name: "Confirm" }).click();
+    await expect(summary).toContainText("Code VIP10 cannot be used");
+    await expect(summary).toContainText(
+      "This code is not valid for your email address.",
+    );
+    await expect(step(page)).toHaveCount(0);
+    await expect(summary).toContainText("€30.97");
+
+    // Her own code takes the proof she has.
+    await summary
+      .getByRole("button", { name: "Remove the code VIP10" })
+      .click();
+    await (await discountCode(page)).fill("friends5");
+    await apply(page).click();
+    await expect(summary).toContainText("Code FRIENDS5 applied");
+    await expect(summary).toContainText("You save €5.00.");
   });
 });

@@ -28,6 +28,10 @@ import type {
   Customer,
   CustomerCancellationReason,
   DeleteAccountInput,
+  DiscountEmailCodeInput,
+  DiscountEmailCodeRequested,
+  DiscountEmailConfirmInput,
+  DiscountEmailConfirmed,
   Faqs,
   GuestCheckoutInput,
   GuestCheckoutResult,
@@ -285,14 +289,28 @@ export function createStoreApi(request: Requester) {
       request<{ product: ProductDetail }>(`/v1/store/products/${seg(slug)}`, o),
 
     // --- 8 Cart -------------------------------------------------------------
-    /** A visitor's cart priced; with `discountCode` the bill carries the discount (20). */
+    /**
+     * A visitor's cart priced; with `discountCode` the bill carries the
+     * discount (20). For a code that is for some email addresses (9.6) the
+     * guest's `email` travels with it and, once the address is confirmed,
+     * `discountEmailToken`; neither travels without a code.
+     */
     previewCart: (
       items: CartItemInput[],
-      o?: CallOptions & { discountCode?: string },
+      o?: CallOptions & {
+        discountCode?: string;
+        email?: string;
+        discountEmailToken?: string;
+      },
     ) => {
-      const { discountCode, ...rest } = o ?? {};
+      const { discountCode, email, discountEmailToken, ...rest } = o ?? {};
       const body: CartPreviewInput = discountCode
-        ? { items, discountCode }
+        ? {
+            items,
+            discountCode,
+            ...(email && { email }),
+            ...(email && discountEmailToken && { discountEmailToken }),
+          }
         : { items };
       return request<Bill>("/v1/store/cart/preview", {
         ...rest,
@@ -340,6 +358,30 @@ export function createStoreApi(request: Requester) {
         ...o,
         method: "DELETE",
       }),
+    /**
+     * A guest asks for the six digits that confirm an email address, for a
+     * code that is for some email addresses. Always `202` with the same
+     * answer: the code is emailed only to an address the discount code is
+     * for. The email comes in the language of the page. 5 calls a minute.
+     */
+    requestDiscountEmailCode: (
+      input: DiscountEmailCodeInput,
+      o?: CallOptions,
+    ) =>
+      localized<DiscountEmailCodeRequested>(
+        "/v1/store/checkout/discount/email-verification",
+        { ...o, method: "POST", body: input },
+      ),
+    /**
+     * The six digits came back: the proof of the address, for two hours.
+     * `400 DISCOUNT_EMAIL_CODE_INVALID` for a wrong code, a dead one and an
+     * address no code was sent to alike. 10 calls a minute.
+     */
+    confirmDiscountEmail: (input: DiscountEmailConfirmInput, o?: CallOptions) =>
+      localized<DiscountEmailConfirmed>(
+        "/v1/store/checkout/discount/email-verification/confirm",
+        { ...o, method: "POST", body: input },
+      ),
 
     // --- 24 Points and rewards (doc/REWARDS.md 5) ---------------------------
     /** The rules of the coins, for everyone; `404` on an API without them. */

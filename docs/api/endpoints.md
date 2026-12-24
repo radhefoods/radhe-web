@@ -89,7 +89,7 @@ Section 7, and [product-display-order.md](../reference/backend/product-display-o
 | `DELETE /v1/store/cart/items/{variantId}` | `api.removeCartItem` | – | `Bill` | customer | Not called |
 | `DELETE /v1/store/cart` | `api.clearCart` | – | `Bill` | customer | Not called |
 
-Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code. A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
+Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code, and for a code that is for some email addresses `email` and, once the address is confirmed, `discountEmailToken` ([discount codes](../features/discount-codes.md#who-a-code-is-for)). A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
 
 ## Orders and checkout
 
@@ -97,6 +97,8 @@ Section 8. Every call answers the whole bill. A visitor's cart lives in the brow
 | --- | --- | --- | --- | --- | --- |
 | `PUT /v1/store/checkout/discount` | `api.applyDiscount` | `{ code }` | `Bill` | customer | `src/components/checkout/discount-code.tsx` |
 | `DELETE /v1/store/checkout/discount` | `api.removeDiscount` | – | `Bill` | customer | `src/components/checkout/discount-code.tsx` |
+| `POST /v1/store/checkout/discount/email-verification` | `api.requestDiscountEmailCode` | `DiscountEmailCodeInput` (`{ discountCode, email }`); the language as `Accept-Language` | `DiscountEmailCodeRequested` (`202`, always the same) | none | `src/components/checkout/discount-code.tsx` |
+| `POST /v1/store/checkout/discount/email-verification/confirm` | `api.confirmDiscountEmail` | `DiscountEmailConfirmInput` (`{ email, verificationCode }`) | `DiscountEmailConfirmed` (`{ discountEmailToken, expiresAt }`) | none | `src/components/checkout/discount-code.tsx` |
 | `POST /v1/store/checkout` | `api.checkout` | `CheckoutInput`; header `Idempotency-Key` | `CheckoutResult` | customer | `src/components/checkout/checkout-view.tsx` |
 | `POST /v1/store/guest/checkout` | `api.guestCheckout` | `GuestCheckoutInput`; header `Idempotency-Key` | `GuestCheckoutResult` | none | `src/components/checkout/checkout-view.tsx` |
 | `GET /v1/store/orders` | `api.listOrders` | Query: `limit`, `cursor` | `CursorPage<OrderSummary>` | customer | `src/components/account/order-list.tsx` |

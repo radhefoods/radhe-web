@@ -18,6 +18,8 @@ import type {
 import { products } from "./data/catalogue.ts";
 import {
   checkDiscount,
+  discountEmailTokenOf,
+  discountRefused,
   findDiscount,
   releaseDiscount,
   reserveDiscount,
@@ -119,17 +121,12 @@ export function applyDiscount(
     throw validationFailed("code", "code must be 1 to 40 characters");
   }
   const record = findDiscount(code);
-  const refuse = (reason: string, shown: string) =>
-    new HttpError(
-      400,
-      "DISCOUNT_NOT_APPLICABLE",
-      "This discount code cannot be applied.",
-      { code: shown, reason },
-    );
-  if (!record) throw refuse("not_found", code.trim().toUpperCase());
+  if (!record) {
+    throw discountRefused(400, code.trim().toUpperCase(), "not_found");
+  }
   const bare = billOf(customer.cart, locale);
   const reason = checkDiscount(record, bare.lines, customer);
-  if (reason) throw refuse(reason, record.code);
+  if (reason) throw discountRefused(400, record.code, reason);
   customer.discountCode = record.code;
   return billOf(customer.cart, locale, customer);
 }
@@ -683,6 +680,7 @@ export function guestCheckout(
     "items",
     "address",
     "discountCode",
+    "discountEmailToken",
     "expectedTotal",
     "consent",
     "note",
@@ -701,6 +699,8 @@ export function guestCheckout(
   ) {
     throw validationFailed("discountCode", "discountCode must be a string");
   }
+  // The proof that `email` was confirmed, for a code for some addresses.
+  const discountEmailToken = discountEmailTokenOf(body.discountEmailToken);
   const fields = checkoutFields(body);
   if (!key || !IDEMPOTENCY_KEY.test(key)) {
     throw new HttpError(
@@ -758,6 +758,7 @@ export function guestCheckout(
         typeof body.discountCode === "string"
           ? body.discountCode.trim().toUpperCase() || null
           : null,
+      discountEmailToken,
       guestToken,
     },
     locale,
@@ -776,6 +777,8 @@ interface OrderIntent extends CheckoutFields {
   items: CartItemInput[];
   /** A guest's code from the body; an account's is kept with its cart. */
   discountCode?: string | null;
+  /** A guest's proof of the address of the order (discount-codes.md 5.1). */
+  discountEmailToken?: string;
   guestToken: string | null;
 }
 
@@ -844,7 +847,11 @@ function placeOrder(
     locale,
     intent.discountCode === undefined
       ? customer
-      : { ...customer, discountCode: intent.discountCode },
+      : {
+          ...customer,
+          discountCode: intent.discountCode,
+          discountEmailToken: intent.discountEmailToken,
+        },
   );
   const issues = bill.lines.filter((line) => line.issue !== null);
   if (issues.length > 0) {
@@ -871,11 +878,10 @@ function placeOrder(
   // the page loads the bill again and tells the customer (doc 9.6).
   if (bill.discount && !bill.discount.applied) {
     customer.discountCode = null;
-    throw new HttpError(
+    throw discountRefused(
       409,
-      "DISCOUNT_NOT_APPLICABLE",
-      "The discount code no longer applies and was removed from the cart.",
-      { code: bill.discount.code, reason: bill.discount.reason },
+      bill.discount.code,
+      bill.discount.reason ?? "not_found",
     );
   }
   // Coins that stopped applying (the balance shrank, the rules changed)

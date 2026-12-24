@@ -35,6 +35,13 @@ import {
   validationFailed,
 } from "./errors.ts";
 import {
+  confirmDiscountEmail,
+  discountEmailCodeOf,
+  discountEmailTokenOf,
+  expireEmailProofs,
+  requestDiscountEmailCode,
+} from "./discounts.ts";
+import {
   HOMEPAGE_SECTION_DEFAULTS,
   type HomepageSectionRecord,
 } from "./data/homepage.ts";
@@ -1274,10 +1281,20 @@ route("GET", "/v1/store/products/:slug", (ctx) => {
 // --- 8 Cart -----------------------------------------------------------------
 
 route("POST", "/v1/store/cart/preview", (ctx) => {
-  const body = objectBody(ctx.body, ["items", "discountCode"]);
+  const body = objectBody(ctx.body, [
+    "items",
+    "discountCode",
+    "email",
+    "discountEmailToken",
+  ]);
   const items = cartItems(body.items, 1);
+  // For a code that is for some email addresses (9.6): the guest's
+  // address, and the proof that it was confirmed.
+  const email = body.email === undefined ? undefined : emailOf(body.email);
+  const discountEmailToken = discountEmailTokenOf(body.discountEmailToken);
   // A visitor prices a code before the guest checkout (doc 20): the bill
   // carries the discount, or the code with the reason it does not apply.
+  // The preview never refuses a code.
   if (body.discountCode === undefined) {
     return { body: billOf(items, ctx.locale) };
   }
@@ -1295,6 +1312,8 @@ route("POST", "/v1/store/cart/preview", (ctx) => {
     body: billOf(items, ctx.locale, {
       id: "",
       discountCode: body.discountCode.trim().toUpperCase(),
+      email,
+      discountEmailToken,
     }),
   };
 });
@@ -2199,6 +2218,19 @@ route("DELETE", "/v1/store/checkout/discount", (ctx) => ({
   body: removeDiscount(requireCustomer(ctx), ctx.locale),
 }));
 
+// A guest confirms the email address, for a code that is for some email
+// addresses (discount-codes.md 5.1). Both without a session.
+route("POST", "/v1/store/checkout/discount/email-verification", (ctx) => ({
+  status: 202,
+  body: requestDiscountEmailCode(ctx.body, ctx.locale),
+}));
+
+route(
+  "POST",
+  "/v1/store/checkout/discount/email-verification/confirm",
+  (ctx) => ({ body: confirmDiscountEmail(ctx.body) }),
+);
+
 // --- 24 Points and rewards (doc/REWARDS.md 5) -------------------------------
 
 route("GET", "/v1/store/rewards/program", () => ({
@@ -2910,12 +2942,16 @@ route("GET", "/__mock/newsletter", (ctx) => {
 
 // Not part of the real API: the tokens the emails would carry, for tests.
 // `passwordReset` is the open link of the password reset email, or null;
-// `signupCode` the code of a sign-up that waits, or null.
+// `signupCode` the code of a sign-up that waits, or null;
+// `discountEmailCode` the code that confirms the address for a discount
+// code (discount-codes.md 5.1), or null. That one is sent to addresses
+// without a customer too.
 route("GET", "/__mock/tokens", (ctx) => {
   const email = (ctx.url.searchParams.get("email") ?? "").toLowerCase();
   const customer = customerByEmail(email);
   const pending = pendingSignupOf(email);
-  if (!customer && !pending)
+  const discountEmailCode = discountEmailCodeOf(email);
+  if (!customer && !pending && !discountEmailCode)
     throw validationFailed("email", "unknown customer");
   const passwordReset =
     (customer &&
@@ -2928,10 +2964,17 @@ route("GET", "/__mock/tokens", (ctx) => {
       unsubscribe: customer ? unsubscribeTokenOf(customer) : null,
       passwordReset,
       signupCode: pending?.code ?? null,
+      discountEmailCode,
       referralCode: customer?.referralCode ?? null,
     },
   };
 });
+
+// Not part of the real API: the two hours of every proof of an email
+// address are over (discount-codes.md 5.1), as if the guest had waited.
+route("POST", "/__mock/discount-email-proofs/expire", () => ({
+  body: { expired: expireEmailProofs() },
+}));
 
 // --- 11 Invoices and credit notes -------------------------------------------
 
