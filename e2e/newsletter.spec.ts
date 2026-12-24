@@ -100,8 +100,8 @@ function band(page: Page, language: "en" | "de" = "en") {
     heading: footer.getByRole("heading", {
       name:
         language === "en"
-          ? "News from Radhe Foods"
-          : "Neuigkeiten von Radhe Foods",
+          ? "Subscribe to Radhe emails"
+          : "Radhe E-Mails abonnieren",
     }),
     field: footer.getByRole("textbox", {
       name:
@@ -145,6 +145,30 @@ test("a visitor subscribes in the footer, and is told when the address was subsc
   await expect(heading).toBeVisible();
   await expect(field).toHaveAttribute("type", "email");
   await expect(field).toHaveAttribute("autocomplete", "email");
+  await expect(
+    footer.getByText(
+      "Explore South Asian flavours with exclusive offers and inspiring recipes.",
+    ),
+  ).toBeVisible();
+  // One pill holds the envelope, the field and the button: the button
+  // shows an arrow alone, is named "Subscribe", and stands inside the
+  // pill at its right end (owner, 2026-12-24).
+  await expect(button).toHaveText("");
+  await expect(button.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await expect(footer.getByRole("button", { name: "Subscribe" })).toHaveCount(
+    1,
+  );
+  const pill = await field.locator("xpath=..").boundingBox();
+  const arrow = await button.boundingBox();
+  const input = await field.boundingBox();
+  if (!pill || !arrow || !input) throw new Error("the band has no boxes");
+  expect(arrow.x).toBeGreaterThan(input.x + input.width - 1);
+  expect(arrow.x + arrow.width).toBeLessThanOrEqual(pill.x + pill.width);
+  expect(arrow.y).toBeGreaterThanOrEqual(pill.y);
+  expect(arrow.y + arrow.height).toBeLessThanOrEqual(pill.y + pill.height);
+  // A finger meets it: 40 px each way.
+  expect(arrow.width).toBeCloseTo(40, 0);
+  expect(arrow.height).toBeCloseTo(40, 0);
 
   // What is not an address is not sent.
   await field.fill("gita@");
@@ -199,7 +223,7 @@ test("the band says what is agreed to, and needs no account", async ({
   const { footer, field } = band(page);
   await expect(
     footer.getByText(
-      "With “Subscribe” you agree to get news about the products and offers of Radhe Foods by email. You can stop them at any time with the link in every email.",
+      "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products. You can unsubscribe at any time with the link in every email.",
     ),
   ).toBeVisible();
   // The field is described by that text for a screen reader.
@@ -222,7 +246,7 @@ test("the band says what is agreed to, and needs no account", async ({
   const german = band(page, "de");
   await expect(
     german.footer.getByText(
-      "Mit „Abonnieren“ stimmen Sie zu, Neuigkeiten zu den Produkten und Angeboten von Radhe Foods per E-Mail zu erhalten. Sie können sie jederzeit über den Link in jeder E-Mail abbestellen.",
+      "Mit dem Abonnieren stimmen Sie zu, E-Mails von Radhe Foods mit Angeboten, Rezepten und Neuigkeiten zu unseren Produkten zu erhalten. Sie können sich jederzeit über den Link in jeder E-Mail abmelden.",
     ),
   ).toBeVisible();
   await expect(
@@ -285,16 +309,14 @@ test("the band is not there while the shop takes no sign-ups", async ({
   await button.click();
   await expect(heading).toHaveCount(0);
   await expect(field).toHaveCount(0);
-  await expect(
-    footer.getByRole("heading", { name: "Help and contact" }),
-  ).toBeVisible();
+  await expect(footer.getByRole("heading", { name: "Support" })).toBeVisible();
   expect((await recordOf(request, "gita@example.com")).subscriber).toBeNull();
 
   // A page made while it is off has nothing of it.
   try {
     await page.goto("/en/faq");
     await expect(
-      footer.getByRole("heading", { name: "Help and contact" }),
+      footer.getByRole("heading", { name: "Support" }),
     ).toBeVisible();
     await expect(heading).toHaveCount(0);
     await expect(footer.getByRole("textbox")).toHaveCount(0);
@@ -524,9 +546,7 @@ test("what the API refuses the call of the account is said as for the public cal
   await button.click();
   await expect(heading).toHaveCount(0);
   await expect(field).toHaveCount(0);
-  await expect(
-    footer.getByRole("heading", { name: "Help and contact" }),
-  ).toBeVisible();
+  await expect(footer.getByRole("heading", { name: "Support" })).toBeVisible();
 });
 
 test("the link of a newsletter email unsubscribes an address without an account", async ({

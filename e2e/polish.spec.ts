@@ -44,16 +44,16 @@ test.describe("while the next page is on its way", () => {
     await page.goto("/en");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // A slow connection: the next page takes a second.
-    await page.route(/\/en\/how-it-works/, async (route) => {
+    await page.route(/\/en\/about-us/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.continue();
     });
     await page
       .getByRole("contentinfo")
-      .getByRole("link", { name: "How it works" })
+      .getByRole("link", { name: "About Radhe Foods" })
       .click();
     await expect(page.locator(".nav-progress")).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/how-it-works$/);
+    await expect(page).toHaveURL(/\/en\/about-us$/);
     await expect(page.locator(".nav-progress")).toHaveCount(0);
   });
 });

@@ -69,6 +69,9 @@ Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the pro
 | How it works; Delivery and payment | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | `help.howItWorks.title`; `help.delivery.title` | Their `metaDescription` | – |
 | The six legal pages of the API | `legalMetadata` in `src/components/legal/legal-document-page.tsx` | The admin's `seo.title`, else the title of the text | The admin's `seo.description`, else `legal.descriptions` by type | Title, description, `og:url` |
 | Cookie page, and the legal notice and right of withdrawal while unpublished | `staticLegalMetadata` in `src/components/legal/static-legal-page.tsx` | `staticLegal` by name | The layout's | – |
+| Legal guarantee; accessibility statement | `staticLegalMetadata` | `staticLegal` by name | `staticLegal.descriptions` by name | – |
+| About us | `src/app/[locale]/(shop)/about-us/page.tsx` | `about.title` | `about.metaDescription` | – |
+| Withdraw from a contract | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `withdraw.title` | `withdraw.metaDescription` | – |
 
 ### Icons and the manifest
 
@@ -132,7 +135,7 @@ Nothing else is closed. Cart, checkout, account and filtered lists say `noindex`
 | Entries | From | Priority, frequency | Extras |
 | --- | --- | --- | --- |
 | `/`, `/products` | `STATIC_PAGES` | 1 and 0.9, daily | – |
-| `/categories`, `/how-it-works`, `/delivery-and-payment`, `/faq`, `/reviews`, `/blog`, `/legal/cookies` | `STATIC_PAGES` | 0.7 to 0.1, monthly | `/faq`, `/reviews` and `/blog` are left out while empty |
+| `/categories`, `/how-it-works`, `/delivery-and-payment`, `/about-us`, `/faq`, `/reviews`, `/blog`, `/withdraw-from-contract`, `/legal/cookies`, `/legal/guarantee`, `/legal/accessibility` | `STATIC_PAGES` | 0.7 to 0.1, monthly | `/faq`, `/reviews` and `/blog` are left out while empty |
 | The published legal pages | `GET /v1/store/legal` | 0.2, monthly | `lastModified`: the day the version was published |
 | Categories with products, sub-categories included | `GET /v1/store/categories` (one call: the tree carries the slugs of both languages) | 0.8, daily | The category's picture |
 | Every pack size on sale | `GET /v1/store/products` with `sort=name`, 100 a page, once per language, joined by the id of the size | 0.7, daily | The main picture of the size; `lastModified` when the list gives `updatedAt` |
@@ -163,6 +166,9 @@ Whether the FAQ and the reviews are empty is asked with `GET /v1/store/faqs` and
 | Product lists (all products, a search, a category) | `ItemList` | `itemListJsonLd` in `src/components/catalogue/product-listing.tsx` | The cards of the page in order, with name and address |
 | FAQ | `FAQPage` | `faqPageJsonLd` | Every published question; the answer as plain words (`markdownToText`). Not written while there is no question |
 | How it works | `FAQPage` | Written in the page | Its six fixed questions |
+| About us | `AboutPage` | `aboutPageJsonLd` | The page's address, name, description and language, and as its subject the `Organization` of the home page with the email address, the phone number as dialled and `sameAs` (the profiles of the footer), each from the admin's settings and left out when not stated |
+| About us | `FAQPage`, `BreadcrumbList` | `faqPageJsonLd`, `breadcrumbJsonLd` | Its four questions as the page shows them; home and the page |
+| Withdraw from a contract | `BreadcrumbList` | `breadcrumbJsonLd` | Home and the page |
 | Blog post | `Article` | `articleJsonLd` | Headline, dates, author, publisher, the featured picture, language of the text, category, tags |
 | A legal page of the API | `WebPage` | `webPageJsonLd` in `src/components/legal/legal-document-page.tsx` | Name, description, the language of the text, `dateModified` |
 

@@ -1,17 +1,17 @@
 # Help and support
 
-Where a visitor learns how the shop works and what delivery costs, and every way the shop offers to reach Radhe Foods. Two help pages explain ordering, delivery, payment, cancelling and returns; the questions of the admin are on the [FAQ](faq.md) page.
+Where a visitor learns how the shop works and what delivery costs, and every way the shop offers to reach Radhe Foods. Two help pages explain ordering, delivery, payment, cancelling and returns; the page "About us" presents the shop; the questions of the admin are on the [FAQ](faq.md) page.
 
 | | |
 | --- | --- |
-| **Status** | Partially implemented: the two help pages are built. The shop shows no address, number or form to write to Radhe Foods; the only message a customer can send is a problem report or a return request on a delivered order |
-| **Since** | 2026-10 (the two help pages) |
-| **Pages** | `/en/how-it-works` · `/de/so-funktionierts`, `/en/delivery-and-payment` · `/de/lieferung-und-zahlung` |
-| **Code** | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`, `src/config/env.ts` |
+| **Status** | Partially implemented: the two help pages and "About us" are built. The shop shows the email address and the phone number of the admin's settings in the footer and on "About us", and has no form to write to Radhe Foods; what a customer can send from the shop is a problem report or a return request on a delivered order, and the page "Withdraw from a contract" hands a written withdrawal to the customer's email program ([Legal pages](legal-pages.md)) |
+| **Since** | 2026-10 (the two help pages); "About us" since 2026-12-24 |
+| **Pages** | `/en/how-it-works` · `/de/so-funktionierts`, `/en/delivery-and-payment` · `/de/lieferung-und-zahlung`, `/en/about-us` · `/de/ueber-uns` |
+| **Code** | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`, `src/app/[locale]/(shop)/about-us/page.tsx`, `src/config/env.ts` |
 | **API** | [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Rewards](../api/endpoints.md#rewards) |
 | **State** | None |
-| **Texts** | `help`; the three steps from `home`; the coins block from `rewards`; the help column from `footer` |
-| **Tests** | `e2e/public.spec.ts` ("help and legal pages"), `e2e/accessibility.spec.ts` |
+| **Texts** | `help`; `about`; the three steps from `home`; the coins block from `rewards`; the columns "About us" and "Support" from `footer` |
+| **Tests** | `e2e/public.spec.ts` ("help and legal pages", "the pages the footer got on 2026-12-24"), `e2e/footer.spec.ts`, `e2e/accessibility.spec.ts` |
 | **Backend reference** | Section 6 of [reference/backend/store-api.md](../reference/backend/store-api.md), [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), [reference/backend/rewards.md](../reference/backend/rewards.md) |
 
 ## What the customer sees
@@ -20,9 +20,14 @@ Where a visitor learns how the shop works and what delivery costs, and every way
 
 | Place | Links |
 | --- | --- |
-| The help column of the footer | "How it works", "Delivery and payment", "FAQ", "Your account" |
+| The footer, column "About us" | "About Radhe Foods", "Reviews" |
+| The footer, column "Support" | The email address and the phone number, "FAQ", "Your account" |
 | The hero of the home page | "How it works" |
 | The product page (`src/components/catalogue/purchase-info.tsx`) | "Delivery and payment" |
+| "About us" | "How ordering works" (to "How it works"), "Delivery and payment", "Legal Guarantee", "FAQ" |
+| The 404 page | "Delivery and payment", "Questions and answers" |
+
+Until 2026-12-24 the footer had a column "Help" with "How it works", "Delivery and payment", "FAQ" and "Your account". The owner took the first two out of the footer that day; both pages are still there, in the sitemap, and linked as the table says.
 
 The header has no help link.
 
@@ -46,6 +51,21 @@ The header has no help link.
 | "Why can I not order a product right now?" | `help.howItWorks.q6` |
 
 These six are texts of the shop in `messages/en.json` and `messages/de.json`; the admin cannot edit them. The page hands them to search engines as a `FAQPage` block of structured data. The questions the admin keeps are a separate page, the [FAQ](faq.md).
+
+### About us
+
+`src/app/[locale]/(shop)/about-us/page.tsx` (owner, 2026-12-24), the page behind "About Radhe Foods" in the footer: what Radhe Foods is, what it is for and what it promises its customers, written for visitors and for the search and answer engines that describe the shop. From top to bottom:
+
+| Part | Content | From |
+| --- | --- | --- |
+| Head, on strong glass | The label "About Radhe Foods", the one `h1` "Authentic Indian and South Asian groceries, delivered across Germany" · "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert", an intro, and the buttons "Browse the range" (all products) and "All categories" | Texts of the shop (`about`) |
+| "Who we are" and "Our mission" | Two cards side by side from `lg`: the story in two paragraphs with the link "How ordering works", and the mission on leaf glass | Texts of the shop |
+| "What we stand for" | Four cards: "An authentic range", "In stock in Germany", "Clear prices", "Secure payment" | Texts of the shop |
+| "Our commitment to you" | Three cards, each with a link: delivery across Germany ("Delivery and payment"), "If something is not right" ("Legal Guarantee"), "People who answer" ("FAQ") | The delivery time (`delivery.estimate`), the amount that frees delivery (`deliveryFee.freeFrom`) and the days for a return (`returns.windowDays`) are the settings'; a sentence whose figure is missing is left out, and with a return window of 0 days the card says "Tell us about it. We look at every case and put it right." |
+| "How to reach us" | The email address (a `mailto:` link), the phone number (a `tel:` link), the times of the customer service, and the postal address with the country of the page's language | `footerContact` of the settings, as in the footer. A detail that is not stated has no row; without any, the card is left out and the questions take the width |
+| "Questions about Radhe Foods" | Four questions with their answers, all open | Texts of the shop; the answer about delivery carries the delivery time of the settings |
+
+The page states nothing the shop cannot stand behind: no year of founding, no number of customers or products, no award. Its figures are the admin's and change with the panel within five minutes. It hands three blocks of structured data to search engines: `AboutPage` with the company as its subject (`Organization` with the email address, the phone number as dialled, and `sameAs`: the profiles of the footer), the breadcrumb, and `FAQPage` with the four questions exactly as the page shows them. The title is "About us | Radhe Foods" · "Über uns | Radhe Foods"; the page is in the sitemap with priority 0.6.
 
 ### Delivery and payment
 
@@ -102,20 +122,26 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | Return request | Built, for signed-in customers, within the return window. See [Returns and reports](returns-and-reports.md) |
 | Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it. The address a customer sees is the footer's, which is not this variable but the one the admin keeps in the panel (`footer.company.email` of the settings) |
 | WhatsApp | No button and no chat. `NEXT_PUBLIC_FEATURE_WHATSAPP=true` shows, in the profile of the account, a WhatsApp number and the consent "Yes, tell me by WhatsApp when my order is on its way." (`src/components/account/profile-view.tsx`). That is a choice about messages from Radhe Foods, not a way to write to it. See [Account](account.md) |
-| The footer | Since 2026-12-18 the column "Help and contact" on every shop page: the email address (a `mailto:` link), the phone number (a `tel:` link), the opening hours and the postal address, with buttons that copy the address, the number and the postal address ([footer](header-navigation-footer.md#footer)). Since 2026-12-20 the footer also leads to the shop's profiles on other sites, each in a new tab, and all of these details are the admin's: kept in the admin panel, read with the settings, and left out where the company states none. The checkout has no footer |
+| The footer | On every shop page, under "Support" (since 2026-12-24; "Help and contact" from 2026-12-18): the email address (a `mailto:` link) with "The fastest way to reach us.", and the phone number (a `tel:` link) with "Customer service hotline" and the times it is answered, each with a button that copies it ([footer](header-navigation-footer.md#footer)). Since 2026-12-20 the footer also leads to the shop's profiles on other sites, each in a new tab, and all of these details are the admin's: kept in the admin panel, read with the settings, and left out where the company states none. The postal address and the opening hours as rows of their own left the footer on 2026-12-24. The checkout has no footer |
+| "About us" | The card "How to reach us": the same email address and phone number, the times of the customer service and the postal address |
+| The shop's own legal texts | The legal guarantee and the accessibility statement list the email address, the phone number with its times and the postal address, filled in from the same settings ([Legal pages](legal-pages.md)) |
+| "Withdraw from a contract" | A form that writes a withdrawal out and hands it to the customer's email program, addressed to the email address of the settings ([Legal pages](legal-pages.md)) |
 | The legal notice | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
 | The reference of an error | An unexpected error shows "Reference for our support: {requestId}", a number to quote; no address stands beside it. See [Error pages](error-pages.md) |
 
 Several texts ask the customer to "contact us" or "contact Radhe Foods" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address; on a shop page the footer below does.
 
+No value of these details is written into the shop. Where the settings state none, the footer, "About us" and the legal texts show none, and "Withdraw from a contract" points to the legal notice.
+
 ## Not built
 
-Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and the names of chat services (the only `mailto:` and `tel:` links are the footer's):
+Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and the names of chat services (the `mailto:` and `tel:` links are the footer's, those of "About us", the email address in the shop's own legal texts and the email the page "Withdraw from a contract" prepares):
 
 - A contact page or contact form.
 - A live chat or a chat widget.
 - A WhatsApp button or link to a chat with Radhe Foods.
-- A phone number or an email address beside the texts that ask to "contact us", on an error page or in the checkout: they stand in the footer only.
+- A phone number or an email address beside the texts that ask to "contact us", on an error page or in the checkout: they stand in the footer and on "About us".
+- On "About us": a team, a history with dates, pictures of the shop or its warehouse, figures about the shop (customers, products, years) and texts the admin can edit. The page is a text of the shop.
 - A problem report or a return request for an order placed as a guest, and a message to Radhe Foods that is not about a delivered order.
 - A search within the help pages, and help texts the admin can edit apart from the FAQ and the legal pages.
 
@@ -127,6 +153,8 @@ Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and
 | `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | The six sections with the figures of the settings and their fallbacks |
 | `src/features/catalogue/data.ts` | `getSettings`: the settings, `null` when they do not arrive |
 | `src/components/rewards/rewards-rules.tsx` | The rules of the coins programme as shown on "How it works" |
-| `src/components/shell/footer.tsx` | The help column |
+| `src/app/[locale]/(shop)/about-us/page.tsx` | "About us": its parts, the figures and details of the settings, its structured data |
+| `src/features/footer/contact.ts` | `footerContact`: the email address, the phone number, the times and the address from the settings |
+| `src/components/shell/footer.tsx` | The columns "About us" and "Support" |
 | `src/config/env.ts` | `supportEmail`, `features.whatsapp`, `isFeatureEnabled` |
-| `src/lib/seo/json-ld.tsx` | `organizationJsonLd`: the one place the support address is used |
+| `src/lib/seo/json-ld.tsx` | `organizationJsonLd`: the one place the support address is used. `aboutPageJsonLd` and `faqPageJsonLd`: the structured data of "About us" |

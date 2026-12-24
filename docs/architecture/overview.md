@@ -163,7 +163,7 @@ The server never sees a session: the refresh cookie travels to the API's own aut
 | Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the navigation with "Sign out", and the way to sign-in for a visitor), `noindex` |
 | Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | The `Header` of the shop, `<main id="main">` with the texts of the checkout, `CartProblem`; no footer and no tab bar |
 | Plain frame | `src/app/[locale]/(plain)/layout.tsx` | The logo and the page; the texts of the email links |
-| `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `account`, `emailLinks`, `wishlist` |
+| `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `account`, `emailLinks`, `wishlist`, `withdraw` |
 
 A page that fails is caught by the `error.tsx` of its route group; a failure of the frame itself by `src/app/global-error.tsx` ([error pages](../features/error-pages.md)).
 

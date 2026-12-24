@@ -35,17 +35,39 @@ export const FILE_UNTIL_PUBLISHED = {
   withdrawal: "withdrawal",
 } as const satisfies Partial<Record<LegalType, string>>;
 
-/** A legal page of the footer: one of the API's six, or the cookie page. */
-export type FooterLegalPage = LegalType | "cookies";
+/**
+ * The legal pages that are pages of the shop itself, whatever the admin
+ * has published: the cookie page, and since 2026-12-24 the page that
+ * withdraws from a contract, the legal guarantee and the accessibility
+ * statement.
+ */
+export const SHOP_LEGAL_HREF = {
+  cookies: "/legal/cookies",
+  withdraw: "/withdraw-from-contract",
+  guarantee: "/legal/guarantee",
+  accessibility: "/legal/accessibility",
+} as const;
+
+export type ShopLegalPage = keyof typeof SHOP_LEGAL_HREF;
+
+/** A legal page of the footer: one of the API's six, or one of the shop's. */
+export type FooterLegalPage = LegalType | ShopLegalPage;
+
+/** Where each legal page of the footer is. */
+export const FOOTER_LEGAL_HREF = { ...LEGAL_HREF, ...SHOP_LEGAL_HREF } as const;
 
 /** The legal column of the footer, in its order. */
 const FOOTER_ORDER: readonly FooterLegalPage[] = [
   "terms",
   "withdrawal",
+  // Right under the text that explains the right it exercises.
+  "withdraw",
+  "guarantee",
   "shipping",
   "refund",
   "privacy",
   "cookies",
+  "accessibility",
   "imprint",
 ];
 
@@ -56,7 +78,8 @@ const WITHOUT_AN_ANSWER: readonly LegalType[] = ["terms", "privacy"];
  * The legal pages the footer links, in its order. A page of the API is
  * linked when it is published: an unpublished one answers 404 and gets no
  * link. The imprint and the right of withdrawal are always linked: without
- * a published text they show the shop's file. So is the cookie page.
+ * a published text they show the shop's file. So are the pages of the
+ * shop itself (`SHOP_LEGAL_HREF`).
  *
  * @param published the types `GET /v1/store/legal` answered, or `null`
  *                  when the API did not answer: the footer then shows the
@@ -66,7 +89,7 @@ export function footerLegalPages(
   published: readonly LegalType[] | null,
 ): FooterLegalPage[] {
   const linked = new Set<FooterLegalPage>([
-    "cookies",
+    ...(Object.keys(SHOP_LEGAL_HREF) as ShopLegalPage[]),
     ...(Object.keys(FILE_UNTIL_PUBLISHED) as LegalType[]),
     ...(published ?? WITHOUT_AN_ANSWER),
   ]);

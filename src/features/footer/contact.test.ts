@@ -180,7 +180,7 @@ describe("footerContact", () => {
 });
 
 describe("hasContactRows", () => {
-  it("says whether the column has a row", () => {
+  it("says whether the column has a way to reach the shop", () => {
     expect(hasContactRows(footerContact(settings(), "en"))).toBe(true);
     expect(hasContactRows(footerContact(null, "en"))).toBe(false);
     // The profiles are not rows of the column.
@@ -196,16 +196,29 @@ describe("hasContactRows", () => {
         ),
       ),
     ).toBe(false);
+    // Opening times stand under the phone number and an address is not
+    // shown in the footer: neither makes a row by itself.
     expect(
       hasContactRows(
         footerContact(
           settings({
-            company: { email: null, phone: null, addressLines: [] },
-            openingDays: null,
+            company: {
+              email: null,
+              phone: null,
+              addressLines: ["Musterstraße 1", "12345 Musterstadt"],
+            },
           }),
           "en",
         ),
       ),
-    ).toBe(true);
+    ).toBe(false);
+    for (const company of [
+      { email: "hello@example.com", phone: null, addressLines: [] },
+      { email: null, phone: "+49 30 1234567", addressLines: [] },
+    ]) {
+      expect(hasContactRows(footerContact(settings({ company }), "en"))).toBe(
+        true,
+      );
+    }
   });
 });

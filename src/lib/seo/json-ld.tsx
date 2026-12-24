@@ -63,6 +63,42 @@ export function organizationJsonLd(description: string): JsonLdObject {
 }
 
 /**
+ * The page "About us": the page itself, and as its subject the company
+ * with what the admin's settings say about it (how to reach it, its
+ * profiles on other sites). A detail the settings do not hold is left out;
+ * none is written into the shop.
+ */
+export function aboutPageJsonLd(
+  locale: Locale,
+  page: { name: string; description: string },
+  company: {
+    description: string;
+    email: string | null;
+    telephone: string | null;
+    sameAs: string[];
+  },
+): JsonLdObject {
+  const { "@context": context, ...organization } = organizationJsonLd(
+    company.description,
+  );
+  return {
+    "@context": context,
+    "@type": "AboutPage",
+    url: pageUrl("/about-us", locale),
+    name: page.name,
+    description: page.description,
+    inLanguage: locale,
+    isPartOf: { "@id": `${env.siteUrl}/#website` },
+    mainEntity: {
+      ...organization,
+      ...(company.email && { email: company.email }),
+      ...(company.telephone && { telephone: company.telephone }),
+      ...(company.sameAs.length > 0 && { sameAs: company.sameAs }),
+    },
+  };
+}
+
+/**
  * The site itself, the same in both languages but for the language and the
  * search: `url` is the domain's root (which leads to a language), because a
  * site has one name and one home, and Google asks for exactly that.
@@ -211,7 +247,10 @@ export function productJsonLd(
   };
 }
 
-/** The questions of the FAQ (doc 18), the answers as plain words. */
+/**
+ * Questions with their answers as plain words: those of the FAQ (doc 18),
+ * and the four of the page "About us".
+ */
 export function faqPageJsonLd(
   items: { question: string; answer: string }[],
 ): JsonLdObject {

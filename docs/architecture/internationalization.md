@@ -105,7 +105,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `catalogue` | Lists: titles, intro texts, descriptions for search engines, pagination, empty lists, the page of all categories |
 | `filters` | The filter panel and the sorting |
 | `home` | The home page: hero, steps, rows, the carousel, the delivery card |
-| `footer` | The footer: the headings and links of its columns, "Help and contact" (`contact`, the labels `email`, `phone`, `hours`, `address`, the country that closes the address in `country` (the details themselves, the opening times included, come from the API in both languages), the names of the copy buttons `copyEmail`, `copyPhone`, `copyAddress`, and `copied`), the name of the list of profiles (`social`) and the spoken name of one profile (`socialProfile`, with the network's name, which is not translated), the way back to the top (`toTop`) |
+| `footer` | The footer: the line about the shop (`about`), the headings and links of its columns (`shop`, `aboutUs` with `aboutLink` and `reviews`, `legal` with one label per legal page, `support`), the two details of "Support" (the labels `email` and `phone`, the lines under them in `emailNote` and `phoneNote`; the details themselves, the opening times included, come from the API in both languages; the names of the copy buttons `copyEmail` and `copyPhone`, and `copied`), the name of the list of profiles (`social`) and the spoken name of one profile (`socialProfile`, with the network's name, which is not translated), the way back to the top (`toTop`) |
 | `cart` | The cart page, the rows of the bill, the problems of a line (`issue`) |
 | `shipping` | The boxes of a bill (delivery by the box): the pills of the boxes and the sentence under them, the line under the row "Delivery", the notes on a lost free box |
 | `wishlist` | The wishlist page and its lists |
@@ -150,6 +150,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | `account` | `account`, `address`, `addressBook`, `documents`, `issues`, `orders`, `payment`, `profile`, `referral`, `returns`, `reviews`, `rewards`, `shipping` | The layout of the account; the guest order page |
 | `emailLinks` | `unsubscribe`, `stockAlertLinks` | The layout of the plain pages |
 | `wishlist` | `wishlist` | The wishlist page |
+| `withdraw` | `withdraw` | The page "Withdraw from a contract", around its form |
 
 `clientMessages(messages, area)` answers the base namespaces plus those of the area. `AreaMessages` is a server component that wraps its children in a second `NextIntlClientProvider` with that selection, so inside it the base and the area are available, and outside it only the base. The other namespaces (`home`, `catalogue`, `footer`, `help`, `faq`, `blog`, `legal`, `staticLegal`, `notFound`, `site`) never reach the browser. A client component that uses a namespace its area does not carry shows a missing text; the test below catches that before a customer does.
 

@@ -19,6 +19,7 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/categories/page.tsx` | `/en/categories` | `/de/kategorien` | All categories | [Catalogue](../features/catalogue.md) |
 | `src/app/[locale]/(shop)/how-it-works/page.tsx` | `/en/how-it-works` | `/de/so-funktionierts` | The shop explained | [Help and support](../features/help-and-support.md) |
 | `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | `/en/delivery-and-payment` | `/de/lieferung-und-zahlung` | Delivery fees, delivery time, payment | [Help and support](../features/help-and-support.md) |
+| `src/app/[locale]/(shop)/about-us/page.tsx` | `/en/about-us` | `/de/ueber-uns` | What Radhe Foods is, its mission and its promises | [Help and support](../features/help-and-support.md) |
 | `src/app/[locale]/(shop)/faq/page.tsx` | `/en/faq` | `/de/faq` | Questions and answers | [FAQ](../features/faq.md) |
 | `src/app/[locale]/(shop)/reviews/page.tsx` | `/en/reviews` | `/de/bewertungen` | The published reviews of orders | [Reviews](../features/reviews.md) |
 | `src/app/[locale]/(shop)/blog/page.tsx` | `/en/blog` | `/de/blog` | The blog, with its search | [Blog](../features/blog.md) |
@@ -32,6 +33,9 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/legal/shipping/page.tsx` | `/en/legal/shipping` | `/de/rechtliches/versand` | Shipping information | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/refund-policy/page.tsx` | `/en/legal/refund-policy` | `/de/rechtliches/rueckerstattung` | Refund policy | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/cookies/page.tsx` | `/en/legal/cookies` | `/de/rechtliches/cookies` | Cookies and storage, from a file of the shop | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/legal/guarantee/page.tsx` | `/en/legal/guarantee` | `/de/rechtliches/gewaehrleistung` | The legal guarantee, from a file of the shop | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/legal/accessibility/page.tsx` | `/en/legal/accessibility` | `/de/rechtliches/barrierefreiheit` | The accessibility statement, from a file of the shop | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `/en/withdraw-from-contract` | `/de/vertrag-widerrufen` | A withdrawal written out and handed to the email program | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/[...rest]/page.tsx` | any other `/en/…` | any other `/de/…` | Answers "not found" in the shop frame | [Error pages](../features/error-pages.md) |
 
 ### Shop frame: pages of one visitor

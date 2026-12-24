@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { footerLegalPages, legalTitle } from "./pages";
+import { FOOTER_LEGAL_HREF, footerLegalPages, legalTitle } from "./pages";
 
 describe("the legal pages of the footer", () => {
-  it("links all seven when the admin has published the six of the API", () => {
+  it("links all ten when the admin has published the six of the API", () => {
     expect(
       footerLegalPages([
         "imprint",
@@ -15,10 +15,13 @@ describe("the legal pages of the footer", () => {
     ).toEqual([
       "terms",
       "withdrawal",
+      "withdraw",
+      "guarantee",
       "shipping",
       "refund",
       "privacy",
       "cookies",
+      "accessibility",
       "imprint",
     ]);
   });
@@ -27,25 +30,38 @@ describe("the legal pages of the footer", () => {
     expect(footerLegalPages(["shipping", "terms", "privacy"])).toEqual([
       "terms",
       "withdrawal",
+      "withdraw",
+      "guarantee",
       "shipping",
       "privacy",
       "cookies",
+      "accessibility",
       "imprint",
     ]);
     // Not even the terms are linked while there are none.
     expect(footerLegalPages(["privacy"])).not.toContain("terms");
   });
 
-  it("always links the imprint, the withdrawal and the cookie page: they have a file of the shop", () => {
-    expect(footerLegalPages([])).toEqual(["withdrawal", "cookies", "imprint"]);
+  it("always links the pages that are the shop's own: they do not wait for the panel", () => {
+    expect(footerLegalPages([])).toEqual([
+      "withdrawal",
+      "withdraw",
+      "guarantee",
+      "cookies",
+      "accessibility",
+      "imprint",
+    ]);
   });
 
-  it("is the footer of before with an API that knows two types", () => {
+  it("keeps the links of before with an API that knows two types", () => {
     expect(footerLegalPages(["terms", "privacy"])).toEqual([
       "terms",
       "withdrawal",
+      "withdraw",
+      "guarantee",
       "privacy",
       "cookies",
+      "accessibility",
       "imprint",
     ]);
   });
@@ -54,8 +70,11 @@ describe("the legal pages of the footer", () => {
     expect(footerLegalPages(null)).toEqual([
       "terms",
       "withdrawal",
+      "withdraw",
+      "guarantee",
       "privacy",
       "cookies",
+      "accessibility",
       "imprint",
     ]);
   });
@@ -64,9 +83,21 @@ describe("the legal pages of the footer", () => {
     expect(footerLegalPages(["terms", "returns" as never])).toEqual([
       "terms",
       "withdrawal",
+      "withdraw",
+      "guarantee",
       "cookies",
+      "accessibility",
       "imprint",
     ]);
+  });
+
+  it("has an address for every page it links", () => {
+    for (const page of footerLegalPages(null)) {
+      expect(FOOTER_LEGAL_HREF[page]).toMatch(/^\//);
+    }
+    // The link "Withdraw from a contract" has a page of its own, apart
+    // from the text of the right of withdrawal.
+    expect(FOOTER_LEGAL_HREF.withdraw).not.toBe(FOOTER_LEGAL_HREF.withdrawal);
   });
 });
 

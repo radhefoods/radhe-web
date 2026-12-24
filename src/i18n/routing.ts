@@ -39,6 +39,7 @@ export const routing = defineRouting({
       en: "/delivery-and-payment",
       de: "/lieferung-und-zahlung",
     },
+    "/about-us": { en: "/about-us", de: "/ueber-uns" },
     "/faq": "/faq",
     "/reviews": { en: "/reviews", de: "/bewertungen" },
     "/blog": "/blog",
@@ -109,6 +110,21 @@ export const routing = defineRouting({
       de: "/rechtliches/rueckerstattung",
     },
     "/legal/cookies": { en: "/legal/cookies", de: "/rechtliches/cookies" },
+    // Pages of the shop too (2026-12-24): the legal guarantee, the
+    // accessibility statement, and the page that withdraws from a contract
+    // ("Vertrag widerrufen", the words German law gives that function).
+    "/legal/guarantee": {
+      en: "/legal/guarantee",
+      de: "/rechtliches/gewaehrleistung",
+    },
+    "/legal/accessibility": {
+      en: "/legal/accessibility",
+      de: "/rechtliches/barrierefreiheit",
+    },
+    "/withdraw-from-contract": {
+      en: "/withdraw-from-contract",
+      de: "/vertrag-widerrufen",
+    },
   },
 });
 

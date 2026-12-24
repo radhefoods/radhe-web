@@ -282,7 +282,8 @@ export interface ShopSettings {
 }
 
 /** The sites the shop has a mark for (`SocialLinks`). */
-export type SocialNetwork = "instagram" | "facebook" | "x" | "reddit";
+export type SocialNetwork =
+  "instagram" | "facebook" | "x" | "reddit" | "youtube";
 
 /** The `footer` of the settings (footer.md 4). */
 export interface ShopFooter {

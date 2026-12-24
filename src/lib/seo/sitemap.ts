@@ -14,19 +14,25 @@ type Href = Parameters<typeof pageUrl>[0];
 
 /**
  * Pages that exist without the API, the same in every language. Of the
- * legal pages only the cookie page is one: the other six are listed when
- * the admin has published them (`SitemapLegal`).
+ * legal pages the shop's own are among them (the cookie page, the legal
+ * guarantee, the accessibility statement, the page that withdraws from a
+ * contract): the other six are listed when the admin has published them
+ * (`SitemapLegal`).
  */
 export const STATIC_PAGES: { href: Href; priority: number }[] = [
   { href: "/", priority: 1 },
   { href: "/products", priority: 0.9 },
   { href: "/categories", priority: 0.7 },
+  { href: "/about-us", priority: 0.6 },
   { href: "/how-it-works", priority: 0.6 },
   { href: "/delivery-and-payment", priority: 0.6 },
   { href: "/faq", priority: 0.5 },
   { href: "/reviews", priority: 0.5 },
   { href: "/blog", priority: 0.6 },
   { href: "/legal/cookies", priority: 0.1 },
+  { href: "/legal/guarantee", priority: 0.1 },
+  { href: "/legal/accessibility", priority: 0.1 },
+  { href: "/withdraw-from-contract", priority: 0.2 },
 ];
 
 /** A page whose content comes from the API and may not be there yet. */

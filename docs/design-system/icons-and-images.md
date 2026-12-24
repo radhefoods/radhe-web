@@ -100,7 +100,7 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 
 ## Marks of the social networks
 
-`SocialLinks` (`src/components/shell/social-links.tsx`) draws the official marks of Instagram, Facebook, X and Reddit as inline SVGs, since `lucide-react` carries no brand marks: one path each on a field of 24 by 24, taken from Simple Icons (version 15), so no file of a network is hosted and no package was added. Unlike the payment marks they are filled with the colour of the text (`fill="currentColor"`): `ink-muted` at rest, leaf green under the pointer, and the system's colour in a forced-colours mode. Each stands in a round button of glass of 42 px. Their sizes even them out to the eye: Instagram 19 px, Facebook and Reddit (discs) 21 px, X (which fills its field to the corners) 17 px. The mark is `aria-hidden`; the link carries the name.
+`SocialLinks` (`src/components/shell/social-links.tsx`) draws the official marks of Instagram, Facebook, X, Reddit and YouTube as inline SVGs, since `lucide-react` carries no brand marks: one path each on a field of 24 by 24, taken from Simple Icons (version 15), so no file of a network is hosted and no package was added. Unlike the payment marks they are filled with the colour of the text (`fill="currentColor"`): `ink-muted` at rest, leaf green under the pointer, and the system's colour in a forced-colours mode. Each stands in a round button of glass of 42 px. Their sizes even them out to the eye: Instagram 19 px, Facebook and Reddit (discs) 21 px, YouTube (a wide tile that leaves the top and the bottom of its field empty) 21 px, X (which fills its field to the corners) 17 px. The mark is `aria-hidden`; the link carries the name.
 
 ## Product pictures
 

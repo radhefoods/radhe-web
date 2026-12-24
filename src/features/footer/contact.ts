@@ -14,6 +14,9 @@ export const SOCIAL_NETWORKS: readonly SocialNetwork[] = [
   "facebook",
   "x",
   "reddit",
+  // Drawn since 2026-12-24; it shows once the API answers a profile of
+  // this name.
+  "youtube",
 ];
 
 export interface FooterContact {
@@ -25,11 +28,15 @@ export interface FooterContact {
    * `null`: no row.
    */
   phone: { text: string; dial: string | null } | null;
-  /** The opening days and hours in the page's language; `null`: no row. */
+  /**
+   * The opening days and hours in the page's language: in the footer the
+   * times of the hotline, under the phone number. `null`: none stated.
+   */
   hours: string | null;
   /**
    * The name of the company and the lines of its address, without the
-   * country (the footer adds it from its texts). Empty: no row.
+   * country (a page adds it from its texts). Not in the footer since
+   * 2026-12-24; the page "About us" shows it. Empty: none stated.
    */
   address: string[];
   /** The profiles to show, in the order answered. Empty: no buttons. */
@@ -114,12 +121,11 @@ export function footerContact(
   };
 }
 
-/** Whether the footer has anything to say under "Help and contact". */
+/**
+ * Whether the footer has a way to reach the shop under "Support": the
+ * email address or the phone number. The opening times stand under the
+ * number and the address is not in the footer, so neither makes a column.
+ */
 export function hasContactRows(contact: FooterContact): boolean {
-  return (
-    contact.email !== null ||
-    contact.phone !== null ||
-    contact.hours !== null ||
-    contact.address.length > 0
-  );
+  return contact.email !== null || contact.phone !== null;
 }

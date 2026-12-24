@@ -48,6 +48,8 @@ const AREAS = {
   ],
   emailLinks: ["unsubscribe", "stockAlertLinks"],
   wishlist: ["wishlist"],
+  // The form of the page "Withdraw from a contract".
+  withdraw: ["withdraw"],
 } as const satisfies Record<string, readonly Namespace[]>;
 
 export type ClientArea = keyof typeof AREAS;

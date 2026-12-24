@@ -174,9 +174,17 @@ describe("buildSitemap", () => {
     }
     // Without an answer of the API, none of the six.
     const without = buildSitemap([], []).map((entry) => entry.url);
+    // The shop's own pages stay: they are files, not texts of the panel.
     expect(
       without.filter((url) => /\/(legal|rechtliches)\//.test(url)),
-    ).toEqual([`${SITE}/en/legal/cookies`, `${SITE}/de/rechtliches/cookies`]);
+    ).toEqual([
+      `${SITE}/en/legal/cookies`,
+      `${SITE}/de/rechtliches/cookies`,
+      `${SITE}/en/legal/guarantee`,
+      `${SITE}/de/rechtliches/gewaehrleistung`,
+      `${SITE}/en/legal/accessibility`,
+      `${SITE}/de/rechtliches/barrierefreiheit`,
+    ]);
   });
 
   it("leaves out a page that has nothing on it yet", () => {
@@ -224,7 +232,11 @@ describe("buildSitemap", () => {
   it("carries no date and no picture the API did not give", () => {
     // A made-up date (the day of the build, say) is worse than none.
     for (const entry of sitemap) {
-      const legal = /\/(legal|rechtliches)\/(?!cookies)/.test(entry.url);
+      // Only a text of the panel has a date; the shop's own files have none.
+      const legal =
+        /\/(legal|rechtliches)\/(?!cookies|guarantee|gewaehrleistung|accessibility|barrierefreiheit)/.test(
+          entry.url,
+        );
       expect(entry.lastModified !== undefined).toBe(legal);
       expect(entry.images).toBeUndefined();
     }

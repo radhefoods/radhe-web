@@ -1,7 +1,6 @@
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import {
-  Fragment,
   type ComponentProps,
   type ComponentType,
   type CSSProperties,
@@ -12,7 +11,7 @@ import { hasContactRows, type FooterContact } from "@/features/footer/contact";
 import { Link } from "@/i18n/navigation";
 import type { LegalType } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { LEGAL_HREF, footerLegalPages } from "@/lib/legal/pages";
+import { FOOTER_LEGAL_HREF, footerLegalPages } from "@/lib/legal/pages";
 import { BackToTop } from "./back-to-top";
 import { CopyButton } from "./copy-button";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -22,10 +21,12 @@ import { SocialLinks } from "./social-links";
 
 type Href = ComponentProps<typeof Link>["href"];
 
-const LEGAL_PAGE_HREF = { ...LEGAL_HREF, cookies: "/legal/cookies" } as const;
-
 const HEADING =
   "text-ink-subtle mb-2 text-xs font-bold tracking-[0.1em] uppercase";
+
+/** A link of a column: 36 px high under a finger, 32 px from `md`. */
+const FOOTER_LINK =
+  "text-ink-muted hover:text-ink inline-flex min-h-9 items-center rounded-xs text-[0.90625rem] font-medium underline decoration-transparent underline-offset-[5px] transition-[color,text-decoration-color] duration-200 hover:decoration-current md:min-h-8";
 
 function Column({
   title,
@@ -35,10 +36,12 @@ function Column({
   title: string;
   links: { href: Href; label: ReactNode; key: string }[];
   /**
-   * Below `md` the list stands across the pane and its links run in two
-   * columns, each as wide as its longest link: the longest list beside
-   * nothing would leave half a phone empty, and two equal columns are too
-   * narrow for a long German word ("Versandinformationen").
+   * Below `xl` the links run in two columns, each as wide as its longest
+   * link: the longest list in one column would make the footer as tall as
+   * its ten links and leave the room beside it empty, and two equal
+   * columns are too narrow for a long German name ("Gesetzliche
+   * Gewährleistung"), which breaks only where even that is too wide
+   * (a phone of 360 px). Below `md` the list stands across the pane.
    */
   split?: boolean;
 }) {
@@ -52,7 +55,7 @@ function Column({
         className={cn(
           "grid",
           split &&
-            "max-md:grid-flow-col max-md:grid-rows-[repeat(var(--rows),auto)] max-md:justify-start max-md:gap-x-[1.625rem]",
+            "max-xl:auto-cols-[minmax(0,auto)] max-xl:grid-flow-col max-xl:grid-rows-[repeat(var(--rows),auto)] max-xl:justify-start max-xl:gap-x-4 md:max-xl:gap-x-[1.625rem]",
         )}
         style={
           split
@@ -62,10 +65,7 @@ function Column({
       >
         {links.map((link) => (
           <li key={link.key} className="break-inside-avoid">
-            <Link
-              href={link.href}
-              className="text-ink-muted hover:text-ink inline-flex min-h-9 items-center rounded-xs text-[0.90625rem] font-medium underline decoration-transparent underline-offset-[5px] transition-[color,text-decoration-color] duration-200 hover:decoration-current"
-            >
+            <Link href={link.href} className={FOOTER_LINK}>
               {link.label}
             </Link>
           </li>
@@ -76,42 +76,39 @@ function Column({
 }
 
 /**
- * One way to reach the shop: its icon, a small label, the detail itself
- * (a link where the device can act on it) and, where it is worth taking
- * along, a button that copies it.
+ * One way to reach the shop under "Support" (owner, 2026-12-24): a small
+ * label, under it the icon with the detail itself (a link the device can
+ * act on) and a button that copies it, and under that what there is to
+ * say about it in a line or two.
  */
-function ContactRow({
+function ContactBlock({
   icon: Icon,
   id,
   label,
   text,
-  parts,
   href,
   copy,
+  notes,
 }: {
   icon: ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
   id: string;
   label: string;
   text: string;
-  /**
-   * The same text in the pieces it may break between (the lines of an
-   * address): a narrow column then breaks after a comma, not inside a
-   * street name.
-   */
-  parts?: readonly string[];
   /** `mailto:` or `tel:`; without one the text stands plain. */
   href?: string;
-  copy?: { label: string; copied: string };
+  copy: { label: string; copied: string };
+  /** The lines under the detail, in their order; an empty one is left out. */
+  notes: readonly (string | null)[];
 }) {
-  const shown = "text-ink text-[0.90625rem] font-semibold wrap-anywhere";
+  const shown = "text-ink text-[0.9375rem] font-semibold wrap-anywhere";
   return (
-    <li className="flex min-w-0 items-center gap-3">
-      <Icon
-        aria-hidden="true"
-        className="text-leaf-600 size-[1.125rem] shrink-0"
-      />
-      <span className="grid min-w-0 leading-[1.35]">
-        <span className="text-ink-subtle text-xs">{label}</span>
+    <li className="grid min-w-0 content-start">
+      <span className="text-ink-subtle text-xs font-semibold">{label}</span>
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon
+          aria-hidden="true"
+          className="text-leaf-600 size-[1.125rem] shrink-0"
+        />
         {href ? (
           <a
             id={id}
@@ -124,29 +121,27 @@ function ContactRow({
             {text}
           </a>
         ) : (
-          <span id={id} className={cn(shown, copy && "select-all")}>
-            {parts
-              ? parts.map((part, index) => (
-                  // Two lines of an address can read the same.
-                  <Fragment key={`${index}-${part}`}>
-                    {index > 0 && " "}
-                    <span className="inline-block">
-                      {part}
-                      {index < parts.length - 1 && ","}
-                    </span>
-                  </Fragment>
-                ))
-              : text}
+          <span id={id} className={cn(shown, "select-all")}>
+            {text}
           </span>
         )}
-      </span>
-      {copy && (
         <CopyButton
           text={text}
           textId={id}
           label={copy.label}
           copied={copy.copied}
         />
+      </span>
+      {notes.map(
+        (note) =>
+          note && (
+            <span
+              key={note}
+              className="text-ink-muted text-[0.8125rem] leading-[1.45]"
+            >
+              {note}
+            </span>
+          ),
       )}
     </li>
   );
@@ -157,25 +152,27 @@ function ContactRow({
  * design 01 of the Glass System Lab): one pane of frosted glass with a
  * reflection across it. At its head the news of the shop: what they are,
  * and a field that subscribes an email address to them (`NewsletterBand`;
- * owner, 2026-12-18). Under a hairline five columns: the
- * logo with the line about the shop and the profiles of the shop, the
- * range, help, the legal pages German law wants within reach of every
- * page, and "Help and contact" (owner, 2026-12-18: the email address, the
- * phone number, the opening hours and the postal address). At its foot
- * the small print, the payment methods, the language and the way back to
- * the top.
+ * owner, 2026-12-18). Under a hairline five columns (owner, 2026-12-24):
+ * the logo with the line about the shop and the profiles of the shop, the
+ * range, "About us", the legal pages German law wants within reach of
+ * every page, and "Support": the email address and the phone number of
+ * the hotline with its times, and the ways to help oneself (the FAQ, the
+ * account). The opening hours as a row of their own and the postal
+ * address left the footer that day; the address is on the page "About
+ * us" and in the legal notice. At its foot the small print, the payment
+ * methods, the language and the way back to the top.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
  *
  * The contact details and the profiles are the admin's (footer.md, since
  * 2026-12-20): they come with the settings and the shop holds no value of
- * its own. A detail the answer does not hold has no row, the column goes
- * with its last row, and without a profile there is no row of buttons.
+ * its own. A detail the answer does not hold has no block, and without a
+ * profile there is no row of buttons.
  *
  * @param contact        what the settings say about the company
- *                       (`footerContact`): the details of "Help and
- *                       contact" and the profiles
+ *                       (`footerContact`): the details of "Support" and
+ *                       the profiles
  * @param publishedLegal the legal pages the admin has published
  *                       (`GET /v1/store/legal`), `null` when the API did
  *                       not answer: a page that would answer 404 gets no
@@ -200,26 +197,27 @@ export async function Footer({
     getTranslations("nav"),
     getTranslations("product"),
   ]);
-  // The country is the shop's text: it reads differently in each language.
-  const addressParts =
-    contact.address.length > 0 ? [...contact.address, t("country")] : [];
-  const address = addressParts.join(", ");
   const copied = t("copied");
   const legalPages = footerLegalPages(publishedLegal);
 
   return (
     <footer className="mt-16 pb-40 md:pb-[1.625rem]">
       <div className="container-page">
-        <div className="glass glass-sheen grid gap-6 rounded-[2.25rem] px-5 pt-7 pb-5 sm:px-8 lg:px-10 lg:pt-8">
+        {/* One column that is as wide as the pane and no wider: a row
+            that is too long for a phone then wraps or shrinks inside it
+            and cannot widen the footer. */}
+        <div className="glass glass-sheen grid grid-cols-[minmax(0,1fr)] gap-6 rounded-[2.25rem] px-5 pt-7 pb-5 sm:px-8 lg:px-10 lg:pt-8">
           {newsletter && (
             <NewsletterBand privacy={legalPages.includes("privacy")} />
           )}
 
-          <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-3 xl:grid-cols-[1.3fr_0.8fr_1fr_1.05fr_1.75fr]">
-            {/* Below `xl` the block spans the pane, and the profiles stand
-                at its right end in the line of the logo: a row of their
-                own would make the footer taller. From `xl` it is a column
-                with room under its text, and they stand there. */}
+          <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-[minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,2fr)] xl:grid-cols-[1.4fr_0.75fr_0.95fr_1.15fr_1.45fr]">
+            {/* Below `xl` the block spans the pane, and from `sm` the
+                profiles stand at its right end in the line of the logo: a
+                row of their own would make the footer taller. On a phone
+                five of them do not fit beside the logo and stand under
+                the text. From `xl` the block is a column with room under
+                its text, and they stand there. */}
             <div className="col-span-2 grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-3.5 md:col-span-3 xl:col-span-1 xl:grid-cols-1 xl:justify-items-start">
               <Logo className="h-11" />
               <p className="text-ink-muted col-span-full max-w-[36ch] text-[0.9375rem]">
@@ -227,7 +225,7 @@ export async function Footer({
               </p>
               <SocialLinks
                 links={contact.social}
-                className="max-xl:col-start-2 max-xl:row-start-1 max-xl:justify-self-end"
+                className="max-sm:col-span-full sm:max-xl:col-start-2 sm:max-xl:row-start-1 sm:max-xl:justify-self-end"
               />
             </div>
             <Column
@@ -243,20 +241,10 @@ export async function Footer({
               ]}
             />
             <Column
-              title={t("help")}
+              title={t("aboutUs")}
               links={[
-                {
-                  key: "how",
-                  href: "/how-it-works",
-                  label: t("howItWorks"),
-                },
-                {
-                  key: "delivery",
-                  href: "/delivery-and-payment",
-                  label: t("delivery"),
-                },
-                { key: "faq", href: "/faq", label: t("faq") },
-                { key: "account", href: "/account", label: t("account") },
+                { key: "about", href: "/about-us", label: t("aboutLink") },
+                { key: "reviews", href: "/reviews", label: t("reviews") },
               ]}
             />
             <Column
@@ -264,26 +252,29 @@ export async function Footer({
               title={t("legal")}
               links={legalPages.map((page) => ({
                 key: page,
-                href: LEGAL_PAGE_HREF[page],
+                href: FOOTER_LEGAL_HREF[page],
                 label: t(page),
               }))}
             />
-            {hasContactRows(contact) && (
-              <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
-                <h2 className={HEADING}>{t("contact")}</h2>
-                <ul className="grid gap-2.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
+            {/* "Support": how to reach the shop, when its details are
+                stated, and the ways to help oneself, which always stand. */}
+            <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
+              <h2 className={HEADING}>{t("support")}</h2>
+              {hasContactRows(contact) && (
+                <ul className="mb-2.5 grid gap-3.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
                   {contact.email && (
-                    <ContactRow
+                    <ContactBlock
                       icon={Mail}
                       id="footer-email"
                       label={t("email")}
                       text={contact.email}
                       href={`mailto:${contact.email}`}
                       copy={{ label: t("copyEmail"), copied }}
+                      notes={[t("emailNote")]}
                     />
                   )}
                   {contact.phone && (
-                    <ContactRow
+                    <ContactBlock
                       icon={Phone}
                       id="footer-phone"
                       label={t("phone")}
@@ -294,29 +285,25 @@ export async function Footer({
                           : undefined
                       }
                       copy={{ label: t("copyPhone"), copied }}
-                    />
-                  )}
-                  {contact.hours && (
-                    <ContactRow
-                      icon={Clock}
-                      id="footer-hours"
-                      label={t("hours")}
-                      text={contact.hours}
-                    />
-                  )}
-                  {addressParts.length > 0 && (
-                    <ContactRow
-                      icon={MapPin}
-                      id="footer-address"
-                      label={t("address")}
-                      text={address}
-                      parts={addressParts}
-                      copy={{ label: t("copyAddress"), copied }}
+                      // When the hotline answers, as the admin words it.
+                      notes={[t("phoneNote"), contact.hours]}
                     />
                   )}
                 </ul>
-              </div>
-            )}
+              )}
+              <ul className="flex flex-wrap gap-x-5">
+                <li>
+                  <Link href="/faq" className={FOOTER_LINK}>
+                    {t("faq")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/account" className={FOOTER_LINK}>
+                    {t("account")}
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div className="border-ink/9 flex flex-wrap items-center gap-x-[1.375rem] gap-y-3 border-t pt-4">

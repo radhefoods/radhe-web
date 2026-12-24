@@ -18,7 +18,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
 | [Home page](home.md) | Implemented | 2026-10 | The banners are the admin's; without a live banner a fixed band stands in their place. Since 2026-12-19 the regions under the hero are the admin's sections once the admin switches that page on; until then the built-in regions |
-| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30, with the shop's contact details and the newsletter field since 2026-12-18 and the buttons of its profiles (Instagram, Facebook, X, Reddit) since 2026-12-20; since the evening of that day the contact details and the profiles are the admin's, read from the API's settings |
+| [Header, navigation and footer](header-navigation-footer.md) | Implemented | 2026-10 | The category bar in groups since 2026-11-11; the header as it is, with the panels of account and cart, and the footer in five columns since 2026-11-30, with the shop's contact details and the newsletter field since 2026-12-18 and the buttons of its profiles (Instagram, Facebook, X, Reddit) since 2026-12-20; since the evening of that day the contact details and the profiles are the admin's, read from the API's settings; since 2026-12-24 the columns "About us" and "Support", ten legal links, YouTube among the profiles the shop has a mark for, and the newsletter field with its button inside it |
 | [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they look since 2026-11-30; the search of the API (corrections, marks, one call) since 2026-12-14 |
 | [Catalogue](catalogue.md) | Implemented | 2026-10 | Brands are a filter of the lists; there are no brand pages |
 | [Product card](product-card.md) | Implemented | 2026-10-16 | The pill of "Notify me" on a card that cannot be ordered since 2026-11-30; the trolley button, the leaves of the tap and the deal badge since 2026-12-07 |
@@ -55,7 +55,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | --- | --- | --- | --- |
 | [Blog](blog.md) | Implemented | 2026-10-24 | |
 | [FAQ](faq.md) | Implemented | 2026-10-24 | |
-| [Legal pages](legal-pages.md) | Implemented | 2026-10 | The six pages from the admin panel since 2026-11-11; the cookie page from a file |
+| [Legal pages](legal-pages.md) | Implemented | 2026-10 | The six pages from the admin panel since 2026-11-11; the cookie page from a file; since 2026-12-24 the legal guarantee and the accessibility statement from files, and "Withdraw from a contract", which prepares an email (a withdrawal sent and confirmed by the shop needs the API) |
 | [Email unsubscribe](email-unsubscribe.md) | Implemented | 2026-10 | |
 | [Error pages](error-pages.md) | Implemented | 2026-10 | The health route since 2026-11-21 |
 
@@ -63,7 +63,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 
 | Feature | Built | Missing |
 | --- | --- | --- |
-| [Help and support](help-and-support.md) | The pages "How it works" and "Delivery and payment" | A way to write to Radhe Foods: the shop shows no address, number or form, though several texts say "contact us". The only messages a customer can send are a problem report and a return |
+| [Help and support](help-and-support.md) | The pages "How it works", "Delivery and payment" and, since 2026-12-24, "About us"; the email address and the phone number of the settings in the footer and on "About us" | A form to write to Radhe Foods and a chat. The messages a customer can send from the shop are a problem report and a return |
 | WhatsApp ([account](account.md)) | The switch `NEXT_PUBLIC_FEATURE_WHATSAPP` and, when it is on, an opt-in for messages in the profile | Everything else: there is no WhatsApp button or chat. The switch is off in production |
 
 ## Planned
@@ -106,7 +106,7 @@ Each feature document ends its description with a section "Not built": what a re
 | --- | --- |
 | Brand pages, a brand index | [Catalogue](catalogue.md) |
 | Product reviews and stars | [Reviews](reviews.md) |
-| A contact form, a chat, a visible support address | [Help and support](help-and-support.md) |
+| A contact form, a chat | [Help and support](help-and-support.md) |
 | A newsletter sign-up with a confirmation email, or anywhere but the footer | [Email unsubscribe](email-unsubscribe.md) |
 | Tracking inside the shop | [Orders](orders.md) |
 | Delivery outside Germany, a choice of delivery date | [Checkout](checkout.md) |

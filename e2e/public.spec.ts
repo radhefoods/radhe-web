@@ -78,11 +78,33 @@ test.describe("help and legal pages", () => {
     ).toHaveText([
       "Terms and Conditions",
       "Right of withdrawal",
+      "Withdraw from a contract",
+      "Legal Guarantee",
       "Shipping information",
       "Privacy",
       "Cookies",
+      "Accessibility",
       "Legal notice",
     ]);
+    // "About us" has its page; the two help pages of before are no longer
+    // linked here, and the FAQ and the account stand under "Support".
+    const footer = page.getByRole("contentinfo");
+    await expect(
+      footer
+        .getByRole("navigation", { name: "About Us" })
+        .getByRole("link", { name: "About Radhe Foods" }),
+    ).toHaveAttribute("href", "/en/about-us");
+    await expect(
+      footer.getByRole("link", { name: "Withdraw from a contract" }),
+    ).toHaveAttribute("href", "/en/withdraw-from-contract");
+    for (const gone of ["How it works", "Delivery and payment"]) {
+      await expect(footer.getByRole("link", { name: gone })).toHaveCount(0);
+    }
+    await expect(
+      footer.getByText(
+        "Shop authentic Indian and South Asian groceries online at Radhe Foods, with delivery across Germany.",
+      ),
+    ).toBeVisible();
   });
 
   test("the footer says how to reach Radhe Foods, and copies it", async ({
@@ -94,30 +116,40 @@ test.describe("help and legal pages", () => {
     await page.goto("/en");
     const footer = page.getByRole("contentinfo");
     await expect(
-      footer.getByRole("heading", { name: "Help and contact" }),
+      footer.getByRole("heading", { name: "Support" }),
     ).toBeVisible();
     await expect(
       footer.getByRole("link", { name: "info@radhefoods.de" }),
     ).toHaveAttribute("href", "mailto:info@radhefoods.de");
+    await expect(
+      footer.getByText("The fastest way to reach us."),
+    ).toBeVisible();
     // The details are the admin's, read with the settings: the mock holds
     // invented ones, and none is written into the shop.
     await expect(
       footer.getByRole("link", { name: "+49 155 12345678" }),
     ).toHaveAttribute("href", "tel:+4915512345678");
+    // Under the number: what it is, and when it is answered.
+    await expect(footer.getByText("Customer service hotline")).toBeVisible();
     await expect(
       footer.getByText("Monday to Friday, 9:00 to 17:00"),
     ).toBeVisible();
-    const address = "Radhe Foods, Hauptstraße 1, 67655 Kaiserslautern, Germany";
-    await expect(footer.locator("#footer-address")).toHaveText(address);
+    // The opening hours have no row of their own and the address is not
+    // in the footer (owner, 2026-12-24).
+    await expect(footer.getByText("Opening hours")).toHaveCount(0);
+    await expect(footer).not.toContainText("Hauptstraße");
+    await expect(
+      footer.getByRole("button", { name: "Copy the address" }),
+    ).toHaveCount(0);
     // The sample of the design said so under its invented details.
     await expect(footer.getByText("Example details")).toHaveCount(0);
 
-    await footer.getByRole("button", { name: "Copy the address" }).click();
+    await footer.getByRole("button", { name: "Copy the phone number" }).click();
     await expect(
       footer.getByRole("status").filter({ hasText: "Copied" }),
     ).toHaveCount(1);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      address,
+      "+49 155 12345678",
     );
     await footer
       .getByRole("button", { name: "Copy the email address" })
@@ -128,14 +160,15 @@ test.describe("help and legal pages", () => {
 
     await page.goto("/de");
     await expect(
-      footer.getByRole("heading", { name: "Hilfe und Kontakt" }),
+      footer.getByRole("heading", { name: "Support" }),
     ).toBeVisible();
+    await expect(
+      footer.getByText("Der schnellste Weg, uns zu erreichen."),
+    ).toBeVisible();
+    await expect(footer.getByText("Kundenservice-Hotline")).toBeVisible();
     await expect(
       footer.getByText("Montag bis Freitag, 9:00 bis 17:00 Uhr"),
     ).toBeVisible();
-    await expect(footer.locator("#footer-address")).toHaveText(
-      "Radhe Foods, Hauptstraße 1, 67655 Kaiserslautern, Deutschland",
-    );
     await expect(
       footer.getByRole("button", { name: "Telefonnummer kopieren" }),
     ).toBeVisible();
@@ -194,14 +227,17 @@ test.describe("help and legal pages", () => {
     }
 
     // The buttons take no line of their own where the logo's block spans
-    // the pane: they stand in the line of the logo, at its right end.
+    // the pane: they stand in the line of the logo, at its right end. On a
+    // phone five would not fit there, so they stand under the text, as
+    // they do in the column of a wide screen.
     const logo = await footer
       .getByRole("img", { name: "Radhe Foods" })
       .boundingBox();
     const first = await profiles.first().boundingBox();
-    const wide = (page.viewportSize()?.width ?? 0) >= 1280;
+    const width = page.viewportSize()?.width ?? 0;
+    const under = width >= 1280 || width < 640;
     if (logo && first) {
-      if (wide) expect(first.y).toBeGreaterThan(logo.y + logo.height);
+      if (under) expect(first.y).toBeGreaterThan(logo.y + logo.height);
       else expect(first.y).toBeLessThan(logo.y + logo.height);
     }
 
@@ -874,5 +910,280 @@ test.describe("for search engines", () => {
     ).toHaveAttribute("content", /radhe-social-1200x630\.jpg$/);
     const manifest = await page.request.get("/manifest.webmanifest");
     expect((await manifest.json()).name).toBe("Radhe Foods");
+  });
+});
+
+test.describe("the pages the footer got on 2026-12-24", () => {
+  test("About us presents the shop, with the figures and details of the settings", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await page.goto("/en/about-us");
+    await expect(page).toHaveTitle("About us | Radhe Foods");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Authentic Indian and South Asian groceries, delivered across Germany",
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    for (const name of [
+      "Who we are",
+      "Our mission",
+      "What we stand for",
+      "Our commitment to you",
+      "How to reach us",
+      "Questions about Radhe Foods",
+    ]) {
+      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    }
+    const main = page.getByRole("main");
+    // The delivery time, the amount that frees delivery and the days for
+    // a return are the settings', not the page's.
+    await expect(
+      main.getByText(
+        "We deliver to every address in Germany. Orders usually arrive within 2 to 4 working days. Free delivery from €50.00.",
+      ),
+    ).toBeVisible();
+    await expect(main.getByText(/within 14 days of delivery/)).toBeVisible();
+    const reach = page.getByRole("region", { name: "How to reach us" });
+    await expect(
+      reach.getByRole("link", { name: "info@radhefoods.de" }),
+    ).toHaveAttribute("href", "mailto:info@radhefoods.de");
+    await expect(
+      reach.getByRole("link", { name: "+49 155 12345678" }),
+    ).toHaveAttribute("href", "tel:+4915512345678");
+    await expect(reach.locator("address")).toContainText("Hauptstraße 1");
+    await expect(
+      main.getByRole("link", { name: "Browse the range" }),
+    ).toHaveAttribute("href", "/en/products");
+    await expect(
+      main.getByRole("link", { name: "Legal Guarantee" }),
+    ).toHaveAttribute("href", "/en/legal/guarantee");
+
+    // For the search and answer engines: the page, the company with its
+    // profiles, and the questions as they stand on the page.
+    const data = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((scripts) =>
+        scripts.flatMap((script) => {
+          const parsed = JSON.parse(script.textContent ?? "null");
+          return Array.isArray(parsed) ? parsed : [parsed];
+        }),
+      );
+    const about = data.find((entry) => entry["@type"] === "AboutPage");
+    expect(about.url).toMatch(/\/en\/about-us$/);
+    expect(about.mainEntity).toMatchObject({
+      "@type": "Organization",
+      name: "Radhe Foods",
+      email: "info@radhefoods.de",
+      telephone: "+4915512345678",
+    });
+    expect(about.mainEntity.sameAs).toEqual([
+      "https://www.instagram.com/radhefoods.de/",
+      "https://www.facebook.com/profile.php?id=61594678580069",
+      "https://x.com/radhefoods_de",
+      "https://www.reddit.com/user/radhefoods/",
+    ]);
+    const faq = data.find((entry) => entry["@type"] === "FAQPage");
+    expect(faq.mainEntity).toHaveLength(4);
+    for (const { name, acceptedAnswer } of faq.mainEntity) {
+      await expect(main.getByText(name, { exact: true })).toBeVisible();
+      await expect(
+        main.getByText(acceptedAnswer.text, { exact: true }),
+      ).toBeVisible();
+    }
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/en\/about-us$/,
+    );
+
+    await page.goto("/de/ueber-uns");
+    await expect(page).toHaveTitle("Über uns | Radhe Foods");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText("Kostenlose Lieferung ab 50,00 €.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(missing).toEqual([]);
+  });
+
+  test("Withdraw from a contract writes the withdrawal out and hands it to the email program", async ({
+    page,
+    context,
+  }) => {
+    const missing = missingTexts(page);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/en/withdraw-from-contract");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Withdraw from a contract" }),
+    ).toBeVisible();
+    const main = page.getByRole("main");
+    // The page of its own, apart from the text of the right of withdrawal,
+    // which it links.
+    await expect(
+      main.getByRole("link", { name: "right of withdrawal", exact: true }),
+    ).toHaveAttribute("href", "/en/legal/withdrawal");
+    await expect(
+      main.getByRole("link", { name: "To your orders" }),
+    ).toHaveAttribute("href", "/en/account/orders");
+    // Said before the button is pressed: the email is the declaration.
+    await expect(
+      main.getByText(
+        "This opens your email program with your withdrawal written out and addressed to info@radhefoods.de. Your withdrawal is declared once you send that email.",
+      ),
+    ).toBeVisible();
+
+    // The email program is not the test's to open: the address the page
+    // hands over is kept instead.
+    await page.evaluate(() => {
+      const kept = window as unknown as { handed: string[] };
+      kept.handed = [];
+      window.open = (url) => {
+        kept.handed.push(String(url));
+        return null;
+      };
+    });
+    const copy = main.getByRole("button", { name: "Copy the text instead" });
+    const name = main.getByRole("textbox", { name: "Full name" });
+    const order = main.getByRole("textbox", { name: "Order number" });
+    const email = main.getByRole("textbox", {
+      name: "Email address of the order",
+    });
+
+    // Nothing is written out of an empty form: each field says what it
+    // misses, and the first of them has the focus.
+    await copy.click();
+    await expect(main.getByText("Please enter your name.")).toBeVisible();
+    await expect(
+      main.getByText("Please enter the number of your order."),
+    ).toBeVisible();
+    await expect(
+      main.getByText("Please enter a valid email address."),
+    ).toBeVisible();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(main.getByText("The text of your withdrawal")).toHaveCount(0);
+
+    await name.fill("Gita Patel");
+    await order.fill("RF-1085");
+    await email.fill("gita@example.com");
+    await copy.click();
+    await expect(main.getByText("Please enter your name.")).toHaveCount(0);
+    await expect(
+      main.getByText(
+        "Copied. Send the text to info@radhefoods.de from your mailbox.",
+      ),
+    ).toBeVisible();
+    // A clipboard of Windows ends its lines its own way.
+    const text = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(text.split("\n").slice(0, 6)).toEqual([
+      "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
+      "",
+      "Order number: RF-1085",
+      "Goods: the whole order",
+      "Name: Gita Patel",
+      "Email address of the order: gita@example.com",
+    ]);
+    expect(text.split("\n")[6]).toMatch(/^Date: \w+ \d{1,2}, \d{4}$/);
+    // The same text stands on the page.
+    await expect(main.locator("#withdraw-text")).toHaveText(text);
+
+    // Named goods take the place of "the whole order", and the button
+    // hands the text to the email program: one `mailto:` to the shop's
+    // address of the settings, with the order in its subject.
+    await main
+      .getByRole("textbox", { name: "Goods you withdraw from (optional)" })
+      .fill("1 x Basmati Rice (5kg)");
+    await main.getByRole("button", { name: "Confirm withdrawal" }).click();
+    const handed = await page.evaluate(
+      () => (window as unknown as { handed: string[] }).handed,
+    );
+    expect(handed).toHaveLength(1);
+    const mail = new URL(handed[0]);
+    expect(mail.protocol).toBe("mailto:");
+    expect(mail.pathname).toBe("info@radhefoods.de");
+    expect(mail.searchParams.get("subject")).toBe(
+      "Withdrawal from contract, order RF-1085",
+    );
+    expect(mail.searchParams.get("body")).toContain(
+      "Goods: 1 x Basmati Rice (5kg)",
+    );
+    expect(mail.searchParams.get("body")).toContain("Name: Gita Patel");
+    await expect(
+      main.getByText(
+        "Your email program should open now with the text below. Your withdrawal is declared once you send that email.",
+      ),
+    ).toBeVisible();
+    await expect(main.locator("#withdraw-text")).toContainText(
+      "Goods: 1 x Basmati Rice (5kg)",
+    );
+
+    await page.goto("/de/vertrag-widerrufen");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Vertrag widerrufen" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Widerruf bestätigen" }),
+    ).toBeVisible();
+    expect(missing).toEqual([]);
+  });
+
+  test("the legal guarantee and the accessibility statement are the shop's own texts, with the details of the settings", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await page.goto("/en/legal/guarantee");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Legal Guarantee" }),
+    ).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(
+      main.getByText(
+        "Your claims become time-barred two years after the goods were delivered to you.",
+      ),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "info@radhefoods.de" }),
+    ).toHaveAttribute("href", "mailto:info@radhefoods.de");
+    await expect(
+      main.getByText(
+        "By phone: +49 155 12345678 (Monday to Friday, 9:00 to 17:00)",
+      ),
+    ).toBeVisible();
+    // No mark of a detail is left in the text, and nothing is to fill in.
+    await expect(main).not.toContainText("{{");
+    await expect(main).not.toContainText("[[");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: "Withdraw from a contract" }),
+    ).toHaveAttribute("href", "/en/withdraw-from-contract");
+
+    await page.goto("/de/rechtliches/barrierefreiheit");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Erklärung zur Barrierefreiheit",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Barriere melden" }),
+    ).toBeVisible();
+    await expect(page.getByRole("main")).toContainText(
+      "Marktüberwachungsstelle der Länder für die Barrierefreiheit von Produkten und Dienstleistungen",
+    );
+    await expect(page.getByRole("main")).not.toContainText("{{");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Impressum" }),
+    ).toHaveAttribute("href", "/de/rechtliches/impressum");
+    expect(missing).toEqual([]);
   });
 });

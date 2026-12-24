@@ -29,6 +29,8 @@ const AREA_OF_FILE: Record<string, ClientArea> = {
   // The cart page. The bar and the toast of the same folder are on every
   // page of the shop and get the basic namespaces only.
   "components/cart/cart-view.tsx": "cart",
+  // The form of the page "Withdraw from a contract".
+  "components/legal/withdraw-form.tsx": "withdraw",
 };
 
 function sourceFiles(dir: string, found: string[] = []): string[] {

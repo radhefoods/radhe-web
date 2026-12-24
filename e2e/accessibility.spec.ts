@@ -89,6 +89,12 @@ test.describe("public pages have no barriers axe can find", () => {
     "/en/legal/shipping",
     "/de/rechtliches/impressum",
     "/en/legal/cookies",
+    "/en/about-us",
+    "/de/ueber-uns",
+    "/en/withdraw-from-contract",
+    "/de/vertrag-widerrufen",
+    "/en/legal/guarantee",
+    "/de/rechtliches/barrierefreiheit",
     "/en/this-page-does-not-exist",
     "/en/styleguide",
   ]) {
