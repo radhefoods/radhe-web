@@ -380,7 +380,7 @@
     "withCode": "with code {code}",
     "regularFee": "Regular delivery fee",
     "pillBox": "{number, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} box",
-    "pillFree": "Ships free",
+    "pillFree": "Free shipping",
     "pillWeight": "{weight} of {max}",
     "byCode": "Free with code {code}.",
     "spaceIn": "{count, plural, one {<b>{room}</b> space available in your box.} other {<b>{room}</b> space available in the {number, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} box.}}",

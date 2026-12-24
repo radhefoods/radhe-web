@@ -113,7 +113,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Toggles | `aria-pressed` on the heart, the eye of a password field, the thumbnails and "Zoom" of the gallery, and the pill of "Notify me" on a card | `src/components/catalogue/product-gallery.tsx` |
 | Carousel | `aria-roledescription="carousel"` with slides as named groups; only the shown slide can be tabbed into (`inert` on the others); the dots are buttons; autoplay waits while the focus is inside and stops once the visitor turned a slide | `src/components/home/hero-carousel.tsx` |
 | Pack sizes | Links with `aria-current="page"`, so a size opens in a new tab like any link | `src/components/catalogue/product-purchase.tsx` |
-| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the lines of the checkout, the pills of the boxes of an order once there are more than six (`src/components/cart/box-shipping.tsx`), wide tables of a legal text | `src/components/checkout/checkout-view.tsx` |
+| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the lines of the checkout, the pills of the boxes of an order once there are more than three (`src/components/cart/box-shipping.tsx`), wide tables of a legal text | `src/components/checkout/checkout-view.tsx` |
 | What stops an order | The first refused field takes the focus, or the missing part scrolls into view; the consent box is bound to its error | `src/components/checkout/checkout-view.tsx` |
 
 ## Target sizes

@@ -217,7 +217,7 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 | `pill`, `pillIdle`, `pillActive`, `FacetPopover` | `src/components/catalogue/filters/facet-popover.tsx` | The filter pill and its panel | The filter row and its phone buttons |
 | `BillTotals` | `src/components/cart/bill-summary.tsx` | The rows of a bill | Cart, checkout, the order page |
 | `FreeDeliveryProgress` | `src/components/cart/free-delivery-progress.tsx` | The bar towards free delivery | The cart page, the panel of the header's cart |
-| `BoxShipping` | `src/components/cart/box-shipping.tsx` | The boxes of an order as a row of pills, with one sentence and a thin meter under them; it has no surface of its own and stands inside a summary ([features/shipping.md](../features/shipping.md#delivery-by-the-box-the-pills)) | The summaries of the cart and of the checkout |
+| `BoxShipping` | `src/components/cart/box-shipping.tsx` | The boxes of an order as pills (one to a line in a summary beside the list), with one sentence and a thin meter under them; it has no surface of its own and stands inside a summary ([features/shipping.md](../features/shipping.md#delivery-by-the-box-the-pills)) | The summaries of the cart and of the checkout |
 | `AddressForm` | `src/components/checkout/address-form.tsx` | The fields of an address; `look` as `TextField` | Checkout, the address book |
 | `RatingStars` | `src/components/reviews/rating-stars.tsx` | Five stars filled to the decimal, `role="img"` with a spoken label | Review cards and summary, the home page, the account |
 | `OrderStatusChips`, `OrderCard`, `AddressBlock`, `DocumentRow` | `src/components/account/order-bits.tsx` | The repeated parts of the account's lists | Orders, invoices, addresses, the overview |

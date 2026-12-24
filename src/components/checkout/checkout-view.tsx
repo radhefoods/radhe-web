@@ -282,8 +282,10 @@ function refusedDiscount(bill: Bill): ApiError | null {
 
 /**
  * The checkout (owner, 2026-11-24, after the checkout design "Liquid
- * Glass" of the lab): who orders and where it goes as two frosted panels,
- * the order as a frosted summary beside them with the consent to the exact
+ * Glass" of the lab): who orders and where it goes as two sections that
+ * stand on the page itself, parted by a hairline (owner, 2026-12-24: no
+ * card around them), the order as a frosted summary beside them with the
+ * consent to the exact
  * versions of the legal texts and the one button that places the order and
  * leads to the payment page; under the summary the boxes of the order, and
  * below `lg` the total with that button as a pill at the foot of the
@@ -697,9 +699,10 @@ export function CheckoutView({
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_26.875rem] lg:gap-6">
-      {/* Who orders, and where it goes: a frosted panel each (owner,
-          2026-11-24, after the checkout design "Liquid Glass" of the lab). */}
-      <div className="grid min-w-0 gap-5">
+      {/* Who orders, and where it goes: a section each, on the page itself
+          with a hairline between them (owner, 2026-12-24); the summary
+          beside them stays the one frosted card of the page. */}
+      <div className="divide-ink/10 grid min-w-0 divide-y">
         {asGuest ? (
           <Panel
             icon={Mail}
@@ -1250,7 +1253,11 @@ function PanelHead({
   );
 }
 
-/** A frosted panel of the checkout with its head. */
+/**
+ * A section of the checkout with its head, on the page itself: no card, no
+ * border and no shadow around it (owner, 2026-12-24). What parts it from
+ * the next section is the hairline of the column that holds them.
+ */
 function Panel({
   icon,
   titleId,
@@ -1274,7 +1281,8 @@ function Panel({
       ref={sectionRef}
       aria-labelledby={titleId}
       style={delay ? { animationDelay: `${delay}ms` } : undefined}
-      className="glass animate-rise grid scroll-mt-24 gap-[1.125rem] rounded-2xl p-5 sm:p-6"
+      // From `lg` the first head stands on the line of the summary's head.
+      className="animate-rise grid scroll-mt-24 gap-[1.125rem] py-6 first:pt-1 last:pb-1 sm:py-7 lg:first:pt-6"
     >
       <PanelHead icon={icon} titleId={titleId} title={title} note={note} />
       {children}

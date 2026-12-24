@@ -49,11 +49,11 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 | Part | Content | From |
 | --- | --- | --- |
 | Its place | "Your box" when the order needs one box; "1st box", "2nd box" … when it needs several; "Separate parcel" for a pack that travels alone | `requiredBoxes`, `boxes[].number`, `boxes[].separate` |
-| Its delivery | "Ships free" behind a check, in green; otherwise what it costs | `boxes[].free`, `boxes[].fee` |
+| Its delivery | "Free shipping" ("Kostenloser Versand") behind a check, in green; otherwise what it costs | `boxes[].free`, `boxes[].fee` |
 | Its weight | "20 kg of 25 kg": what it weighs of what a box may weigh. A separate parcel names its weight alone | `boxes[].weight`, `box.maxWeight` |
 | The line along its foot | 3 px high, as long as the box is full | `boxes[].utilization` percent, rounded, kept between 0 and 100 |
 
-The pills stand in rows, as many in a row as find 7.25 rem each: two in the summary beside the list, more where the summary takes the width of the page. Up to six show at once (`VISIBLE_BOXES`). With more than six the list is at most 13.75 rem high, which is three rows and the top of a fourth, and scrolls inside; it can then be focused and carries the name of the region.
+A pill is at least 15 rem wide (and never wider than its list), so that the name of a box and "Free shipping" or "Kostenloser Versand" stand whole on one line: one pill to a line in the summary beside the list and on a phone, two or more where the summary takes the width of the page. Up to three show at once (`VISIBLE_BOXES`). With more than three the list is at most 13.75 rem high, which is three lines and the top of a fourth, and scrolls inside; it can then be focused and carries the name of the region.
 
 **The sentence** is put together from up to four parts, in this order:
 
@@ -72,13 +72,13 @@ The pills stand in rows, as many in a row as find 7.25 rem each: two in the summ
 | --- | --- | --- |
 | `none` | `requiredBoxes` is 0 | Nothing: `BoxShipping` shows nothing at all |
 | `freeByCode` | `freeByCode`, and the bill names a free-delivery code | "Free with code {code}." leads the sentence; no meter |
-| `free` | `paidBoxes` is 0 | Nothing: every pill reads "Ships free" |
+| `free` | `paidBoxes` is 0 | Nothing: every pill reads "Free shipping" |
 | `noThreshold` | A box is paid, and `freeThresholdPerBox` or `missingForNextFreeBox` is `null` | Nothing: no value of goods frees a box |
 | `oneBox` | One box, and it is paid | "Add **{amount}** more to unlock free shipping.", and the meter |
 | `noneFree` | Several boxes, `freeBoxes` is 0 | "Add **{amount}** more to unlock free shipping for the next box.", and the meter |
 | `someFree` | Several boxes, some free and some paid | The same |
 
-The wording is the owner's: a box "ships free"; no text says "1 box free" or "1 box available" (`src/i18n/shipping-messages.test.ts` holds that for both languages).
+The wording is the owner's: a pill of a free box reads "Free shipping" in English and "Kostenloser Versand" in German (2026-12-24; "Ships free" and "Kostenlos" before); no text says "1 box free" or "1 box available" (`src/i18n/shipping-messages.test.ts` holds that for both languages).
 
 ### The row "Delivery" in the totals
 

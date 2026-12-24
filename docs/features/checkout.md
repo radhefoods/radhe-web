@@ -42,6 +42,8 @@ The choice of a guest is kept in the page only; a reload shows the chooser again
 
 Two columns from `lg`: on the left who orders and where it goes, on the right the order, which stays in view.
 
+The two sections on the left stand on the page itself: no card, no border, no shadow and no background of their own around them, for a customer and for a guest alike. Each keeps its head (the icon in its small tile, the title, the note at the end of the line) and its content; a hairline and 28 px of room on either side of it part the one from the other (24 px on a phone). From `lg` the first head stands on the line of the head of "Your order". The order on the right is the one frosted card of the page.
+
 **Who orders.** A customer sees "Your account": the initials, the name, the email address and "Signed in", all from the session. A guest sees "Your email address": the field "Email address" with "The confirmation, the invoice and every update about your order go to this address.", and "Already have an account? Sign in".
 
 **Delivery address**, with "Germany" beside the title.
@@ -90,7 +92,7 @@ At the checkout the labels rest inside the fields and rise when a field has the 
 | Order | Check | When it fails |
 | --- | --- | --- |
 | 1 | Guest: the address form (`AddressFormHandle.validate`, the rules of `src/features/checkout/address-schema.ts`) and the email address (`checkEmail`) | The refused fields show their messages; "Please enter a valid email address." at the email field; "Please fill in the marked fields." above the consent. The focus goes to the email field when that is refused, else to the first refused field of the address |
-| 1 | Customer: an address is chosen and no address form is open | "Please choose or add a delivery address."; the address panel scrolls into view |
+| 1 | Customer: an address is chosen and no address form is open | "Please choose or add a delivery address."; the address section scrolls into view |
 | 2 | The consent is ticked | "Please accept the terms to place your order."; the focus goes to the checkbox |
 
 The button itself is switched off while `bill.canOrder` is `false`, while the bill is being read, after the API said the shop cannot sell, and after it said this order was placed already.
@@ -210,7 +212,7 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 | `src/app/[locale]/(checkout)/layout.tsx` | The frame: the header of the shop, the texts of the area, `CartProblem` |
 | `src/app/[locale]/(checkout)/checkout/page.tsx` | The page: the title, "Back to the cart" and "Secure checkout", the settings handed to the view |
 | `src/app/[locale]/(checkout)/error.tsx` | The error page of the area |
-| `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the chooser, the panels, the summary, `place()`, every alert, the pill |
+| `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the chooser, the two sections (`Panel`), the summary, `place()`, every alert, the pill |
 | `src/components/checkout/address-form.tsx` | `AddressForm` in its two uses, `saved` and `order`, and `AddressFormHandle` |
 | `src/components/checkout/discount-code.tsx`, `src/components/checkout/redeem-coins.tsx` | The discount code and the coins |
 | `src/features/checkout/address-schema.ts` | The rules of an address, `toAddressInput`, `toGuestAddressInput` |

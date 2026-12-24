@@ -128,7 +128,7 @@ Sizes and weights in real use:
 | Title of an account page or a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.875rem]` (30 px) in `AccountHeading`, `text-[2rem]` for the greeting of the overview, `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/account/account-heading.tsx` |
 | Product headline | `font-display text-[1.75rem] sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]`, `leading-[1.05]`; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 | Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
-| Panel title | `font-display text-xl` (20 px) | Cart summary, checkout panels, the title of a `Sheet` |
+| Panel title | `font-display text-xl` (20 px) | Cart summary, the sections and the summary of the checkout, the title of a `Sheet` |
 | Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom | `TextField` |
 | Product name, controls | `text-[0.9375rem]` (15 px), `font-semibold` | `ProductCard`, `Button` |
 | Secondary text | `text-sm` (14 px), `text-ink-muted` | Hints, notes |

@@ -35,8 +35,8 @@ describe("the pill of a box", () => {
   });
 
   it("says that it ships free, and what it weighs of what it may weigh", () => {
-    expect(english("shipping.pillFree")).toBe("Ships free");
-    expect(german("shipping.pillFree")).toBe("Kostenlos");
+    expect(english("shipping.pillFree")).toBe("Free shipping");
+    expect(german("shipping.pillFree")).toBe("Kostenloser Versand");
     expect(
       english("shipping.pillWeight", { weight: "2.1 kg", max: "25 kg" }),
     ).toBe("2.1 kg of 25 kg");

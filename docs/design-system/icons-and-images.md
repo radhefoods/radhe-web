@@ -8,7 +8,7 @@ Icons come from `lucide-react`, imported by name in the file that uses them (`im
 
 | Size | Class | Used for |
 | --- | --- | --- |
-| 13 px | `size-[0.8125rem]` | The check of "Ships free" in a pill of `BoxShipping` |
+| 13 px | `size-[0.8125rem]` | The check of "Free shipping" in a pill of `BoxShipping` |
 | 14 px | `size-3.5` | Inside the slim steppers, the cross of an applied-filter chip, the scroll hint of the checkout |
 | 15 px | `size-[0.9375rem]` | The promises of the announcement band, the chevrons of the category bar, the icons of the chips in the search dropdown, the glass of "Zoom" on the product page's picture, the check of the pill of "Notify me" on a card |
 | 16 px | `size-4` | Beside a line of text: the promise at the end of the category bar, chevrons, arrows of links, the glyph of a status pill, the truck of the delivery estimate and the sign of a limit on the product page; the bell of the pill of "Notify me" on a card |
@@ -24,7 +24,7 @@ Icons come from `lucide-react`, imported by name in the file that uses them (`im
 | --- | --- |
 | The library's default | Most icons |
 | `2.25` | Hearts, the chevron of `Disclosure`, the lock, the arrow of the checkout button, the small glyphs of the search dropdown, the crosses of the search field and of the announcement band, the arrows of the footer and of the cover of the sign-in pages; on the product page the arrows on the picture, the glass of "Zoom", the cart of the button and the arrows of "In your cart" and of "Delivery and payment" |
-| `2.75` | Checks that confirm: "Ships free" in a pill of `BoxShipping`, "In your cart" on the product page, "We'll email you" in the pill of "Notify me" on a card |
+| `2.75` | Checks that confirm: "Free shipping" in a pill of `BoxShipping`, "In your cart" on the product page, "We'll email you" in the pill of "Notify me" on a card |
 | `2.5` | Small glyphs in a round control: the button of the blog's search field, the arrow of a category card |
 | `2.4` | The arrow in the button of the search field |
 | `2.2` | The bell of the pill of "Notify me" on a card |

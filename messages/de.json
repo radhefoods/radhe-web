@@ -380,7 +380,7 @@
     "withCode": "mit Code {code}",
     "regularFee": "Reguläre Lieferkosten",
     "pillBox": "{number}. Box",
-    "pillFree": "Kostenlos",
+    "pillFree": "Kostenloser Versand",
     "pillWeight": "{weight} von {max}",
     "byCode": "Kostenlos mit Code {code}.",
     "spaceIn": "{count, plural, one {<b>{room}</b> Platz frei in Ihrer Box.} other {<b>{room}</b> Platz frei in der {number}. Box.}}",

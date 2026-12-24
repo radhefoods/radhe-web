@@ -12,8 +12,12 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 import { formatWeight } from "@/lib/format/weight";
 
-/** Boxes that show at once; a longer row of pills scrolls inside. */
-const VISIBLE_BOXES = 6;
+/**
+ * Boxes that show at once; a longer list of pills scrolls inside. Three,
+ * since a pill takes the width of the summary (2026-12-24, with the longer
+ * "Free shipping" / "Kostenloser Versand").
+ */
+const VISIBLE_BOXES = 3;
 
 /**
  * The boxes of an order, inside the summary of the cart and of the
@@ -25,9 +29,13 @@ const VISIBLE_BOXES = 6;
  * pills one sentence on the room in the box the next goods go into and on
  * what is missing for the next free box, with a thin meter for that way.
  *
- * The wording is the owner's: "ships free", "… space available in the 2nd
+ * The wording is the owner's: "Free shipping" / "Kostenloser Versand" in a
+ * pill (2026-12-24; "Ships free" before), "… space available in the 2nd
  * box", "Add … more to unlock free shipping for the next box"; never
- * "1 box free".
+ * "1 box free". A pill is at least 15 rem wide, so that the name of a box
+ * and that text stand on one line in both languages: one pill in a line
+ * of the summary beside the list and on a phone, two or more where the
+ * summary takes the width of the page.
  *
  * Every weight, fee and amount is the API's (`bill.shipping`,
  * doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md 5 and 6); only the length of
@@ -91,7 +99,9 @@ export function BoxShipping({
         className={cn(
           // Rows as tall as their pills: a pill clips its fill line, and a
           // clipped item would otherwise be squeezed by the list's height.
-          "grid auto-rows-max grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))] gap-2",
+          // Wide enough for "2. Box" beside "Kostenloser Versand"; never
+          // wider than the list itself.
+          "grid auto-rows-max grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2",
           // Three rows and the top of a fourth, which says there is more.
           scrolls &&
             "-mr-2 max-h-[13.75rem] scrollbar-thin overflow-y-auto pr-2",

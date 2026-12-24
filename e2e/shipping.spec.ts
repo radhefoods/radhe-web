@@ -159,6 +159,28 @@ async function expectNoBarriers(page: Page) {
   );
   expect(found, `${page.url()}\n${found.join("\n")}`).toEqual([]);
 }
+/**
+ * Every pill shows the name of its box whole, on the line of what its
+ * delivery costs: "Free shipping" and "Kostenloser Versand" are long, and
+ * a pill too narrow for them cut the name.
+ */
+async function expectWholeBoxNames(boxes: Locator) {
+  const cut = await boxes.getByRole("listitem").evaluateAll(
+    (items) =>
+      items.filter((item) => {
+        const [name, delivery] = item.querySelectorAll(":scope > span");
+        return (
+          name.scrollWidth > name.clientWidth ||
+          delivery.scrollWidth > delivery.clientWidth ||
+          Math.abs(
+            name.getBoundingClientRect().top -
+              delivery.getBoundingClientRect().top,
+          ) > 4
+        );
+      }).length,
+  );
+  expect(cut, "no pill cuts the name of its box").toBe(0);
+}
 /** The page is not wider than the screen. */
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -279,7 +301,7 @@ test.describe("one box (scenarios 1 to 3)", () => {
     );
     await expect(
       summary.getByRole("region", { name: "Your box" }).getByRole("listitem"),
-    ).toContainText("Ships free");
+    ).toContainText("Free shipping");
     // Nothing left to unlock: no sentence about it, and no meter.
     await expect(summary).not.toContainText("to unlock");
     await expect(
@@ -308,7 +330,7 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText("1st box");
     await expect(rows.nth(0)).toContainText("20 kg of 25 kg");
-    await expect(rows.nth(0)).toContainText("Ships free");
+    await expect(rows.nth(0)).toContainText("Free shipping");
     await expect(rows.nth(1)).toContainText("2nd box");
     await expect(rows.nth(1)).toContainText("5.1 kg of 25 kg");
     await expect(rows.nth(1)).toContainText("€4.99");
@@ -317,6 +339,7 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     );
     await expect(summary).toContainText("2 boxes: 1 free, 1 chargeable");
     await expect(summary).toContainText("€44.49");
+    await expectWholeBoxNames(boxes);
     await expectNoSidewaysScroll(page);
   });
 
@@ -334,7 +357,7 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     // Scenario 6: 78.00 €, 41 kg, still two boxes.
     const boxes = summary.getByRole("region", { name: "Your boxes" });
     const rows = boxes.getByRole("listitem");
-    await expect(rows.filter({ hasText: "Ships free" })).toHaveCount(2);
+    await expect(rows.filter({ hasText: "Free shipping" })).toHaveCount(2);
     await expect(summary).toContainText("2 boxes, all free");
     await expect(summary).toContainText("€78.00");
     await expect(rows.nth(0)).toContainText("21 kg");
@@ -370,7 +393,7 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
     const boxes = summary.getByRole("region", { name: "Your boxes" });
     await expect(boxes.getByRole("listitem")).toHaveCount(5);
     await expect(
-      boxes.getByRole("listitem").filter({ hasText: "Ships free" }),
+      boxes.getByRole("listitem").filter({ hasText: "Free shipping" }),
     ).toHaveCount(3);
     await expect(summary).toContainText("€157.48");
   });
@@ -392,7 +415,7 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     const pills = order
       .getByRole("region", { name: "Your boxes" })
       .getByRole("listitem");
-    await expect(pills.filter({ hasText: "Ships free" })).toHaveCount(2);
+    await expect(pills.filter({ hasText: "Free shipping" })).toHaveCount(2);
     await expect(order).toContainText("2 boxes, all free");
 
     await (await discountCode(page)).fill("DIWALI10");
@@ -409,7 +432,7 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     await order
       .getByRole("button", { name: "Remove the code DIWALI10" })
       .click();
-    await expect(pills.filter({ hasText: "Ships free" })).toHaveCount(2);
+    await expect(pills.filter({ hasText: "Free shipping" })).toHaveCount(2);
     await expect(order).not.toContainText("no longer free");
     await expect(order).toContainText("€78.00");
   });
@@ -455,7 +478,7 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
     const pill = order
       .getByRole("region", { name: "Your box" })
       .getByRole("listitem");
-    await expect(pill).toContainText("Ships free");
+    await expect(pill).toContainText("Free shipping");
     await order.getByRole("button", { name: "Redeem all" }).click();
     await expect(order).toContainText(
       "Add €1.95 more to unlock free shipping.",
@@ -485,10 +508,11 @@ test.describe("in German", () => {
     const boxes = summary.getByRole("region", { name: "Ihre Boxen" });
     const rows = boxes.getByRole("listitem");
     await expect(rows.nth(0)).toContainText("1. Box");
-    await expect(rows.nth(0)).toContainText("Kostenlos");
+    await expect(rows.nth(0)).toContainText("Kostenloser Versand");
     await expect(rows.nth(0)).toContainText("20 kg von 25 kg");
     await expect(rows.nth(1)).toContainText("2. Box");
     await expect(rows.nth(1)).toContainText("4,99 €");
+    await expectWholeBoxNames(boxes);
     await expect(boxes).toContainText("5 kg Platz frei in der 2. Box.");
     await expect(summary).toContainText(
       "2 Boxen: 1 kostenlos, 1 kostenpflichtig",
@@ -676,7 +700,7 @@ test.describe("heavy packs and many boxes", () => {
     const boxes = summary.getByRole("region", { name: "Your boxes" });
     await expect(boxes.getByRole("listitem")).toHaveCount(4);
     await expect(
-      boxes.getByRole("listitem").filter({ hasText: "Ships free" }),
+      boxes.getByRole("listitem").filter({ hasText: "Free shipping" }),
     ).toHaveCount(2);
     await expect(boxes.getByRole("listitem").nth(3)).toContainText(
       "5.1 kg of 25 kg",
@@ -705,7 +729,7 @@ test.describe("heavy packs and many boxes", () => {
     );
     expect(scrolls, "the list scrolls inside").toBe(true);
     await expect(
-      list.getByRole("listitem").filter({ hasText: "Ships free" }),
+      list.getByRole("listitem").filter({ hasText: "Free shipping" }),
     ).toHaveCount(9);
     await expectNoSidewaysScroll(page);
     await expectNoBarriers(page);
@@ -746,6 +770,11 @@ test.describe("barriers", () => {
     await (await discountCode(page)).fill("FREESHIP");
     await order.getByRole("button", { name: "Apply" }).click();
     await expect(order).toContainText("Free with code FREESHIP.");
+    // Applying the code scrolled the page. The scan is of the page at its
+    // top: scrolled, the sticky header lies over whatever passes under it,
+    // and axe counts a control half under it ("Edit" of an address) as a
+    // target that is too small.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoBarriers(page);
   });
 });
