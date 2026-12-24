@@ -191,6 +191,7 @@
     "previous": "Zurück",
     "next": "Weiter",
     "pageOf": "Seite {page} von {total}",
+    "aboutCategory": "Über {name}",
     "categoryDescription": "{name} bei Radhe Foods. Online bestellen, an der Kasse bezahlen, deutschlandweit geliefert.",
     "productDescription": "{name} bei Radhe Foods online bestellen. Indische Lebensmittel ab Lager, an der Kasse bezahlt, deutschlandweit geliefert."
   },

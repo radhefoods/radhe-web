@@ -786,11 +786,11 @@ Products carry no other stock field: `remaining` is the number to use for "only 
 }
 ```
 
-`level` is 1–3. `productCount` counts active products of the category and its sub-categories. `image` can be `null`. Hidden categories (and everything below them) are not returned. `listingView` (`product` | `variants_by_product` | `variants_by_size`) is how `GET /v1/store/products?category=<slug>` lists the category when the request sends no `view`; the shop needs it only to label the list.
+`level` is 1–3. `productCount` counts active products of the category and its sub-categories. `image` can be `null`. Hidden categories (and everything below them) are not returned. The long description of a category (`richDescription`) is not part of the tree: `GET /v1/store/categories/{slug}` answers it. `listingView` (`product` | `variants_by_product` | `variants_by_size`) is how `GET /v1/store/products?category=<slug>` lists the category when the request sends no `view`; the shop needs it only to label the list.
 
 ### `GET /v1/store/categories/{slug}`
 
-**Purpose:** One category page: the category, its breadcrumbs and its sub-categories. Products come from `GET /v1/store/products?category=<slug>`.
+**Purpose:** One category page: the category, its long description, its breadcrumbs and its sub-categories. Products come from `GET /v1/store/products?category=<slug>`.
 
 **Authentication:** none.
 
@@ -809,6 +809,7 @@ Products carry no other stock field: `remaining` is the number to use for "only 
     "id": "66f1…", "slug": "basmati", "slugs": { "en": "basmati", "de": "basmati" }, "name": "Basmati",
     "tagline": null, "description": null, "parentId": "66f0…", "level": 2, "listingView": "variants_by_size", "image": null, "productCount": 4,
     "seo": { "title": "Basmati", "description": null },
+    "richDescription": "<h2>Basmati rice</h2><p style=\"text-align:center\">Long grain, <strong>aged</strong> for two years.</p><ul><li>Fragrant</li></ul>",
     "breadcrumbs": [
       { "id": "66f0…", "slug": "rice", "name": "Rice" },
       { "id": "66f1…", "slug": "basmati", "name": "Basmati" }
@@ -817,6 +818,16 @@ Products carry no other stock field: `remaining` is the number to use for "only 
   }
 }
 ```
+
+**`richDescription` (since 2026-12-24)** is the long description of the category, written by the admin in a rich text editor: HTML in the language of the request, or `null`. It belongs below the product list and its page numbers, above the footer. `description` stays the short plain text and is a different field.
+
+- **`null` means: show no section.** It is `null` when the category has no long description in the language of the request. A text in the other language is not sent in its place.
+- **The HTML is safe to put into the page as it is**, without cleaning it again: the API stores it cleaned and cleans it once more for this answer. It contains nothing but `h2`, `h3`, `h4`, `p`, `br`, `hr`, `blockquote`, `strong`, `em`, `u`, `s`, `sub`, `sup`, `ul`, `ol` (attribute `start`), `li`, `a` (`href`; `target="_blank"` with `rel="noopener noreferrer"`), `table`, `caption`, `thead`, `tbody`, `tfoot`, `tr`, `th` (`colspan`, `rowspan`, `scope`), `td` (`colspan`, `rowspan`), and the attribute `style="text-align:left|center|right|justify"` on `p`, `h2` to `h4`, `th` and `td`. No class, no id, no script, no picture, no other style. A link goes to `http`, `https`, `mailto`, `tel`, a path of the shop (`/en/category/rice`) or `#…`.
+- **Headings start at `h2`**: the page keeps its own `h1` (the name of the category).
+- **Only this call carries it.** The sub-categories in `children`, the tree of `GET /v1/store/categories` and the categories of a homepage section have no `richDescription` field.
+- **Pages of the product list:** the text belongs to the category, not to a page of its products. Show it on the first page only, so that page 2 and the pages after it do not repeat it.
+
+[category-descriptions.md](../features/category-descriptions.md) has the rules and what the website builds.
 
 **Possible Errors:**
 

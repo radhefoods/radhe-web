@@ -15,6 +15,12 @@ export interface CategoryRecord {
   name: Translated;
   tagline: Translated | null;
   description: Translated | null;
+  /**
+   * The long description (doc category-descriptions): HTML per language,
+   * as the API stores it after cleaning. A language that is missing has
+   * none; the shop never gets the other language in its place.
+   */
+  richDescription: Partial<Translated> | null;
   sortOrder: number;
   /** How the store lists the category when a request sends no `view`. */
   listingView: "product" | "variants_by_product" | "variants_by_size";
@@ -123,6 +129,7 @@ function category(
     name,
     tagline,
     description,
+    richDescription: null,
     sortOrder,
     // The API's default; the admin can set another per category.
     listingView: "variants_by_size",
@@ -228,6 +235,47 @@ const frozen = category(
   t("Frozen", "Tiefkühl"),
   t("Parathas and ready to cook", "Parathas und Kochfertiges"),
 );
+
+// The long descriptions. "Rice" has one in both languages, with every
+// kind of formatting the editor of the admin panel writes; "Spices" has an
+// English one only, so its German page shows none; the others have none.
+rice.richDescription = {
+  en: [
+    "<h2>Rice from India, for every dish</h2>",
+    "<p>Rice is on the table every day in most Indian homes. We keep <strong>long-grain basmati</strong> for biryani and pulao, <em>Sona Masoori</em> for the daily meal and flattened rice (<u>poha</u>) for breakfast.</p>",
+    "<h3>Which rice for which dish</h3>",
+    "<ul><li>Basmati: biryani, pulao, jeera rice</li><li>Sona Masoori: plain rice with dal, lemon rice, curd rice</li><li>Poha: kanda poha, chivda</li></ul>",
+    "<h3>How to cook basmati</h3>",
+    "<ol><li>Wash the rice until the water runs clear.</li><li>Soak it for 30 minutes.</li><li>Cook 1 cup of rice in 1<sup>1</sup>/<sub>2</sub> cups of water, covered, on low heat.</li></ol>",
+    "<blockquote><p>The older the grain, the better the biryani: aged basmati cooks longer and stays apart.</p></blockquote>",
+    "<h4>Water and time</h4>",
+    '<table><caption>For 1 cup of rice in a covered pot</caption><thead><tr><th scope="col">Rice</th><th scope="col" style="text-align:right">Water</th><th scope="col" style="text-align:right">Time</th><th scope="col">Good for</th></tr></thead><tbody><tr><th scope="row">Basmati, aged</th><td style="text-align:right">1.5 cups</td><td style="text-align:right">15 min</td><td>Biryani, pulao, jeera rice</td></tr><tr><th scope="row">Sona Masoori</th><td style="text-align:right">2 cups</td><td style="text-align:right">18 min</td><td>Plain rice with dal, lemon rice, curd rice</td></tr><tr><th scope="row">Poha, thick</th><td style="text-align:right">Rinse only</td><td style="text-align:right">5 min</td><td>Kanda poha</td></tr></tbody><tfoot><tr><td colspan="4">Let the rice rest for 5 minutes before you open the lid.</td></tr></tfoot></table>',
+    "<hr>",
+    '<p style="text-align:center">Looking for one kind? See our <a href="/en/category/basmati-rice">basmati rice</a>.</p>',
+    '<p style="text-align:right">Prices were <s>per kilogram</s> are per pack.</p>',
+    '<p style="text-align:justify">Store rice in a dry, cool place in a closed container. Kept that way it stays good for many months, and basmati even gains aroma with time.</p>',
+    '<p>More about basmati: <a href="https://en.wikipedia.org/wiki/Basmati" target="_blank" rel="noopener noreferrer">https://en.wikipedia.org/wiki/Basmati</a></p>',
+  ].join(""),
+  de: [
+    "<h2>Reis aus Indien, für jedes Gericht</h2>",
+    "<p>In den meisten indischen Familien steht jeden Tag Reis auf dem Tisch. Wir führen <strong>Langkorn-Basmati</strong> für Biryani und Pulao, <em>Sona Masoori</em> für jeden Tag und Reisflocken (<u>Poha</u>) fürs Frühstück.</p>",
+    "<h3>Welcher Reis für welches Gericht</h3>",
+    "<ul><li>Basmati: Biryani, Pulao, Jeera-Reis</li><li>Sona Masoori: Reis zu Dal, Zitronenreis, Joghurtreis</li><li>Poha: Kanda Poha, Chivda</li></ul>",
+    "<h3>So kochen Sie Basmati</h3>",
+    "<ol><li>Waschen Sie den Reis, bis das Wasser klar bleibt.</li><li>Weichen Sie ihn 30 Minuten ein.</li><li>Kochen Sie 1 Tasse Reis in 1<sup>1</sup>/<sub>2</sub> Tassen Wasser, zugedeckt, bei schwacher Hitze.</li></ol>",
+    "<blockquote><p>Je älter das Korn, desto besser das Biryani: gereifter Basmati kocht länger und bleibt körnig.</p></blockquote>",
+    "<h4>Wasser und Zeit</h4>",
+    '<table><caption>Für 1 Tasse Reis im geschlossenen Topf</caption><thead><tr><th scope="col">Reis</th><th scope="col" style="text-align:right">Wasser</th><th scope="col" style="text-align:right">Zeit</th><th scope="col">Passt zu</th></tr></thead><tbody><tr><th scope="row">Basmati, gereift</th><td style="text-align:right">1,5 Tassen</td><td style="text-align:right">15 Min.</td><td>Biryani, Pulao, Jeera-Reis</td></tr><tr><th scope="row">Sona Masoori</th><td style="text-align:right">2 Tassen</td><td style="text-align:right">18 Min.</td><td>Reis zu Dal, Zitronenreis, Joghurtreis</td></tr><tr><th scope="row">Poha, dick</th><td style="text-align:right">Nur abspülen</td><td style="text-align:right">5 Min.</td><td>Kanda Poha</td></tr></tbody><tfoot><tr><td colspan="4">Lassen Sie den Reis 5 Minuten ruhen, bevor Sie den Deckel öffnen.</td></tr></tfoot></table>',
+    "<hr>",
+    '<p style="text-align:center">Sie suchen eine Sorte? Hier ist unser <a href="/de/kategorie/basmati-reis">Basmati-Reis</a>.</p>',
+    '<p style="text-align:right">Die Preise gelten <s>pro Kilogramm</s> pro Packung.</p>',
+    '<p style="text-align:justify">Lagern Sie Reis trocken und kühl in einem geschlossenen Behälter. So hält er sich viele Monate, und Basmati gewinnt mit der Zeit sogar an Aroma.</p>',
+    '<p>Mehr über Basmati: <a href="https://de.wikipedia.org/wiki/Basmati" target="_blank" rel="noopener noreferrer">https://de.wikipedia.org/wiki/Basmati</a></p>',
+  ].join(""),
+};
+spices.richDescription = {
+  en: "<h2>Spices, whole and ground</h2><p>Whole spices keep their aroma longest. Grind them shortly before cooking, or take our ground spices and masala blends for every day.</p>",
+};
 
 export const categories: CategoryRecord[] = [
   rice,

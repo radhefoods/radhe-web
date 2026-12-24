@@ -394,6 +394,46 @@ describe("catalogue", () => {
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
   });
 
+  it("answers the long description with one category only, in the language asked for or not at all", async () => {
+    const api = guestApi();
+    const { category: english } = await api.getCategory("rice", {
+      locale: "en",
+    });
+    expect(english.richDescription).toContain(
+      "<h2>Rice from India, for every dish</h2>",
+    );
+    // The alignment arrives as a style, a link to a new tab with its `rel`.
+    expect(english.richDescription).toContain('<p style="text-align:center">');
+    expect(english.richDescription).toContain(
+      'target="_blank" rel="noopener noreferrer"',
+    );
+    const { category: german } = await api.getCategory("reis", {
+      locale: "de",
+    });
+    expect(german.richDescription).toContain(
+      "<h2>Reis aus Indien, für jedes Gericht</h2>",
+    );
+
+    // Written in English only: the German shop gets none, never the English.
+    const spices = await api.getCategory("spices", { locale: "en" });
+    expect(spices.category.richDescription).toContain("<h2>Spices");
+    const gewuerze = await api.getCategory("spices", { locale: "de" });
+    expect(gewuerze.category.richDescription).toBeNull();
+    // A sub-category does not take the text of its parent.
+    const basmati = await api.getCategory("basmati-rice", { locale: "en" });
+    expect(basmati.category.richDescription).toBeNull();
+
+    // No other answer carries it: not the sub-categories, not the tree.
+    expect(english.children.length).toBeGreaterThan(0);
+    for (const child of english.children) {
+      expect(child).not.toHaveProperty("richDescription");
+    }
+    const { items } = await api.listCategories({ locale: "en" });
+    for (const item of items) {
+      expect(item).not.toHaveProperty("richDescription");
+    }
+  });
+
   it("lists one card per pack size, the sizes of a product together or in rounds, and names the view", async () => {
     const api = guestApi();
     // No view and no category: one card per product, as before.

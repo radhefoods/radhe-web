@@ -55,6 +55,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Cards follow the page | `ProductCard` takes `headingLevel`: `h3` by default (under the `h2` of a row), `h2` in the product lists, whose cards follow the page's `h1` | `src/components/catalogue/product-card.tsx` |
 | A folding section is a heading | `Disclosure` takes `headingLevel` (`h2` or `h3`) | `src/components/ui/disclosure.tsx` |
 | Texts written by the admin | `LegalText` can step every heading down one level (`demoteHeadings`), so a `#` in a text never becomes a second `h1` | `src/components/legal/legal-text.tsx` |
+| HTML written by the admin | The long description of a category starts at `h2` (the API turns an `h1` into one); its section adds no heading and is named by `aria-label` instead | `src/components/catalogue/category-description.tsx` |
 | A part whose title is not shown | An `sr-only` heading that names its region: the boxes of an order ("Your boxes"), "Delivery and payment" on the product page | `src/components/cart/box-shipping.tsx`, `src/components/catalogue/purchase-info.tsx` |
 | The product headline | One `h1`: the name, and the pack size after it in a quieter tone, as part of the same heading | `PackSizeHeadline` in `src/components/catalogue/product-purchase.tsx` |
 

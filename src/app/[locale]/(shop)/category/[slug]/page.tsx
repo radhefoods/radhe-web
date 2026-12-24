@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
+import { CategoryDescription } from "@/components/catalogue/category-description";
 import { ProductListing } from "@/components/catalogue/product-listing";
 import { LocaleAlternates } from "@/components/shell/locale-switcher";
 import { getCategory } from "@/features/catalogue/data";
@@ -10,6 +11,7 @@ import {
   parseListingState,
   toQueryString,
 } from "@/features/catalogue/listing-state";
+import { descriptionOfPage } from "@/features/catalogue/rich-description";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/locale";
 import type { Locale } from "@/i18n/routing";
@@ -79,11 +81,15 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const locale = await localeOf(params);
   const { slug } = await params;
   const category = await loadCategory(slug, locale);
-  const [t, tNav] = await Promise.all([
+  const [t, tNav, tLegal] = await Promise.all([
     getTranslations("catalogue"),
     getTranslations("nav"),
+    getTranslations("legal"),
   ]);
   const state = parseListingState(await searchParams);
+  // The long description of the admin, in the language of the page: on
+  // the first page of the list only, and not at all when there is none.
+  const description = descriptionOfPage(category.richDescription, state.page);
 
   return (
     <div className="container-page space-y-5 py-5 sm:py-6">
@@ -132,6 +138,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         listName={category.name}
         emptyText={t("emptyCategoryText")}
       />
+
+      {description !== null && (
+        <CategoryDescription
+          html={description}
+          label={t("aboutCategory", { name: category.name })}
+          tableLabel={tLegal("table")}
+        />
+      )}
     </div>
   );
 }

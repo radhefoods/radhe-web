@@ -5,14 +5,14 @@ The lists a visitor browses: all products, the page of a category, and the page 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20, the long description of a category 2026-12-25 |
 | **Pages** | `/en/products` · `/de/produkte`, `/en/category/[slug]` · `/de/kategorie/[slug]`, `/en/categories` · `/de/kategorien` |
 | **Code** | `src/app/[locale]/(shop)/products/page.tsx`, `src/app/[locale]/(shop)/category`, `src/app/[locale]/(shop)/categories`, `src/components/catalogue`, `src/features/catalogue` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
 | **State** | The address bar; nothing is stored |
 | **Texts** | `catalogue`, `filters`, `product`, `nav` |
-| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `e2e/public.spec.ts` ("all categories"), `src/features/catalogue/listing-state.test.ts`, `src/features/catalogue/facets.test.ts`, `src/features/catalogue/categories.test.ts` |
-| **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7), [product-display-order.md](../reference/backend/product-display-order.md) |
+| **Tests** | `e2e/catalogue.spec.ts` ("finding products"), `e2e/public.spec.ts` ("all categories"), `src/features/catalogue/listing-state.test.ts`, `src/features/catalogue/facets.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/rich-description.test.ts` |
+| **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7), [product-display-order.md](../reference/backend/product-display-order.md), [category-descriptions.md](../reference/backend/category-descriptions.md) |
 
 ## What the customer sees
 
@@ -22,7 +22,36 @@ The heading "All products", the line "Everything Radhe Foods has in stock, strai
 
 ### A category page
 
-Breadcrumbs ("Home", the categories above, the category itself, not a link), the category's name as the heading, its description (or, without one, its tagline), its sub-categories as chips with their product counts, then the list. The list holds the products of the category and of its sub-categories.
+Breadcrumbs ("Home", the categories above, the category itself, not a link), the category's name as the heading, its description (or, without one, its tagline), its sub-categories as chips with their product counts, then the list. The list holds the products of the category and of its sub-categories. Below the list and its page numbers, directly above the footer, stands the long description of the category, when the admin wrote one.
+
+### The long description of a category
+
+A long, formatted text the admin writes for a category or a sub-category in a rich text editor, in English and in German (since 2026-12-25; the API has it since 2026-12-24). It arrives as `richDescription` of `GET /v1/store/categories/{slug}`: HTML in the language of the page, or `null`. The short `description` under the heading is another field and is untouched.
+
+| Part | What it is |
+| --- | --- |
+| The section | One pane of `glass-strong` as wide as the list, named "About {name}" · "Über {name}" for a screen reader. It has no heading of its own: the text brings its headings, from `h2` down, under the page's `h1` |
+| The text | A column of at most 60 rem (about 100 characters to a line on a wide screen), from `lg` a little larger and airier, as on the legal pages |
+| Headings | `h2`, `h3`, `h4` in three clear steps (28, 21 and 18 px from `sm`; 24, 19 and 16 px on a phone), in the display type; more room above a heading than below it |
+| Paragraphs, lists | One line of room between them; bullets and numbers in leaf; a list inside a point is indented |
+| Bold, italic, underlined, struck through, sub- and superscript | As set; bold in the darker ink |
+| Links | Leaf, semi-bold, underlined; the line thickens under the pointer. A link with `target="_blank"` opens a new tab and carries the `rel` the API wrote |
+| A quote | A leaf line at its left, the text in ink and a touch larger |
+| A line (`hr`) | A hairline with room above and below |
+| A table | In a box with a hairline and round corners: the caption as its title, the head row on a wash of leaf, hairlines between the rows, the foot row smaller. A header cell is bold |
+| The alignment | `style="text-align:…"` (`left`, `center`, `right` or `justify`) of a paragraph, a heading or a cell takes effect as it is: the shop's Content-Security-Policy allows `style` attributes |
+
+| Case | What happens | Decided by |
+| --- | --- | --- |
+| `richDescription` is `null` (none in this language), or an older API sends no field | Nothing of the section is rendered: no pane, no name, no room | The API says whether there is a text |
+| The text exists in the other language only | No section. The API never sends the other language in its place | The API |
+| Page 2 and after of the list | No section: the text belongs to the category, not to a page of its products (`descriptionOfPage`) | The shop, as the API's document asks |
+| The first page, sorted or filtered | The section shows | The shop |
+| A table wider than the screen | It scrolls sideways inside its box (`rich-text-table`); the page never does. The box takes focus and is named "Table", so the arrow keys scroll it. Words in a cell stay whole | The shop |
+| A long word or address outside a table | It wraps | The shop |
+| A long text | Shown in full. Nothing is folded behind "Read more" | The shop |
+
+The section is rendered by the server component of the page: the whole text is in the HTML the server sends, and the browser loads nothing of it afterwards. The API cleans the HTML with an allow-list, when it stores it and again when it answers, so the shop puts it into the page as it is and adds no cleaning of its own. One thing is added while rendering: every `<table>` gets its scrolling box around it (`withScrollingTables`), because the HTML has no wrappers and a table that scrolls inside itself loses what it is to a screen reader.
 
 ### The list
 
@@ -155,7 +184,7 @@ all categories   GET /v1/store/categories
                  GET /v1/store/products                  per category without a picture (the home page's row request)
 ```
 
-Every answer is cached for 300 seconds under the tag `catalogue`. The list pages are rendered per request (they read the query of the address); the page of all categories is kept for 300 seconds. A failure of the list, the facets or the categories of the page of all categories leads to the error page; a failed count for the "remove this filter" suggestion counts as 0. More in [Rendering and caching](../architecture/rendering-and-caching.md).
+The long description is part of the category's answer: no call of its own. Every answer is cached for 300 seconds under the tag `catalogue`, so a text the admin saved shows after five minutes at most. The list pages are rendered per request (they read the query of the address); the page of all categories is kept for 300 seconds. A failure of the list, the facets or the categories of the page of all categories leads to the error page; a failed count for the "remove this filter" suggestion counts as 0. More in [Rendering and caching](../architecture/rendering-and-caching.md).
 
 A non-empty list carries an `ItemList` block of structured data, a category page a `BreadcrumbList`.
 
@@ -175,13 +204,18 @@ A non-empty list carries an `ItemList` block of structured data, a category page
 - A free price range (slider or two fields): the price filter offers the API's bands.
 - A choice of cards per page, or a switch between grid and list.
 - Filters by `available` or `featured`, which the API accepts and the shop does not offer.
+- "Read more" on a long description of a category: the text shows in full.
+- A long description anywhere but on the category page: the API sends it with one category only, not with the tree, a homepage section or a product.
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
 | `src/app/[locale]/(shop)/products/page.tsx` | "All products" and the search results |
-| `src/app/[locale]/(shop)/category/[slug]/page.tsx` | A category page: breadcrumbs, heading, sub-categories, the list |
+| `src/app/[locale]/(shop)/category/[slug]/page.tsx` | A category page: breadcrumbs, heading, sub-categories, the list, the long description |
+| `src/components/catalogue/category-description.tsx` | `CategoryDescription`: the section with the long description |
+| `src/features/catalogue/rich-description.ts` | `descriptionOfPage` (first page only, none without a text), `withScrollingTables` (the box around a table) |
+| `src/app/globals.css` (`rich-text`) | The look of every element of the text |
 | `src/app/[locale]/(shop)/categories/page.tsx` | The page of all categories: the heading and the categories with products |
 | `src/components/catalogue/category-directory.tsx` | `CategoryDirectory`: the grid of that page and its cards (`DirectoryCard`) |
 | `src/components/catalogue/category-picture.tsx` | `CategoryPicture`: the tile of a category (picture, stand-in, icon or mark), shared with `CategoryCard`; `PictureTile` under it, shared with the brand card of the home page |

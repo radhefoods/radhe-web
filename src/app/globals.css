@@ -1046,6 +1046,190 @@
   animation: shimmer 1.8s ease-in-out infinite;
 }
 
+/* A text the admin wrote in a rich text editor and the API sends as
+   cleaned HTML (the long description of a category): headings from `h2`
+   down, paragraphs, lists, links, quotes, lines and tables. The HTML has
+   no classes, so its elements are styled here, in the type and the
+   colours of the shop. The alignment of a paragraph, a heading or a cell
+   arrives as `style="text-align:…"` and wins over everything below.
+
+   Long words and addresses wrap. A table stands in a box of its own
+   (`rich-text-table`, written by `withScrollingTables`) and scrolls
+   sideways in it when it is wider than the screen. */
+@utility rich-text {
+  color: var(--color-ink-muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  & :where(h2, h3, h4) {
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  & h2 {
+    margin-top: 2.25rem;
+    font-size: 1.5rem;
+  }
+
+  & h3 {
+    margin-top: 1.75rem;
+    font-size: 1.1875rem;
+  }
+
+  & h4 {
+    margin-top: 1.5rem;
+    font-size: 1rem;
+  }
+
+  @media (width >= 40rem) {
+    & h2 {
+      font-size: 1.75rem;
+    }
+
+    & h3 {
+      font-size: 1.3125rem;
+    }
+
+    & h4 {
+      font-size: 1.125rem;
+    }
+  }
+
+  & :where(p, ul, ol, blockquote, .rich-text-table) {
+    margin-top: 1rem;
+  }
+
+  /* A heading and what it stands over belong together. */
+  & :where(h2, h3, h4) + :where(p, ul, ol, blockquote, .rich-text-table) {
+    margin-top: 0.625rem;
+  }
+
+  & :where(strong, th) {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  & a {
+    color: var(--color-leaf-700);
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+
+    &:hover {
+      color: var(--color-leaf-800);
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  & ul {
+    padding-left: 1.375rem;
+    list-style: disc;
+  }
+
+  & ol {
+    padding-left: 1.5rem;
+    list-style: decimal;
+  }
+
+  & li {
+    margin-top: 0.375rem;
+    padding-left: 0.25rem;
+
+    &::marker {
+      color: var(--color-leaf-600);
+      font-weight: 600;
+    }
+  }
+
+  /* An editor writes the text of a point as a paragraph of its own. */
+  & li > :where(p, ul, ol) {
+    margin-top: 0.375rem;
+  }
+
+  & li > p:first-child {
+    margin-top: 0;
+  }
+
+  & blockquote {
+    border-left: 3px solid var(--color-leaf-500);
+    border-radius: 2px;
+    padding: 0.125rem 0 0.125rem 1.125rem;
+    color: var(--color-ink);
+    font-size: 1.0625em;
+  }
+
+  & hr {
+    margin-block: 2rem;
+    border: 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  & .rich-text-table {
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: rgb(255 255 255 / 0.6);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  /* In a table a word stays whole: the table scrolls instead. */
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    overflow-wrap: normal;
+  }
+
+  & caption {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  & :where(th, td) {
+    min-width: 6rem;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & thead :where(th, td) {
+    border-bottom-color: var(--color-line-strong);
+    background: rgb(228 243 234 / 0.55);
+  }
+
+  & tfoot :where(th, td) {
+    color: var(--color-ink-subtle);
+    font-size: 0.875rem;
+  }
+
+  & :where(tbody, tfoot):last-child > tr:last-child > :where(th, td),
+  & table > tr:last-child > :where(th, td) {
+    border-bottom: 0;
+  }
+
+  /* The first and the last element sit on the edges of the text, also
+     inside a quote and a cell. */
+  & > :first-child,
+  & :where(blockquote, li, th, td) > :first-child {
+    margin-top: 0;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+}
+
 /* A `details` whose content glides open and shut: its height runs from 0
    to its own size and the text fades in, where the browser can animate
    `::details-content` to `auto` (Chrome 131+; the others open at once).

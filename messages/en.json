@@ -191,6 +191,7 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {total}",
+    "aboutCategory": "About {name}",
     "categoryDescription": "{name} from Radhe Foods. Order online, pay at checkout, delivered across Germany.",
     "productDescription": "Order {name} online at Radhe Foods. Indian groceries from stock, paid at checkout, delivered across Germany."
   },

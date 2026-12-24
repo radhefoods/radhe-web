@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-25 | The long description of a category below its list: the API's cleaned HTML as it is, on the first page only, a table in its own scrolling box, a column of 60 rem, no "Read more" |
 | 2026-12-24 | Late night: who a discount code is for. The API's sentences for a refusal, the way to the sign-in, a guest's confirmation of the email address at the discount field; only a code for some email addresses is priced with the address |
 | 2026-12-24 | Night: the chosen address card of the checkout has one leaf border of 2 px and no ring around it; the same cards of the account wait for the owner's word |
 | 2026-12-24 | Evening: the withdrawal page as one centred column without the "other ways" and without the copy button; the footer's column "About us & FAQ" with five links in the owner's order and no link twice; one leaf line of 2 px as the focus of every field, set by one rule, with no ring and no glow |

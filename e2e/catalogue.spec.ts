@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cartControl, signupCode } from "./helpers";
 
@@ -1258,6 +1259,135 @@ test.describe("finding products", () => {
       .click();
     await expect(page).toHaveURL(/\/en\/category\/masala-blends$/);
     await expect(card(page, "Cumin Seeds")).toHaveCount(0);
+  });
+
+  test("a category shows the admin's long description below its list, in the HTML the server sends", async ({
+    page,
+  }) => {
+    // The first HTML of the page, before a script ran: the whole text, in
+    // the language of the page, under the one `h1` of the page.
+    const source = async (path: string) =>
+      (await page.request.get(path)).text();
+    const english = await source("/en/category/rice");
+    expect(english).toContain("<h2>Rice from India, for every dish</h2>");
+    expect(english).toContain(
+      '<p style="text-align:justify">Store rice in a dry, cool place',
+    );
+    expect(english).toContain("Let the rice rest for 5 minutes");
+    expect(english.match(/<h1[\s>]/g)).toHaveLength(1);
+    const german = await source("/de/kategorie/reis");
+    expect(german).toContain("<h2>Reis aus Indien, für jedes Gericht</h2>");
+    expect(german).not.toContain("Rice from India");
+    // Written in English only: the German page has no section, and the
+    // English text does not stand in. A category without one has none.
+    expect(await source("/en/category/spices")).toContain(
+      "<h2>Spices, whole and ground</h2>",
+    );
+    for (const path of [
+      "/de/kategorie/gewuerze",
+      "/en/category/basmati-rice",
+    ]) {
+      const html = await source(path);
+      expect(html).not.toContain("rich-text");
+      expect(html).not.toContain("Spices, whole and ground");
+    }
+
+    await page.goto("/en/category/rice");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rice");
+    const about = page.getByRole("region", { name: "About Rice", exact: true });
+    await expect(about).toBeVisible();
+    // Below the list, above the footer.
+    const edges = async (locator: Locator) => {
+      const box = (await locator.boundingBox())!;
+      return { top: box.y, bottom: box.y + box.height };
+    };
+    const section = await edges(about);
+    expect(section.top).toBeGreaterThanOrEqual(
+      (await edges(page.getByRole("article").last())).bottom,
+    );
+    expect(section.bottom).toBeLessThanOrEqual(
+      (await edges(page.getByRole("contentinfo"))).top,
+    );
+
+    // The text brings its headings, from the second level down.
+    await expect(
+      about.getByRole("heading", {
+        level: 2,
+        name: "Rice from India, for every dish",
+      }),
+    ).toBeVisible();
+    await expect(
+      about.getByRole("heading", { level: 3, name: "How to cook basmati" }),
+    ).toBeVisible();
+    await expect(
+      about.getByRole("heading", { level: 4, name: "Water and time" }),
+    ).toBeVisible();
+    await expect(about.getByRole("listitem")).toHaveCount(6);
+    // The alignment the admin set takes effect.
+    await expect(about.getByText("Looking for one kind?")).toHaveCSS(
+      "text-align",
+      "center",
+    );
+    await expect(about.getByText("are per pack.")).toHaveCSS(
+      "text-align",
+      "right",
+    );
+    await expect(about.getByText("Store rice in a dry")).toHaveCSS(
+      "text-align",
+      "justify",
+    );
+    await expect(about.getByRole("columnheader", { name: "Water" })).toHaveCSS(
+      "text-align",
+      "right",
+    );
+    // Links stay as they are, and look like links.
+    const inside = about.getByRole("link", { name: "basmati rice" });
+    await expect(inside).toHaveAttribute("href", "/en/category/basmati-rice");
+    await expect(inside).toHaveCSS("text-decoration-line", "underline");
+    const outside = about.getByRole("link", { name: /wikipedia/ });
+    await expect(outside).toHaveAttribute("target", "_blank");
+    await expect(outside).toHaveAttribute("rel", "noopener noreferrer");
+
+    // The table is a table, in a box that scrolls sideways when the table
+    // is wider than the screen; the page itself never does.
+    await expect(
+      about.getByRole("table", { name: "For 1 cup of rice in a covered pot" }),
+    ).toBeVisible();
+    const box = about.getByRole("group", { name: "Table" });
+    const widths = await box.evaluate((element) => ({
+      content: element.scrollWidth,
+      room: element.clientWidth,
+      scrolls: getComputedStyle(element).overflowX,
+    }));
+    expect(widths.scrolls).toBe("auto");
+    if ((page.viewportSize()?.width ?? 0) < 500) {
+      expect(widths.content).toBeGreaterThan(widths.room);
+    }
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+
+    const { violations } = await new AxeBuilder({ page })
+      .include("[aria-label='About Rice']")
+      .analyze();
+    expect(violations).toEqual([]);
+
+    // A sorted or filtered first page keeps the text; a category without
+    // one has no section, no box and no heading of it.
+    await page.goto("/en/category/rice?sort=name");
+    await expect(about).toBeVisible();
+    await page.goto("/en/category/basmati-rice");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Basmati Rice",
+    );
+    await expect(page.locator(".rich-text")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "About Basmati Rice", exact: true }),
+    ).toHaveCount(0);
   });
 });
 

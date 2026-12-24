@@ -755,6 +755,8 @@ export function categoryDetail(
 ): CategoryDetail {
   return {
     ...categoryView(record, locale),
+    // The text of the language asked for, or none: never the other one.
+    richDescription: record.richDescription?.[locale] ?? null,
     breadcrumbs: breadcrumbsOf(record, locale),
   };
 }

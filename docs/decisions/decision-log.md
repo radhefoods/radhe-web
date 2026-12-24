@@ -2,6 +2,31 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The long description of a category, below its list (2026-12-25)
+
+The brief (`radhe-api/docs/integration/prompts/retail-website-category-description.md`, pasted by the owner): "On 2026-12-24 the API (radhe-api) gave every category and sub-category a long, formatted description written by the admin: richDescription of GET /v1/store/categories/{slug}, HTML in the language of the request, or null. Show it on the category page that exists. Extend the page; do not rebuild it." What the customer sees is in [Catalogue](../features/catalogue.md#the-long-description-of-a-category).
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "a section below the product list and its page numbers, directly above the footer" | `CategoryDescription`, the last child of the category page, after `ProductListing` | – |
+| "with richDescription: null render nothing of the section" | `descriptionOfPage` answers `null`, and the page renders no element | A missing field (an API from before 2026-12-24) and a text of blanks read as none too |
+| "Rendered on the server … Nothing of it is fetched by the browser afterwards" | A server component inside the server component of the page; the text is part of the category's answer, which the page loads anyway | – |
+| "render the section on the first page of the category only" | `page > 1` gives none. A sorted or filtered first page keeps it | The brief names the pages, not the views |
+| "Do not wrap the text in another heading" | The section has `aria-label` "About {name}" · "Über {name}" and no heading | A section needs a name to be a landmark; a heading would stand between the `h1` and the admin's `h2` |
+| "The alignment arrives as style=… If the Content-Security-Policy of the shop forbids inline styles, turn these four values into classes" | Left as sent | `style-src` of the shop holds `'unsafe-inline'` (`next.config.ts`): React's own `style` attributes need it |
+| "A table wider than the screen scrolls sideways inside the section" | Every `<table>` gets a box around it while the server renders (`withScrollingTables`): it scrolls, takes focus and is named "Table" | See below |
+| "Typography and spacing … in the glass style of the page" | One utility, `rich-text`, on a pane of `glass-strong` | The pane the legal texts stand on; the elements have no classes, so they are styled from their container |
+
+**Decided while building.**
+
+- **The HTML goes into the page as it is, except for the box of a table.** The brief says the HTML "is put into the page as it is", and the shop cleans, cuts and rewrites nothing. A table cannot scroll inside itself without `display: block`, which takes away what it is to a screen reader in some browsers and leaves it no keyboard access; the box is the way `LegalText` does it for the Markdown texts. The text of the admin cannot match: a `<table` typed into the editor arrives as `&lt;table`. HTML whose tables do not pair up is left untouched.
+- **A column of 60 rem, not the width of the pane.** The brief asks for a "readable line length"; the legal pages run as wide as the page because the owner asked for that there (2026-12-20). 60 rem with the larger type from `lg` is about 100 characters to a line: wider than a book, narrower than the legal pages. It is one class of `CategoryDescription`.
+- **No "Read more".** The brief allows it ("If a long text is shortened …"). The text shows in full: nothing is hidden from a reader or a search engine, and the section needs no script.
+- **Words in a table stay whole**, so a narrow column does not break a word into letters: the table scrolls instead. Outside a table a long word or address wraps.
+- **Page 2 is tested as a rule, not in a browser.** No category of the mock has more than 24 cards, so the first-page rule is a function with a unit test.
+
+**Not built.** "Read more"; a description on any other page (the API sends it with one category only).
+
 ## Who a discount code is for: the API's sentences, the way to the sign-in, a guest's confirmation of the email address (2026-12-24, late night)
 
 The brief (`radhe-api/docs/integration/prompts/retail-website-discount-customer-eligibility.md`, pasted by the owner): "On 2026-12-24 the API added customer eligibility to discount codes: a code is for all customers (as every code until now), for customers with an account, or for some email addresses. The API decides; the shop explains the answer and, for a guest, lets them confirm the email address. Extend the discount field of the checkout page; do not rebuild it." And: "Never compute a discount in the shop. Reuse the discount field, form fields and API client the checkout has. No new package." The two backend documents of the same day were in the working tree and are committed with this round ([reference/backend](../reference/backend/README.md)). What the shop does now is in [discount codes](../features/discount-codes.md#who-a-code-is-for).

@@ -70,7 +70,7 @@ Section 6, and [legal-pages.md](../reference/backend/legal-pages.md). The settin
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
 | `GET /v1/store/categories` | `serverApi.listCategories` | – | `{ items: Category[] }` | none | `src/features/catalogue/data.ts`, `src/app/sitemap.ts` |
-| `GET /v1/store/categories/{slug}` | `serverApi.getCategory` | – | `{ category: CategoryDetail }` | none | `src/features/catalogue/data.ts` |
+| `GET /v1/store/categories/{slug}` | `serverApi.getCategory` | – | `{ category: CategoryDetail }`, with `richDescription` (the long description: cleaned HTML in the language of the request, or `null`; [Catalogue](../features/catalogue.md#the-long-description-of-a-category)) | none | `src/features/catalogue/data.ts` |
 | `GET /v1/store/products` | `serverApi.listProducts`, `api.listProducts` | Query: `ProductQuery` | `ProductList` | none | `src/features/catalogue/data.ts`, `src/app/sitemap.ts`, `src/components/shell/search-form.tsx` (the suggestions of the empty field), `src/components/home/category-row.tsx` |
 | `GET /v1/store/products/facets` | `serverApi.getProductFacets`, `api.getProductFacets` | Query: `ProductQuery` without `page`, `limit`, `sort`, `view` | `ProductFacets` | none | `src/features/catalogue/data.ts` |
 | `GET /v1/store/search/suggest` | `api.suggestSearch` | Query: `SuggestQuery` (`q` 2 to 80 characters; `limit` 0 to 12; `terms`, `categories`, `brands` 0 to 10) | `SearchSuggestions` | none | `src/components/shell/search-form.tsx` ([Search](../features/search.md)) |

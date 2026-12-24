@@ -459,6 +459,15 @@ export interface Breadcrumb {
 }
 
 export interface CategoryDetail extends Category {
+  /**
+   * The long description the admin wrote in a rich text editor (doc
+   * category-descriptions): HTML in the language of the request, cleaned
+   * by the API, or `null` when the category has none in that language. A
+   * text of the other language never stands in its place. Only
+   * `GET /v1/store/categories/{slug}` carries it; an API from before
+   * 2026-12-24 sends no such field, which reads as none.
+   */
+  richDescription: string | null;
   breadcrumbs: Breadcrumb[];
 }
 
