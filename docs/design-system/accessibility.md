@@ -13,18 +13,20 @@ One visible focus style everywhere, for keyboard users, set in the base layer of
 }
 ```
 
-A component never removes it. Where the standard outline would be cut or lost, it is moved, not dropped:
+A component never removes it. Where the standard outline would be cut or lost, it is moved, not dropped.
+
+**Fields.** A field that takes text, a textarea and a select show the focus as the search field of the header does (owner, 2026-12-24): one leaf line of 2 px along the edge of the field, in the place of its border, and nothing around it, neither a ring nor a glow. A second rule of the base layer in `globals.css` does it for every such field of the shop, also one that is added later: the outline is 2 px wide and stands 2 px inside the edge (`outline-offset: -2px`), so it lies over the border instead of around it, takes no room (nothing moves when a field gets or loses the focus), follows the corners, and is drawn on a screen that sets its own colours. A refused field (`aria-invalid`) has the line in `red-600`. At rest the outline is there and transparent, so that its colour fades in over 200 ms where the field names `outline-color` in its transition (`controlStyles`, `compactInput`); not under forced colours, where a transparent outline is drawn. Checkboxes, radio buttons, file inputs and buttons keep the outline above. Before that day a field had its leaf border and the standard outline around it, which read as two borders.
 
 | Case | What is done | File |
 | --- | --- | --- |
-| A text field | The border turns leaf and the outline stays, at `outline-offset-1` | `src/components/ui/field.tsx` |
+| A field that takes text, a textarea, a select | The line of the rule above, on the field itself | `src/app/globals.css`, `src/components/ui/field.tsx` |
 | The eye button inside a password field | The outline is drawn inside the button (`outline-offset-[-3px]`) | `src/components/ui/password-field.tsx` |
 | A linked banner in a clipped, rounded box | Inside the picture (`outline-offset-[-4px]`) | `src/components/home/hero-carousel.tsx` |
 | The search field of the header | One leaf line of 2 px along the edge of the field, in the place of its hairline, with a white fill (`leaf-600` on white, 5.3 : 1 by the values of the tokens). The outline itself is transparent, so a screen that draws no shadows (forced colours) still shows it. Until 2026-12-07 the mark was a violet outline around a band of colours | `src/components/shell/search-form.tsx` |
-| The newsletter field of the footer | The pill around the envelope, the input and the round button draws the mark of the field, since the input has no edge of its own: a leaf line of 2 px inside the pill and a soft leaf ring of 4 px around it, on white; red in the place of leaf while the address is refused. The outline of the input is transparent, so a screen that draws no shadows (forced colours) still shows it. The button inside the pill shows the page's own outline when the keyboard is on it | `src/components/shell/newsletter-band.tsx` |
-| The boxes of an emailed code | The input lies unseen over the boxes and has no outline of its own; the box that takes the next digit draws the mark: a leaf line of 2 px inside it, a soft leaf ring of 4 px around it, on white | `src/components/ui/code-field.tsx` |
+| The newsletter field of the footer | The pill around the envelope, the input and the round button draws the mark of the field, since the input has no edge of its own: a leaf line of 2 px inside the pill, on white, and nothing around it (a soft ring of 4 px until 2026-12-24); red in the place of leaf while the address is refused. The outline of the input is transparent, so a screen that draws no shadows (forced colours) still shows it. The button inside the pill shows the page's own outline when the keyboard is on it | `src/components/shell/newsletter-band.tsx` |
+| The boxes of an emailed code | The input lies unseen over the boxes and has no outline of its own; the box that takes the next digit draws the mark: a leaf line of 2 px inside it, on white (with a soft ring of 4 px around it until 2026-12-24) | `src/components/ui/code-field.tsx` |
 | The link on the green cover of the sign-in pages | The outline is white (`focus-visible:outline-white`) | `src/components/auth/auth-page.tsx` |
-| The search field of the blog | A quieter outline (`leaf-600` at 40%, offset 0) with a white fill and a deeper shadow | `src/components/blog/blog-listing.tsx` |
+| The search field of the blog | The line of every field; it takes the place of the hairline around the pill, which is a shadow and goes while the field has the focus. Until 2026-12-24 a quieter outline (`leaf-600` at 40%) with a deeper shadow | `src/components/blog/blog-listing.tsx` |
 | An input that is invisible over its drawing (a star, a switch) | The label draws the outline: `has-focus-visible:outline-*` | `src/components/account/star-picker.tsx` |
 | A panel that takes focus only to keep itself open | `outline-none` with `tabIndex={-1}`; it is not a tab stop | `src/components/shell/category-nav.tsx` |
 

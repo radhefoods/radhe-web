@@ -295,8 +295,8 @@
   "footer": {
     "about": "Shop authentic Indian and South Asian groceries online at Radhe Foods, with delivery across Germany.",
     "shop": "Shop",
-    "aboutUs": "About Us",
-    "aboutLink": "About Radhe Foods",
+    "aboutUs": "About Us & FAQ",
+    "aboutLink": "About Radhe",
     "reviews": "Reviews",
     "rights": "© {year} Radhe Foods",
     "priceNote": "All prices include tax.",
@@ -1364,7 +1364,7 @@
   },
   "withdraw": {
     "title": "Withdraw from a contract",
-    "metaDescription": "Withdraw from a purchase at Radhe Foods: name your order and send us your withdrawal. With the ways to do it and what happens next.",
+    "metaDescription": "Withdraw from a purchase at Radhe Foods: name your order and send us your withdrawal by email. You do not have to give a reason.",
     "intro": "You want to withdraw from a purchase at Radhe Foods? Name your order here and send us your withdrawal. You do not have to give a reason.",
     "conditions": "How long you can withdraw, which goods are excluded and how you get your money back is in our <link>right of withdrawal</link>.",
     "formTitle": "Your withdrawal",
@@ -1379,9 +1379,7 @@
     "goodsHint": "Leave this empty to withdraw from the whole order.",
     "submit": "Confirm withdrawal",
     "mailNote": "This opens your email program with your withdrawal written out and addressed to {email}. Your withdrawal is declared once you send that email.",
-    "copy": "Copy the text instead",
-    "copied": "Copied. Send the text to {email} from your mailbox.",
-    "opened": "Your email program should open now with the text below. Your withdrawal is declared once you send that email.",
+    "opened": "Your email program should open now with the text below. If it does not, send this text to {email} from your mailbox. Your withdrawal is declared once that email is sent.",
     "textTitle": "The text of your withdrawal",
     "subject": "Withdrawal from contract, order {orderNumber}",
     "statement": "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
@@ -1392,16 +1390,7 @@
     "lineEmail": "Email address of the order: {value}",
     "lineDate": "Date: {value}",
     "noEmail": "We cannot show our email address right now. You find our contact details in the <link>legal notice</link>.",
-    "otherTitle": "Other ways to withdraw",
-    "accountTitle": "With your account",
-    "accountText": "Signed in, you can ask for the return of a delivered order on the page of that order.",
-    "accountLink": "To your orders",
-    "postTitle": "By letter",
-    "postText": "A letter is a valid withdrawal too. Our address is in the legal notice.",
-    "postLink": "Legal notice",
-    "nextTitle": "What happens next",
-    "nextText": "The right of withdrawal says how the goods come back to us and when you get your money back.",
-    "nextLink": "Right of withdrawal"
+    "letterNote": "A letter is a valid withdrawal too. Our postal address is in the <link>legal notice</link>."
   },
   "faq": {
     "title": "Questions and answers",

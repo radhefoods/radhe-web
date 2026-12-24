@@ -10,7 +10,7 @@ Where a visitor learns how the shop works and what delivery costs, and every way
 | **Code** | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx`, `src/app/[locale]/(shop)/about-us/page.tsx`, `src/config/env.ts` |
 | **API** | [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Rewards](../api/endpoints.md#rewards) |
 | **State** | None |
-| **Texts** | `help`; `about`; the three steps from `home`; the coins block from `rewards`; the columns "About us" and "Support" from `footer` |
+| **Texts** | `help`; `about`; the three steps from `home`; the coins block from `rewards`; the columns "About us & FAQ" and "Support" from `footer` |
 | **Tests** | `e2e/public.spec.ts` ("help and legal pages", "the pages the footer got on 2026-12-24"), `e2e/footer.spec.ts`, `e2e/accessibility.spec.ts` |
 | **Backend reference** | Section 6 of [reference/backend/store-api.md](../reference/backend/store-api.md), [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), [reference/backend/rewards.md](../reference/backend/rewards.md) |
 
@@ -20,8 +20,8 @@ Where a visitor learns how the shop works and what delivery costs, and every way
 
 | Place | Links |
 | --- | --- |
-| The footer, column "About us" | "About Radhe Foods", "Reviews" |
-| The footer, column "Support" | The email address and the phone number, "FAQ", "Your account" |
+| The footer, column "About us & FAQ" | "About Radhe", "FAQ", "Reviews", "Blog", "Your account" |
+| The footer, column "Support" | The email address and the phone number |
 | The hero of the home page | "How it works" |
 | The product page (`src/components/catalogue/purchase-info.tsx`) | "Delivery and payment" |
 | "About us" | "How ordering works" (to "How it works"), "Delivery and payment", "Legal Guarantee", "FAQ" |
@@ -54,7 +54,7 @@ These six are texts of the shop in `messages/en.json` and `messages/de.json`; th
 
 ### About us
 
-`src/app/[locale]/(shop)/about-us/page.tsx` (owner, 2026-12-24), the page behind "About Radhe Foods" in the footer: what Radhe Foods is, what it is for and what it promises its customers, written for visitors and for the search and answer engines that describe the shop. From top to bottom:
+`src/app/[locale]/(shop)/about-us/page.tsx` (owner, 2026-12-24), the page behind "About Radhe" in the footer: what Radhe Foods is, what it is for and what it promises its customers, written for visitors and for the search and answer engines that describe the shop. From top to bottom:
 
 | Part | Content | From |
 | --- | --- | --- |
@@ -155,6 +155,6 @@ Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and
 | `src/components/rewards/rewards-rules.tsx` | The rules of the coins programme as shown on "How it works" |
 | `src/app/[locale]/(shop)/about-us/page.tsx` | "About us": its parts, the figures and details of the settings, its structured data |
 | `src/features/footer/contact.ts` | `footerContact`: the email address, the phone number, the times and the address from the settings |
-| `src/components/shell/footer.tsx` | The columns "About us" and "Support" |
+| `src/components/shell/footer.tsx` | The columns "About us & FAQ" and "Support" |
 | `src/config/env.ts` | `supportEmail`, `features.whatsapp`, `isFeatureEnabled` |
 | `src/lib/seo/json-ld.tsx` | `organizationJsonLd`: the one place the support address is used. `aboutPageJsonLd` and `faqPageJsonLd`: the structured data of "About us" |

@@ -86,14 +86,30 @@ test.describe("help and legal pages", () => {
       "Accessibility",
       "Legal notice",
     ]);
-    // "About us" has its page; the two help pages of before are no longer
-    // linked here, and the FAQ and the account stand under "Support".
+    // "About us & FAQ" holds the owner's five links in the owner's order
+    // (2026-12-24, evening); the range is the products and the categories.
+    // Each page has one link in the footer: the blog, the FAQ and the
+    // account moved here and stand nowhere else.
     const footer = page.getByRole("contentinfo");
+    const about = footer.getByRole("navigation", { name: "About Us & FAQ" });
+    await expect(about.getByRole("link")).toHaveText([
+      "About Radhe",
+      "FAQ",
+      "Reviews",
+      "Blog",
+      "Your account",
+    ]);
     await expect(
-      footer
-        .getByRole("navigation", { name: "About Us" })
-        .getByRole("link", { name: "About Radhe Foods" }),
+      about.getByRole("link", { name: "About Radhe" }),
     ).toHaveAttribute("href", "/en/about-us");
+    await expect(
+      footer.getByRole("navigation", { name: "Shop" }).getByRole("link"),
+    ).toHaveText(["All products", "All categories"]);
+    for (const once of ["FAQ", "Reviews", "Blog", "Your account"]) {
+      await expect(
+        footer.getByRole("link", { name: once, exact: true }),
+      ).toHaveCount(1);
+    }
     await expect(
       footer.getByRole("link", { name: "Withdraw from a contract" }),
     ).toHaveAttribute("href", "/en/withdraw-from-contract");
@@ -105,6 +121,14 @@ test.describe("help and legal pages", () => {
         "Shop authentic Indian and South Asian groceries online at Radhe Foods, with delivery across Germany.",
       ),
     ).toBeVisible();
+
+    await page.goto("/de");
+    await expect(
+      page
+        .getByRole("contentinfo")
+        .getByRole("navigation", { name: "Über uns & FAQ" })
+        .getByRole("link"),
+    ).toHaveText(["Über Radhe", "FAQ", "Bewertungen", "Blog", "Mein Konto"]);
   });
 
   test("the footer says how to reach Radhe Foods, and copies it", async ({
@@ -1016,10 +1040,8 @@ test.describe("the pages the footer got on 2026-12-24", () => {
 
   test("Withdraw from a contract writes the withdrawal out and hands it to the email program", async ({
     page,
-    context,
   }) => {
     const missing = missingTexts(page);
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/en/withdraw-from-contract");
     await expect(
       page.getByRole("heading", { level: 1, name: "Withdraw from a contract" }),
@@ -1030,9 +1052,33 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await expect(
       main.getByRole("link", { name: "right of withdrawal", exact: true }),
     ).toHaveAttribute("href", "/en/legal/withdrawal");
+    // One column with the form (owner, 2026-12-24, evening): the cards of
+    // the other ways and the button that copied the text are gone. The
+    // letter keeps its line, with the way to the postal address.
+    await expect(
+      main.getByRole("heading", { name: "Other ways to withdraw" }),
+    ).toHaveCount(0);
     await expect(
       main.getByRole("link", { name: "To your orders" }),
-    ).toHaveAttribute("href", "/en/account/orders");
+    ).toHaveCount(0);
+    await expect(
+      main.getByRole("button", { name: "Copy the text instead" }),
+    ).toHaveCount(0);
+    await expect(main.getByRole("button")).toHaveText(["Confirm withdrawal"]);
+    await expect(
+      main.getByText("A letter is a valid withdrawal too."),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "legal notice", exact: true }),
+    ).toHaveAttribute("href", "/en/legal/imprint");
+    // The form stands in the middle of the page.
+    const card = await main
+      .getByRole("region", { name: "Your withdrawal" })
+      .boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    if (!card) throw new Error("the form has no box");
+    expect(Math.abs(card.x + card.width / 2 - width / 2)).toBeLessThan(8);
+    expect(card.width).toBeLessThanOrEqual(640);
     // Said before the button is pressed: the email is the declaration.
     await expect(
       main.getByText(
@@ -1050,7 +1096,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
         return null;
       };
     });
-    const copy = main.getByRole("button", { name: "Copy the text instead" });
+    const confirm = main.getByRole("button", { name: "Confirm withdrawal" });
     const name = main.getByRole("textbox", { name: "Full name" });
     const order = main.getByRole("textbox", { name: "Order number" });
     const email = main.getByRole("textbox", {
@@ -1059,7 +1105,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
 
     // Nothing is written out of an empty form: each field says what it
     // misses, and the first of them has the focus.
-    await copy.click();
+    await confirm.click();
     await expect(main.getByText("Please enter your name.")).toBeVisible();
     await expect(
       main.getByText("Please enter the number of your order."),
@@ -1070,21 +1116,32 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await expect(main.getByText("The text of your withdrawal")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { handed: string[] }).handed,
+      ),
+    ).toEqual([]);
 
     await name.fill("Gita Patel");
     await order.fill("RF-1085");
     await email.fill("gita@example.com");
-    await copy.click();
+    await confirm.click();
     await expect(main.getByText("Please enter your name.")).toHaveCount(0);
+    // Said once the email program was handed the text: what to do where
+    // none opens. The text stands on the page for that.
     await expect(
       main.getByText(
-        "Copied. Send the text to info@radhefoods.de from your mailbox.",
+        "Your email program should open now with the text below. If it does not, send this text to info@radhefoods.de from your mailbox. Your withdrawal is declared once that email is sent.",
       ),
     ).toBeVisible();
-    // A clipboard of Windows ends its lines its own way.
-    const text = (
-      await page.evaluate(() => navigator.clipboard.readText())
-    ).replace(/\r\n/g, "\n");
+    const first = new URL(
+      (
+        await page.evaluate(
+          () => (window as unknown as { handed: string[] }).handed,
+        )
+      )[0],
+    );
+    const text = first.searchParams.get("body") ?? "";
     expect(text.split("\n").slice(0, 6)).toEqual([
       "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
       "",
@@ -1103,12 +1160,12 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await main
       .getByRole("textbox", { name: "Goods you withdraw from (optional)" })
       .fill("1 x Basmati Rice (5kg)");
-    await main.getByRole("button", { name: "Confirm withdrawal" }).click();
+    await confirm.click();
     const handed = await page.evaluate(
       () => (window as unknown as { handed: string[] }).handed,
     );
-    expect(handed).toHaveLength(1);
-    const mail = new URL(handed[0]);
+    expect(handed).toHaveLength(2);
+    const mail = new URL(handed[1]);
     expect(mail.protocol).toBe("mailto:");
     expect(mail.pathname).toBe("info@radhefoods.de");
     expect(mail.searchParams.get("subject")).toBe(
@@ -1118,11 +1175,6 @@ test.describe("the pages the footer got on 2026-12-24", () => {
       "Goods: 1 x Basmati Rice (5kg)",
     );
     expect(mail.searchParams.get("body")).toContain("Name: Gita Patel");
-    await expect(
-      main.getByText(
-        "Your email program should open now with the text below. Your withdrawal is declared once you send that email.",
-      ),
-    ).toBeVisible();
     await expect(main.locator("#withdraw-text")).toContainText(
       "Goods: 1 x Basmati Rice (5kg)",
     );

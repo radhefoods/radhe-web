@@ -18,7 +18,7 @@ import { formatMoney } from "@/lib/format/money";
  * where a smaller one makes iOS zoom. Shared with the coins (REWARDS 8).
  */
 export const compactInput =
-  "border-line-strong text-ink placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 disabled:bg-cloud disabled:text-ink-subtle min-h-10 min-w-0 flex-1 rounded-full border-[1.5px] bg-white/90 px-3.5 text-base transition-[border-color,box-shadow] duration-200 focus-visible:outline-offset-1 aria-invalid:border-red-600 aria-invalid:bg-red-50 sm:text-sm";
+  "border-line-strong text-ink placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 disabled:bg-cloud disabled:text-ink-subtle min-h-10 min-w-0 flex-1 rounded-full border-[1.5px] bg-white/90 px-3.5 text-base transition-[border-color,outline-color,box-shadow] duration-200 aria-invalid:border-red-600 aria-invalid:bg-red-50 sm:text-sm";
 
 /**
  * The discount code of the checkout page (doc 9.6): a field with "Apply"

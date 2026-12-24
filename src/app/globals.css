@@ -434,6 +434,60 @@
     outline-offset: 2px;
   }
 
+  /* A field that takes text, a textarea and a select: one leaf line of
+     2 px along the edge of the field, in the place of its border, as the
+     search field of the header draws it (owner, 2026-12-24). The line is
+     the outline, moved inside the edge: it covers the border instead of
+     standing around it as a second one, takes no room, follows the
+     corners, and is still there on a screen that draws its own colours.
+     A refused field keeps its red.
+
+     At rest the line is there and clear, so that its colour can fade in
+     (the fields name `outline-color` in their transitions). Not under
+     forced colours, where a clear outline is drawn.
+
+     `:where()` keeps the rules as light as the one above: a utility class
+     (`outline-hidden` on a field whose pill draws the line) still wins. */
+  @media not (forced-colors: active) {
+    :where(input, textarea, select):where(
+      :not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+      )
+    ) {
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+    }
+  }
+
+  :where(input, textarea, select):where(
+      :not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+      )
+    ):focus-visible {
+    outline: 2px solid var(--color-leaf-600);
+    outline-offset: -2px;
+  }
+
+  :where(input, textarea, select):where([aria-invalid="true"]):focus-visible {
+    outline-color: var(--color-red-600);
+  }
+
   ::selection {
     background: var(--color-wheat-100);
   }

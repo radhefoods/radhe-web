@@ -116,7 +116,7 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             the outline of the field: leaf while the field has the focus,
             red while the address is refused. The button shows its own
             outline when the keyboard is on it. */}
-        <span className="ease-glass flex h-[3.25rem] min-w-0 items-center gap-2.5 rounded-full bg-white/82 pr-1.5 pl-4 shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.14)] transition-[background-color,box-shadow] duration-200 has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-red-600)] has-[input:focus]:bg-white has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_0_0_4px_rgb(21_122_75/0.16)] has-aria-invalid:has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-red-600),0_0_0_4px_rgb(191_60_29/0.16)]">
+        <span className="ease-glass flex h-[3.25rem] min-w-0 items-center gap-2.5 rounded-full bg-white/82 pr-1.5 pl-4 shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.14)] transition-[background-color,box-shadow] duration-200 has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-red-600)] has-[input:focus]:bg-white has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-leaf-600)] has-aria-invalid:has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-red-600)]">
           <Mail
             aria-hidden="true"
             className="text-ink-subtle size-[1.125rem] shrink-0"

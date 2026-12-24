@@ -85,7 +85,7 @@ Which status takes which tone is decided in the features (`ChipTone` is imported
 | `look` | `plain` (default): the label above the field. `float`: the label rests inside the field and rises to its top edge with the focus or a value (the checkout) |
 | `icon` | A small icon at the start of a `plain` field, for the eye only (`aria-hidden`); the field makes room for it (`pl-11`). The floating look shows none |
 
-The control is `min-h-12` (`float`: `min-h-14`), `rounded-md`, 16 px text, a 1.5 px border in `line-strong` on `bg-white/90`. Hover darkens the border; the focus turns it leaf and keeps the standard outline; `aria-invalid` turns it red on `red-50`; disabled is `bg-cloud/70`. The `red-50` of a refused field is an inset shadow that fills the field (its spread is `100vmax`), not a background, for the reason of the next paragraph. With an error the input carries `aria-invalid` and `aria-describedby`, and the message is a `role="alert"` in `red-800`. The floating look works on `:placeholder-shown`, which is why it sets a blank placeholder itself.
+The control is `min-h-12` (`float`: `min-h-14`), `rounded-md`, 16 px text, a 1.5 px border in `line-strong` on `bg-white/90`. Hover darkens the border; with the focus one leaf line of 2 px lies along the edge, over the border, and nothing around it (the rule of every field, see [accessibility](accessibility.md)); `aria-invalid` turns it red on `red-50`, the line too; disabled is `bg-cloud/70`. The `red-50` of a refused field is an inset shadow that fills the field (its spread is `100vmax`), not a background, for the reason of the next paragraph. With an error the input carries `aria-invalid` and `aria-describedby`, and the message is a `role="alert"` in `red-800`. The floating look works on `:placeholder-shown`, which is why it sets a blank placeholder itself.
 
 The icon is 18 px, `ink-subtle`, and turns `leaf-600` while its field has the focus (`fieldIcon`, the class string `PasswordField` shares). The forms of the sign-in pages use it.
 
@@ -113,7 +113,7 @@ The input is named `code` and carries `inputMode="numeric"`, `autoComplete="one-
 | State | The boxes |
 | --- | --- |
 | At rest | 56 px high (62 px from `sm`), `bg-white/78`, a hairline inside, the digit in 26 px semibold numerals |
-| The field has the focus | The box that takes the next digit (the last one when the code is whole) turns white, rises 2 px and carries the focus mark: a leaf line of 2 px inside it and a soft leaf ring of 4 px around it. While a digit is still missing, a leaf caret blinks in it (`animate-caret`) |
+| The field has the focus | The box that takes the next digit (the last one when the code is whole) turns white, rises 2 px and carries the focus mark: a leaf line of 2 px inside it. While a digit is still missing, a leaf caret blinks in it (`animate-caret`) |
 | With an error | Every box has a red line of 2 px, and the row shakes once when the error appears (`animate-shake`) |
 
 Used by the code step of the sign-up ([features/authentication.md](../features/authentication.md)).

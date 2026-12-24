@@ -156,11 +156,13 @@ function ContactBlock({
  * the logo with the line about the shop and the profiles of the shop, the
  * range, "About us", the legal pages German law wants within reach of
  * every page, and "Support": the email address and the phone number of
- * the hotline with its times, and the ways to help oneself (the FAQ, the
- * account). The opening hours as a row of their own and the postal
- * address left the footer that day; the address is on the page "About
- * us" and in the legal notice. At its foot the small print, the payment
- * methods, the language and the way back to the top.
+ * the hotline with its times. The range is the products and the
+ * categories; "About us & FAQ" holds the page about the shop, the FAQ,
+ * the reviews, the blog and the account, in that order (owner,
+ * 2026-12-24, evening). The opening hours as a row of their own and the
+ * postal address left the footer that day; the address is on the page
+ * "About us" and in the legal notice. At its foot the small print, the
+ * payment methods, the language and the way back to the top.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
@@ -237,14 +239,18 @@ export async function Footer({
                   href: "/categories",
                   label: tNav("allCategories"),
                 },
-                { key: "blog", href: "/blog", label: t("blog") },
               ]}
             />
+            {/* The owner's five, in the owner's order (2026-12-24,
+                evening). Each page has this one link in the footer. */}
             <Column
               title={t("aboutUs")}
               links={[
                 { key: "about", href: "/about-us", label: t("aboutLink") },
+                { key: "faq", href: "/faq", label: t("faq") },
                 { key: "reviews", href: "/reviews", label: t("reviews") },
+                { key: "blog", href: "/blog", label: t("blog") },
+                { key: "account", href: "/account", label: t("account") },
               ]}
             />
             <Column
@@ -256,12 +262,13 @@ export async function Footer({
                 label: t(page),
               }))}
             />
-            {/* "Support": how to reach the shop, when its details are
-                stated, and the ways to help oneself, which always stand. */}
-            <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
-              <h2 className={HEADING}>{t("support")}</h2>
-              {hasContactRows(contact) && (
-                <ul className="mb-2.5 grid gap-3.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
+            {/* "Support": how to reach the shop. Without a stated detail
+                there is nothing to say under the heading, and the column
+                is left out. */}
+            {hasContactRows(contact) && (
+              <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
+                <h2 className={HEADING}>{t("support")}</h2>
+                <ul className="grid gap-3.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
                   {contact.email && (
                     <ContactBlock
                       icon={Mail}
@@ -290,20 +297,8 @@ export async function Footer({
                     />
                   )}
                 </ul>
-              )}
-              <ul className="flex flex-wrap gap-x-5">
-                <li>
-                  <Link href="/faq" className={FOOTER_LINK}>
-                    {t("faq")}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/account" className={FOOTER_LINK}>
-                    {t("account")}
-                  </Link>
-                </li>
-              </ul>
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="border-ink/9 flex flex-wrap items-center gap-x-[1.375rem] gap-y-3 border-t pt-4">

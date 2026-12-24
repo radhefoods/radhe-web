@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cartControl, createAccount, MOCK } from "./helpers";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { cartControl, createAccount, discountCode, MOCK } from "./helpers";
 
 const DEMO = "demo@radhefoods.de";
 
@@ -50,7 +50,7 @@ test.describe("while the next page is on its way", () => {
     });
     await page
       .getByRole("contentinfo")
-      .getByRole("link", { name: "About Radhe Foods" })
+      .getByRole("link", { name: "About Radhe", exact: true })
       .click();
     await expect(page.locator(".nav-progress")).toBeVisible();
     await expect(page).toHaveURL(/\/en\/about-us$/);
@@ -269,6 +269,130 @@ test.describe("a field the browser fills in", () => {
     expect(
       await email.evaluate((input) => getComputedStyle(input).backgroundColor),
     ).toBe(atRest);
+  });
+});
+
+// The owner, 2026-12-24: every field shows the focus as the search field
+// of the header does, with one leaf line along its edge and nothing
+// around it. The line is the outline, drawn inside the edge over the
+// border (`globals.css`).
+test.describe("a field with the focus", () => {
+  const LEAF = "rgb(21, 122, 75)";
+  const RED = "rgb(191, 60, 29)";
+
+  const look = (field: Locator) =>
+    field.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      return {
+        line: `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}`,
+        offset: style.outlineOffset,
+        // To a tenth of a pixel: a field that eases open ends a hair short.
+        size: `${box.width.toFixed(1)} x ${box.height.toFixed(1)}`,
+        shadow: style.boxShadow,
+      };
+    });
+
+  /** Clicks into the field, as a customer does, and reads the line. */
+  async function expectOneLine(field: Locator, colour = LEAF) {
+    await field.blur();
+    const atRest = await look(field);
+    await field.click();
+    await expect(field).toBeFocused();
+    // The colour fades in.
+    await expect
+      .poll(async () => (await look(field)).line)
+      .toBe(`2px solid ${colour}`);
+    const focused = await look(field);
+    // Inside the edge: over the border, not around it.
+    expect(focused.offset).toBe("-2px");
+    // Nothing moves.
+    expect(focused.size).toBe(atRest.size);
+    // No ring and no glow: no shadow that spreads around the field.
+    expect(focused.shadow).not.toMatch(/0px 0px 0px [1-9][\d.]*px(?! inset)/);
+  }
+
+  test("is marked by one leaf line along its edge, red when it was refused, and nothing around it", async ({
+    page,
+  }) => {
+    // The shared field, with an icon and with the eye of a password.
+    await page.goto("/en/sign-in");
+    const main = page.getByRole("main");
+    await expectOneLine(main.getByLabel("Email address"));
+    await expectOneLine(main.getByLabel("Password", { exact: true }));
+    // Refused: the line is red while the field has the focus.
+    await main.getByRole("button", { name: "Sign in", exact: true }).click();
+    const refused = main.getByLabel("Email address");
+    await expect(refused).toHaveAttribute("aria-invalid", "true");
+    await expectOneLine(refused, RED);
+
+    // A textarea, and the search field of the blog, which has no border.
+    await page.goto("/en/withdraw-from-contract");
+    await expectOneLine(
+      page.getByRole("textbox", { name: "Goods you withdraw from (optional)" }),
+    );
+    await page.goto("/en/blog");
+    await expectOneLine(page.getByRole("main").getByRole("searchbox"));
+  });
+
+  test("of the checkout and of the account is marked the same way", async ({
+    page,
+  }) => {
+    const response = await page.request.get(
+      `${MOCK}/v1/store/products/chakki-atta-5kg`,
+    );
+    const { variantId } = (await response.json()).product;
+    await page.addInitScript(
+      (cart) => {
+        window.localStorage.setItem("rf.cart.v2", JSON.stringify(cart));
+      },
+      [{ variantId, quantity: 1 }],
+    );
+    await page.goto("/en/checkout");
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    // The small field of the code first, while the page stands still (a
+    // field of the address that is left empty says so, and moves what is
+    // under it). It folds away when it is left empty, so it is read as it
+    // stands after the tap that opened it: with the focus.
+    const code = await discountCode(page);
+    await code.focus();
+    await expect
+      .poll(async () => (await look(code)).line)
+      .toBe(`2px solid ${LEAF}`);
+    expect((await look(code)).offset).toBe("-2px");
+    // A field whose label rests inside it.
+    await expectOneLine(page.getByLabel("First name"));
+    await expectOneLine(page.getByLabel("Postcode"));
+
+    // A select.
+    await signIn(page);
+    await page.goto("/en/account/profile");
+    const language = page.locator("#profile-language");
+    await expect(language).toBeVisible();
+    await language.focus();
+    await expect
+      .poll(async () => (await look(language)).line)
+      .toBe(`2px solid ${LEAF}`);
+    expect((await look(language)).offset).toBe("-2px");
+  });
+
+  test("of the newsletter is marked on its pill, by the same line and no ring", async ({
+    page,
+  }) => {
+    await page.goto("/en");
+    // By its id: the copy button of "Support" is named after the email
+    // address too.
+    const field = page.locator("#newsletter-email");
+    const pill = field.locator("xpath=..");
+    await field.click();
+    await expect
+      .poll(async () => (await look(pill)).shadow)
+      .toContain(`${LEAF} 0px 0px 0px 2px inset`);
+    expect((await look(pill)).shadow).not.toMatch(
+      /0px 0px 0px [1-9][\d.]*px(?! inset)/,
+    );
+    // The input itself draws nothing: the pill is its edge.
+    expect((await look(field)).line).toContain("none");
   });
 });
 

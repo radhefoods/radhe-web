@@ -3,8 +3,11 @@ import { cn } from "@/lib/cn";
 
 /**
  * The look of a text input, also for selects and textareas: a white field
- * with a faint outline that turns leaf with the focus (and keeps the
- * standard outline, which keyboard users rely on), red when it is refused.
+ * with a faint border, red when it is refused. With the focus one leaf
+ * line of 2 px lies along its edge, over the border: the outline every
+ * field of the shop gets from `globals.css` (owner, 2026-12-24), which
+ * fades in with the colour of the border under it. No ring around the
+ * field and no glow.
  *
  * The pale red of a refused field is an inset shadow that fills the field,
  * not a background: while the browser has filled a field in, its
@@ -12,7 +15,7 @@ import { cn } from "@/lib/cn";
  * field that was refused and then filled in would keep a red one.
  */
 export const controlStyles =
-  "min-h-12 w-full rounded-md border-[1.5px] border-line-strong bg-white/90 px-3.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(23_33_27/0.04)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 focus-visible:bg-white focus-visible:outline-offset-1 disabled:bg-cloud/70 disabled:text-ink-subtle disabled:shadow-none disabled:hover:border-line-strong aria-invalid:border-red-600 aria-invalid:shadow-[inset_0_0_0_100vmax_var(--color-red-50)]";
+  "min-h-12 w-full rounded-md border-[1.5px] border-line-strong bg-white/90 px-3.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(23_33_27/0.04)] transition-[border-color,outline-color,box-shadow,background-color] duration-200 placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 focus-visible:bg-white disabled:bg-cloud/70 disabled:text-ink-subtle disabled:shadow-none disabled:hover:border-line-strong aria-invalid:border-red-600 aria-invalid:shadow-[inset_0_0_0_100vmax_var(--color-red-50)]";
 
 export interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,

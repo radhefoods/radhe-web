@@ -79,20 +79,21 @@ The accessibility statement says only what [the design system's accessibility pa
 
 ### Withdraw from a contract
 
-`src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` (owner, 2026-12-24: the footer's link of that name leads to a page of its own, not to the text of the right of withdrawal). The text says when and how a purchase can be withdrawn from; on this page the customer does it.
+`src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` (owner, 2026-12-24: the footer's link of that name leads to a page of its own, not to the text of the right of withdrawal). The text says when and how a purchase can be withdrawn from; on this page the customer does it. The page is one column in the middle of the screen, at most 40 rem wide (owner, 2026-12-24, evening); the head is centred over the form.
 
 | Part | Content |
 | --- | --- |
 | Head | The `h1` "Withdraw from a contract" · "Vertrag widerrufen", that no reason is needed, and a link to the right of withdrawal for the period, the exceptions and the refund |
-| "Your withdrawal" (`WithdrawForm`, a client component) | Four fields: full name, order number (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: "the whole order"). The button "Confirm withdrawal" · "Widerruf bestätigen", the quiet button "Copy the text instead", and under them, before anything is pressed: "This opens your email program with your withdrawal written out and addressed to {email}. Your withdrawal is declared once you send that email." |
-| "Other ways to withdraw" | Three cards: with the account (the return request of a delivered order, to `/account/orders`), by letter (the legal notice has the address), and what happens next (the right of withdrawal) |
+| "Your withdrawal" (`WithdrawForm`, a client component), on a card of strong glass | Four fields: full name and order number side by side from `sm` (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: "the whole order"). The button "Confirm withdrawal" · "Widerruf bestätigen" (as wide as the form on a phone), and under it, before anything is pressed: "This opens your email program with your withdrawal written out and addressed to {email}. Your withdrawal is declared once you send that email." |
+| Under the card | One line: "A letter is a valid withdrawal too. Our postal address is in the legal notice.", with the link to the legal notice |
 
 | Case | What happens |
 | --- | --- |
 | A field is missing or the email address is not one | Nothing is written out. Each such field turns red and says what it misses; the first of them gets the focus |
-| "Confirm withdrawal" with valid fields | The declaration is written out (the sentence of the model withdrawal form, then the order number, the goods, the name, the email address and the day's date in the page's language) and handed to the device's email program as a `mailto:` link to the email address of the settings, with the subject "Withdrawal from contract, order {number}". The page says "Your email program should open now with the text below…" and shows the text |
-| "Copy the text instead" with valid fields | The same text goes to the clipboard and is shown; "Copied. Send the text to {email} from your mailbox." Where the browser gives no clipboard the text is selected instead |
+| "Confirm withdrawal" with valid fields | The declaration is written out (the sentence of the model withdrawal form, then the order number, the goods, the name, the email address and the day's date in the page's language) and handed to the device's email program as a `mailto:` link to the email address of the settings, with the subject "Withdrawal from contract, order {number}". The page says "Your email program should open now with the text below. If it does not, send this text to {email} from your mailbox. Your withdrawal is declared once that email is sent." and shows the text; one tap marks the whole of it |
 | The settings state no email address | No form: "We cannot show our email address right now. You find our contact details in the legal notice." |
+
+Until the evening of 2026-12-24 a column "Other ways to withdraw" stood beside the form, with three cards (the return request of the account, the letter, what happens next), and a quiet button "Copy the text instead" beside the button. The owner had both removed and the form set in the middle. The letter kept its line, since it is a way to withdraw that needs no email program, and the text shown after the button was pressed says what to do where no email program opens.
 
 The shop sends nothing itself. The API has no route that takes a withdrawal, and none is invented here: the email the customer sends is the declaration, and the page says so. That is short of the electronic withdrawal function German law asks of online shops since 19 June 2026 (§ 356a BGB), which needs the declaration to arrive at the shop from the page itself and an immediate confirmation of receipt on a durable medium, usually an automatic email with the day and the time. Both are the API's to do; see "Not built".
 
@@ -213,8 +214,8 @@ The six pages of the API export `revalidate = 300`, so a newly published version
 | File | What it is |
 | --- | --- |
 | `src/app/[locale]/(shop)/legal` | Nine pages; six call `LegalDocumentPage` with their type, the cookie page, the legal guarantee and the accessibility statement call `StaticLegalPage` |
-| `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | "Withdraw from a contract": the head, the form, the other ways |
-| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the text of the declaration, the `mailto:` and the copy |
+| `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | "Withdraw from a contract": the head, the form on its card, the line about the letter |
+| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the text of the declaration and the `mailto:` |
 | `src/features/legal/contact-tokens.ts` | `fillContact`: the contact details of the settings inside a file |
 | `src/components/legal/legal-document-page.tsx` | A page of the API, its metadata and structured data, the fall-back to a file |
 | `src/components/legal/legal-frame.ts` | `legalPage` and `legalCard`: the width, the padding and the size of the text of every legal page |

@@ -106,7 +106,9 @@ export async function BlogListing({
             enterKeyHint="search"
             autoComplete="off"
             placeholder={t("searchPlaceholder")}
-            className="placeholder:text-ink-subtle ease-glass focus-visible:outline-leaf-600/40 h-11 w-full rounded-full border-0 bg-white/60 pr-12 pl-11 text-[0.9375rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.07),0_4px_14px_-8px_rgb(23_33_27/0.12)] transition-[background-color,box-shadow] duration-200 hover:bg-white/80 focus-visible:bg-white focus-visible:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.1),0_8px_24px_-12px_rgb(23_33_27/0.2)] focus-visible:outline-[3px] focus-visible:outline-offset-0"
+            // With the focus the leaf line of every field (`globals.css`)
+            // takes the place of the hairline around the pill.
+            className="placeholder:text-ink-subtle ease-glass h-11 w-full rounded-full border-0 bg-white/60 pr-12 pl-11 text-[0.9375rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.07),0_4px_14px_-8px_rgb(23_33_27/0.12)] transition-[background-color,outline-color,box-shadow] duration-200 hover:bg-white/80 focus-visible:bg-white focus-visible:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_4px_14px_-8px_rgb(23_33_27/0.12)]"
           />
           <button
             type="submit"

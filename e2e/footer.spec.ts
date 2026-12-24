@@ -280,10 +280,13 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
       await keep(request, state);
       await page.goto("/en");
       const footer = page.getByRole("contentinfo");
-      // The rest of the footer stands, and "Support" keeps the ways to
-      // help oneself.
+      // The rest of the footer stands. "Support" has nothing to say and is
+      // left out; the FAQ and the account stand under "About us & FAQ".
       await expect(
         footer.getByRole("heading", { name: "Support" }),
+      ).toHaveCount(0);
+      await expect(
+        footer.getByRole("heading", { name: "About Us & FAQ" }),
       ).toBeVisible();
       await expect(footer.getByRole("link", { name: "FAQ" })).toBeVisible();
       await expect(

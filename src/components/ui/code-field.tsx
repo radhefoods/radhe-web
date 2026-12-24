@@ -68,7 +68,7 @@ export function CodeField({
           aria-hidden="true"
           data-bad={error ? "" : undefined}
           style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}
-          className="group/boxes data-bad:animate-shake grid gap-2 sm:gap-[0.5625rem] peer-focus:[&>[data-at]]:-translate-y-0.5 peer-focus:[&>[data-at]]:bg-white peer-focus:[&>[data-at]]:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_0_0_4px_rgb(21_122_75/0.16)] peer-focus:[&>[data-at]>i]:block"
+          className="group/boxes data-bad:animate-shake grid gap-2 sm:gap-[0.5625rem] peer-focus:[&>[data-at]]:-translate-y-0.5 peer-focus:[&>[data-at]]:bg-white peer-focus:[&>[data-at]]:shadow-[inset_0_0_0_2px_var(--color-leaf-600)] peer-focus:[&>[data-at]>i]:block"
         >
           {Array.from({ length }, (_, index) => (
             <span
