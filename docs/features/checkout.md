@@ -52,6 +52,7 @@ The two sections on the left stand on the page itself: no card, no border, no sh
 | --- | --- | --- |
 | What shows | The saved addresses as cards to choose from: the label, the name, the company, street and house number, the second line, postcode and city, "Standard" on the standard one, and "Edit" on each | The form itself |
 | Chosen at first | The standard address, else the first | – |
+| The chosen card | One leaf line of 2 px around it, a pale leaf fill and the filled radio button; nothing outside the line (owner, 2026-12-24: a soft leaf ring of 4 px stood around it until then). The other cards are white inside a hairline. Every card has the border, clear on those not chosen, so a choice moves nothing. With the keyboard the radio button shows the outline of the focus | – |
 | Adding | "Add an address", while fewer than ten are saved; with no address the form shows at once | – |
 | The form | Label (optional), first name, last name, street, house number, address line 2, postcode, city, phone (optional), "Add a company", "Use as my standard address" (not for the first address), "Save address", "Cancel" | First name, last name, street, house number, address line 2, postcode, city, phone (optional), "Add a company". No label, no standard address, no "Save address" |
 | Where it goes | Saved with the account through the API; the new address is chosen | Nowhere until "Buy now": it travels with the order alone |

@@ -809,18 +809,26 @@ export function CheckoutView({
                     const name = `${address.firstName} ${address.lastName}`;
                     return (
                       <li key={address.id} className="relative">
+                        {/* The chosen card: one leaf line of 2 px around
+                            it, the line a field has with the focus, and
+                            nothing outside it (owner, 2026-12-24; a soft
+                            ring of 4 px stood around it before). The
+                            border is there on every card, clear on the
+                            others, so nothing moves with the choice. */}
                         <label
                           className={cn(
-                            "ease-glass flex h-full cursor-pointer gap-3 rounded-md border-[1.5px] p-4 pr-20 transition-[background-color,border-color,box-shadow] duration-200",
+                            "ease-glass flex h-full cursor-pointer gap-3 rounded-md border-2 p-4 pr-20 transition-[background-color,border-color,box-shadow] duration-200",
                             checked
-                              ? "border-leaf-600 bg-leaf-50/90 shadow-[0_0_0_4px_rgb(21_122_75/0.12)]"
+                              ? "border-leaf-600 bg-leaf-50/90"
                               : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)] hover:bg-white hover:shadow-[0_0_0_1px_rgb(23_33_27/0.16)]",
                           )}
                         >
                           <input
                             type="radio"
                             name="delivery-address"
-                            className="accent-leaf-600 mt-1 size-5 shrink-0"
+                            // Round, so that the outline of the keyboard
+                            // follows the button.
+                            className="accent-leaf-600 mt-1 size-5 shrink-0 rounded-full"
                             checked={checked}
                             onChange={() => setChosenAddress(address.id)}
                           />

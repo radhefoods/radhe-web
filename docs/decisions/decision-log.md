@@ -2,6 +2,22 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The chosen address card of the checkout without its ring (2026-12-24, night)
+
+The owner's brief, with a screenshot of the checkout in which the chosen address card is framed: "Remove the unwanted outer shadows, glows and additional focus rings from the checkout page, particularly around selected delivery address cards", and "Only modify UI styling in `radhe-web`. Do not change any existing functionality, validation, APIs or checkout business logic."
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Use a single, clean green border to indicate the selected state" | The chosen card has a border of 2 px in `leaf-600` and no shadow. The soft leaf ring of 4 px around it (`0 0 0 4px` at 12%) is gone | The ring was the second line of the screenshot. 2 px is the line a field has with the focus since that evening, so the checkout has one way to say "this one" |
+| "Preserve the existing background colour and selection indicator" | The pale leaf fill and the radio button are untouched | – |
+| A choice that moves nothing | Every card has the border of 2 px, clear on the cards that are not chosen (1.5 px before, on both) | A border that came with the choice would move the text by its width |
+| "Maintain consistent styling for all selectable cards and input fields throughout the checkout page"; "Apply this change to both signed-in and guest customers" | The address cards are the only cards to choose from on the page. A guest has no cards: the address form's fields have the one leaf line since the evening. The page was searched in the browser, for a customer and for a guest, for any shadow that spreads around an element by more than a hairline: none is left but the white rim of the count on a product's picture, which marks no choice and no focus | – |
+| "Preserve visible keyboard focus indicators" | The radio button of a card shows the outline of 3 px when the keyboard is on it, as before; it is round now, to follow the button. A click with the pointer shows none, as before | The outline is the only sign of where the keyboard is among the cards |
+
+**Not changed, and why.** The cards to choose from in the account (the items and the kinds of a problem report, the items of a return request) have the same soft ring of 3 px. The brief names the checkout page; they are told to the owner and wait for a word.
+
+**What was checked.** `npm run check` and `node docs/tools/check-docs.mjs`; a new browser test of the cards in `desktop` and `phone`; the cards at rest, chosen with the keyboard and chosen with a click, and a guest's form, in screenshots at 1440 and 390 px.
+
 ## The withdrawal form alone and centred, "About us & FAQ" in the footer, one focus line for every field (2026-12-24, evening)
 
 The owner's brief, some hours after the footer of that day went live: "Implement the following three improvements in `radhe-web` based on the attached reference images", with "Implement only the necessary frontend changes in `radhe-web`. Do not modify existing APIs, database structures, validation rules, business logic or unrelated functionalities." One picture came with it: the search field of the header with the focus, a single green line along its edge.

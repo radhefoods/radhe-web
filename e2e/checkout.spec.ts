@@ -338,6 +338,81 @@ test.describe("when something changed since the page was loaded", () => {
   });
 });
 
+test.describe("the saved addresses of the checkout", () => {
+  test("the chosen one has one leaf border and nothing around it, and choosing moves nothing", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    await page.request.post(`${MOCK}/v1/store/me/addresses`, {
+      data: {
+        firstName: "Priya",
+        lastName: "Shah",
+        street: "Zeil",
+        houseNumber: "5",
+        postalCode: "60313",
+        city: "Frankfurt am Main",
+      },
+    });
+    await page.goto("/en/checkout");
+    const radios = page.getByRole("radio");
+    await expect(radios).toHaveCount(2);
+    const card = (index: number) => radios.nth(index).locator("xpath=..");
+    const look = (index: number) =>
+      card(index).evaluate((element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        // Within the list: the section rises into place as the page
+        // comes, and the page may scroll to the radio that takes the focus.
+        const list = element.closest("ul")!.getBoundingClientRect();
+        return {
+          border: `${style.borderTopWidth} ${style.borderTopColor}`,
+          // A shadow that spreads around the card: a ring.
+          rings: style.boxShadow
+            .split(/,(?![^(]*\))/)
+            .filter((layer) => / 0px 0px 0px [1-9][\d.]*px$/.test(layer.trim()))
+            .map((layer) => layer.trim()),
+          background: style.backgroundColor,
+          box: [box.x - list.x, box.y - list.y, box.width, box.height].map(
+            (n) => n.toFixed(1),
+          ),
+        };
+      });
+    const chosen = (await radios.nth(0).isChecked()) ? 0 : 1;
+    const other = 1 - chosen;
+    const before = [await look(0), await look(1)];
+    // Chosen: the leaf line of a focused field, the pale leaf fill, the
+    // filled radio, and no ring (owner, 2026-12-24).
+    expect(before[chosen].border).toBe("2px rgb(21, 122, 75)");
+    expect(before[chosen].rings).toEqual([]);
+    expect(before[chosen].background).not.toBe(before[other].background);
+    // Not chosen: the same border, clear, inside a hairline.
+    expect(before[other].border).toBe("2px rgba(0, 0, 0, 0)");
+    expect(before[other].rings).toHaveLength(1);
+    expect(before[other].rings[0]).toMatch(/ 0px 0px 0px 1px$/);
+
+    // The other one, chosen with the keyboard: the cards stand where they
+    // stood, and the radio shows where the keyboard is.
+    await radios.nth(chosen).focus();
+    await page.keyboard.press(other > chosen ? "ArrowDown" : "ArrowUp");
+    await expect(radios.nth(other)).toBeChecked();
+    await expect(radios.nth(other)).toBeFocused();
+    await expect
+      .poll(async () => (await look(other)).border)
+      .toBe("2px rgb(21, 122, 75)");
+    const after = [await look(0), await look(1)];
+    expect(after[other].rings).toEqual([]);
+    expect(after.map((state) => state.box)).toEqual(
+      before.map((state) => state.box),
+    );
+    expect(
+      await radios.nth(other).evaluate((element) => {
+        const style = getComputedStyle(element);
+        return `${style.outlineStyle} ${style.outlineWidth}`;
+      }),
+    ).toBe("solid 3px");
+  });
+});
+
 test.describe("discount codes on the checkout page", () => {
   const order = (page: Page) =>
     page.getByRole("complementary", { name: "Your order" });
