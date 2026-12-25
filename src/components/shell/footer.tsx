@@ -36,12 +36,12 @@ function Column({
   title: string;
   links: { href: Href; label: ReactNode; key: string }[];
   /**
-   * Below `xl` the links run in two columns, each as wide as its longest
-   * link: the longest list in one column would make the footer as tall as
-   * its ten links and leave the room beside it empty, and two equal
-   * columns are too narrow for a long German name ("Gesetzliche
-   * Gewährleistung"), which breaks only where even that is too wide
-   * (a phone of 360 px). Below `md` the list stands across the pane.
+   * The links run in two columns, each as wide as its longest link: the
+   * longest list in one column would make the footer as tall as its ten
+   * links and leave the room beside it empty, and two equal columns are
+   * too narrow for a long German name ("Gesetzliche Gewährleistung"),
+   * which breaks only where even that is too wide (a phone of 360 px).
+   * Below `md` the list stands across the footer.
    */
   split?: boolean;
 }) {
@@ -55,7 +55,7 @@ function Column({
         className={cn(
           "grid",
           split &&
-            "max-xl:auto-cols-[minmax(0,auto)] max-xl:grid-flow-col max-xl:grid-rows-[repeat(var(--rows),auto)] max-xl:justify-start max-xl:gap-x-4 md:max-xl:gap-x-[1.625rem]",
+            "auto-cols-[minmax(0,auto)] grid-flow-col grid-rows-[repeat(var(--rows),auto)] justify-start gap-x-4 md:gap-x-[1.625rem]",
         )}
         style={
           split
@@ -78,8 +78,8 @@ function Column({
 /**
  * One way to reach the shop under "Support" (owner, 2026-12-24): a small
  * label, under it the icon with the detail itself (a link the device can
- * act on) and a button that copies it, and under that what there is to
- * say about it in a line or two.
+ * act on) and, right behind it, a button that copies it, and under that
+ * what there is to say about it in a line or two.
  */
 function ContactBlock({
   icon: Icon,
@@ -148,11 +148,16 @@ function ContactBlock({
 }
 
 /**
- * The foot of every shop page (owner, 2026-11-30: "Frosted Columns",
- * design 01 of the Glass System Lab): one pane of frosted glass with a
- * reflection across it. At its head the news of the shop: what they are,
- * and a field that subscribes an email address to them (`NewsletterBand`;
- * owner, 2026-12-18). Under a hairline five columns (owner, 2026-12-24):
+ * The foot of every shop page (owner, 2026-12-25: "Soft Horizon", F01 of
+ * the Footer lab): no pane around it. The canvas of the page runs into a
+ * field of leaf that is as wide as the window (`footer-horizon`), and the
+ * footer stands on it, as wide as the page's content. Until that day it
+ * was one pane of frosted glass ("Frosted Columns", 2026-11-30), which the
+ * owner did not want: "I do not like the existing large outer box
+ * surrounding the footer." At its head the news of the shop: what they
+ * are, and a field that subscribes an email address to them
+ * (`NewsletterBand`; owner, 2026-12-18). Under it five columns (owner,
+ * 2026-12-24), of which "Legal" sets its links in two columns of its own:
  * the logo with the line about the shop and the profiles of the shop, the
  * range, "About us", the legal pages German law wants within reach of
  * every page, and "Support": the email address and the phone number of
@@ -161,8 +166,9 @@ function ContactBlock({
  * the reviews, the blog and the account, in that order (owner,
  * 2026-12-24, evening). The opening hours as a row of their own and the
  * postal address left the footer that day; the address is on the page
- * "About us" and in the legal notice. At its foot the small print, the
- * payment methods, the language and the way back to the top.
+ * "About us" and in the legal notice. At its foot, over the one hairline
+ * of the footer, the small print, the payment methods, the language and
+ * the way back to the top.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
@@ -182,7 +188,7 @@ function ContactBlock({
  * @param newsletter     whether the band of the news stands at the head
  *                       (`newsletterOffered`): always, unless the API says
  *                       it takes no sign-ups (`newsletter.enabled: false`
- *                       of the settings). Then the pane begins with its
+ *                       of the settings). Then the footer begins with its
  *                       columns
  */
 export async function Footer({
@@ -203,116 +209,120 @@ export async function Footer({
   const legalPages = footerLegalPages(publishedLegal);
 
   return (
-    <footer className="mt-16 pb-40 md:pb-[1.625rem]">
-      <div className="container-page">
-        {/* One column that is as wide as the pane and no wider: a row
-            that is too long for a phone then wraps or shrinks inside it
-            and cannot widen the footer. */}
-        <div className="glass glass-sheen grid grid-cols-[minmax(0,1fr)] gap-6 rounded-[2.25rem] px-5 pt-7 pb-5 sm:px-8 lg:px-10 lg:pt-8">
-          {newsletter && (
-            <NewsletterBand privacy={legalPages.includes("privacy")} />
-          )}
+    // The ground is the footer's own and as wide as the window. Its head
+    // is the room in which the canvas turns to leaf (104 px, 72 px on a
+    // phone), so the margin above it is small. The room at its foot is
+    // for the tab bar and the bars above it on a phone.
+    <footer className="footer-horizon mt-10 pt-[4.5rem] pb-40 [--horizon:6.5rem] md:mt-14 md:pt-[6.5rem] md:pb-7 md:[--horizon:9.375rem]">
+      {/* One column that is as wide as the page's content and no wider: a
+          row that is too long for a phone then wraps or shrinks inside it
+          and cannot widen the footer. */}
+      <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-9">
+        {newsletter && (
+          <NewsletterBand privacy={legalPages.includes("privacy")} />
+        )}
 
-          <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-[minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,2fr)] xl:grid-cols-[1.4fr_0.75fr_0.95fr_1.15fr_1.45fr]">
-            {/* Below `xl` the block spans the pane, and from `sm` the
-                profiles stand at its right end in the line of the logo: a
-                row of their own would make the footer taller. On a phone
-                five of them do not fit beside the logo and stand under
-                the text. From `xl` the block is a column with room under
-                its text, and they stand there. */}
-            <div className="col-span-2 grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-3.5 md:col-span-3 xl:col-span-1 xl:grid-cols-1 xl:justify-items-start">
-              <Logo className="h-11" />
-              <p className="text-ink-muted col-span-full max-w-[36ch] text-[0.9375rem]">
-                {t("about")}
-              </p>
-              <SocialLinks
-                links={contact.social}
-                className="max-sm:col-span-full sm:max-xl:col-start-2 sm:max-xl:row-start-1 sm:max-xl:justify-self-end"
-              />
-            </div>
-            <Column
-              title={t("shop")}
-              links={[
-                { key: "all", href: "/products", label: tNav("allProducts") },
-                {
-                  key: "categories",
-                  href: "/categories",
-                  label: tNav("allCategories"),
-                },
-              ]}
-            />
-            {/* The owner's five, in the owner's order (2026-12-24,
-                evening). Each page has this one link in the footer. */}
-            <Column
-              title={t("aboutUs")}
-              links={[
-                { key: "about", href: "/about-us", label: t("aboutLink") },
-                { key: "faq", href: "/faq", label: t("faq") },
-                { key: "reviews", href: "/reviews", label: t("reviews") },
-                { key: "blog", href: "/blog", label: t("blog") },
-                { key: "account", href: "/account", label: t("account") },
-              ]}
-            />
-            <Column
-              split
-              title={t("legal")}
-              links={legalPages.map((page) => ({
-                key: page,
-                href: FOOTER_LEGAL_HREF[page],
-                label: t(page),
-              }))}
-            />
-            {/* "Support": how to reach the shop. Without a stated detail
-                there is nothing to say under the heading, and the column
-                is left out. */}
-            {hasContactRows(contact) && (
-              <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
-                <h2 className={HEADING}>{t("support")}</h2>
-                <ul className="grid gap-3.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
-                  {contact.email && (
-                    <ContactBlock
-                      icon={Mail}
-                      id="footer-email"
-                      label={t("email")}
-                      text={contact.email}
-                      href={`mailto:${contact.email}`}
-                      copy={{ label: t("copyEmail"), copied }}
-                      notes={[t("emailNote")]}
-                    />
-                  )}
-                  {contact.phone && (
-                    <ContactBlock
-                      icon={Phone}
-                      id="footer-phone"
-                      label={t("phone")}
-                      text={contact.phone.text}
-                      href={
-                        contact.phone.dial
-                          ? `tel:${contact.phone.dial}`
-                          : undefined
-                      }
-                      copy={{ label: t("copyPhone"), copied }}
-                      // When the hotline answers, as the admin words it.
-                      notes={[t("phoneNote"), contact.hours]}
-                    />
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          <div className="border-ink/9 flex flex-wrap items-center gap-x-[1.375rem] gap-y-3 border-t pt-4">
-            <p className="text-ink-subtle flex flex-wrap gap-x-4 gap-y-0.5 text-[0.84375rem]">
-              <span className="text-ink-muted font-semibold">
-                {t("rights", { year: new Date().getFullYear() })}
-              </span>
-              <span>{t("priceNote")}</span>
+        {/* From `xl` five columns. "Legal" is the widest: its ten links
+            stand in two columns, so the footer is five links tall. */}
+        <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-[minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,2fr)] xl:grid-cols-[1.4fr_0.65fr_0.8fr_1.9fr_1.5fr]">
+          {/* Below `xl` the block spans the footer, and from `sm` the
+              profiles stand at its right end in the line of the logo: a
+              row of their own would make the footer taller. On a phone
+              five of them do not fit beside the logo and stand under
+              the text. From `xl` the block is a column with room under
+              its text, and they stand there. */}
+          <div className="col-span-2 grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-3.5 md:col-span-3 xl:col-span-1 xl:grid-cols-1 xl:justify-items-start">
+            <Logo className="h-11" />
+            <p className="text-ink-muted col-span-full max-w-[36ch] text-[0.9375rem]">
+              {t("about")}
             </p>
-            <span aria-hidden="true" className="flex-1" />
-            <PaymentMarks label={tProduct("info.paymentMethods")} />
-            <LocaleSwitcher landmark={false} />
-            <BackToTop label={t("toTop")} />
+            <SocialLinks
+              links={contact.social}
+              className="max-sm:col-span-full sm:max-xl:col-start-2 sm:max-xl:row-start-1 sm:max-xl:justify-self-end"
+            />
           </div>
+          <Column
+            title={t("shop")}
+            links={[
+              { key: "all", href: "/products", label: tNav("allProducts") },
+              {
+                key: "categories",
+                href: "/categories",
+                label: tNav("allCategories"),
+              },
+            ]}
+          />
+          {/* The owner's five, in the owner's order (2026-12-24,
+              evening). Each page has this one link in the footer. */}
+          <Column
+            title={t("aboutUs")}
+            links={[
+              { key: "about", href: "/about-us", label: t("aboutLink") },
+              { key: "faq", href: "/faq", label: t("faq") },
+              { key: "reviews", href: "/reviews", label: t("reviews") },
+              { key: "blog", href: "/blog", label: t("blog") },
+              { key: "account", href: "/account", label: t("account") },
+            ]}
+          />
+          <Column
+            split
+            title={t("legal")}
+            links={legalPages.map((page) => ({
+              key: page,
+              href: FOOTER_LEGAL_HREF[page],
+              label: t(page),
+            }))}
+          />
+          {/* "Support": how to reach the shop. Without a stated detail
+              there is nothing to say under the heading, and the column
+              is left out. */}
+          {hasContactRows(contact) && (
+            <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-1">
+              <h2 className={HEADING}>{t("support")}</h2>
+              <ul className="grid gap-3.5 md:max-xl:grid-cols-2 md:max-xl:gap-x-[1.625rem]">
+                {contact.email && (
+                  <ContactBlock
+                    icon={Mail}
+                    id="footer-email"
+                    label={t("email")}
+                    text={contact.email}
+                    href={`mailto:${contact.email}`}
+                    copy={{ label: t("copyEmail"), copied }}
+                    notes={[t("emailNote")]}
+                  />
+                )}
+                {contact.phone && (
+                  <ContactBlock
+                    icon={Phone}
+                    id="footer-phone"
+                    label={t("phone")}
+                    text={contact.phone.text}
+                    href={
+                      contact.phone.dial
+                        ? `tel:${contact.phone.dial}`
+                        : undefined
+                    }
+                    copy={{ label: t("copyPhone"), copied }}
+                    // When the hotline answers, as the admin words it.
+                    notes={[t("phoneNote"), contact.hours]}
+                  />
+                )}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className="border-ink/10 flex flex-wrap items-center gap-x-[1.375rem] gap-y-3 border-t pt-4">
+          <p className="text-ink-subtle flex flex-wrap gap-x-4 gap-y-0.5 text-[0.84375rem]">
+            <span className="text-ink-muted font-semibold">
+              {t("rights", { year: new Date().getFullYear() })}
+            </span>
+            <span>{t("priceNote")}</span>
+          </p>
+          <span aria-hidden="true" className="flex-1" />
+          <PaymentMarks label={tProduct("info.paymentMethods")} />
+          <LocaleSwitcher landmark={false} />
+          <BackToTop label={t("toTop")} />
         </div>
       </div>
     </footer>

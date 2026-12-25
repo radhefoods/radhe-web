@@ -916,6 +916,21 @@
   }
 }
 
+/* The ground of the footer (owner, 2026-12-25: "Soft Horizon", F01 of the
+   Footer lab): no pane and no edge. The canvas of the page runs into a
+   field of leaf: clear at the footer's upper edge, the lightest leaf after
+   `--horizon` (150 px; the footer sets a shorter one on a phone, where its
+   head is shorter), and one shade deeper at the foot of the page. The
+   text colours of the shop keep 4.5 : 1 on the deepest of it. */
+@utility footer-horizon {
+  background: linear-gradient(
+    180deg,
+    rgb(228 243 234 / 0) 0,
+    var(--color-leaf-50) var(--horizon, 9.375rem),
+    rgb(214 235 221) 100%
+  );
+}
+
 @utility leaf-gradient-deep {
   background-image: linear-gradient(
     180deg,

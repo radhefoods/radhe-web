@@ -2,6 +2,26 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The footer without its box: "Soft Horizon", design F01 (2026-12-25, night)
+
+The owner's brief, after the Footer lab of the same day (five designs, F01 to F05, each without the outer box): "I have finalized the **F01 — Soft Horizon** footer design." "Follow the finalized F01 layout, typography, spacing, colours and background transitions." "Preserve all dynamic footer content, newsletter functionality, navigation links, social media links and contact information." "Implement only the finalized footer design. Do not create additional artifacts or modify existing functionality, APIs, legal content or business logic." What the customer sees is in [Header, navigation and footer](../features/header-navigation-footer.md#footer); this section keeps what was built and why.
+
+| F01 draws | Built | Why this way |
+| --- | --- | --- |
+| No box: the ground of the page fades into a field of leaf (`linear-gradient(180deg, rgba(228,243,234,0) 0, #e4f3ea 150px, #d6ebdd 100%)`), 104 px of it above the first line | The utility `footer-horizon` on the `footer` itself, as wide as the window; the content in `container-page`. The pane (`glass glass-sheen`, 36 px corners, its padding) is gone | The stops are the lab's. The clear end is `leaf-50` without its strength, not `transparent`, so the way into it is not grey. Below `md` the head is 72 px and the ground is `leaf-50` after 104 px: 104 px of empty ground is a fifth of a phone's screen |
+| Three parts 36 px apart, one hairline, over the foot | `gap-9`; the band of the news lost the hairline under it; the hairline over the foot is `ink` at 10 % | – |
+| "Legal" in two columns at every width | The two columns the footer had below `xl` now stand from `xl` too; the grid is 1.4fr 0.65fr 0.8fr 1.9fr 1.5fr | The lab's proportions (1.5 1 1 2 1.3) left "Support" 220 px at 1440 px, and the email address with its icon and its copy button needs 244 px: it would have broken into two lines. The lab was never opened in a browser by its author; the shop's footer was (see below), and these proportions are the ones that fit both languages at 1280 px |
+| Round controls of clear white with a hairline of ink; the copy button the icon alone, right behind the detail | `SocialLinks` and `BackToTop`: `0 0 0 1px rgb(23 33 27 / 0.06)` (0.07) in place of a rim of white, the arrow of `BackToTop` in `leaf-700`. `CopyButton`: no plate, `ink-subtle`, a white disc under the pointer, and it follows the detail in place of standing at the column's right end | A rim of white does not show on leaf. The buttons keep their sizes (42 px, 36 px): the lab drew 40 px and 28 px, which is under the hit areas the shop keeps |
+| – | Kept as they are: every text, link and order of the footer, the newsletter's calls and answers, the contact details and profiles from the API's settings, the payment marks, the language switch, the type sizes of the shop (a link 14.5 px where the lab rounds to 14 px) | "Preserve all dynamic footer content, newsletter functionality…"; the lab's sizes were the shop's, rounded to whole pixels |
+
+**Dark mode.** The brief asks for "compatibility with … light and dark modes". The shop has one look, light, and no dark mode exists ([above](#ten-changes-from-the-owners-screenshots-cart-rows-drawers-shadows-counts-the-name-radhe-2026-12-25-the-brief-of-ten-tasks)); none was added. The ground is built from the theme's `leaf-50`, and one colour between `leaf-50` and `leaf-100` that a dark set of tokens would have to name.
+
+**Contrast.** The ground is deepest where the smallest text is. `src/components/shell/footer-ground.test.ts` computes it from the style sheet: `ink-subtle` 4.77:1, `ink-muted` 6.61:1, `leaf-700` 6.44:1, `leaf-600` (focus outline, icons) 4.29:1.
+
+**What was checked.** Types, lint, format, all unit tests, the docs checker; and the layout in a browser at six widths in both languages, from the live footer's markup with the new classes ([testing](../development/testing.md)). No browser spec was run.
+
+**Choices made without a separate answer.** The shorter head on a phone. The grid's proportions. The buttons at the shop's sizes, not the lab's. The copy button behind the detail. The way back to the top still stands alone in a last line on a phone, as before.
+
 ## Ten changes from the owner's screenshots: cart rows, drawers, shadows, counts, the name "Radhe" (2026-12-25, the brief of ten tasks)
 
 The owner's brief with seven screenshots: nine changes to build, and five footer designs to choose from (F01 to F05, a private lab; "Do not implement any footer redesign into `radhe-web` until I finalize my preferred artifact", so the footer of the shop is unchanged). What the customer sees is in the documents of the features; this section keeps what was asked, what was built and why.

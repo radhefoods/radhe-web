@@ -49,10 +49,11 @@ const MARK: Record<SocialNetwork, { path: string; size: string }> = {
 /**
  * The profiles of the shop on other sites, as the admin keeps them in the
  * panel (`footer.socialLinks` of the settings, through `footerContact`):
- * one round button of glass per profile with the mark of its network, in
- * the order answered (Instagram, Facebook, X, Reddit and, since
+ * one round button of clear white per profile, drawn round by a hairline
+ * of ink that shows on the leaf of the footer, with the mark of its
+ * network, in the order answered (Instagram, Facebook, X, Reddit and, since
  * 2026-12-24, YouTube). Each is a link that opens in a new tab, says where
- * it leads ("Radhe Foods on Instagram, opens in a new tab") and shows the
+ * it leads ("Radhe on Instagram, opens in a new tab") and shows the
  * name of its network as a tip under the pointer and on keyboard focus.
  * Nothing at all while the list is empty.
  */
@@ -80,7 +81,7 @@ export async function SocialLinks({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("socialProfile", { network: NAME[network] })}
-              className="ease-glass hold-pointer text-ink-muted hover:text-leaf-600 relative grid size-[2.625rem] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform,translate,scale] duration-200 [--lift:3px] hover:-translate-y-[3px] hover:bg-white/95"
+              className="ease-glass hold-pointer text-ink-muted hover:text-leaf-600 relative grid size-[2.625rem] place-items-center rounded-full bg-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(23_33_27/0.06)] transition-[background-color,color,transform,translate,scale] duration-200 [--lift:3px] hover:-translate-y-[3px] hover:bg-white/95"
             >
               <svg
                 aria-hidden="true"

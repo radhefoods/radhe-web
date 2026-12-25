@@ -162,12 +162,11 @@ The Tailwind scale applies (one step is 4 px, so `size-11` is the 44 px of an ic
 | `rounded-3xl` | 40 px | Sheets, the tab bar, the search dropdown, the panels of the legal pages, the empty state of a list |
 | `rounded-full` | pill | Buttons, chips, steppers, pills, icon controls |
 
-Six parts of the shop write radii by hand, as their designs set them:
+Five parts of the shop write radii by hand, as their designs set them (the footer has none since 2026-12-25, when its pane of 36 px went):
 
 | Part | Radii |
 | --- | --- |
 | The header | 20 px for the search field and 14 px for the button inside it, which stands 6 px from the field's edge (20 − 6: the two corners run together), 26 px for the panels of account and cart, 32 px at the foot of a menu of the category bar |
-| The footer | 36 px for its pane |
 | The sign-in pages | 32 px for the slab, 38 px from `lg`; 15 px for a box of the emailed code |
 | The account | 12 px (`rounded-sm`) for an entry of the navigation, a row that is a link, a figure of the overview and a field; 16 px (`rounded-md`) for the note of what waits for its payment; 10 px (`rounded-xs`) for a small product picture; 22 px (`rounded-lg`) for the one pane of glass, the summary beside the problem report. Sections and lists have no box and so no corners |
 | The product page | The card of the pictures 26 px, 28 px from `md`, 34 px from `lg` (the large picture has no corners of its own); a thumbnail 14 px; the card "Delivery and payment" 28 px; the drawers of the texts have no corners: they are rows between hairlines; the tinted rows of their tables 10 px |
@@ -202,7 +201,7 @@ Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md)
 | Tailwind CSS v4 utilities in `className` | Loaded by `@import "tailwindcss"` in `src/app/globals.css` through `@tailwindcss/postcss`; there is no Tailwind config file, the theme is the `@theme` block |
 | One style sheet | `src/app/globals.css` is the only CSS file: no CSS modules, no styled components |
 | `cn` for conditions | `src/lib/cn.ts`: `clsx` joined by `tailwind-merge`, so a later class wins over an earlier one of the same kind; every component takes a `className` and passes it last |
-| Custom `@utility` classes for what repeats | The glass surfaces, the two rims of the search, `font-display`, `container-page`, `leaf-gradient`, `leaf-cover`, `hero-band`, the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
+| Custom `@utility` classes for what repeats | The glass surfaces, the two rims of the search, `font-display`, `container-page`, `leaf-gradient`, `leaf-cover`, `hero-band`, `footer-horizon` (the ground of the footer), the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
 | Class strings as constants | Where links or other elements share a look: `buttonStyles`, `controlStyles`, `fieldIcon`, `iconControl`, `countBadge`, `pill` / `pillIdle` / `pillActive`, `authLink` |
 | Inline `style` | Only for values computed at run time: the transform of the carousel, the width of a bar, an animation delay, the beat `--i` of a search entry, the place of the light on the search dropdown (`--lx`, `--ly`) |
 | Plain classes outside the layers | Two: `.headline-no-hyphens`, and the rule that hides `.cookie-notice` once it was read |

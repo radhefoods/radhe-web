@@ -149,6 +149,7 @@ The controls a customer uses most are 44 px or more; the smallest in this table 
 | Rule | Source |
 | --- | --- |
 | `ink-subtle` is dark enough for small text on white, canvas and mist (4.5:1) | The token's comment in `src/app/globals.css` |
+| On the ground of the footer the texts keep 4.5:1 where it is deepest, at the foot of the page: `ink-subtle` 4.77:1, `ink-muted` 6.61:1, `leaf-700` 6.44:1, `ink` 13.22:1. `leaf-600`, the focus outline and the icons, stands at 4.29:1 there (3:1 is asked of it) | `src/components/shell/footer-ground.test.ts`, which computes them from the style sheet |
 | `red-600` reads at 4.7:1 on its tint and carries white text at 5.4:1 | The same |
 | Wheat is for fills and big numerals; `wheat-800` is the only wheat for text | The same |
 | A browser without `backdrop-filter` gets a nearly opaque panel, so text on glass stays readable | The `@supports not` block of every glass utility |

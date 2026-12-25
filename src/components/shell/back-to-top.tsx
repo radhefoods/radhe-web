@@ -4,8 +4,9 @@ import { ArrowUp } from "lucide-react";
 
 /**
  * The way back to the top of the page, at the foot of the footer: a round
- * button of clear glass whose arrow lifts under the pointer. The page
- * glides up, or jumps for a customer who asked for less motion.
+ * button of clear white with a leaf arrow that lifts under the pointer,
+ * drawn round by a hairline of ink that shows on the leaf of the footer.
+ * The page glides up, or jumps for a customer who asked for less motion.
  */
 export function BackToTop({ label }: { label: string }) {
   return (
@@ -21,7 +22,7 @@ export function BackToTop({ label }: { label: string }) {
             : "smooth",
         })
       }
-      className="group/top ease-glass grid size-[2.625rem] shrink-0 place-items-center rounded-full bg-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-white/95 active:scale-95"
+      className="group/top ease-glass text-leaf-700 grid size-[2.625rem] shrink-0 place-items-center rounded-full bg-white/75 shadow-[0_0_0_1px_rgb(23_33_27/0.07)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-white/95 active:scale-95"
     >
       <ArrowUp
         aria-hidden="true"

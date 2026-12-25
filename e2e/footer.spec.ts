@@ -221,7 +221,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
     );
     await expect(youtube).toHaveAttribute("target", "_blank");
     // The same round button as the others, and none is pushed out of the
-    // pane: five stand in one line on a phone too.
+    // footer: five stand in one line on a phone too.
     const boxes = await Promise.all(
       (await profiles.all()).map((profile) => profile.boundingBox()),
     );

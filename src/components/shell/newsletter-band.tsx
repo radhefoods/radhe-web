@@ -23,8 +23,9 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
 /**
  * The emails of the shop, at the head of the footer (owner, 2026-12-18,
  * as design 01 of the Glass System Lab draws it; reworded and drawn as
- * one field on 2026-12-24): on the left what they are, on the right one
- * pill that holds the envelope, the field for an email address and, at
+ * one field on 2026-12-24; without a hairline under it since the footer
+ * is "Soft Horizon", 2026-12-25): on the left what they are, on the right
+ * one pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
  * the pill, small, the owner's line that the emails can be stopped at any
  * time (their words, 2026-12-25) and, at its end, the privacy policy. The
@@ -106,7 +107,7 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
   return (
     // No landmark of its own: the band lies in the footer's landmark, and
     // the profile page has a section about the same news.
-    <div className="border-ink/9 grid grid-cols-[minmax(0,1fr)] gap-x-11 gap-y-4 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-11 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
       <div>
         <h2 className="font-display text-ink text-2xl">{t("title")}</h2>
         <p
@@ -124,7 +125,7 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             the outline of the field: leaf while the field has the focus,
             red while the address is refused. The button shows its own
             outline when the keyboard is on it. */}
-        <span className="ease-glass flex h-[3.25rem] min-w-0 items-center gap-2.5 rounded-full bg-white/82 pr-1.5 pl-4 shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.14)] transition-[background-color,box-shadow] duration-200 has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-red-600)] has-[input:focus]:bg-white has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-leaf-600)] has-aria-invalid:has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-red-600)]">
+        <span className="ease-glass flex h-[3.25rem] min-w-0 items-center gap-2.5 rounded-full bg-white/86 pr-1.5 pl-4 shadow-[inset_0_0_0_1.5px_rgb(23_33_27/0.14)] transition-[background-color,box-shadow] duration-200 has-aria-invalid:shadow-[inset_0_0_0_2px_var(--color-red-600)] has-[input:focus]:bg-white has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-leaf-600)] has-aria-invalid:has-[input:focus]:shadow-[inset_0_0_0_2px_var(--color-red-600)]">
           <Mail
             aria-hidden="true"
             className="text-ink-subtle size-[1.125rem] shrink-0"

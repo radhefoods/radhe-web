@@ -127,7 +127,7 @@ Autoplay waits while the keyboard's focus is in the carousel (`:focus-visible`),
 | The button of the footer's band | Deeper leaf, 200 ms | `scale(0.97)` |
 | The way back to the top of the footer | Whiter; its arrow lifts 3 px, 200 ms | `scale(0.95)` |
 | A link of the footer | Ink, and an underline fades in, 200 ms | – |
-| A copy button of the footer's contact details | Whiter, its icon ink, 200 ms; after a copy a leaf-green tick for two seconds | `scale(0.9)` |
+| A copy button of the footer's contact details | A white disc under it, its icon ink, 200 ms; after a copy a leaf-green tick for two seconds | `scale(0.9)` |
 | A button of a profile in the footer | Whiter, its mark leaf, and it rises 3 px, 200 ms | – |
 | The link on the cover of the sign-in pages | Whiter, and it rises 1 px, 200 ms | – |
 | A figure of the account's overview, a row of the account that is a link (an order, a report) | A breath of grey (`ink` at 5 %), 200 ms; nothing rises (since 2026-12-25, design A01) | – |

@@ -7,10 +7,12 @@ import { useEffect, useRef, useState } from "react";
 const COPIED_FOR_MS = 2000;
 
 /**
- * A round button of clear glass that copies one of the contact details of
- * the footer. A tick answers for two seconds and "Copied" is said to a
- * screen reader. Where the browser gives no clipboard, the text it stands
- * beside is selected instead, ready for a copy by hand.
+ * A round button that copies one of the contact details of the footer. It
+ * stands behind the detail and is the icon alone, on the footer's ground;
+ * a white disc shows under the pointer. A tick answers for two seconds
+ * and "Copied" is said to a screen reader. Where the browser gives no
+ * clipboard, the text it stands beside is selected instead, ready for a
+ * copy by hand.
  *
  * @param textId the element that shows the text, selected when the
  *               clipboard is not available
@@ -55,7 +57,7 @@ export function CopyButton({
         type="button"
         aria-label={label}
         onClick={() => void copy()}
-        className="ease-glass text-ink-muted hover:text-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/50 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-white/95 active:scale-90"
+        className="ease-glass text-ink-subtle hover:text-ink -ml-1 grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-white/80 active:scale-90"
       >
         <Icon
           aria-hidden="true"

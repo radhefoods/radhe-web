@@ -103,7 +103,7 @@ Below `md` the header is not sticky: it scrolls away with the page. The logo, th
 | Checkout pill: total and "Buy now" | Below `lg`, on the checkout | `inset-x-2.5`, `bottom: calc(0.75rem + env(safe-area-inset-bottom))` (no tab bar there) | `src/components/checkout/checkout-view.tsx` |
 | Cookie notice | Until read | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most `max-w-sm` | `src/components/shell/cookie-notice.tsx` |
 
-Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-[1.625rem]`), the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
+Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-7`), and its ground of leaf runs under them to the foot of the page, the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
 
 ### The folding menu
 
@@ -118,7 +118,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | Cart line | Picture and texts in the first row; stepper, total and the two buttons share the second | One row, every column aligned across lines (`grid-cols-subgrid`), from `sm` |
 | Account navigation | A strip of words from edge to edge that scrolls sideways, "Sign out" at its end; it stays at the top of a phone's screen | A sidebar of 13.5 rem without a box, a hairline at its edge, with the customer's name, three groups and "Sign out", from `lg` |
 | Sign-in pages | The form, and under it the cover as a short card | Two halves side by side, from `lg` |
-| Footer | The logo across the pane, "Shop" and "Help" side by side, "Legal" across with its links in two columns, the contact details one under the other | From `md` the three link lists side by side and the contact details two by two; five columns from `xl` |
+| Footer | The logo across the footer, "Shop" and "About us & FAQ" side by side, "Legal" across with its links in two columns, the contact details one under the other; the ground turns to leaf within 104 px | From `md` the three link lists side by side and the contact details two by two, and the ground turns to leaf within 150 px; five columns from `xl`, "Legal" still with two columns of its own |
 | Hero | Edge to edge | A rounded tile, from `sm` |
 | Search dropdown | One column: the left groups, then the right ones | Two columns with a line of key hints, from `lg` |
 | Toasts | Across the top (`inset-x-3`) | Top right corner, at most `max-w-sm`, from `sm` |
