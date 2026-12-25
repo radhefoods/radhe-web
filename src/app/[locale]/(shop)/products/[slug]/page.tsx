@@ -363,7 +363,10 @@ export default async function ProductPage({ params }: Props) {
               price, the sizes, the buying row, delivery and payment, and
               then the texts of the product as drawers. */}
           <div className="flex min-w-0 flex-col gap-4 md:gap-[1.125rem] md:self-start">
-            <PackSizeHeadline className="font-display text-ink text-[1.75rem] leading-[1.05] text-balance sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]" />
+            {/* A name, not a banner (owner, 2026-12-25): smaller than the
+                price under it, with the room between its lines that type
+                of this size needs. */}
+            <PackSizeHeadline className="font-display text-ink text-[1.375rem] leading-[1.2] text-balance sm:text-2xl sm:leading-[1.2] lg:text-[1.75rem] lg:leading-[1.15] xl:text-[1.875rem]" />
             {subtitle && (
               <p className="text-ink-muted max-w-[56ch] text-base leading-[1.55] lg:text-[1.03125rem]">
                 {subtitle}

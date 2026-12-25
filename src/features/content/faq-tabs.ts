@@ -74,7 +74,9 @@ export function selectedTab(
 /**
  * The tab the keyboard moves to from the tab at `index`: the arrows go to
  * the neighbour and around the ends, Home and End to the first and the
- * last. `null` for every other key.
+ * last. Down and right mean the next, up and left the one before: the
+ * list stands in one column on a wide screen and in two or three on a
+ * narrow one, where both pairs have a meaning. `null` for every other key.
  */
 export function tabAfterKey(
   key: string,
@@ -83,8 +85,10 @@ export function tabAfterKey(
 ): number | null {
   if (count === 0) return null;
   switch (key) {
+    case "ArrowDown":
     case "ArrowRight":
       return (index + 1) % count;
+    case "ArrowUp":
     case "ArrowLeft":
       return (index - 1 + count) % count;
     case "Home":

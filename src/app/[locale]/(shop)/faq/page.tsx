@@ -57,13 +57,9 @@ export default async function FaqPage({ params }: Props) {
   const tableLabel = tLegal("table");
 
   // The questions of one group. A question is a heading of the second
-  // level: the names of the groups are tabs, not headings. Under the row
-  // of tabs the first question has no line above it: the row's own line
-  // stands there.
-  const list = (items: FaqItem[], underTabs = true) => (
-    <div
-      className={underTabs ? "[&>details:first-child]:border-t-0" : undefined}
-    >
+  // level: the names of the groups are tabs, not headings.
+  const list = (items: FaqItem[]) => (
+    <div>
       {items.map((item) => (
         <Disclosure
           key={item.id}
@@ -104,7 +100,7 @@ export default async function FaqPage({ params }: Props) {
       </header>
 
       {ungroupedOnly
-        ? list(groups[0].items, false)
+        ? list(groups[0].items)
         : groups.length > 0 && (
             <FaqTabs
               label={t("topics")}

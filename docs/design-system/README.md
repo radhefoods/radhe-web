@@ -129,7 +129,7 @@ Sizes and weights in real use:
 | Title of an account page (`h1`) | `font-display`: `text-[1.625rem]` (26 px) in `AccountHeading` and `text-[2rem]` (32 px) once the page's column is 45 rem wide; the greeting of the overview `text-[1.75rem]` (28 px) and `text-[2.125rem]` (34 px) | `src/components/account/account-heading.tsx`, `src/components/account/overview.tsx` |
 | Headline of a section and of a block of an account page (`h2`) | `sectionTitle`: 18 px, bold, `tracking-[-0.015em]`; `blockTitle`: 16 px, bold | `src/components/account/account-ui.tsx` |
 | Title of a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/auth/auth-page.tsx` |
-| Product headline | `font-display text-[1.75rem] sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]`, `leading-[1.05]`; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
+| Product headline | `font-display text-[1.375rem] sm:text-2xl lg:text-[1.75rem] xl:text-[1.875rem]` (22, 24, 28 and 30 px), `leading-[1.2]` and from `lg` `leading-[1.15]`; smaller than the price under it (34 px) since 2026-12-25, when the owner found the 44 px it had too large; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 | Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
 | Panel title | `font-display text-xl` (20 px) | Cart summary, the sections and the summary of the checkout, the title of a `Sheet` |
 | Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom | `TextField` |

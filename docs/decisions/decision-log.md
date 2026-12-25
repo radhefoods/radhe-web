@@ -2,7 +2,38 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The product headline smaller; the topics of the FAQ as a list beside the questions (2026-12-25, late night)
+
+The owner's brief, an hour after the FAQ's row of tabs went live: "Reduce the product title font size on all product details pages, as it currently appears too large. Maintain a professional font weight, balanced line height and appropriate spacing." And: "I am not satisfied with the current FAQ category navigation design, including Orders, Payment, Delivery and other categories. Redesign the category navigation using a different, more premium and user-friendly UI." "Only modify UI styling and presentation. Do not change existing functionality, content, APIs or business logic."
+
+### The product headline
+
+| Decision | Reason |
+| --- | --- |
+| **22 px on a phone, 24 px from `sm`, 28 px from `lg`, 30 px from `xl`** (it was 28, 32, 40 and 44 px) | The owner's "too large". At 44 px a name of four words took three lines of the buying column and stood over the price like a banner; at 30 px it is a name, and the price under it (34 px) is the largest thing in the column, which is what a customer compares |
+| **Still bold (`font-display`), line height 1.2, and 1.15 from `lg`** (it was 1.05) | The owner's "professional font weight, balanced line height": type of this size needs more room between its lines than a display size does |
+| **The room around it unchanged** (16 px, 18 px from `md` to the line under it) | It is the rhythm of the whole column; measured, it fits the smaller headline |
+| **One place**, the class of `PackSizeHeadline` in the product page | Every product page is that one page |
+
+### The topics of the FAQ
+
+| Decision | Reason |
+| --- | --- |
+| **A list beside the questions instead of a row over them**: from `lg` a rail at the left, 15 rem wide (16.5 rem from `xl`), under the small label "Topics"; the questions beside it under the name of the chosen topic | The owner wanted "a different" pattern, not the same row in other colours. The page is 1280 px wide since the same day and an answer at most 960 px: the rail takes the room the answers left empty, so the questions stand where the eye is. It is the pattern of the account (A01, the owner's choice) and of a help centre |
+| **The rail stays in view under the header** while the questions move | With long answers open the customer changes the topic without scrolling back |
+| **Below `lg` the topics lie over the questions in two columns, three from `sm`** | Every topic is in sight at once; the row it replaces hid four of seven beyond the edge of a phone. Seven topics take four lines |
+| **The chosen topic: leaf words, and the piece of the list's hairline beside it leaf and 2 px wide; no box** | The owner's rule of the first brief ("instead of a boxed background") still stands; the line moved from under the name to its side. The others are `ink-muted` and show a grey piece under the pointer |
+| **The name of the chosen topic over its questions, beside the rail only** | It gives the questions a head on a wide screen; on a narrow one the list stands directly over them and would say the name twice |
+| **Up and Down move along the list as Left and Right do** | The list is one column on a wide screen and two or three below, where both pairs have a meaning (`aria-orientation="vertical"`) |
+| **Everything else as it was**: the first topic chosen, every answer shut, every topic in the HTML, the anchors, no address change on a click, the list without scripts | "Do not change existing functionality, content, APIs or business logic" |
+
+**Not done.** No count of questions beside a topic (it would be a new text). No icons for the topics: the API sends none, and none are written into the code.
+
+**What was checked.** Types, lint, format, all unit tests, the docs checker. Both changes were looked at and measured in Playwright's Chromium on a page built from the shop's own components and compiled style sheet, with the questions of the live API in both languages; the browser specs were not run ([testing](../development/testing.md)).
+
 ## Two text links at the checkout; the FAQ as wide as the page, its topics as tabs (2026-12-25, night)
+
+Superseded in one part the same night: the row of tabs described here was replaced by a list beside the questions (the section above). The width of the page, the choice of the first topic, the anchors and the page without scripts stand.
 
 The owner's brief, with a screenshot of the checkout: "Remove the boxed backgrounds, borders and shadows from the following checkout buttons: Back to the cart, Add an address. Replace them with clean, minimal and professionally designed clickable text links with their respective icons." And for the FAQ: "Increase the content width to approximately 90% of the available page width. Align the page heading, description, categories and questions to the left. Display all existing main FAQ categories in a horizontal navigation row above the questions." "Highlight the selected category using a clean green underline instead of a boxed background. Select the first available category by default. Keep all FAQ questions collapsed by default. Retrieve categories and questions dynamically from the existing API without hardcoding."
 

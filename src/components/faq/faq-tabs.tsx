@@ -39,19 +39,29 @@ function readHash(): string {
 
 /**
  * The style of the topics while scripts are off, inside a `noscript`: the
- * row of tabs is gone, every topic shows, and each has its name above it.
- * `!important` to stand above the class that hides them.
+ * list of topics is gone, every topic shows under its name, one below the
+ * other. `!important` to stand above the classes that lay the page out
+ * and hide the topics.
  */
 const WITHOUT_SCRIPTS =
-  '[data-faq-tabs] [role="tablist"]{display:none!important}' +
-  '[data-faq-tabs] [role="tabpanel"],[data-faq-tabs] [data-faq-topic]{display:block!important}';
+  "[data-faq-tabs]{display:block!important}" +
+  "[data-faq-tabs] [data-faq-rail]{display:none!important}" +
+  '[data-faq-tabs] [role="tabpanel"],[data-faq-tabs] [data-faq-topic]{display:block!important}' +
+  '[data-faq-tabs] [role="tabpanel"]+[role="tabpanel"]{margin-top:2.5rem}';
 
 /**
- * The topics of the FAQ as a row of tabs, and under it the questions of
- * the one that is chosen (owner, 2026-12-25). The row is the admin's
- * groups in the admin's order; the first is chosen when the page opens. A
- * tab is its name, with a line of leaf under the chosen one and no box
- * around any; on a narrow screen the row moves sideways under the finger.
+ * The topics of the FAQ as a list beside the questions, and the questions
+ * of the one that is chosen (owner, 2026-12-25: the row of underlined
+ * tabs across the page did not please). The list is the admin's groups in
+ * the admin's order; the first is chosen when the page opens.
+ *
+ * On a wide screen the list is a rail at the left of the page, which stays
+ * in view under the header while the questions move; the questions stand
+ * beside it under the name of their topic. Below that width the list lies
+ * over the questions in two or three columns, every topic in sight
+ * without moving anything sideways. In both a topic is its name on a
+ * hairline, and the piece of that line beside the chosen one is leaf; no
+ * topic has a box.
  *
  * Every topic is in the page the server sends, the hidden ones too, so a
  * search engine reads all the answers and the browser's search finds none
@@ -60,8 +70,9 @@ const WITHOUT_SCRIPTS =
  * scrolled to. With scripts off the page lists every topic under its
  * name (`WITHOUT_SCRIPTS`).
  *
- * To the keyboard it is one stop: the arrows move along the row and choose
- * as they go, Home and End reach its ends, Tab goes on to the questions.
+ * To the keyboard it is one stop: the arrows move along the list and
+ * choose as they go, Home and End reach its ends, Tab goes on to the
+ * questions.
  */
 export function FaqTabs({ label, tabs }: { label: string; tabs: FaqTab[] }) {
   // The address of the page; the server has none (`""`), so the page it
@@ -84,32 +95,35 @@ export function FaqTabs({ label, tabs }: { label: string; tabs: FaqTab[] }) {
     if (next === null) return;
     event.preventDefault();
     setPicked({ key: tabs[next].key, hash });
-    // Focus goes with the choice, and brings the tab into the row's view.
+    // Focus goes with the choice.
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
       [next]?.focus();
   }
 
   return (
-    <div data-faq-tabs="" className="grid grid-cols-[minmax(0,1fr)]">
+    <div
+      data-faq-tabs=""
+      className="grid grid-cols-[minmax(0,1fr)] gap-y-7 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-x-14 xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:gap-x-20"
+    >
       <noscript>
         <style>{WITHOUT_SCRIPTS}</style>
       </noscript>
-      <div className="relative">
-        {/* The hairline the row stands on, which is the line above the
-            first question too: drawn first, so the line of the chosen
-            tab lies on top of it. */}
-        <span
-          aria-hidden="true"
-          className="bg-ink/10 pointer-events-none absolute inset-x-0 bottom-0 h-px"
-        />
-        {/* The row reaches the edge of a phone's screen, where a name cut
-            in two says that there are more; the first name still stands
-            in line with the heading. */}
+      <div
+        data-faq-rail=""
+        className="lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]"
+      >
+        <p
+          id="faq-topics"
+          className="text-ink-subtle pb-2.5 text-[0.6875rem] font-bold tracking-[0.08em] uppercase"
+        >
+          {label}
+        </p>
         <div
           role="tablist"
-          aria-label={label}
-          className="relative -mx-4 flex [scrollbar-width:none] overflow-x-auto px-1 sm:-mx-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
+          aria-labelledby="faq-topics"
+          aria-orientation="vertical"
+          className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-1"
         >
           {tabs.map((tab, index) => {
             const on = tab.key === selected;
@@ -122,22 +136,19 @@ export function FaqTabs({ label, tabs }: { label: string; tabs: FaqTab[] }) {
                 aria-selected={on}
                 aria-controls={panelId(tab.key)}
                 tabIndex={on ? 0 : -1}
-                onClick={(event) => {
-                  setPicked({ key: tab.key, hash });
-                  event.currentTarget.scrollIntoView({
-                    block: "nearest",
-                    inline: "nearest",
-                  });
-                }}
+                onClick={() => setPicked({ key: tab.key, hash })}
                 onKeyDown={(event) => onKeyDown(event, index)}
                 className={cn(
-                  // The focus line is drawn inside the tab: the row cuts
-                  // off what stands outside it.
-                  "relative min-h-12 shrink-0 cursor-pointer rounded-xs px-3 text-[0.9375rem] font-semibold whitespace-nowrap outline-offset-[-3px] transition-colors duration-200 ease-[var(--ease-glass)] sm:text-base",
-                  "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:transition-[transform,translate,scale,background-color] after:duration-200 after:ease-[var(--ease-glass)]",
+                  "relative flex min-h-11 cursor-pointer items-center rounded-xs py-2 pr-2 pl-4 text-left text-[0.9375rem] leading-snug font-semibold transition-colors duration-200 ease-[var(--ease-glass)]",
+                  // The hairline of the list, which the topics of one
+                  // column draw together, piece by piece.
+                  "before:bg-ink/10 before:absolute before:inset-y-0 before:left-0 before:w-px",
+                  // The piece of it beside this topic: leaf when chosen,
+                  // grey under the pointer.
+                  "after:absolute after:inset-y-0 after:left-0 after:w-0.5 after:rounded-full after:transition-[transform,translate,scale,background-color] after:duration-200 after:ease-[var(--ease-glass)]",
                   on
-                    ? "text-leaf-700 after:bg-leaf-600 after:scale-x-100"
-                    : "text-ink-muted hover:text-ink after:bg-ink/25 after:scale-x-0 hover:after:scale-x-100",
+                    ? "text-leaf-700 after:bg-leaf-600 after:scale-y-100"
+                    : "text-ink-muted hover:text-ink after:bg-ink/25 after:scale-y-0 hover:after:scale-y-100",
                 )}
               >
                 {tab.name}
@@ -147,33 +158,38 @@ export function FaqTabs({ label, tabs }: { label: string; tabs: FaqTab[] }) {
         </div>
       </div>
 
-      {tabs.map((tab) => (
-        <div
-          key={tab.key}
-          role="tabpanel"
-          id={panelId(tab.key)}
-          aria-labelledby={tabId(tab.key)}
-          // Hidden by a class, not by the attribute `hidden`: the style
-          // sheet makes that attribute important inside a layer, which no
-          // style of the page can lift again. A topic the customer chose
-          // rises into its place; the one the page opens with is simply
-          // there.
-          className={cn(
-            tab.key !== selected && "hidden",
-            picked !== null && "animate-rise",
-          )}
-        >
-          {/* Without scripts no tab can be chosen: the page then shows
-              every topic, each under its name (`WITHOUT_SCRIPTS`). */}
-          <p
-            data-faq-topic=""
-            className="font-display text-ink hidden pt-8 pb-1 text-2xl"
+      <div className="min-w-0">
+        {tabs.map((tab) => (
+          <div
+            key={tab.key}
+            role="tabpanel"
+            id={panelId(tab.key)}
+            aria-labelledby={tabId(tab.key)}
+            // Hidden by a class, not by the attribute `hidden`: the style
+            // sheet makes that attribute important inside a layer, which
+            // no style of the page can lift again. A topic the customer
+            // chose rises into its place; the one the page opens with is
+            // simply there.
+            className={cn(
+              tab.key !== selected && "hidden",
+              picked !== null && "animate-rise",
+            )}
           >
-            {tab.name}
-          </p>
-          {tab.panel}
-        </div>
-      ))}
+            {/* The name of the topic over its questions: beside the rail,
+                and for a browser without scripts, which shows every topic
+                (`WITHOUT_SCRIPTS`). Over the questions of a narrow screen
+                the list of topics stands directly, with the chosen one
+                marked; the name is not said twice there. */}
+            <p
+              data-faq-topic=""
+              className="font-display text-ink hidden pb-3.5 text-2xl leading-tight lg:block"
+            >
+              {tab.name}
+            </p>
+            {tab.panel}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

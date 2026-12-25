@@ -35,7 +35,7 @@ From `md` two columns: on the left the pictures on a white card of their own, ke
 | 13 | "Popular items" | The popular products of the [home page](home.md), without this product, with "View all" to all products | There is one |
 | 14 | "Popular categories" | The categories with products as cards, with "See all" to the page of all categories, as the row of that name on the home page | There is one |
 
-The page has no chips above the headline: the category is in the breadcrumbs, the brand in "Product details", the discount beside the price. The three rows carry headings of the size the home page's rows have.
+The page has no chips above the headline: the category is in the breadcrumbs, the brand in "Product details", the discount beside the price. The headline is 22 px on a phone, 24 px from `sm`, 28 px from `lg` and 30 px from `xl`, bold, with a line height of 1.2 (1.15 from `lg`): a name, smaller than the price under it (owner, 2026-12-25: "Reduce the product title font size … it currently appears too large"; it was 28 to 44 px). The three rows carry headings of the size the home page's rows have.
 
 On phones a bar fixed above the tab bar repeats the name with the size, the price and the add control (the button, the stepper once the size is in the cart), so the button is always in reach.
 

@@ -100,6 +100,13 @@ describe("tabAfterKey", () => {
     expect(tabAfterKey("ArrowLeft", 0, 3)).toBe(2);
   });
 
+  it("takes down for the next and up for the one before", () => {
+    expect(tabAfterKey("ArrowDown", 0, 3)).toBe(1);
+    expect(tabAfterKey("ArrowDown", 2, 3)).toBe(0);
+    expect(tabAfterKey("ArrowUp", 1, 3)).toBe(0);
+    expect(tabAfterKey("ArrowUp", 0, 3)).toBe(2);
+  });
+
   it("reaches the first and the last", () => {
     expect(tabAfterKey("Home", 2, 3)).toBe(0);
     expect(tabAfterKey("End", 0, 3)).toBe(2);
@@ -108,7 +115,7 @@ describe("tabAfterKey", () => {
   it("leaves every other key to the browser", () => {
     expect(tabAfterKey("Enter", 0, 3)).toBeNull();
     expect(tabAfterKey("Tab", 0, 3)).toBeNull();
-    expect(tabAfterKey("ArrowDown", 0, 3)).toBeNull();
+    expect(tabAfterKey("PageDown", 0, 3)).toBeNull();
     expect(tabAfterKey("ArrowRight", 0, 0)).toBeNull();
   });
 });

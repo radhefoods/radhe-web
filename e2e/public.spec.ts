@@ -597,9 +597,10 @@ test.describe("questions and answers", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Questions and answers",
     );
-    // The visible groups in the admin's order as one row of tabs, the
-    // questions without a group last; the hidden "Wholesale" group and
-    // the draft stay out. The first topic is chosen (owner, 2026-12-25).
+    // The visible groups in the admin's order as a list of tabs beside
+    // the questions, the questions without a group last; the hidden
+    // "Wholesale" group and the draft stay out. The first topic is chosen
+    // (owner, 2026-12-25).
     const main = page.getByRole("main");
     const tabs = main.getByRole("tablist", { name: "Topics" }).getByRole("tab");
     await expect(tabs).toHaveText([
@@ -635,8 +636,8 @@ test.describe("questions and answers", () => {
     ).toHaveAttribute("href", "/legal/withdrawal");
     await expect(question.getByRole("emphasis")).toHaveText("Cancel order");
 
-    // Another topic: its questions alone, folded. The row is as wide as
-    // the page's content and nothing scrolls the page sideways.
+    // Another topic: its questions alone, folded. Nothing scrolls the
+    // page sideways.
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(panel).toHaveAccessibleName("Delivery");
@@ -653,12 +654,14 @@ test.describe("questions and answers", () => {
           document.documentElement.clientWidth,
       ),
     ).toBe(0);
-    // The row is one stop of the keyboard: the arrows move along it and
+    // The list is one stop of the keyboard: the arrows move along it and
     // choose, End reaches the last topic, Tab goes on to the questions.
     await tabs.nth(1).focus();
-    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
     await expect(tabs.nth(2)).toBeFocused();
     await expect(panel).toHaveAccessibleName("Returns");
+    await page.keyboard.press("ArrowUp");
+    await expect(panel).toHaveAccessibleName("Delivery");
     await page.keyboard.press("End");
     await expect(panel).toHaveAccessibleName("Other questions");
     await page.keyboard.press("ArrowRight");

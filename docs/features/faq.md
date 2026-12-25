@@ -11,7 +11,7 @@ The questions customers ask most, with the answers of Radhe Foods, on one page f
 | **API** | [FAQ](../api/endpoints.md#faq) |
 | **State** | The chosen topic, in the page alone (`FaqTabs`): the first when the page opens, not kept and not written into the address. Which answers are open is the browser's own state of the `details` elements |
 | **Texts** | `faq`; the name of a table's scroll box from `legal` |
-| **Tests** | `src/features/content/faq-tabs.test.ts` (which topic shows), `src/components/faq/faq-tabs.test.tsx` (the row as the server sends it), `e2e/public.spec.ts` ("questions and answers"), `e2e/accessibility.spec.ts`, `src/lib/format/markdown.test.ts` |
+| **Tests** | `src/features/content/faq-tabs.test.ts` (which topic shows), `src/components/faq/faq-tabs.test.tsx` (the list of topics as the server sends it), `e2e/public.spec.ts` ("questions and answers"), `e2e/accessibility.spec.ts`, `src/lib/format/markdown.test.ts` |
 | **Backend reference** | [reference/backend/faq.md](../reference/backend/faq.md), section 18 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 ## What the customer sees
@@ -19,10 +19,12 @@ The questions customers ask most, with the answers of Radhe Foods, on one page f
 The page is reached from the footer ("FAQ"). It is as wide as the content of every other page (`container-page`, which is nine tenths of a laptop screen) and set from its left edge, in line with the logo of the header (owner, 2026-12-25: the column of `max-w-3xl` it had left empty room on both sides):
 
 1. The heading "Questions and answers" and the intro "The questions we hear most, with our answers."
-2. The topics as one row of tabs: the admin's groups by their names, in the admin's order, the questions without a group last as "Other questions". A tab is its name and nothing around it; the chosen one is leaf with a leaf line of 2 px under it, the others are `ink-muted` and show a grey line under the pointer. A hairline runs under the row. On a narrow screen the row moves sideways under the finger and reaches the edges of the screen, where a name cut in two says that there are more.
-3. Under the row the questions of the chosen topic alone, as rows between hairlines across the page. Each row is a question (`h2`) with a chevron; a tap folds the answer open. An answer is at most 60 rem wide, so its lines can be read on a wide screen.
+2. The topics as a list under the small label "Topics": the admin's groups by their names, in the admin's order, the questions without a group last as "Other questions". A topic is its name on a hairline at its left and nothing around it; the piece of that line beside the chosen one is leaf and 2 px wide and its name is leaf, the others are `ink-muted` and show a grey piece under the pointer. From `lg` the list is a rail at the left of the page, 15 rem wide (16.5 rem from `xl`), one topic under the other; it stays in view under the header while the questions move. Below `lg` it lies over the questions in two columns, three from `sm`, so every topic is in sight and nothing moves sideways; a long name takes two lines.
+3. The questions of the chosen topic alone, as rows between hairlines: beside the rail under the name of the topic (24 px, `font-display`), on a narrower screen under the list. Each row is a question (`h2`) with a chevron; a tap folds the answer open. An answer is at most 60 rem wide.
 
-The first topic is chosen when the page opens, and every answer is closed. A topic that is chosen rises into its place (`animate-rise`). Questions that have no group at all (the API sends one group without a name) need no row: they are listed under the intro. An answer is Markdown and is rendered by `LegalText` like a blog post: no HTML, headings stepped down one level, wide tables in their own scroll box (see [Blog](blog.md), "How the text is rendered and kept safe").
+The owner had asked for a row of underlined tabs across the page on 2026-12-25 and did not like it when it was live ("I am not satisfied with the current FAQ category navigation design"); the list beside the questions took its place the same night.
+
+The first topic is chosen when the page opens, and every answer is closed. A topic that is chosen rises into its place (`animate-rise`). Questions that have no group at all (the API sends one group without a name) need no list of topics: they are listed under the intro. An answer is Markdown and is rendered by `LegalText` like a blog post: no HTML, headings stepped down one level, wide tables in their own scroll box (see [Blog](blog.md), "How the text is rendered and kept safe").
 
 | State | What shows |
 | --- | --- |
@@ -75,13 +77,13 @@ The page exports `revalidate = 300`: a change in the admin panel shows within fi
 
 ## Behaviour
 
-- The row of topics is `FaqTabs`, a component of the browser, with the roles of tabs: a `tablist` named "Topics", each `tab` joined to its `tabpanel`. To the keyboard the row is one stop: Left and Right move along it and around its ends and choose as they go, Home and End reach the first and the last, Tab goes on to the questions. A tab is 48 px high; the focus line is drawn inside it, because the row cuts off what stands outside.
+- The list of topics is `FaqTabs`, a component of the browser, with the roles of tabs: a `tablist` named by its label "Topics" and marked as vertical, each `tab` joined to its `tabpanel`. To the keyboard the list is one stop: Down and Right move to the next topic, Up and Left to the one before, around the ends, and choose as they go; Home and End reach the first and the last, Tab goes on to the questions. A tab is at least 44 px high and as wide as its column.
 - A topic that is not chosen is hidden by a class, not removed: its answers stay as they were left, open or shut, and are there again when the customer comes back to it.
-- The accordion is the shared `Disclosure` with `look="row"`: a native `details`, so it opens without scripts and the summary is a button to assistive technology. Under the row of tabs the first question has no line above it; the row's hairline stands there.
+- The accordion is the shared `Disclosure` with `look="row"`: a native `details`, so it opens without scripts and the summary is a button to assistive technology.
 - Several answers can be open at once; opening one does not close another.
 - The answer glides open where the browser can animate `details`; elsewhere it appears at once. See [Motion](../design-system/motion.md).
 - An address with `#faq-<id>` or `#faq-group-<id>` brings its topic to the front and scrolls to the question or the topic; the page does not open the question by itself. The browser reads the address only after the page has loaded, so for a moment the first topic shows.
-- With scripts switched off no tab can be chosen. A style inside a `noscript` then takes the row away and shows every topic, each under its name.
+- With scripts switched off no tab can be chosen. A style inside a `noscript` then takes the list of topics away and shows every topic, each under its name, one below the other across the page.
 
 ## Not built
 
@@ -97,7 +99,7 @@ The page exports `revalidate = 300`: a change in the admin panel shows within fi
 | File | What it is |
 | --- | --- |
 | `src/app/[locale]/(shop)/faq/page.tsx` | The page: metadata, structured data, the groups as the tabs of `FaqTabs` with their questions rendered on the server |
-| `src/components/faq/faq-tabs.tsx` | `FaqTabs`: the row of tabs and the panels, the keyboard, the address, the style for a browser without scripts |
+| `src/components/faq/faq-tabs.tsx` | `FaqTabs`: the list of topics and the panels, the keyboard, the address, the style for a browser without scripts |
 | `src/features/content/faq-tabs.ts` | Which topic shows (`selectedTab`, `tabOfHash`), the key the keyboard moves to (`tabAfterKey`), the ids (`panelId`, `tabId`) |
 | `src/features/content/data.ts` | `getFaqs`: the read of the API with its caching |
 | `src/components/ui/disclosure.tsx` | The folding row |
