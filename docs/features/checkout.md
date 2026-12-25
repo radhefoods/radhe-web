@@ -20,7 +20,7 @@ The checkout turns a cart into an order. On one page the customer says who order
 
 The checkout stands under the header of the shop. Its layout (`src/app/[locale]/(checkout)/layout.tsx`) renders the same `Header` as every shop page, with the same categories and the same delivery promise ([Header, navigation and footer](header-navigation-footer.md)), and after the page the toast for a change of the cart that failed (`CartProblem`), since a line can be removed in the cart of the header. It has no footer, no tab bar and no cart bar: below the header nothing leads away from placing the order, and the foot of a phone's window belongs to "Buy now".
 
-Above the two columns the page itself shows "Back to the cart", a link to the cart page, and "Secure checkout" behind a lock. The page's `h1`, "Checkout", is for screen readers and the tab; the page is not for search engines.
+Above the two columns the page itself shows "Back to the cart", a link to the cart page, and "Secure checkout" behind a lock. The link is its words in leaf behind an arrow, without a pill, a border or a shadow (owner, 2026-12-25; `textAction` of `src/components/ui/text-action.ts`): 44 px high, a shade deeper and underlined under the pointer, where the arrow moves 2 px towards the cart. The page's `h1`, "Checkout", is for screen readers and the tab; the page is not for search engines.
 
 Below `md` the header shows neither the account nor the cart (on the shop's pages they are tabs of the tab bar); "Back to the cart" is the way to the cart there.
 
@@ -53,7 +53,7 @@ The two sections on the left stand on the page itself: no card, no border, no sh
 | What shows | The saved addresses as cards to choose from: the label, the name, the company, street and house number, the second line, postcode and city, "Standard" on the standard one, and "Edit" on each | The form itself |
 | Chosen at first | The standard address, else the first | – |
 | The chosen card | One leaf line of 2 px around it, a pale leaf fill and the filled radio button; nothing outside the line (owner, 2026-12-24: a soft leaf ring of 4 px stood around it until then). The other cards are white inside a hairline. Every card has the border, clear on those not chosen, so a choice moves nothing. With the keyboard the radio button shows the outline of the focus | – |
-| Adding | "Add an address", while fewer than ten are saved; with no address the form shows at once | – |
+| Adding | "Add an address", while fewer than ten are saved: a button that is a plus and its words in leaf, without a pill (owner, 2026-12-25; `textAction`), 44 px high, underlined under the pointer; with no address the form shows at once | – |
 | The form | Label (optional), first name, last name, street, house number, address line 2, postcode, city, phone (optional), "Add a company", "Use as my standard address" (not for the first address), "Save address", "Cancel" | First name, last name, street, house number, address line 2, postcode, city, phone (optional), "Add a company". No label, no standard address, no "Save address" |
 | Where it goes | Saved with the account through the API; the new address is chosen | Nowhere until "Buy now": it travels with the order alone |
 

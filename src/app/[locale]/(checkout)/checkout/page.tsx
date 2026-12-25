@@ -2,9 +2,11 @@ import { ChevronLeft, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CheckoutView } from "@/components/checkout/checkout-view";
+import { textAction, textActionLabel } from "@/components/ui/text-action";
 import { getSettings } from "@/features/catalogue/data";
 import { localeOf } from "@/i18n/locale";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/cn";
 
 type Props = PageProps<"/[locale]/checkout">;
 
@@ -28,12 +30,18 @@ export default async function CheckoutPage({ params }: Props) {
     <div className="mx-auto w-full max-w-[72.5rem] px-3 pt-4 sm:px-6 sm:pt-5">
       <h1 className="sr-only">{t("title")}</h1>
       <div className="mb-4 flex items-center justify-between gap-3">
+        {/* Words and an arrow, without a pill around them (owner,
+            2026-12-25). The arrow stands at the edge of the column: the
+            link is moved left by the air the icon has in its own box. */}
         <Link
           href="/cart"
-          className="ease-glass flex min-h-10 items-center gap-1 rounded-full bg-white/70 pr-3.5 pl-2 text-sm font-semibold shadow-[0_0_0_1px_rgb(23_33_27/0.09)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-white active:scale-[0.98]"
+          className={cn(textAction, "-ml-1 gap-0.5 pr-1 text-sm")}
         >
-          <ChevronLeft aria-hidden="true" className="size-5" />
-          {t("back")}
+          <ChevronLeft
+            aria-hidden="true"
+            className="size-5 shrink-0 transition-[transform,translate,scale] duration-200 ease-[var(--ease-glass)] group-hover/action:-translate-x-0.5"
+          />
+          <span className={textActionLabel}>{t("back")}</span>
         </Link>
         <p className="text-leaf-700 flex items-center gap-1.5 text-[0.8125rem] font-semibold">
           <Lock aria-hidden="true" className="size-4" strokeWidth={2.25} />

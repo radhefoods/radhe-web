@@ -100,6 +100,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 
 | Component | Keys and behaviour | File |
 | --- | --- | --- |
+| The topics of the FAQ | A `tablist` named "Topics" with one `tab` per topic, each joined to its `tabpanel` (`aria-controls`, `aria-labelledby`), the chosen one with `aria-selected`. The row is one Tab stop: Left and Right move along it and around its ends and choose the topic they reach, Home and End go to the first and the last; Tab goes on into the questions of the chosen topic. A topic that is not chosen is `display: none` | `src/components/faq/faq-tabs.tsx` |
 | Category bar | Enter or Space on an item opens its menu (`aria-expanded`, `aria-controls`); Left, Right, Home and End move along the bar; Down goes into the menu; Tab walks its links; Escape closes and returns the focus to the item; leaving the item closes. Closed menus are `hidden` but in the HTML | `src/components/shell/category-nav.tsx` |
 | The account and the cart of the header | A button with `aria-haspopup` and `aria-expanded` (and `aria-controls` while its panel is there); Enter or Space opens the panel, a `group` with a name, which follows the button in the page, so Tab walks into it; Escape closes and returns the focus to the button; the focus leaving the button and its panel closes | `src/components/shell/use-popover.ts` |
 | Search | A `combobox` with a `listbox`: Down and Up walk the entries of every kind and wrap round, Home and End go to the first and the last once the keys stand on an entry (`aria-activedescendant`, the focus stays in the field, the text is left alone), Enter opens the chosen one or sends the form, Escape folds the list and a second Escape clears the field, Tab and leaving the form close it. Each kind of entry is a `group` named by its heading; a marked name is read once and whole. Without scripts it is a plain form | `src/components/shell/search-form.tsx` |
@@ -130,6 +131,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | The button of the footer's band; the link on the cover of the sign-in pages | 50 px; 48 px (52 px from `lg`) |
 | The tools of the header (wishlist, account, cart), the menu button, an entry of the account's navigation, a row of the account that is a link (at least 56 px), page numbers, arrows of a row, filter pills, a star of the picker, minus and plus of the product page's buying row (44 px high, 38 to 44 px wide) | 44 px |
 | A tab of the tab bar | 56 px high, a quarter of the width |
+| A topic of the FAQ | 48 px high, as wide as its name and 12 px at either side |
 | The way back to the top of the footer, a button of a profile in the footer | 42 px |
 | The arrows on the picture of the product page | 42 px |
 | The basket of a card, the pill of "Notify me" on a card (40 px high; a circle of 40 px where it is the bell alone), the close button of a sheet, an item of the category bar | 40 px |
@@ -173,7 +175,7 @@ Texts and addresses per language are in [architecture/internationalization.md](.
 
 ## Without scripts
 
-The search is a plain form that leads to the list; the filters are a form of native inputs with an "Apply" button in `noscript`; the pages of a list are links; folding sections are native `details`; every link of the category bar is in the HTML the server sends. The texts of every tab of the product page are in that HTML too, but only the first tab shows until the script of the tabs runs; the pack sizes are links and lead to their own pages.
+The search is a plain form that leads to the list; the filters are a form of native inputs with an "Apply" button in `noscript`; the pages of a list are links; folding sections are native `details`; every link of the category bar is in the HTML the server sends. The texts of every drawer of the product page are in that HTML too, each a native `details`; the pack sizes are links and lead to their own pages. The FAQ shows one topic at a time by a script; without scripts a style in a `noscript` lists every topic under its name.
 
 ## What the tests cover
 

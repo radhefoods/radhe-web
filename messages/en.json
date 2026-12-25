@@ -1420,7 +1420,8 @@
     "title": "Questions and answers",
     "metaDescription": "Answers to the questions customers ask about ordering, delivery, payment and returns at Radhe.",
     "intro": "The questions we hear most, with our answers.",
-    "otherQuestions": "Other questions"
+    "otherQuestions": "Other questions",
+    "topics": "Topics"
   },
   "blog": {
     "title": "Blog",

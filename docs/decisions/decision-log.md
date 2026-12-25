@@ -2,6 +2,41 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## Two text links at the checkout; the FAQ as wide as the page, its topics as tabs (2026-12-25, night)
+
+The owner's brief, with a screenshot of the checkout: "Remove the boxed backgrounds, borders and shadows from the following checkout buttons: Back to the cart, Add an address. Replace them with clean, minimal and professionally designed clickable text links with their respective icons." And for the FAQ: "Increase the content width to approximately 90% of the available page width. Align the page heading, description, categories and questions to the left. Display all existing main FAQ categories in a horizontal navigation row above the questions." "Highlight the selected category using a clean green underline instead of a boxed background. Select the first available category by default. Keep all FAQ questions collapsed by default. Retrieve categories and questions dynamically from the existing API without hardcoding."
+
+### The two actions of the checkout
+
+| Decision | Reason |
+| --- | --- |
+| **One look for both, `textAction`** (`src/components/ui/text-action.ts`): the words in `leaf-700`, semibold, behind their icon; `leaf-800` and an underline under the pointer; no ground, rim, shadow or pill | The owner's words. Leaf is the colour of every other link of the checkout ("Edit") and of the account's way back |
+| **44 px high**, as wide as the words | The pills were 40 and 48 px; an action that is words alone still has to be found by a finger |
+| **The arrow of "Back to the cart" moves 2 px towards the cart** under the pointer; "Add an address" only gains its underline | A subtle answer to the pointer, as asked; a plus has no direction to move in |
+| **"Back to the cart" is still a link, "Add an address" still a button** with the same name | What they do is unchanged, and so are the tests that find them by role and name |
+| **The account's "Add an address" keeps its outlined button** | The brief names the checkout |
+
+### The FAQ
+
+| Decision | Reason |
+| --- | --- |
+| **As wide as the content of every other page** (`container-page`), from its left edge | The owner's "approximately 90%": 1280 of 1440 px on a laptop, 92% on a phone. It is the frame the legal pages got on 2026-12-20 for the same complaint, so the page lines up with the header and the footer; on a very wide screen it stops at 84 rem like every page |
+| **The admin's groups as a row of tabs** (`FaqTabs`), in the API's order, the questions without a group last as "Other questions" | The owner's row. Nothing is written into the code: a new group in the admin panel is a new tab |
+| **The chosen tab: leaf words and a leaf line of 2 px, no box**; the others `ink-muted`, with a grey line under the pointer; one hairline under the row | The owner's "clean green underline instead of a boxed background" |
+| **The first topic is chosen when the page opens; every answer is shut** | The owner's words |
+| **Every topic is in the HTML the server sends**, the ones not chosen hidden by a class | Search engines read every answer on the page as before, and the `FAQPage` data is unchanged. A page per topic, or a topic in the query string, would have ended the one prerendered page |
+| **An address that points at a question or a topic brings its topic to the front** (`#faq-<id>`, `#faq-group-<id>`) and is scrolled to | Such addresses worked before the tabs, and a link to a question in a hidden topic would lead nowhere. The anchor of a group, once the id of its heading, is now the id of its panel |
+| **A click on a tab changes no address** | The page stays one entry of the browser's history; the way back leaves the FAQ instead of walking through the topics |
+| **The names of the groups are tabs, not headings; a question is an `h2`** (it was an `h3` under the `h2` of its group) | The outline of the page stays whole: the title, then the questions that show |
+| **On a narrow screen the row moves sideways** and reaches the edges of the screen | Seven names do not fit a phone; a name cut in two says that there are more. Wrapping them into three lines would have pushed the questions down |
+| **An answer is at most 60 rem wide** inside a row that is as wide as the page | A line of 1280 px is about 180 letters; the rows and their chevrons use the width, the text stays readable. My choice, not in the brief |
+| **Without scripts every topic is listed under its name** (a style in a `noscript`) | The page worked without scripts before; a row of tabs that cannot be clicked would have hidden six of seven topics |
+| **Questions that have no group at all are listed without a row** | A single tab named "Other questions" would say nothing |
+
+**Not done.** The chosen topic is not kept and not in the address. No search within the questions. The question an address points at is not opened by itself, as before.
+
+**What was checked.** Types, lint, format, all unit tests, the docs checker. Both changes were looked at and measured in Playwright's Chromium on a page built from the shop's own components and compiled style sheet, with the questions of the live API in both languages; the browser specs were not run ([testing](../development/testing.md)).
+
 ## The current page of a list is a circle (2026-12-25, late evening)
 
 The owner's brief: "Change the **currently selected page number** from a rounded-square button to a **perfect circular button**. Keep the active green highlight style." "Only change the visual shape of the active page indicator. Do not modify pagination functionality or unrelated styles."

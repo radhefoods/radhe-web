@@ -165,7 +165,7 @@ Focus stays inside and Escape closes it. Body and footer add `env(safe-area-inse
 | `headingLevel` | `h2` or `h3`: the title is a heading of the page | `h2` |
 | `icon` | A small picture before the title | none |
 
-The chevron sits in a 32 px circle and turns when open; the content glides where the browser can animate `details` (`disclosure-fold`). Each one opens and shuts by itself. Used with `look="row"` by the FAQ and by the drawers of the product page (`ProductInformation`, below), which give each title an icon.
+The chevron sits in a 32 px circle and turns when open; the content glides where the browser can animate `details` (`disclosure-fold`). Each one opens and shuts by itself. Used with `look="row"` by the FAQ (the questions of a topic, under the tabs of `FaqTabs`) and by the drawers of the product page (`ProductInformation`, below), which give each title an icon.
 
 ## Pagination
 
@@ -178,6 +178,12 @@ The chevron sits in a 32 px circle and turns when open; the content glides where
 | `labels` | `pagination` (the name of the `nav`), `previous`, `next`, `pageOf(page, total)` |
 
 Only the current page has a ground (owner, 2026-12-25: "Only the currently selected page number should have a rounded, green highlighted background"): a circle of leaf, 44 px wide and high, with its number in the middle (`leaf-gradient`, white numeral, `aria-current="page"`), without a shadow. It is a circle in every browser since the late evening of that day (owner: "Change the currently selected page number from a rounded-square button to a perfect circular button"); before, it had the squircle of the glass, which a browser that draws `corner-shape` showed as a rounded square. The other numbers and both arrows stand on the page in ink with no box, no edge, no shadow and no ground; until that day each was a tile of `glass-soft`. Under the pointer such a control takes a breath of grey (`ink` at 7 %), pressed it shrinks to 95 %, and the keyboard's focus shows as the shop's outline. The hit area stays 44 px. The breath of grey under the pointer keeps the squircle of the glass (`corner-shape: squircle` on a full radius: a rounded square in a browser that draws it, a circle elsewhere), named on the class of the controls without a ground (`quiet`); the owner asked for the shape of the current page alone. The controls stand 4 px apart. An arrow with nowhere to go is a dimmed, hidden `span`. Which pages are shown is unchanged (`pageWindow`). Used by the product lists, the blog and the reviews page. `src/components/ui/pagination.test.tsx` keeps the shapes.
+
+## Text action
+
+`src/components/ui/text-action.ts`: two strings of classes for an action that is its words and its icon, with no pill, border or shadow around them (owner, 2026-12-25). `textAction` goes on the link or the button: the words in `leaf-700` and semibold, `leaf-800` under the pointer, at least 44 px high, as wide as its content, the shop's outline as the focus. `textActionLabel` goes on the words inside it and underlines them while the pointer is on the action. The caller sets the size of the type and the icon.
+
+Used by "Back to the cart" above the checkout (a chevron that moves 2 px to the left under the pointer) and by "Add an address" in its delivery section (a plus). The account has its own way back, `BackLink`, and its "Add an address" is an `outline` button.
 
 ## Skeleton and Spinner
 
@@ -226,6 +232,7 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 | `OrderStatusChips`, `OrderRow`, `DocumentRow` | `src/components/account/order-bits.tsx` | The repeated parts of the account's lists: the chips of an order, an order as one row that is a link, a document with its PDF | Orders, invoices, the overview |
 | `AddressBlock`, `OrderAddresses` | `src/components/account/order-addresses.tsx` | An address as lines; the two addresses of an order under "Shipping address" and "Billing address", side by side with room, with "Same as shipping address" for an order that has one | Orders, addresses, the overview |
 | `Section`, `Block`, `Thumb`, `Thumbs`, `EmptyNote`, `RowsSkeleton`; the classes `rows`, `row`, `rowLink`, `textLink`, `smallCaps`, `sectionTitle`, `blockTitle`, `quietDanger` | `src/components/account/account-ui.tsx` | What every page of the account is drawn with (design A01): a headline with what belongs to it, a list as rows between hairlines, a row that is one link, small product pictures on white, an empty list as a line between hairlines, rows that shimmer while a list loads | Every page of the account; a customer's wishlist |
+| `FaqTabs` | `src/components/faq/faq-tabs.tsx` | The topics of the FAQ as a row of tabs (`tablist`), the chosen one in leaf with a leaf line of 2 px under it and no box around any, and under the row the panel of the chosen topic; the row moves sideways on a narrow screen; every panel is in the HTML ([features/faq.md](../features/faq.md)) | The FAQ |
 | `LegalText` | `src/components/legal/legal-text.tsx` | A Markdown text in the type of the shop, HTML not rendered | Legal pages, FAQ answers, blog articles |
 | `CategoryDescription` | `src/components/catalogue/category-description.tsx` | The admin's long description of a category: cleaned HTML of the API on a pane of `glass-strong`, its elements styled by the utility `rich-text` (`src/app/globals.css`), a table in a box that scrolls sideways | The category page |
 | `AccountHeading`, `BackLink` | `src/components/account/account-heading.tsx` | The head of an account page, without a box: the trail or the page's way back (`BackLink`), the `h1`, something beside it and a line under it | Every page of the account but the overview; a customer's wishlist; the order page of a guest |

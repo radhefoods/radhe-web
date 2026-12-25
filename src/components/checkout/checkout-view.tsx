@@ -29,6 +29,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { textAction, textActionLabel } from "@/components/ui/text-action";
 import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
 import { checkEmail, normalizeEmail } from "@/features/auth/validation";
 import { cartQueryKey, useCart } from "@/features/cart/cart";
@@ -1059,14 +1060,23 @@ export function CheckoutView({
                 </div>
               ) : (
                 addresses.length < 10 && (
-                  <Button
-                    variant="secondary"
+                  // Words and a plus, without a pill around them
+                  // (owner, 2026-12-25).
+                  <button
+                    type="button"
                     onClick={() => setEditing("new")}
-                    className="justify-self-start"
+                    className={cn(
+                      textAction,
+                      "justify-self-start pr-1 text-[0.9375rem]",
+                    )}
                   >
-                    <Plus aria-hidden="true" className="size-5" />
-                    {tAddress("add")}
-                  </Button>
+                    <Plus
+                      aria-hidden="true"
+                      className="size-[1.125rem] shrink-0"
+                      strokeWidth={2.25}
+                    />
+                    <span className={textActionLabel}>{tAddress("add")}</span>
+                  </button>
                 )
               )}
             </div>
