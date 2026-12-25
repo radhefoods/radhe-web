@@ -40,7 +40,7 @@ The body is a column of at least the height of the window (`flex min-h-dvh flex-
 | Product lists and search (`wide`) | 2 | 2 | 3 | 4 | 5 | `src/components/catalogue/product-listing.tsx` |
 | The wishlist | 2 | 2 | 3 | 4 | 5 | `src/components/wishlist/wishlist-view.tsx` |
 | A row (`ProductRowItem`) | 44% of the row each: two and a sliver of the third | 3 | 3 | 4 | 5 | `src/components/home/product-row.tsx` |
-| All categories (picture cards) | 2 | 2 | 3 | 3 | 4 | `src/components/catalogue/category-directory.tsx` |
+| All categories (picture cards) | 2 | 2 | 3 | 4 | 5 | `src/components/catalogue/category-directory.tsx` |
 | The blog | 1 | 2 | 2 | 3 | 3 | `src/components/blog/blog-listing.tsx` |
 
 A row bleeds into the gutter of the page on either side (`-mx-4 px-4`, `sm:-mx-6`, `lg:-mx-8`) so that a swipe on a phone runs edge to edge, snaps card by card (`snap-x snap-mandatory`, `scroll-px-*` equal to the gutter) and hides its scrollbar (`no-scrollbar`). The arrows show from `md`, and only while the row holds more than fits.

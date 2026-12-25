@@ -5,7 +5,7 @@ The lists a visitor browses: all products, the page of a category, and the page 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20, the long description of a category 2026-12-25 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20 (five to a line on a desktop since 2026-12-25), the long description of a category 2026-12-25 |
 | **Pages** | `/en/products` · `/de/produkte`, `/en/category/[slug]` · `/de/kategorie/[slug]`, `/en/categories` · `/de/kategorien` |
 | **Code** | `src/app/[locale]/(shop)/products/page.tsx`, `src/app/[locale]/(shop)/category`, `src/app/[locale]/(shop)/categories`, `src/components/catalogue`, `src/features/catalogue` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
@@ -68,15 +68,15 @@ One grid of picture cards (owner, 2026-12-20: "beautiful, premium and profession
 
 | Part | What it shows |
 | --- | --- |
-| The grid | Every parent category with products, in the admin's order: two cards to a line on phones, three from `md`, four from `xl`. The cards of a line are one height |
-| A card | One link to the category, in the build of the shop's category cards (white, soft corners, rising 4 px under the pointer): the picture, four to three and of one size on the whole page, with an arrow in its lower right corner that turns leaf under the pointer; under the picture the name and the tagline, the tagline on two lines at most; at the foot of the card a leaf pill "N products", on one line across the cards of a line. Nothing but the arrow lies on the picture: the admin's pictures carry the name of the category along their upper edge, and a pill in that corner (for a few minutes of 2026-12-21) covered its first letters |
+| The grid | Every parent category with products, in the admin's order: two cards to a line on phones, three from `md`, four from `lg`, five from `xl` (owner, 2026-12-25: five to a line on a desktop; four from `xl` until then). These are the steps of the shop's product lists. The cards of a line are one height, and from `md` a card is between 228 and 314 px wide at every width of the screen |
+| A card | One link to the category, in the build of the shop's category cards (white, soft corners, rising 4 px under the pointer): the picture, four to three and of one size on the whole page, with an arrow in its lower right corner that turns leaf under the pointer; under the picture the name (17 px; 18 px on the two wide cards of a small tablet) and the tagline, the tagline on two lines at most; at the foot of the card a leaf pill "N products", on one line across the cards of a line. Nothing but the arrow lies on the picture: the admin's pictures carry the name of the category along their upper edge, and a pill in that corner (for a few minutes of 2026-12-21) covered its first letters |
 | The picture | The one the admin gave the category, cropped to the tile. Until there is one: the icon of the category, the icon of the header's menus, in a round medallion of glass on a wash of leaf |
 
 The sub-categories are not on this page (owner, 2026-12-20: "Remove subcategories from the presentation of this page only"). They stay in the header's menus, in the phone menu, on the page of their category and in the filters; nothing of the category structure changed.
 
 A product's picture does not stand in for a missing picture here as it does in the rows of the home page: a packshot on white beside the photographs is what made the page look patched on 2026-12-13.
 
-**Worked example.** On 2026-12-20 the live shop has nineteen parent categories, six of them with a picture of their own. At 1280 px the page shows them in five lines (four, four, four, four, three); a card is 292 px wide and its picture 276 by 207 px. On a phone they stand in ten lines of two.
+**Worked example.** On 2026-12-25 the live shop has nineteen parent categories. At 1280 px the page shows them in four lines (five, five, five, four); a card is 230 px wide and its picture 214 by 161 px (243 px and 227 by 170 px from 1344 px on, where the page stops growing). At 1024 px they stand in five lines of four (the last with three), at 820 px in seven lines of three (the last with one), on a phone in ten lines of two (the last with one). The page scrolls sideways at none of these widths.
 
 Before: from 2026-12-13 a directory, group by group (the groups of the header's bar as headings with a row of pills leading to them, each parent category a panel with a tile of 64 to 80 px and its sub-categories as tiles of one width); before that a grid of the home page's cards with the sub-categories as chips under each.
 

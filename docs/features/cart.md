@@ -5,7 +5,7 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then) |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25 |
 | **Pages** | `/en/cart` · `/de/warenkorb` |
 | **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |
@@ -116,6 +116,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 ## Behaviour
 
 - **Layout.** From `lg` two columns: the list, and the summary 380 px wide beside it, which stays in view while the page scrolls. From `sm` the list is one grid and every row a subgrid of it, so the steppers and the line totals of all rows stand under each other. On phones the texts take the first row beside the picture; the stepper, the line total, the heart and the bin share the second.
+- **The total.** "Total" and its amount are bold and exactly as large as the rows above them (16 px; owner, 2026-12-25: the amount stood at 28 px and the word at 18 px until then). One utility, `bill-total` in `src/app/globals.css`, sets every final amount of the shop: this summary, the pill on phones, the summary of the checkout, the bill, the card and the payment of an order, a row of the invoices ([typography](../design-system/README.md#typography)).
 - **The pill on phones.** Below `md` the total and "Go to checkout" float above the tab bar. The pill follows the same rule as the button of the summary.
 - **Keyboard and screen reader.** The stepper is a group named "Quantity of {name}" with the buttons "One less" and "One more"; the number is announced when it changes. The line total is read as "Total: …", a reduced price as "Price: …" and "Regular price: …". The summary is a landmark named "Summary".
 - **Motion.** The panels rise as they arrive, one after the other. An amount that changed drops into place (the line totals, the total, the count beside the title); the bar runs to its length. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).

@@ -118,6 +118,7 @@ One family for everything: Inter, loaded by `next/font/google` in `src/app/fonts
 | --- | --- | --- |
 | Body | `line-height: 1.5`, `font-optical-sizing: auto`, `font-feature-settings: "cv11" 1` (the single-storey "a"), antialiased | `body` in the base layer |
 | `font-display` | weight 700, `letter-spacing: -0.028em`, `hyphens: auto`, `text-wrap: balance` | Headlines, prices, big numbers |
+| `bill-total` | weight 700, the ink of a headline, `tabular-nums`; it sets no size, so a total is as large as the amounts beside it | The final amount of a bill and the word "Total": the summary of the cart, of the checkout and of an order, the pills of the cart and of the checkout on phones, the card of an order, a row of the invoices, the amount of a waiting payment |
 | `headline-no-hyphens` | `hyphens: manual` (a plain class outside the layers, so it wins over `font-display`) | The headline of the dark band on the home page |
 
 Sizes and weights in real use:
@@ -135,7 +136,7 @@ Sizes and weights in real use:
 | Small print | `text-xs` (12 px) or `text-[0.8125rem]`, `text-ink-subtle` or `text-ink-muted` | Price per unit, notes under a button |
 | Label in capitals | `text-[0.6875rem]` or `text-xs`, `font-bold`, `tracking-[0.1em]`, `uppercase` (`Eyebrow`: `tracking-[0.14em]`) | The brand line of a card, group captions |
 | Price | `font-display`, `tabular-nums`, `leading-none`: `text-xl` on a card, `text-[2.125rem]` (34 px) on the product page; red when reduced | `Price`; `PackSizePrice` in `src/components/catalogue/product-purchase.tsx` |
-| Total of the bill | `font-display text-[1.75rem]` | `BillTotals` |
+| Total of the bill | `bill-total`: 16 px like the rows above it, bold (owner, 2026-12-25; `font-display text-[1.75rem]` until then). No total of the shop is set larger than the other amounts | `BillTotals`, `OrderCard`, `PaymentPanel` |
 | Badge | `text-[0.6875rem]`, `font-bold`, `tabular-nums` | Count badges, the discount badge |
 
 Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for names and controls, 700 (`font-bold` and `font-display`) for headlines, labels and badges. Every amount and every count carries `tabular-nums`.

@@ -550,6 +550,18 @@
   text-wrap: balance;
 }
 
+/* The final amount of a bill, and the word "Total" beside it (owner,
+   2026-12-25): bold, in the ink of a headline, and exactly as large as the
+   amounts above it. The rule sets no size on purpose, so a total takes the
+   size of the summary it closes; no total of the shop is set larger than
+   the other amounts. One rule for the cart, the checkout, an order, an
+   invoice and a payment. */
+@utility bill-total {
+  color: var(--color-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The width and side gutter of every page section. */
 @utility container-page {
   width: 100%;

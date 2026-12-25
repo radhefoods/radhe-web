@@ -51,7 +51,7 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 
 | State | What shows |
 | --- | --- |
-| The order waits for its payment | "Amount" with `payment.amount`; "Your order is placed and waits for the payment. It is confirmed as soon as the payment goes through; nothing is reserved until then." (after a failed attempt the sentence of case 5); "Pay {amount} now" with "By card or PayPal, on the secure page of Stripe." |
+| The order waits for its payment | "Amount" with `payment.amount`, both bold and as large as the text (`bill-total`, since 2026-12-25; the amount stood at 30 px until then); "Your order is placed and waits for the payment. It is confirmed as soon as the payment goes through; nothing is reserved until then." (after a failed attempt the sentence of case 5); "Pay {amount} now" with "By card or PayPal, on the secure page of Stripe." |
 | Online payment is not available (`payment.canPayOnline` is `false`) | Instead of the button: "Online payment is not available at the moment. Please try again later." |
 | Paid or refunded | A check mark, "Paid on {date}", and "by card" or "with PayPal" |
 | Cancelled and nothing was paid | "Nothing was charged for this order." |

@@ -20,7 +20,7 @@ Returns, problem reports and the review of an order are sections of the order pa
 
 ### The list
 
-"Your orders": one card per order, newest first, 25 at a time; "Show older orders" loads the next 25. A card (`OrderCard`) is one link and shows "Order RF-1084", "Placed on 12 November 2026", the status chips, small product pictures, "3 items" (with the delivery method while the order is on its way) and the total. Without orders: "No orders yet" and "Browse the range".
+"Your orders": one card per order, newest first, 25 at a time; "Show older orders" loads the next 25. A card (`OrderCard`) is one link and shows "Order RF-1084", "Placed on 12 November 2026", the status chips, small product pictures, "3 items" (with the delivery method while the order is on its way) and the total, bold and as large as the text (`bill-total`, since 2026-12-25; 18 px until then). Without orders: "No orders yet" and "Browse the range".
 
 ### The page of an order
 

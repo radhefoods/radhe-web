@@ -13,7 +13,9 @@ import { formatMoney } from "@/lib/format/money";
  * delivery, the code's and the coins' amounts are the API's; the saving is the
  * caller's sum of the regular prices over the paid ones (`savings.ts`),
  * added to the subtotal and taken off again, so nothing is counted twice.
- * The total is the one big number of the panel (owner, 2026-10-19).
+ * The total and its word are as large as the rows above them and bold
+ * (`bill-total`; owner, 2026-12-25: the total was the one big number of
+ * the panel from 2026-10-19 until then).
  *
  * Delivery by the box (doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md 7 and 9,
  * 2026-11-20): an order of several boxes says under the delivery how many
@@ -134,10 +136,10 @@ export function BillTotals({
       </div>
       <div className={cn(row, "border-ink/8 mt-1 border-t pt-3.5")}>
         <dt className="flex flex-col">
-          <span className="text-lg font-bold">{t("total")}</span>
+          <span className="bill-total">{t("total")}</span>
           <span className="text-ink-muted text-sm">{t("totalNote")}</span>
         </dt>
-        <dd className="font-display text-ink text-[1.75rem] leading-none">
+        <dd className="bill-total">
           {/* Mounted afresh when the total changes, so it drops into place. */}
           <span key={totals.total} className="animate-tick inline-block">
             {formatMoney(totals.total, locale)}

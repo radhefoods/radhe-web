@@ -117,7 +117,7 @@ While the bill on the page is not the bill of the cart on the page (a line more 
 | Code | "Discount code {code}" | While `totals.discount` is above 0 | Minus `totals.discount`; the code is `discount.code` of an applied code |
 | Coins | "Coins redeemed ({coins})" | While `totals.rewards` is above 0 | Minus `totals.rewards`; the count is `rewards.coins` |
 | Delivery | "Delivery" | Always | `totals.deliveryFee`, or "Free" in green when it is 0. The line under it and the struck-through fee of a free-delivery code are in [shipping](../features/shipping.md) |
-| Total | "Total", with "Tax included." under it | Always | `totals.total`, the one large number |
+| Total | "Total", with "Tax included." under it | Always | `totals.total`, bold and as large as the amounts above it, like its word (`bill-total`; the one large number of a bill until 2026-12-25) |
 
 The VAT figures of the bill (`netTotal`, `vatTotal`, `vat[]`) are not printed on a bill; the invoice carries them.
 

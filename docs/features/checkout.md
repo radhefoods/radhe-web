@@ -190,7 +190,7 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 ## Behaviour
 
 - **Layout.** 1160 px wide at most, narrower than the header above it. Below `lg` one column: who orders, the address, the order with its boxes.
-- **The pill.** Below `lg` "Total, tax included", the total and "Buy now" are fixed at the foot of the screen. One of the two buttons is on the screen at a time; the other is `display: none`, so assistive technology meets one.
+- **The pill.** Below `lg` "Total, tax included", the total and "Buy now" are fixed at the foot of the screen. The total is bold and as large as the amounts of the summary (`bill-total`, since 2026-12-25), here and in the summary. One of the two buttons is on the screen at a time; the other is `display: none`, so assistive technology meets one.
 - **Keyboard and screen reader.** The list of lines can be focused, since it scrolls. The messages of a failed check are alerts; the consent's message is tied to the checkbox. The quantity on a picture is hidden from screen readers, which hear "2 ×" before the name instead.
 
 ## Not built

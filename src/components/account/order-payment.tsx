@@ -368,8 +368,8 @@ export function PaymentPanel({
       {waiting && (
         <>
           <p className="flex flex-wrap items-baseline justify-between gap-3">
-            <span className="font-bold">{t("amount")}</span>
-            <span className="text-3xl font-bold tabular-nums">
+            <span className="bill-total">{t("amount")}</span>
+            <span className="bill-total">
               {formatMoney(payment.amount, locale)}
             </span>
           </p>

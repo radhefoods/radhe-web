@@ -469,7 +469,7 @@ export function CartView({
           <span className="text-ink-muted text-[0.8125rem]">{t("total")}</span>
           <span
             className={cn(
-              "font-display text-lg tabular-nums transition-opacity duration-200",
+              "bill-total transition-opacity duration-200",
               updating && "opacity-50",
             )}
           >

@@ -2,6 +2,29 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The total as large as the other amounts; five category cards to a line (2026-12-25, later)
+
+Two of the four tasks of the owner's brief of that day; the other two asked for design variations to choose from (the information area of the product page, the account area) and changed nothing in the shop.
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Display the final total amount using the same font size as the amounts displayed for Subtotal, Delivery charges, Coupon discounts, VAT and other financial summary rows", with the screenshot of the cart (the total at 28 px beside rows of 16 px) | The total of `BillTotals` is 16 px, like the rows above it | – |
+| "Preserve the existing bold font weight to emphasize the final total without increasing its font size" | Weight 700 for the amount and for the word "Total"; the rows above stay at 600 and 400 | The total stays the heaviest line of a summary, by weight alone |
+| "Maintain consistent typography, spacing and alignment" | The word "Total" came down from 18 px with its amount; "Tax included." stays under it; the hairline and the room above the row are as they were | A word larger than its amount would have turned the row around |
+| "Apply this change globally wherever financial summaries are displayed, including the shopping cart, checkout, order summaries, order details and payment summaries" | Also 16 px and bold now: the total in the pill of the cart and of the checkout on phones (18 px before), the total on the card of an order in the list (18 px), the amount of a payment that is waited for (30 px). `BillTotals` already drew the summary of the cart, of the checkout and of an order | These were the other places where a final amount stood larger than the amounts of the shop |
+| "Use centralized, reusable styling" | One utility, `bill-total` (`src/app/globals.css`): weight 700, the ink of a headline, tabular figures, and no size, so a total takes the size of the summary it closes. Every place above carries it, and a row of the invoices too | A component could not serve a pill, a card and a panel alike; a class can |
+| "Only modify typography and visual styling. Do not change any financial values, calculations or business logic" | Classes only; no amount, row or condition changed | – |
+| "display five category cards per row on desktop" | `CategoryDirectory`: two cards to a line on phones, three from `md`, four from `lg`, five from `xl` (1280 px) | The steps of the shop's product lists, so a card is between 228 and 314 px wide from `md` at every width, and the page of all categories lines up with the lists it leads to |
+| "Adjust card dimensions, image sizes, spacing and padding proportionally" | The picture stays four to three and is 214 by 161 px at 1280 px (276 by 207 px before); `sizes` tells the browser so, and the five pictures of the first line load at once; the name is 17 px and the text keeps the inset of the narrow card from `md` on (18 px and the wider inset only on the two wide cards of a small tablet) | A card of five is four fifths as wide as a card of four, so its texts are set one step smaller; the cards of a line stay one height |
+| "Preserve the existing category card design and content" | The card, its arrow, its pill and its texts are as they were | – |
+
+**Decided while building.**
+
+- **Four cards from `lg`, not only five from `xl`.** The brief names the desktop. Between 1024 and 1279 px three cards were up to 394 px wide; four keep the card of one size across the widths.
+- **The balance of the coins, the invitation code and the prices of products are not totals of a bill** and keep their size.
+
+**Not built.** A dark mode for these two changes: the brief asks for light and dark, and the shop has one look, light ([design system](../design-system/README.md)).
+
 ## The long description of a category, below its list (2026-12-25)
 
 The brief (`radhe-api/docs/integration/prompts/retail-website-category-description.md`, pasted by the owner): "On 2026-12-24 the API (radhe-api) gave every category and sub-category a long, formatted description written by the admin: richDescription of GET /v1/store/categories/{slug}, HTML in the language of the request, or null. Show it on the category page that exists. Extend the page; do not rebuild it." What the customer sees is in [Catalogue](../features/catalogue.md#the-long-description-of-a-category).

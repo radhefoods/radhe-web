@@ -144,9 +144,7 @@ export function OrderCard({
             )}
           </p>
         </div>
-        <p className="text-lg font-bold tabular-nums">
-          {formatMoney(order.finalTotal, locale)}
-        </p>
+        <p className="bill-total">{formatMoney(order.finalTotal, locale)}</p>
       </div>
     </article>
   );
@@ -223,7 +221,7 @@ export function DocumentRow({
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <p className="font-bold tabular-nums">
+          <p className="bill-total">
             {formatMoney(credit ? -entry.total : entry.total, locale)}
           </p>
           <Button

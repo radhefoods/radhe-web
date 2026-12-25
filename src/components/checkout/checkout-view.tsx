@@ -1360,7 +1360,7 @@ export function CheckoutView({
           <span className="text-ink-muted text-xs">{t("totalBar")}</span>
           <span
             className={cn(
-              "font-display text-lg tabular-nums transition-opacity duration-200",
+              "bill-total transition-opacity duration-200",
               billQuery.isFetching && "opacity-50",
             )}
           >

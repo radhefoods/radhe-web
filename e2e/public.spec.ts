@@ -486,6 +486,7 @@ test.describe("help and legal pages", () => {
 test.describe("all categories", () => {
   test("shows every parent category as a card of one size, without its sub-categories, in both languages", async ({
     page,
+    isMobile,
   }) => {
     await page.goto("/en/categories");
     await expect(page).toHaveTitle(/All categories/);
@@ -549,7 +550,16 @@ test.describe("all categories", () => {
     expect(spread(boxes.map((box) => box.tileWidth))).toBeLessThanOrEqual(1);
     expect(spread(boxes.map((box) => box.tileHeight))).toBeLessThanOrEqual(1);
     const line = boxes.filter((box) => box.top === boxes[0].top);
-    expect(line.length).toBeGreaterThan(1);
+    // Five cards to a line on a desktop (owner, 2026-12-25), two on a
+    // phone; the page never scrolls sideways.
+    expect(line.length).toBe(isMobile ? 2 : 5);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
     expect(spread(line.map((box) => box.height))).toBeLessThanOrEqual(1);
     // The count stands under the picture, never on it (the admin's
     // pictures carry the category's name along their upper edge), and the

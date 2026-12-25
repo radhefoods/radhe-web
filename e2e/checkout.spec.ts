@@ -519,6 +519,29 @@ test.describe("the summary of the bill", () => {
     await expect(rows).toContainText("€49.46");
     await expect(rows).toContainText("Tax included.");
     await expect(rows).not.toContainText("VAT");
+
+    // The total is as large as the amounts above it, and bold (owner,
+    // 2026-12-25): no figure of a summary is set larger than another, and
+    // the word "Total" is as large as "Subtotal".
+    const type = (cells: Element[]) =>
+      cells.map((cell) => {
+        const style = getComputedStyle(cell);
+        return { size: style.fontSize, weight: Number(style.fontWeight) };
+      });
+    const amounts = await rows
+      .locator("div > dd:first-of-type")
+      .evaluateAll(type);
+    expect(amounts.length).toBe(4);
+    expect(new Set(amounts.map((amount) => amount.size)).size).toBe(1);
+    expect(amounts.at(-1)!.weight).toBe(700);
+    // The word of a row: the term itself, or the first of its two lines
+    // ("Total" over "Tax included.").
+    const words = await rows
+      .locator("div > dt > :first-child, div > dt:not(:has(*))")
+      .evaluateAll(type);
+    expect(words.length).toBe(4);
+    expect(new Set(words.map((word) => word.size)).size).toBe(1);
+    expect(words.at(-1)!.weight).toBe(700);
   });
 
   test("tells where the lines of the order go on, until the customer scrolls", async ({
