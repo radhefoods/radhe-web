@@ -159,9 +159,10 @@ export function Nutrition({ text, label }: { text: string; label: string }) {
  * large pane under both columns of the page from 2026-11-30 until then,
  * and rows that fold open before that): under the card of delivery and
  * payment, in the column of the decision, one drawer for each part, with a
- * small picture and its title. Each opens and shuts by itself; the first
- * is open when the page opens. No box, no edge of its own and no shadow: a
- * hairline parts one drawer from the next.
+ * small picture and its title. Each opens and shuts by itself, and all
+ * are shut when the page opens, "About this product" too (owner,
+ * 2026-12-26; the first was open until then). No box, no edge of its own
+ * and no shadow: a hairline parts one drawer from the next.
  *
  * Every drawer is in the HTML the server sends, open or not (a search
  * engine and the browser's search read them all), and each is a native
@@ -185,7 +186,7 @@ export function ProductInformation({
       <h2 id="product-information" className="sr-only">
         {label}
       </h2>
-      {sections.map((section, index) => {
+      {sections.map((section) => {
         const Icon = SECTION_ICON[section.key];
         return (
           <Disclosure
@@ -194,7 +195,6 @@ export function ProductInformation({
             title={section.title}
             look="row"
             headingLevel="h3"
-            defaultOpen={index === 0}
             icon={
               <Icon
                 aria-hidden="true"

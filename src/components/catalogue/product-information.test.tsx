@@ -54,11 +54,10 @@ describe("the product information as drawers", () => {
     ]);
   });
 
-  it("opens the first drawer and leaves the others shut", () => {
+  it("leaves every drawer shut when the page opens, the first one too", () => {
     const tags = drawers(html);
-    expect(tags[0]).toMatch(/\sopen(=""|\s|>)/);
-    for (const tag of tags.slice(1))
-      expect(tag).not.toMatch(/\sopen(=""|\s|>)/);
+    expect(tags).toHaveLength(4);
+    for (const tag of tags) expect(tag).not.toMatch(/\sopen(=""|\s|>)/);
   });
 
   it("lets every drawer open by itself: none shares a name with another", () => {

@@ -1900,15 +1900,20 @@ test.describe("the cart of a visitor", () => {
       main.locator("#product-related, #product-popular, #product-categories"),
     ).toHaveText([/^More from /, "Popular items", "Popular categories"]);
 
-    // "About this product" is the drawer that is open at first. Each
-    // drawer opens and shuts by itself: opening the details leaves it
-    // open, and it shuts on a tap on its own title.
+    // Every drawer is shut when the page opens, "About this product"
+    // too (owner, 2026-12-26). Each opens and shuts by itself: opening
+    // the details leaves "About this product" open, and that one shuts
+    // on a tap on its own title.
     await page.goto("/en/products/basmati-rice-1kg");
     const about = page.getByRole("main").getByText("Biryani");
-    await expect(about).toBeVisible();
     const riceInfo = page
       .getByRole("main")
       .getByRole("region", { name: "Product information" });
+    await expect(riceInfo.locator("details")).not.toHaveCount(0);
+    await expect(riceInfo.locator("details[open]")).toHaveCount(0);
+    await expect(about).toBeHidden();
+    await riceInfo.locator("#product-about summary").click();
+    await expect(about).toBeVisible();
     await riceInfo.locator("#product-details summary").click();
     await expect(riceInfo.locator("#product-details")).toHaveAttribute(
       "open",

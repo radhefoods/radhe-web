@@ -2,6 +2,14 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The drawers of the product page are all shut when the page opens (2026-12-26)
+
+The owner's brief: "Update the product information drawers in `radhe-web` so that all sections, including 'About this product', are collapsed by default when opening any product details page." "Only modify the default expanded/collapsed state. Do not change any existing design, functionality, APIs or business logic."
+
+`ProductInformation` no longer opens its first drawer (`defaultOpen` is not set, and `Disclosure` is shut without it). Nothing else changed: each drawer still opens and shuts by itself, with the same glide, the same content and the pictures in view beside it. That the first drawer was open was a choice made without a separate answer on 2026-12-25 ([below](#ten-changes-from-the-owners-screenshots-cart-rows-drawers-shadows-counts-the-name-radhe-2026-12-25-the-brief-of-ten-tasks)); the owner has now decided it. The texts of a shut drawer are still in the HTML the server sends, so a search engine and the browser's own search read them ([Product page](../features/product-page.md#the-drawers)).
+
+**What was checked.** The unit test of the drawers now asks that none is open (`src/components/catalogue/product-information.test.tsx`); types, lint, format, all unit tests, the docs checker. The browser test in `e2e/catalogue.spec.ts` was rewritten to the new start and not run.
+
 ## The footer without its box: "Soft Horizon", design F01 (2026-12-25, night)
 
 The owner's brief, after the Footer lab of the same day (five designs, F01 to F05, each without the outer box): "I have finalized the **F01 — Soft Horizon** footer design." "Follow the finalized F01 layout, typography, spacing, colours and background transitions." "Preserve all dynamic footer content, newsletter functionality, navigation links, social media links and contact information." "Implement only the finalized footer design. Do not create additional artifacts or modify existing functionality, APIs, legal content or business logic." What the customer sees is in [Header, navigation and footer](../features/header-navigation-footer.md#footer); this section keeps what was built and why.
