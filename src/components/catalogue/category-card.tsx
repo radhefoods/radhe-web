@@ -31,26 +31,24 @@ export function TileArrow() {
  * mist tile, cropped; while the admin has given the category none, the
  * picture of its first product stands in on white (`standIn`), and without
  * either the Radhe mark is ghosted on the tile (`CategoryPicture`). Under
- * the tile the name, the tagline and how many products the category holds;
- * an arrow in the corner of the tile turns leaf on hover, the picture grows
- * a little and the card lifts. `BrandCard` is the same card for a brand.
+ * the tile the name and the tagline, and nothing else (owner, 2026-12-25:
+ * how many products the category holds stood under them until then); an
+ * arrow in the corner of the tile turns leaf on hover, the picture grows a
+ * little and the card lifts. `BrandCard` is the same card for a brand.
  *
  * @param sizes how wide the tile is shown, as for `<img sizes>`
- * @param countLabel "12 products", in the visitor's language
  * @param eager the picture loads at once: it is among the first of the page
  */
 export function CategoryCard({
   category,
   standIn = null,
   sizes,
-  countLabel,
   eager = false,
   className,
 }: {
   category: CategoryEntry;
   standIn?: ApiImage | null;
   sizes: string;
-  countLabel: string;
   eager?: boolean;
   className?: string;
 }) {
@@ -80,9 +78,6 @@ export function CategoryCard({
             {category.tagline}
           </span>
         )}
-        <span className="text-ink-subtle mt-auto pt-1 text-xs font-semibold tabular-nums">
-          {countLabel}
-        </span>
       </span>
     </IntentLink>
   );

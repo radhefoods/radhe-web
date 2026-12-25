@@ -27,8 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Every category of the shop on one page (owner, 2026-10-24: "See all"
  * beside the popular categories of the home page leads here), since
  * 2026-12-20 as one grid of picture cards (`CategoryDirectory`): the
- * parent categories, each a card with its picture, its name, its tagline
- * and how many products it holds, without its sub-categories. Beside the
+ * parent categories, each a card with its picture, its name and its
+ * tagline, without its sub-categories and without a count of its products
+ * (owner, 2026-12-25). Beside the
  * title a pill of glass says how many categories there are. Only
  * categories with products are shown; the order is the admin's.
  */

@@ -2,6 +2,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cartControl, signupCode } from "./helpers";
 
+/**
+ * How many products a list holds. It is said to a screen reader and is no
+ * longer on the screen (owner, 2026-12-25: "22 products" stood beside the
+ * sorting until then).
+ */
+const listCount = (page: Page) =>
+  page
+    .getByRole("main")
+    .getByRole("status")
+    .filter({ hasText: /products?$/ });
+
 const MOCK = "http://localhost:3000";
 const PASSWORD = "Mangoes-in-May-2026";
 
@@ -33,7 +44,8 @@ test.describe("the category navigation", () => {
     // The groups of the catalogue; a category that is the only one of its
     // group stands in the bar as itself. "All categories" is the first
     // item (owner, 2026-12-07): its menu lists every group and leads on
-    // to all products.
+    // to all products and to the page of all categories, side by side
+    // (owner, 2026-12-25).
     const everything = nav.getByRole("button", { name: "All categories" });
     await expect(nav.locator("[data-top]").first()).toHaveText(
       "All categories",
@@ -46,9 +58,22 @@ test.describe("the category navigation", () => {
     // A menu names categories, and counts nothing (owner, 2026-12-07).
     await expect(staplesGroup).not.toContainText(/\d/);
     await expect(nav).not.toContainText(/\d+ (categories|products)/);
-    await expect(
-      nav.getByRole("link", { name: "All products" }),
-    ).toHaveAttribute("href", "/en/products");
+    const allProducts = nav.getByRole("link", { name: "All products" });
+    const allCategories = nav.getByRole("link", { name: "All categories" });
+    await expect(allProducts).toHaveAttribute("href", "/en/products");
+    await expect(allCategories).toHaveAttribute("href", "/en/categories");
+    // One line, one height, one size of type.
+    const [productsBox, categoriesBox] = await Promise.all([
+      allProducts.boundingBox(),
+      allCategories.boundingBox(),
+    ]);
+    expect(productsBox?.y).toBe(categoriesBox?.y);
+    expect(productsBox?.height).toBe(categoriesBox?.height);
+    expect(productsBox!.x).toBeLessThan(categoriesBox!.x);
+    await expect(allCategories).toHaveCSS(
+      "font-size",
+      await allProducts.evaluate((link) => getComputedStyle(link).fontSize),
+    );
     await everything.click();
     await expect(everything).toHaveAttribute("aria-expanded", "false");
     // The items stand in the middle of the bar.
@@ -303,6 +328,17 @@ test.describe("the shop at a glance", () => {
     await expect(external).toHaveAttribute("target", "_blank");
     await expect(external).toHaveAttribute("rel", /noopener/);
     await expect(slides.nth(3).locator("a")).toHaveCount(0);
+    // It moves on by itself under a pointer that rests on it (owner,
+    // 2026-12-25; it waited there until then): six seconds a slide.
+    if (!isMobile) {
+      const shown = () =>
+        carousel
+          .locator('button[aria-current="true"]')
+          .getAttribute("aria-label");
+      await carousel.hover();
+      const before = await shown();
+      await expect.poll(shown, { timeout: 15_000 }).not.toBe(before);
+    }
     // The dots turn it; the arrows exist on wide screens.
     await carousel.getByRole("button", { name: "Go to slide 4" }).click();
     await expect(
@@ -1122,17 +1158,19 @@ test.describe("finding products", () => {
   }) => {
     test.skip(isMobile, "the panel of wide screens");
     await page.goto("/en/products");
-    await expect(page.getByText("22 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("22 products");
+    // Said, not shown: nothing stands beside the sorting.
+    await expect(listCount(page)).toHaveClass(/sr-only/);
 
     // Two brands are "any of them"; the counts say what each would leave.
     await page.getByText("Brand", { exact: true }).click();
     await page.getByLabel("MDH").check();
     await expect(page).toHaveURL(/brand=MDH/);
-    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("3 products");
     await expect(page.getByLabel("Amul")).toBeEnabled();
     await page.getByLabel("Amul").check();
     await expect(page).toHaveURL(/brand=MDH&brand=Amul/);
-    await expect(page.getByText("4 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("4 products");
     await expect(card(page, "Pure Ghee (500ml)")).toBeVisible();
     await expect(card(page, "Basmati Rice")).toHaveCount(0);
     // The one that was ticked keeps the focus.
@@ -1148,11 +1186,11 @@ test.describe("finding products", () => {
     ]);
     await applied.getByRole("link", { name: "Remove filter: Amul" }).click();
     await expect(page).toHaveURL(/brand=MDH$/);
-    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("3 products");
 
     await applied.getByRole("link", { name: "Clear all filters" }).click();
     await expect(page).toHaveURL(/\/en\/products$/);
-    await expect(page.getByText("22 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("22 products");
   });
 
   test("the offers switch narrows the list and the sorting reorders it", async ({
@@ -1163,7 +1201,7 @@ test.describe("finding products", () => {
     await page.goto("/en/products");
     await page.getByLabel("Offers").check();
     await expect(page).toHaveURL(/onSale=1/);
-    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("3 products");
     await page.getByText(/^Sort by:/).click();
     await page.getByLabel("Price: low to high").check();
     await expect(page).toHaveURL(/sort=price_asc/);
@@ -1191,7 +1229,7 @@ test.describe("finding products", () => {
       })
       .click();
     await expect(page).toHaveURL(/\/en\/products\?brand=MDH$/);
-    await expect(page.getByText("3 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("3 products");
   });
 
   test("a list shows only the filters its products support, in German too", async ({
@@ -1248,7 +1286,7 @@ test.describe("finding products", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spices");
     // The count names products; the cards are the pack sizes (one per
     // size in rounds, the way the category is set in the admin).
-    await expect(page.getByText("4 products", { exact: true })).toBeVisible();
+    await expect(listCount(page)).toHaveText("4 products");
     await expect(page.getByRole("article")).toHaveCount(7);
     await expect(card(page, "Garam Masala")).toBeVisible();
     await expect(card(page, "Cumin Seeds (100g)")).toBeVisible();
@@ -1796,17 +1834,38 @@ test.describe("the cart of a visitor", () => {
       await expect(methods.getByRole("img", { name })).toBeVisible();
     }
 
-    // The texts are tabs (owner, 2026-11-30): the details open on a tap.
-    const tabs = main.getByRole("tablist", { name: "Product information" });
-    const details = tabs.getByRole("tab", { name: "Product details" });
-    await expect(details).toHaveAttribute("aria-selected", "false");
-    await expect(main.getByText("Item number")).toBeHidden();
-    await details.click();
-    await expect(details).toHaveAttribute("aria-selected", "true");
-    await expect(main.getByText("Item number")).toBeVisible();
-    await expect(
-      main.getByRole("tabpanel", { name: "Product details" }),
-    ).toContainText("Item number");
+    // The texts are drawers under the card of delivery and payment
+    // (owner, 2026-12-25; tabs over a large pane under both columns from
+    // 2026-11-30 until then): the details open on a tap.
+    await expect(main.getByRole("tablist")).toHaveCount(0);
+    const information = main.getByRole("region", {
+      name: "Product information",
+    });
+    const details = information.locator("#product-details");
+    await expect(details).not.toHaveAttribute("open");
+    await expect(information.getByText("Item number")).toBeHidden();
+    await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "");
+    await expect(information.getByText("Item number")).toBeVisible();
+    // The facts are a table whose rows are by turns tinted and plain.
+    const facts = details.getByRole("table", { name: "Product details" });
+    await expect(facts.getByRole("rowheader").last()).toHaveText("Item number");
+    const tints = await facts
+      .getByRole("row")
+      .evaluateAll((rows) =>
+        rows.map(
+          (row) => getComputedStyle(row.firstElementChild!).backgroundColor,
+        ),
+      );
+    expect(tints[0]).not.toBe("rgba(0, 0, 0, 0)");
+    if (tints.length > 1) expect(tints[1]).toBe("rgba(0, 0, 0, 0)");
+    // The drawers stand under the card, in the column of the decision.
+    const [card, drawers] = await Promise.all([
+      info.boundingBox(),
+      information.boundingBox(),
+    ]);
+    expect(drawers!.y).toBeGreaterThanOrEqual(card!.y + card!.height);
+    expect(Math.abs(drawers!.x - card!.x)).toBeLessThan(2);
 
     // Three rows close the page (owner, 2026-11-30): more from the
     // category, with the way to the whole category; the popular products;
@@ -1841,20 +1900,48 @@ test.describe("the cart of a visitor", () => {
       main.locator("#product-related, #product-popular, #product-categories"),
     ).toHaveText([/^More from /, "Popular items", "Popular categories"]);
 
-    // "About this product" is the tab that is open at first; another tab
-    // takes its place, and it comes back on a tap.
+    // "About this product" is the drawer that is open at first. Each
+    // drawer opens and shuts by itself: opening the details leaves it
+    // open, and it shuts on a tap on its own title.
     await page.goto("/en/products/basmati-rice-1kg");
     const about = page.getByRole("main").getByText("Biryani");
     await expect(about).toBeVisible();
-    const riceTabs = page.getByRole("main").getByRole("tablist");
-    await riceTabs.getByRole("tab", { name: "Product details" }).click();
-    await expect(about).toBeHidden();
-    // The arrow keys move between the tabs.
-    await page.keyboard.press("Home");
-    await expect(
-      riceTabs.getByRole("tab", { name: "About this product" }),
-    ).toBeFocused();
+    const riceInfo = page
+      .getByRole("main")
+      .getByRole("region", { name: "Product information" });
+    await riceInfo.locator("#product-details summary").click();
+    await expect(riceInfo.locator("#product-details")).toHaveAttribute(
+      "open",
+      "",
+    );
     await expect(about).toBeVisible();
+    await riceInfo.locator("#product-about summary").click();
+    await expect(about).toBeHidden();
+    await expect(riceInfo.locator("#product-details")).toHaveAttribute(
+      "open",
+      "",
+    );
+    // The title of a drawer is in the keyboard's way and opens with it.
+    await riceInfo.locator("#product-about summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(about).toBeVisible();
+    // While the page scrolls through the drawers the pictures stay in
+    // view beside them (wide screens), and never over what follows.
+    if (!isMobile) {
+      const gallery = page.getByRole("main").locator(".md\\:sticky").first();
+      await riceInfo.locator("#product-details").scrollIntoViewIfNeeded();
+      const top = (await gallery.boundingBox())!.y;
+      expect(top).toBeGreaterThanOrEqual(0);
+      const related = page.locator("#product-related");
+      if ((await related.count()) > 0) {
+        await related.scrollIntoViewIfNeeded();
+        const [picture, next] = await Promise.all([
+          gallery.boundingBox(),
+          related.boundingBox(),
+        ]);
+        expect(picture!.y + picture!.height).toBeLessThanOrEqual(next!.y);
+      }
+    }
     // The button of the page puts its product into the cart.
     await page
       .getByRole("main")

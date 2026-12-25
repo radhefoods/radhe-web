@@ -1,4 +1,3 @@
-import { getTranslations } from "next-intl/server";
 import { CategoryCard } from "@/components/catalogue/category-card";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
 import { SectionGrid, SectionGridItem } from "@/components/home/section-grid";
@@ -21,7 +20,7 @@ import type { ComponentProps } from "react";
  * the first section load at once (`eager`), and with `grid` the cards all
  * show at once in rows (`SectionGrid`) instead of in a row.
  */
-export async function CategoryTiles({
+export function CategoryTiles({
   id,
   title,
   categories,
@@ -53,7 +52,6 @@ export async function CategoryTiles({
   /** Every card at once in rows, without arrows, instead of the row. */
   grid?: boolean;
 }) {
-  const t = await getTranslations("product");
   // A card of a row: two and a sliver on phones, then three, four, five.
   const sizes =
     "(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw";
@@ -67,7 +65,6 @@ export async function CategoryTiles({
         standIn={standIns[category.id] ?? null}
         sizes={sizes}
         eager={index < eager}
-        countLabel={t("productCount", { count: category.productCount })}
       />
     </Item>
   ));

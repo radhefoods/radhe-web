@@ -5,7 +5,7 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25 |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25 |
 | **Pages** | `/en/cart` · `/de/warenkorb` |
 | **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |
@@ -41,12 +41,12 @@ Below `lg` the order is list, summary. The page suggests no other products.
 | Name | The name as a link to the product page of that size, the size after it in brackets: "Guava / Jamfal (500g)" | `formatProductName`, `formatPackSize` |
 | Price per pack | `line.unitPrice`. When it is below the regular price: in red, the regular price struck through beside it, and the reduction as a small red badge ("−20%") | `line.unitPrice`, `product.pricing.regularPrice`, `product.pricing.discountPercent` |
 | Stepper | Minus, the number, plus, as a pill of clear glass. Minus stops at 1, plus at the most that can be ordered | `ordering.maxQuantity` |
-| Line total | What the line comes to; it drops into place when it changes | `line.lineTotal` |
-| Heart | Saves the product with this pack size to the wishlist; the line stays in the cart | [wishlist](wishlist.md) |
 | Bin | "Remove {name} from the cart": sets the quantity to 0 | – |
 | Issue | A red note across the row with the API's reason and, where one tap settles it, "Set to {count}" | `line.issue` |
 
-A line whose product is gone (`product` is `null`) shows "Currently not available" as its name, no price, no stepper, no heart; the bin stays. The six issues and what each offers are in [cart-and-bill.md](../business-logic/cart-and-bill.md#line-issues).
+A row holds no amount for the line and no heart (owner, 2026-12-25: "Remove … Individual product total amount. Wishlist (heart) icon"; both stood between the stepper and the bin until then). What the cart comes to is in the summary beside the list, which is unchanged; the bill still carries `line.lineTotal`, and the checkout and the order page print it.
+
+A line whose product is gone (`product` is `null`) shows "Currently not available" as its name, no price and no stepper; the bin stays. The six issues and what each offers are in [cart-and-bill.md](../business-logic/cart-and-bill.md#line-issues).
 
 ### The summary
 
@@ -73,7 +73,7 @@ The boxes take the place of the free-delivery hint; the two never show together.
 | Loading | Two grey rows in a frosted panel and a grey summary; a taller summary when the shop's settings say delivery is by the box, so the page does not jump |
 | Empty | A frosted panel: a bag icon, "Your cart is empty", "Put something in it: everything you add stays here until you order.", the button "Browse the range" |
 | The bill could not be read | "We could not load the prices of your cart." with the error's text and a retry. This comes before "empty": a stored cart that could not be read is not an empty one |
-| A change is on its way | The totals, the pill's total and the boxes of the order dim, the line totals fade, the checkout is switched off, a screen reader hears "Updating prices …" |
+| A change is on its way | The totals, the pill's total and the boxes of the order dim, the steppers fade a little, the checkout is switched off, a screen reader hears "Updating prices …" |
 | A change failed | The message above the list; the numbers fall back to what the API holds |
 
 ### The cart outside its page
@@ -115,11 +115,11 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 
 ## Behaviour
 
-- **Layout.** From `lg` two columns: the list, and the summary 380 px wide beside it, which stays in view while the page scrolls. From `sm` the list is one grid and every row a subgrid of it, so the steppers and the line totals of all rows stand under each other. On phones the texts take the first row beside the picture; the stepper, the line total, the heart and the bin share the second.
+- **Layout.** From `lg` two columns: the list, and the summary 380 px wide beside it, which stays in view while the page scrolls. From `sm` the list is one grid of four columns (picture, texts, stepper, bin) and every row a subgrid of it, so the steppers and the bins of all rows stand under each other. On phones the texts take the first row beside the picture; the stepper stands under them and the bin at the right end of that second row.
 - **The total.** "Total" and its amount are bold and exactly as large as the rows above them (16 px; owner, 2026-12-25: the amount stood at 28 px and the word at 18 px until then). One utility, `bill-total` in `src/app/globals.css`, sets every final amount of the shop: this summary, the pill on phones, the summary of the checkout, the bill, the card and the payment of an order, a row of the invoices ([typography](../design-system/README.md#typography)).
 - **The pill on phones.** Below `md` the total and "Go to checkout" float above the tab bar. The pill follows the same rule as the button of the summary.
-- **Keyboard and screen reader.** The stepper is a group named "Quantity of {name}" with the buttons "One less" and "One more"; the number is announced when it changes. The line total is read as "Total: …", a reduced price as "Price: …" and "Regular price: …". The summary is a landmark named "Summary".
-- **Motion.** The panels rise as they arrive, one after the other. An amount that changed drops into place (the line totals, the total, the count beside the title); the bar runs to its length. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
+- **Keyboard and screen reader.** The stepper is a group named "Quantity of {name}" with the buttons "One less" and "One more"; the number is announced when it changes. A reduced price is read as "Price: …" and "Regular price: …". The summary is a landmark named "Summary".
+- **Motion.** The panels rise as they arrive, one after the other. An amount that changed drops into place (the total, the count beside the title); the bar runs to its length. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
 
 ## Not built
 
@@ -127,7 +127,8 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | --- | --- |
 | Suggested products on the cart page | The row "Popular right now" stood under the list from 2026-11-24 and was removed on 2026-11-25 at the owner's word; the home page and the product page keep theirs |
 | A discount code or coins on the cart page | Both are entered at the checkout ([discount codes](discount-codes.md), [rewards](rewards.md)) |
-| "Save for later" | The heart of a line saves to the wishlist and leaves the line in the cart |
+| "Save for later", and a heart on a row | A row had a heart until 2026-12-25, which saved the product and left the line in the cart. The heart of a card and of the product page saves a product ([wishlist](wishlist.md)) |
+| What a line comes to (price times quantity) on the row | Shown until 2026-12-25. The row gives the price of a pack and the number; the sum of all lines is "Subtotal" |
 | Undo after removing a line | – |
 | "Empty the cart" | The API has `DELETE /v1/store/cart`; no page calls it |
 | A panel under the cart of the header (the "mini cart") | It was there from 2026-11-30 to 2026-12-07 and showed the lines, the total and the ways on over a dimmed page. The owner asked for the cart of the header to lead straight to this page; the panel is gone ([header](header-navigation-footer.md#not-built)) |

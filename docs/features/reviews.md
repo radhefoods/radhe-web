@@ -22,15 +22,15 @@ The form is on the page of the order ([orders.md](orders.md)), in the section "Y
 
 | State | Content |
 | --- | --- |
-| A review can be written | "How was this order? Your review is shown in the shop once Radhe Foods has read it."; "Your order" with five stars to choose from; "Tell us about your experience", a text field with "At least 10 characters, at most 2000." and a counter ("0 / 2000"); "Submit review" |
-| Just sent | "Thank you. Your review will be shown once Radhe Foods has read it." above the review |
-| Written | The stars, the status chip, the words, "Written on …"; for a review that was not published "Note from Radhe Foods: …" in red; and "Reply from Radhe Foods" with the answer, when there is one |
+| A review can be written | "How was this order? Your review is shown in the shop once Radhe has read it."; "Your order" with five stars to choose from; "Tell us about your experience", a text field with "At least 10 characters, at most 2000." and a counter ("0 / 2000"); "Submit review" |
+| Just sent | "Thank you. Your review will be shown once Radhe has read it." above the review |
+| Written | The stars, the status chip, the words, "Written on …"; for a review that was not published "Note from Radhe: …" in red; and "Reply from Radhe" with the answer, when there is one |
 
 A review is written once. There is nothing to edit and nothing to delete.
 
 ### The reviews page of the account
 
-`ReviewsView` in `src/components/account/reviews-view.tsx`: "Reviews" with "Review a delivered order once, with stars and a few words. Radhe Foods reads every review before it is shown."
+`ReviewsView` in `src/components/account/reviews-view.tsx`: "Reviews" with "Review a delivered order once, with stars and a few words. Radhe reads every review before it is shown."
 
 | Region | Content |
 | --- | --- |
@@ -52,7 +52,7 @@ Loading shows two grey rows; a failure of either list shows "We could not load t
 | The reviews | Cards, two beside each other from `md`, ten to a page, newest first |
 | The pages | Numbered links (`?page=2`), the shop's shared pagination |
 
-A card (`ReviewCard`): the stars, the mark "Verified order", the customer's words in the language they were written in, the author as the API names them ("Priya S.") with the month of publishing, and "Reply from Radhe Foods" when there is one.
+A card (`ReviewCard`): the stars, the mark "Verified order", the customer's words in the language they were written in, the author as the API names them ("Priya S.") with the month of publishing, and "Reply from Radhe" when there is one.
 
 | State | What shows |
 | --- | --- |

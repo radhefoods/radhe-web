@@ -166,20 +166,20 @@ Six parts of the shop write radii by hand, as their designs set them:
 
 | Part | Radii |
 | --- | --- |
-| The header | 20 px for the search field, 26 px for the panels of account and cart, 32 px at the foot of a menu of the category bar |
+| The header | 20 px for the search field and 14 px for the button inside it, which stands 6 px from the field's edge (20 − 6: the two corners run together), 26 px for the panels of account and cart, 32 px at the foot of a menu of the category bar |
 | The footer | 36 px for its pane |
 | The sign-in pages | 32 px for the slab, 38 px from `lg`; 15 px for a box of the emailed code |
 | The account | 12 px (`rounded-sm`) for an entry of the navigation, a row that is a link, a figure of the overview and a field; 16 px (`rounded-md`) for the note of what waits for its payment; 10 px (`rounded-xs`) for a small product picture; 22 px (`rounded-lg`) for the one pane of glass, the summary beside the problem report. Sections and lists have no box and so no corners |
-| The product page | The card of the pictures 26 px, 28 px from `md`, 34 px from `lg` (the large picture has no corners of its own); a thumbnail 14 px; the card "Delivery and payment" 28 px; the pane of the tabs 24 px, 28 px from `md`, 34 px from `lg` |
+| The product page | The card of the pictures 26 px, 28 px from `md`, 34 px from `lg` (the large picture has no corners of its own); a thumbnail 14 px; the card "Delivery and payment" 28 px; the drawers of the texts have no corners: they are rows between hairlines; the tinted rows of their tables 10 px |
 | The boxes of an order | 14 px for a pill of `BoxShipping` |
 
 | Shadow | Layers | Used for |
 | --- | --- | --- |
-| `shadow-card` | `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 1px 2px rgb(23 33 27 / 0.03)`, `0 8px 24px -14px rgb(23 33 27 / 0.12)` | `surface` |
+| `shadow-card` | `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 1px 2px rgb(23 33 27 / 0.03)`, `0 8px 22px -14px rgb(23 33 27 / 0.12)` | `surface` |
 | `shadow-header` | `inset 0 1px 0 rgb(255 255 255 / 0.85)`, `0 0 0 1px rgb(255 255 255 / 0.6)`, `0 1px 0 rgb(23 33 27 / 0.06)`, `0 22px 44px -34px rgb(23 33 27 / 0.45)` | Inside `glass-bar`: the header of the shop and of the plain frame |
 | `shadow-menu` | `inset 0 1px 0 rgb(255 255 255 / 0.9)`, `0 0 0 1px rgb(255 255 255 / 0.6)`, `0 40px 70px -30px rgb(23 33 27 / 0.5)` | Inside `glass-menu`: a menu that drops out of the header |
 | `shadow-pop` | `inset 0 1px 0 rgb(255 255 255 / 0.95)`, `0 0 0 1px rgb(255 255 255 / 0.7)`, `0 32px 60px -24px rgb(23 33 27 / 0.5)` | Inside `glass-pop`: a panel that hangs from one control (the account, the cart, the search) |
-| `shadow-lift` | `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 6px rgb(23 33 27 / 0.04)`, `0 22px 44px -22px rgb(23 33 27 / 0.28)` | A card under the pointer, a hovered glass control |
+| `shadow-lift` | `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 4px rgb(23 33 27 / 0.04)`, `0 14px 22px -16px rgb(23 33 27 / 0.22)` | A card under the pointer or with the keyboard's focus in it, a hovered glass control. Softer and shorter since 2026-12-25: it must end within the 16 px a row of cards leaves under them ([motion](motion.md#the-shadow-of-a-card-in-a-row)) |
 | `shadow-float` | `inset 0 1px 0 rgb(255 255 255 / 0.8)`, `0 0 0 1px rgb(23 33 27 / 0.06)`, `0 2px 8px rgb(23 33 27 / 0.05)`, `0 24px 60px -24px rgb(23 33 27 / 0.32)` | What floats over the page: sheets, toasts, dropdowns, the tab bar, the phone bars; the slab of the sign-in pages |
 | `shadow-glass` | `inset 0 1px 0 rgb(255 255 255 / 0.85)`, `inset 0 0 0 1px rgb(255 255 255 / 0.4)`, `0 0 0 1px rgb(23 33 27 / 0.05)`, `0 12px 32px -16px rgb(23 33 27 / 0.16)` | Inside `glass` and `glass-strong` |
 | `shadow-leaf` | `inset 0 1px 0 rgb(255 255 255 / 0.25)`, `0 6px 16px -6px rgb(21 122 75 / 0.55)` | The leaf glow under the one action: primary button, basket, stepper |

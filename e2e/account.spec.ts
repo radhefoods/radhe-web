@@ -281,7 +281,7 @@ test.describe("an order", () => {
     await page.goto("/en/account/orders/RF-1089");
     await page.getByRole("button", { name: "Cancel order" }).click();
     const dialog = page.getByRole("dialog", { name: "Cancel order RF-1089" });
-    await expect(dialog).toContainText("Radhe Foods refunds what you paid");
+    await expect(dialog).toContainText("Radhe refunds what you paid");
     await dialog.getByLabel("I ordered by mistake").check();
     await dialog.getByRole("button", { name: "Cancel the order now" }).click();
     await expect(page.getByText("Your order is cancelled.")).toBeVisible();

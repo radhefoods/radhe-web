@@ -31,7 +31,7 @@ One slab of frosted glass, at most 65.625 rem (1050 px) wide, in two halves from
 
 | Page | The form | The cover | The cover says | Its link |
 | --- | --- | --- | --- | --- |
-| Sign-in, forgot password, new password (`side="in"`) | Left | Right | "New to Radhe Foods?", "Create an account in a minute: your name, your email address and a password.", "Your orders and invoices in one place", "Your addresses ready at checkout" | "Create an account", to the sign-up |
+| Sign-in, forgot password, new password (`side="in"`) | Left | Right | "New to Radhe?", "Create an account in a minute: your name, your email address and a password.", "Your orders and invoices in one place", "Your addresses ready at checkout" | "Create an account", to the sign-up |
 | Sign-up, with its code step (`side="up"`) | Right | Left | "Already with us?", "Sign in to see your orders, your addresses and your wishlist.", "Your orders and invoices in one place", "Your wishlists on every device" | "Sign in", to the sign-in |
 
 The link on the cover is the way from signing in to creating an account and back: the forms end without a link to the other page (the sign-up offers "Sign in" only at an address that has an account already). Between the sign-in and the sign-up the link keeps `returnTo`. On the way from a page of one side to a page of the other the cover slides across to its half ([Behaviour](#behaviour)).
@@ -140,7 +140,7 @@ In the form:
 | Case | Text |
 | --- | --- |
 | Sign-in: wrong password or unknown address (`CUSTOMER_CREDENTIALS_INVALID`) | "The email address or the password is incorrect." The address stays; the password is emptied and focused |
-| Sign-in: `CUSTOMER_BLOCKED` | "This account is blocked. Please contact Radhe Foods." |
+| Sign-in: `CUSTOMER_BLOCKED` | "This account is blocked. Please contact Radhe." |
 | Any: `RATE_LIMITED` | "That was a lot of requests in a short time. Please wait a moment and try again." |
 | Any: no network | "We could not reach the shop. Check your internet connection and try again." |
 | Sign-up: `SIGNUP_NOT_FOUND` | "This code has expired or was used up. Please start again." |

@@ -22,9 +22,9 @@ A setting that names an address which only redirects would put that address into
 | Field | Value |
 | --- | --- |
 | `metadataBase` | `env.siteUrl` |
-| `title` | Default `Radhe Foods`; template `%s \| Radhe Foods` |
+| `title` | Default `Radhe`; template `%s \| Radhe` (`site.name`; `Radhe Foods` until 2026-12-25) |
 | `description` | The tagline (`site.tagline`) |
-| `applicationName` | `Radhe Foods` |
+| `applicationName` | `Radhe` |
 | `formatDetection` | Telephone, email and address detection off |
 | `openGraph` | `type: "website"` and `sharedOpenGraph(locale)`: the site name, `en_GB` or `de_DE`, the picture `public/brand/radhe-social-1200x630.jpg` (1200 × 630) |
 | `twitter` | `summary_large_image` with the same picture |
@@ -37,11 +37,12 @@ Next.js merges metadata one level deep, so a page that sets `openGraph` replaces
 | Rule | Function |
 | --- | --- |
 | The layout appends the shop's name to every title | The template above |
-| A title that names the shop already stands as written; any other gets the name from the template. Used for the titles the admin writes: categories, blog posts, blog categories, legal pages | `titleOnce` in `src/lib/seo/title.ts`; `legalTitle` in `src/lib/legal/pages.ts` |
+| A name of the shop at the end of a title is taken off, today's (`SITE_NAME`, "Radhe") and the former one (`FORMER_SITE_NAME`, "Radhe Foods", which the admin's titles still end with), and the template appends today's: "Rice \| Radhe Foods" shows as "Rice \| Radhe". A title that names the shop in its own words ("About Radhe") stands as written, without the name a second time. Used for the titles the admin writes: categories, blog posts, blog categories | `titleOnce`, `withoutShopName` in `src/lib/seo/title.ts` |
+| A legal page keeps the name of the business, "Radhe Foods" (`LEGAL_NAME`): its title is absolute, as the admin wrote it when it names the business, else with " \| Radhe Foods" appended; its Open Graph site name and the names in its structured data are the same. This holds for the pages of the API, the shop's own legal texts and "Withdraw from a contract" (owner, 2026-12-25: nothing legal changes with the shop's name) | `legalTitle` in `src/lib/legal/pages.ts` |
 | A product has one title of the admin for all its pack sizes, and each size is a page. The shop's name is taken off its end, and the size is added when the title does not name it. Without a title of the admin, or when it is only the product's name, the title is the one the page shows | `productPageTitle` |
 | The tab follows the pack size a customer switches to, by the same rule | `PackSizes` in `src/components/catalogue/product-purchase.tsx` |
 
-Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the product `Aachi Long Red Chillies with Stem` in the pack size `100 g`. The layout then appends ` | Radhe Foods` to each.
+Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the product `Aachi Long Red Chillies with Stem` in the pack size `100 g`. The layout then appends ` | Radhe` to each.
 
 | Admin's title | Page title | Why |
 | --- | --- | --- |
@@ -55,7 +56,7 @@ Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the pro
 
 | Page | Source file | Title | Description | Open Graph of its own |
 | --- | --- | --- | --- | --- |
-| Home | `src/app/[locale]/(shop)/page.tsx` | `Radhe Foods \| ` and `home.metaTitle`, absolute | `home.metaDescription` | Title, description, `og:url` |
+| Home | `src/app/[locale]/(shop)/page.tsx` | `Radhe \| ` (`SITE_NAME`) and `home.metaTitle`, absolute | `home.metaDescription` | Title, description, `og:url` |
 | All products, search | `src/app/[locale]/(shop)/products/page.tsx` | `catalogue.allTitle`, or `catalogue.searchTitle` with the query | `catalogue.allDescription` | – |
 | Product | `src/app/[locale]/(shop)/products/[slug]/page.tsx` | `productPageTitle` | The admin's `seo.description`, else `shortDescription`, else the first 160 characters of `description`, else `catalogue.productDescription` with name and size | Title, description, `og:url`, the main picture of the pack size (largest file) |
 | Category | `src/app/[locale]/(shop)/category/[slug]/page.tsx` | `seo.title`, else the name | `seo.description`, else `description`, else `catalogue.categoryDescription` | – |
@@ -159,8 +160,8 @@ Whether the FAQ and the reviews are empty is asked with `GET /v1/store/faqs` and
 
 | Page | Type | Built by | Carries |
 | --- | --- | --- | --- |
-| Home | `Organization` | `organizationJsonLd` | Name, `alternateName` `RadheFoods`, the root of the domain, the logo, the tagline, `areaServed` Germany, the support address when set |
-| Home | `WebSite` | `websiteJsonLd` | The same name and root, the language, a `SearchAction` on `/products?q=` |
+| Home | `Organization` | `organizationJsonLd` | The name `Radhe`, `alternateName` `Radhe Foods` and `RadheFoods` (the former name, which the address still spells, so that a search engine reads both as one shop), the root of the domain, the logo, the tagline, `areaServed` Germany, the support address when set |
+| Home | `WebSite` | `websiteJsonLd` | The same names and root, the language, a `SearchAction` on `/products?q=` |
 | Product | `ProductGroup` with one `Product` per pack size | `productJsonLd` | Per size: its own address, name with size, pictures, `sku`, weight or size, an `Offer` with price, currency, `InStock` or `OutOfStock` (from `ordering.canOrder`), `NewCondition`. The GTIN only on the size the page was loaded for |
 | Product, category | `BreadcrumbList` | `breadcrumbJsonLd` | Home, the categories of the API's `breadcrumbs`, and on a product its name |
 | Product lists (all products, a search, a category) | `ItemList` | `itemListJsonLd` in `src/components/catalogue/product-listing.tsx` | The cards of the page in order, with name and address |

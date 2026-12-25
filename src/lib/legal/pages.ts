@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { LegalType } from "@/lib/api/types";
-import { titleOnce } from "@/lib/seo/title";
 
 // The legal pages of the shop. Six are written and published by the admin
 // in the panel and come from the API (doc 6, `doc/LEGAL_PAGES.md`): the
@@ -97,14 +96,26 @@ export function footerLegalPages(
 }
 
 /**
- * The title of a legal page for the browser tab and the search result. A
- * title the admin wrote with the shop's name in it ("AGB | Radhe Foods")
- * stands as it is; any other gets the name appended like every page of
- * the shop, and never twice.
+ * The name the business carries in its legal texts and on its legal pages
+ * (owner, 2026-12-25: the shop is "Radhe" to its customers everywhere
+ * else, and nothing legal changes).
+ */
+export const LEGAL_NAME = "Radhe Foods";
+
+/**
+ * The title of a legal page for the browser tab and the search result,
+ * whole: these pages do not take the pattern of the layout, which appends
+ * the shop's name of today. A title the admin wrote with the business's
+ * name in it ("AGB | Radhe Foods") stands as it is; any other gets that
+ * name appended, and never twice.
  */
 export function legalTitle(
   title: string,
-  shopName: string,
+  name: string = LEGAL_NAME,
 ): NonNullable<Metadata["title"]> {
-  return titleOnce(title, shopName);
+  return {
+    absolute: title.toLowerCase().includes(name.toLowerCase())
+      ? title
+      : `${title} | ${name}`,
+  };
 }

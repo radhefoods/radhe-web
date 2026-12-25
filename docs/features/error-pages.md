@@ -62,7 +62,7 @@ The page offers no other way on; the header around it still does. It shows no co
 
 ### The frame itself fails
 
-`src/app/global-error.tsx` is the last resort, for a failure of the outermost layout, where no translation and no style sheet can be relied on. It is a plain white page with inline styles: "Radhe Foods", the sentence "The shop could not be loaded. Please try again in a moment." in English and in German, one button "Try again / Erneut versuchen", and "Reference / Referenz: {digest}" when there is one. It is marked `noindex`. The data of the frame (categories, settings, published legal pages) never throws, so this page is for faults of the code or the server, not for an API that is away.
+`src/app/global-error.tsx` is the last resort, for a failure of the outermost layout, where no translation and no style sheet can be relied on. It is a plain white page with inline styles: "Radhe", the sentence "The shop could not be loaded. Please try again in a moment." in English and in German, one button "Try again / Erneut versuchen", and "Reference / Referenz: {digest}" when there is one. It is marked `noindex`. The data of the frame (categories, settings, published legal pages) never throws, so this page is for faults of the code or the server, not for an API that is away.
 
 ## Rules
 

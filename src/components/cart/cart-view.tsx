@@ -3,7 +3,6 @@
 import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { ProductImage } from "@/components/catalogue/product-image";
-import { WishlistButton } from "@/components/catalogue/wishlist-button";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
@@ -34,16 +33,18 @@ import {
  * picture on white with a soft green fall; the brand, the name with the
  * size in a quieter tone, and the price per pack set like a price of the
  * catalogue (red when reduced, with the regular price struck through and
- * the saving as a small red badge, no word around it); then the stepper,
- * the total of the line, and at the end the heart that keeps the product
- * on the wishlist and the way to take the line out.
+ * the saving as a small red badge, no word around it); then the stepper
+ * and, at the end, the way to take the line out. Nothing else (owner,
+ * 2026-12-25): until then the row also said what the line comes to and
+ * carried the heart of the wishlist; what the cart comes to stands in the
+ * summary beside the list, and the heart on the product's card and page.
  *
  * From `sm` the list is the grid and every row a subgrid of it
- * (`grid-cols-subgrid`), so the steppers and the totals of all rows stand
- * under each other whatever the names take. On phones the texts have the
- * first row beside the picture, and the stepper, the total and the two
- * buttons share the second. A line the API objects to carries its message
- * and a one-tap fix.
+ * (`grid-cols-subgrid`), so the steppers of all rows stand under each
+ * other whatever the names take. On phones the texts have the first row
+ * beside the picture, and the stepper and the bin share the second, one
+ * at either end. A line the API objects to carries its message and a
+ * one-tap fix.
  */
 function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
   const t = useTranslations("cart");
@@ -70,7 +71,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
   };
 
   return (
-    <li className="grid grid-cols-[4rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 py-3.5 sm:col-span-full sm:grid-cols-subgrid sm:gap-x-4">
+    <li className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 py-3.5 sm:col-span-full sm:grid-cols-subgrid sm:gap-x-4">
       <div
         className={cn(
           "row-span-2 aspect-square self-start overflow-hidden rounded-md bg-white p-1 shadow-[0_0_0_1px_rgb(23_33_27/0.06),0_10px_20px_-14px_rgb(15_92_56/0.5)] sm:row-span-1 sm:self-center",
@@ -85,7 +86,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
         />
       </div>
 
-      <div className="col-span-3 flex min-w-0 flex-col gap-0.5 self-center sm:col-span-1">
+      <div className="col-span-2 flex min-w-0 flex-col gap-0.5 self-center sm:col-span-1">
         {brand && (
           <p className="text-ink-subtle truncate text-[0.6875rem] leading-4 font-bold tracking-[0.1em] uppercase">
             {brand}
@@ -164,39 +165,14 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
         <span aria-hidden="true" />
       )}
 
-      {/* What the line comes to: the API's sum, dropped into place when it
-          changes. */}
-      <p className="min-w-[4.5rem] justify-self-end text-right tabular-nums">
-        <span className="sr-only">{t("lineTotal")}: </span>
-        <span
-          key={line.lineTotal}
-          className={cn(
-            "font-display animate-tick inline-block text-base whitespace-nowrap",
-            updating && "opacity-60",
-          )}
-        >
-          {formatMoney(line.lineTotal, locale)}
-        </span>
-      </p>
-
-      <div className="-mr-1.5 flex items-center">
-        {product && line.productId && (
-          <WishlistButton
-            productId={line.productId}
-            variantId={line.variantId}
-            name={name}
-            look="plain"
-          />
-        )}
-        <button
-          type="button"
-          aria-label={t("removeNamed", { name })}
-          onClick={() => cart.setQuantity(line.variantId, 0)}
-          className="text-ink-muted ease-glass grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-red-50 hover:text-red-600 active:scale-90"
-        >
-          <Trash2 aria-hidden="true" className="size-[18px]" />
-        </button>
-      </div>
+      <button
+        type="button"
+        aria-label={t("removeNamed", { name })}
+        onClick={() => cart.setQuantity(line.variantId, 0)}
+        className="text-ink-muted ease-glass -mr-1.5 grid size-9 shrink-0 place-items-center justify-self-end rounded-full transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-red-50 hover:text-red-600 active:scale-90"
+      >
+        <Trash2 aria-hidden="true" className="size-[18px]" />
+      </button>
 
       {issue && (
         <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm bg-red-50/90 px-3.5 py-2.5 text-sm font-semibold text-red-800 ring-1 ring-red-600/15">
@@ -357,13 +333,13 @@ export function CartView({
             <ErrorAlert error={cart.problem} />
           ))}
         {/* From `sm` the list is the grid of the rows: the picture, the
-            texts in the room that is left, then the stepper, the total of
-            the line and the two buttons, each as wide as the widest of
-            its kind. The row sets the same gap as the list, or the
-            browser would widen the tracks by the difference. */}
+            texts in the room that is left, then the stepper and the bin,
+            each as wide as the widest of its kind. The row sets the same
+            gap as the list, or the browser would widen the tracks by the
+            difference. */}
         <ul
           aria-label={t("title")}
-          className="glass animate-rise divide-y divide-white/70 rounded-2xl px-3.5 py-1 sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto_auto] sm:gap-x-4 sm:px-[1.375rem] sm:py-2"
+          className="glass animate-rise divide-y divide-white/70 rounded-2xl px-3.5 py-1 sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-[1.375rem] sm:py-2"
         >
           {lines.map((line) => (
             <CartLine key={line.variantId} line={line} updating={updating} />

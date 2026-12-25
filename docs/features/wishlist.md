@@ -18,13 +18,12 @@ The wishlist keeps products for later. A heart on every product saves it; the wi
 
 ### The heart
 
-`WishlistButton` is one control in three looks:
+`WishlistButton` is one control in two looks (a third, a quiet round button at the end of a line of the cart, went with that heart on 2026-12-25):
 
 | Where | Look | What it saves |
 | --- | --- | --- |
 | The top corner of the picture of a product card (`src/components/catalogue/product-card.tsx`) | A small round button of soft glass (`tile`) | The product, without a pack size |
 | The end of the buying row of the product page, after the number and the button (`PackSizeWishlist` in `src/components/catalogue/product-purchase.tsx`) | A round button as high as the button beside it, 54 px: white with the outline of a field, pale red with a red outline once the product is saved (`row`) | The product with the pack size that is chosen on the page |
-| The end of a line of the cart, beside the bin (`src/components/cart/cart-view.tsx`) | A quiet round button (`plain`) | The product with the pack size of the line; the line stays in the cart |
 
 A tap toggles the heart at once: it fills red and pops when the product is saved, and empties when it is taken off. The button is a toggle for assistive technology (`aria-pressed`), named "Save to wishlist: {name}" or "Remove from wishlist: {name}"; after a tap a screen reader hears "Saved to your wishlist" or "Removed from your wishlist" once.
 

@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // shop on the home screen.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Radhe Foods",
-    short_name: "Radhe Foods",
+    name: "Radhe",
+    short_name: "Radhe",
     description: "Indian groceries, in stock and delivered across Germany.",
     start_url: "/",
     display: "browser",

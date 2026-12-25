@@ -113,7 +113,7 @@
   /* Soft, layered shadows: a hairline of contact and a wide, faint fall. */
   --shadow-card:
     0 0 0 1px rgb(23 33 27 / 0.05), 0 1px 2px rgb(23 33 27 / 0.03),
-    0 8px 24px -14px rgb(23 33 27 / 0.12);
+    0 8px 22px -14px rgb(23 33 27 / 0.12);
   /* The sticky header: a white hairline at its top and around it, a faint
      one at its foot and a wide, faint shadow onto the page. */
   --shadow-header:
@@ -127,10 +127,16 @@
   --shadow-pop:
     inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(255 255 255 / 0.7),
     0 32px 60px -24px rgb(23 33 27 / 0.5);
-  /* A card that rises on hover. */
+  /* A card that rises on hover: its hairline, and a soft fall close under
+     it (owner, 2026-12-25). The fall ends 20 px under the card (14 px
+     down, 22 px of blur, drawn 16 px in): a row of cards scrolls sideways
+     and so cuts whatever leaves it, and it leaves 16 px under a card that
+     has risen by 4. The shadow before this one reached 44 px and was cut
+     there, which showed as a dark band with a straight edge under the
+     card. `motion.test.ts` holds both shadows of a card to that room. */
   --shadow-lift:
-    0 0 0 1px rgb(23 33 27 / 0.06), 0 2px 6px rgb(23 33 27 / 0.04),
-    0 22px 44px -22px rgb(23 33 27 / 0.28);
+    0 0 0 1px rgb(23 33 27 / 0.06), 0 2px 4px rgb(23 33 27 / 0.04),
+    0 14px 22px -16px rgb(23 33 27 / 0.22);
   /* A panel that floats over the page: dropdowns, sheets, toasts. */
   --shadow-float:
     inset 0 1px 0 rgb(255 255 255 / 0.8), 0 0 0 1px rgb(23 33 27 / 0.06),

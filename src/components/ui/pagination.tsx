@@ -6,20 +6,24 @@ import { cn } from "@/lib/cn";
 
 type Href = ComponentProps<typeof Link>["href"];
 
-// One shape for every control of the row: the squircle of the glass
-// (`glass-soft` draws it), named here so that the leaf of the current
-// page, which is no glass, has it too (owner, 2026-12-20: it was a circle
-// beside rounded squares).
+// One size and one shape for every control of the row: 44 px to tap, the
+// squircle of the shop's glass. Only the current page fills it (owner,
+// 2026-12-25); the others show it as a breath of grey under the pointer.
 const pageLink =
-  "grid size-11 place-items-center rounded-full [corner-shape:squircle] transition-[background-color,color,box-shadow,transform,translate,scale] duration-200 ease-[var(--ease-glass)]";
-const quiet = "glass-soft text-ink hover:bg-white/85 active:scale-95";
+  "grid size-11 place-items-center rounded-full [corner-shape:squircle] transition-[background-color,color,transform,translate,scale] duration-200 ease-[var(--ease-glass)]";
+const quiet = "text-ink hover:bg-ink/7 active:scale-95 active:bg-ink/10";
 
 /**
- * The pages of a list as glass numbers with an arrow at either end, all of
- * one size and one shape: the first, the last and those around the current
- * one, the gaps as dots; the current page is the same shape in leaf. Every number is a link, so the pages
- * work without scripts and can be shared. Rendered only when there is
- * more than one page. The product lists and the blog share it.
+ * The pages of a list as plain numbers with an arrow at either end (owner,
+ * 2026-12-25; every number and arrow was a tile of glass before): the
+ * first, the last and those around the current one, the gaps as dots.
+ * Only the current page has a ground, a rounded field of leaf; the other
+ * numbers and the arrows stand on the page without a box, an edge or a
+ * shadow, and take a breath of grey under the pointer. Every control is 44
+ * px wide and high, and the keyboard's focus shows as the shop's outline.
+ * Every number is a link, so the pages work without scripts and can be
+ * shared. Rendered only when there is more than one page. The product
+ * lists, the reviews and the blog share it.
  */
 export function Pagination({
   page,
@@ -46,7 +50,7 @@ export function Pagination({
   return (
     <nav
       aria-label={labels.pagination}
-      className={cn("flex items-center justify-center gap-1.5", className)}
+      className={cn("flex items-center justify-center gap-1", className)}
     >
       <PageLink
         href={page > 1 ? hrefOf(page - 1) : null}
@@ -73,7 +77,7 @@ export function Pagination({
             className={cn(
               pageLink,
               "text-[0.9375rem] font-semibold tabular-nums",
-              number === page ? "leaf-gradient shadow-leaf text-white" : quiet,
+              number === page ? "leaf-gradient text-white" : quiet,
             )}
           >
             {number}
@@ -104,7 +108,7 @@ function PageLink({
 }) {
   if (!href) {
     return (
-      <span aria-hidden="true" className={cn(pageLink, "text-ink-subtle/50")}>
+      <span aria-hidden="true" className={cn(pageLink, "text-ink-subtle/45")}>
         {children}
       </span>
     );

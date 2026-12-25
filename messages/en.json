@@ -1,6 +1,6 @@
 {
   "site": {
-    "name": "Radhe Foods",
+    "name": "Radhe",
     "tagline": "Indian groceries, delivered across Germany"
   },
   "language": {
@@ -70,14 +70,14 @@
     "wishlist": "Wishlist",
     "wishlistWithCount": "Wishlist, {count, plural, =0 {empty} one {# product} other {# products}}",
     "cartWithCount": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}",
-    "logoHome": "Radhe Foods, to the home page",
+    "logoHome": "Radhe, to the home page",
     "switchTo": "Switch language",
     "signIn": "Sign in",
     "announcements": "Good to know",
     "hideAnnouncements": "Hide this line",
     "accountOf": "Your account, {name}",
     "menu": {
-      "welcome": "Welcome to Radhe Foods",
+      "welcome": "Welcome to Radhe",
       "welcomeText": "Sign in to see your orders, addresses and wishlists.",
       "createAccount": "Create an account",
       "benefitOrders": "Your orders and invoices in one place",
@@ -137,7 +137,6 @@
     "sku": "Item number",
     "related": "More from {category}",
     "relatedAll": "View all {category}",
-    "productCount": "{count, plural, =0 {No products yet} one {# product} other {# products}}",
     "gallery": {
       "label": "Pictures",
       "picture": "Picture {index} of {count}",
@@ -167,11 +166,11 @@
   "catalogue": {
     "breadcrumb": "You are here",
     "allTitle": "All products",
-    "allIntro": "Everything Radhe Foods has in stock, straight from India.",
+    "allIntro": "Everything Radhe has in stock, straight from India.",
     "allDescription": "Indian groceries in stock: rice, flour, dal, spices, snacks and more. Order online, pay at checkout, delivered across Germany.",
     "categoriesTitle": "All categories",
     "categoriesIntro": "Every category of the shop at a glance. Pick one to see its products.",
-    "categoriesDescription": "All categories of Radhe Foods: rice, flour, dal, spices, snacks and more, in stock and delivered across Germany.",
+    "categoriesDescription": "All categories of Radhe: rice, flour, dal, spices, snacks and more, in stock and delivered across Germany.",
     "categoriesEmpty": "No categories to show right now. Please try again later.",
     "categoriesCount": "{count, plural, one {# category} other {# categories}}",
     "searchTitle": "Results for “{query}”",
@@ -192,8 +191,8 @@
     "next": "Next",
     "pageOf": "Page {page} of {total}",
     "aboutCategory": "About {name}",
-    "categoryDescription": "{name} from Radhe Foods. Order online, pay at checkout, delivered across Germany.",
-    "productDescription": "Order {name} online at Radhe Foods. Indian groceries from stock, paid at checkout, delivered across Germany."
+    "categoryDescription": "{name} from Radhe. Order online, pay at checkout, delivered across Germany.",
+    "productDescription": "Order {name} online at Radhe. Indian groceries from stock, paid at checkout, delivered across Germany."
   },
   "filters": {
     "title": "Filters",
@@ -247,7 +246,7 @@
   },
   "home": {
     "metaTitle": "Indian groceries, delivered across Germany",
-    "metaDescription": "Radhe Foods brings rice, atta, dal, spices and snacks from India to your door. Order online, pay securely at checkout, delivered across Germany.",
+    "metaDescription": "Radhe brings rice, atta, dal, spices and snacks from India to your door. Order online, pay securely at checkout, delivered across Germany.",
     "title": "Indian groceries for your kitchen. <em>From our shelf to your door.</em>",
     "lead": "Rice, flour, spices and snacks straight from India, in stock and ready to go. Order today, pay securely at checkout, and we deliver across Germany.",
     "ctaShop": "Shop now",
@@ -294,7 +293,7 @@
     }
   },
   "footer": {
-    "about": "Shop authentic Indian and South Asian groceries online at Radhe Foods, with delivery across Germany.",
+    "about": "Shop authentic Indian and South Asian groceries online at Radhe, with delivery across Germany.",
     "shop": "Shop",
     "aboutUs": "About Us & FAQ",
     "aboutLink": "About Radhe",
@@ -324,8 +323,8 @@
     "copyEmail": "Copy the email address",
     "copyPhone": "Copy the phone number",
     "copied": "Copied",
-    "social": "Radhe Foods on social media",
-    "socialProfile": "Radhe Foods on {network}, opens in a new tab"
+    "social": "Radhe on social media",
+    "socialProfile": "Radhe on {network}, opens in a new tab"
   },
   "cart": {
     "title": "Your cart",
@@ -365,8 +364,7 @@
     "barItems": "{count, plural, one {# item} other {# items}}",
     "barView": "View cart",
     "loadError": "We could not load the prices of your cart.",
-    "products": "{count, plural, one {# product} other {# products}}",
-    "lineTotal": "Total"
+    "products": "{count, plural, one {# product} other {# products}}"
   },
   "shipping": {
     "boxesTitle": "{count, plural, one {Your box} other {Your boxes}}",
@@ -536,7 +534,7 @@
     "resetInvalidText": "A link works once and for 60 minutes, and a newer link replaces it. Request a new one and use the latest email.",
     "requestNewLink": "Request a new link",
     "cover": {
-      "inTitle": "New to Radhe Foods?",
+      "inTitle": "New to Radhe?",
       "inText": "Create an account in a minute: your name, your email address and a password.",
       "upTitle": "Already with us?",
       "upText": "Sign in to see your orders, your addresses and your wishlist."
@@ -698,7 +696,7 @@
     "notAvailableTitle": "Checkout is not available right now",
     "notAvailableText": "Online payment is not set up yet. Please try again later; your cart stays saved.",
     "notPossibleTitle": "Ordering is not possible yet",
-    "notPossibleText": "Radhe Foods is still completing the shop. Please try again later; your cart stays saved.",
+    "notPossibleText": "Radhe is still completing the shop. Please try again later; your cart stays saved.",
     "keyUsedTitle": "This order was already placed",
     "keyUsedText": "Your previous attempt went through. Please check your orders before ordering again.",
     "toOrders": "To my orders",
@@ -855,7 +853,7 @@
     },
     "cancelledBy": {
       "customer": "Cancelled by you",
-      "admin": "Cancelled by Radhe Foods",
+      "admin": "Cancelled by Radhe",
       "system": "Cancelled"
     },
     "cancelledReason": {
@@ -864,7 +862,7 @@
     },
     "deliveryTitle": "Delivery",
     "method": {
-      "radhe_delivery": "Delivered by Radhe Foods",
+      "radhe_delivery": "Delivered by Radhe",
       "dhl": "Parcel with DHL",
       "hermes": "Parcel with Hermes"
     },
@@ -879,7 +877,7 @@
     "quantity": "Quantity",
     "deliveredQuantity": "{delivered} of {ordered} delivered",
     "returnedQuantity": "{count} returned",
-    "adjustmentsTitle": "Corrections by Radhe Foods",
+    "adjustmentsTitle": "Corrections by Radhe",
     "adjustment": "{sku}: {from} instead of {to} delivered",
     "adjustmentReason": {
       "missing": "missing",
@@ -902,7 +900,7 @@
       "button": "Cancel order",
       "title": "Cancel order {orderNumber}",
       "introUnpaid": "This order is not paid yet. If you cancel it, nothing is charged; your cart is still there for a new order.",
-      "introPaid": "A placed order cannot be changed. You can cancel it here and order again; Radhe Foods refunds what you paid and tells you by email.",
+      "introPaid": "A placed order cannot be changed. You can cancel it here and order again; Radhe refunds what you paid and tells you by email.",
       "reason": "Why do you cancel?",
       "reasons": {
         "changed_mind": "I changed my mind",
@@ -993,12 +991,12 @@
     },
     "itemLine": "{quantity} × {name}",
     "approvedOf": "{approved} of {quantity} approved",
-    "answer": "Answer of Radhe Foods",
+    "answer": "Answer of Radhe",
     "credit": "Credited: {amount}",
     "withdraw": "Withdraw the request",
     "metaTitle": "Request a return",
     "formTitle": "Request a return",
-    "formIntro": "Choose what you want to send back from order {orderNumber}. Radhe Foods decides about every request and answers by email.",
+    "formIntro": "Choose what you want to send back from order {orderNumber}. Radhe decides about every request and answers by email.",
     "available": "{count, plural, one {# can be returned} other {# can be returned}}",
     "quantityNamed": "Units of {name} to return",
     "reasonLabel": "Reason",
@@ -1048,13 +1046,13 @@
       "blockedOrders": "These orders are still open: {orderNumbers}.",
       "blockedReturns": "{count, plural, one {# open return} other {# open returns}}",
       "blockedIssues": "{count, plural, one {# open report} other {# open reports}}",
-      "blockedText": "Please wait until they are done, or contact Radhe Foods."
+      "blockedText": "Please wait until they are done, or contact Radhe."
     }
   },
   "reviews": {
     "metaTitle": "Reviews",
     "title": "Reviews",
-    "pageIntro": "Review a delivered order once, with stars and a few words. Radhe Foods reads every review before it is shown.",
+    "pageIntro": "Review a delivered order once, with stars and a few words. Radhe reads every review before it is shown.",
     "reviewable": "Orders you can review",
     "nothingToReview": "Nothing to review yet. Orders appear here once they were delivered.",
     "mine": "Your reviews",
@@ -1064,7 +1062,7 @@
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "write": "Write a review",
     "sectionTitle": "Your review",
-    "formIntro": "How was this order? Your review is shown in the shop once Radhe Foods has read it.",
+    "formIntro": "How was this order? Your review is shown in the shop once Radhe has read it.",
     "rating": "Your order",
     "ratingMissing": "Please choose a number of stars.",
     "stars": "{count, plural, one {# star} other {# stars}}",
@@ -1072,19 +1070,19 @@
     "textHint": "At least 10 characters, at most 2000.",
     "textTooShort": "Please write at least 10 characters.",
     "submit": "Submit review",
-    "thanks": "Thank you. Your review will be shown once Radhe Foods has read it.",
+    "thanks": "Thank you. Your review will be shown once Radhe has read it.",
     "writtenOn": "Written on {date}",
     "status": {
       "pending": "Waiting for approval",
       "published": "Published",
       "rejected": "Not published"
     },
-    "rejectionNote": "Note from Radhe Foods: {note}",
-    "reply": "Reply from Radhe Foods",
+    "rejectionNote": "Note from Radhe: {note}",
+    "reply": "Reply from Radhe",
     "ratingLabel": "{average} out of 5, {count, plural, one {# review} other {# reviews}}",
     "publicTitle": "What our customers say",
     "publicIntro": "Every review here was written by a customer about an order we delivered.",
-    "metaDescription": "Reviews of delivered orders, written by customers of Radhe Foods.",
+    "metaDescription": "Reviews of delivered orders, written by customers of Radhe.",
     "publicEmpty": "No reviews yet. The first one appears here once a delivered order was reviewed.",
     "summary": "{average} of 5 from {count, plural, one {# order} other {# orders}}",
     "byStars": "Reviews by stars",
@@ -1152,7 +1150,7 @@
     "summaryValue": "Item value",
     "summaryWish": "You would like",
     "submit": "Submit report",
-    "submitNote": "Radhe Foods looks at every report and answers by email.",
+    "submitNote": "Radhe looks at every report and answers by email.",
     "previous": "Your previous reports",
     "back": "Back to the order",
     "backToReports": "All reports",
@@ -1261,7 +1259,7 @@
       "redeem": "Redeemed on {orderNumber}",
       "redeem_return": "Returned from {orderNumber}",
       "reversal": "Taken back",
-      "adjustment": "Adjusted by Radhe Foods",
+      "adjustment": "Adjusted by Radhe",
       "expiry": "Expired"
     },
     "loadError": "We could not load your coins."
@@ -1280,7 +1278,7 @@
   "help": {
     "howItWorks": {
       "title": "How it works",
-      "metaDescription": "Radhe Foods sells Indian groceries from stock: you order online, pay securely at checkout and we deliver across Germany. Questions and answers.",
+      "metaDescription": "Radhe sells Indian groceries from stock: you order online, pay securely at checkout and we deliver across Germany. Questions and answers.",
       "intro": "We keep Indian groceries in stock in Germany. You order what you need, pay at checkout, and we deliver to your door.",
       "faqTitle": "Questions and answers",
       "q1": "Do I need an account?",
@@ -1292,14 +1290,14 @@
       "q4": "Can I change or cancel my order?",
       "a4": "A placed order cannot be changed. You can cancel it in your account until it is on its way, and order again. What you paid is refunded.",
       "q5": "What if something is missing or damaged?",
-      "a5": "Tell us, or ask for a return in your account within the return window after delivery. Radhe Foods checks every request, corrects the bill with a credit note and refunds the difference.",
+      "a5": "Tell us, or ask for a return in your account within the return window after delivery. Radhe checks every request, corrects the bill with a credit note and refunds the difference.",
       "q6": "Why can I not order a product right now?",
       "a6": "It is either sold out or not available at the moment. Nothing is reserved before a payment, so a product can sell out while you shop; your order page tells you if that happens, and nothing is charged.",
       "cta": "Shop now"
     },
     "delivery": {
       "title": "Delivery and payment",
-      "metaDescription": "Delivery across Germany, delivery fees, delivery time, payment at checkout by card or PayPal, cancellation and returns at Radhe Foods.",
+      "metaDescription": "Delivery across Germany, delivery fees, delivery time, payment at checkout by card or PayPal, cancellation and returns at Radhe.",
       "intro": "What delivery costs, when it comes and how you pay.",
       "areaTitle": "Where we deliver",
       "areaText": "We deliver to every address in Germany. Your order comes with our own driver or as a parcel with DHL or Hermes; we choose the way that suits your address and tell you when it is on its way, with a tracking link for parcels.",
@@ -1331,21 +1329,21 @@
       "cancelTitle": "Cancellation",
       "cancelText": "You can cancel an order in your account until it is on its way. What you paid is refunded to your payment method.",
       "returnsTitle": "Returns",
-      "returnsText": "Within {days, plural, one {# day} other {# days}} after delivery you can ask in your account to send products back. Radhe Foods decides about every request and credits what was returned.",
+      "returnsText": "Within {days, plural, one {# day} other {# days}} after delivery you can ask in your account to send products back. Radhe decides about every request and credits what was returned.",
       "returnsOff": "Please contact us if something is wrong with your delivery.",
       "withdrawalLink": "Your right of withdrawal"
     }
   },
   "about": {
     "title": "About us",
-    "metaDescription": "Radhe Foods is an online shop for authentic Indian and South Asian groceries, delivered across Germany. Who we are, what drives us and what we promise our customers.",
-    "eyebrow": "About Radhe Foods",
+    "metaDescription": "Radhe is an online shop for authentic Indian and South Asian groceries, delivered across Germany. Who we are, what drives us and what we promise our customers.",
+    "eyebrow": "About Radhe",
     "heading": "Authentic Indian and South Asian groceries, delivered across Germany",
-    "intro": "Radhe Foods is an online grocery shop for the ingredients of Indian and South Asian cooking. We keep rice, flour, lentils, spices, snacks, fresh and frozen food in stock in Germany and deliver them to your door.",
+    "intro": "Radhe is an online grocery shop for the ingredients of Indian and South Asian cooking. We keep rice, flour, lentils, spices, snacks, fresh and frozen food in stock in Germany and deliver them to your door.",
     "browse": "Browse the range",
     "categories": "All categories",
     "storyTitle": "Who we are",
-    "story1": "Radhe Foods exists so that the ingredients of home are a few clicks away, wherever you live in Germany. We bring the staples and the brands that South Asian kitchens rely on into one shop: for families who grew up with these flavours, and for everyone who wants to discover them.",
+    "story1": "Radhe exists so that the ingredients of home are a few clicks away, wherever you live in Germany. We bring the staples and the brands that South Asian kitchens rely on into one shop: for families who grew up with these flavours, and for everyone who wants to discover them.",
     "story2": "We keep what we sell in stock in Germany. That is why the shop can tell you what is available before you order, and why an order does not wait for goods from abroad.",
     "howLink": "How ordering works",
     "missionTitle": "Our mission",
@@ -1378,10 +1376,10 @@
     "hours": "Customer service",
     "address": "Address",
     "country": "Germany",
-    "faqTitle": "Questions about Radhe Foods",
-    "q1": "What is Radhe Foods?",
-    "a1": "Radhe Foods is an online shop for authentic Indian and South Asian groceries. We keep our range in stock in Germany and deliver across the country.",
-    "q2": "Where does Radhe Foods deliver?",
+    "faqTitle": "Questions about Radhe",
+    "q1": "What is Radhe?",
+    "a1": "Radhe is an online shop for authentic Indian and South Asian groceries. We keep our range in stock in Germany and deliver across the country.",
+    "q2": "Where does Radhe deliver?",
     "a2": "To every address in Germany.",
     "q3": "How can I pay?",
     "a3": "By card or PayPal at checkout, on the secure payment page of Stripe. All prices include tax.",
@@ -1420,13 +1418,13 @@
   },
   "faq": {
     "title": "Questions and answers",
-    "metaDescription": "Answers to the questions customers ask about ordering, delivery, payment and returns at Radhe Foods.",
+    "metaDescription": "Answers to the questions customers ask about ordering, delivery, payment and returns at Radhe.",
     "intro": "The questions we hear most, with our answers.",
     "otherQuestions": "Other questions"
   },
   "blog": {
     "title": "Blog",
-    "metaDescription": "Recipes, kitchen tips and news from Radhe Foods.",
+    "metaDescription": "Recipes, kitchen tips and news from Radhe.",
     "intro": "Recipes, kitchen tips and news from our kitchen.",
     "breadcrumb": "You are here",
     "search": "Search the blog",
@@ -1436,8 +1434,8 @@
     "categories": "Categories of the blog",
     "tags": "Topics of the blog",
     "tagTitle": "Articles on “{tag}”",
-    "tagDescription": "Every article of the Radhe Foods blog on “{tag}”.",
-    "categoryDescription": "Articles in {name} from the Radhe Foods blog.",
+    "tagDescription": "Every article of the Radhe blog on “{tag}”.",
+    "categoryDescription": "Articles in {name} from the Radhe blog.",
     "by": "By {author}",
     "readingTime": "{minutes, plural, one {# min read} other {# min read}}",
     "related": "More to read",
@@ -1466,7 +1464,7 @@
   "unsubscribe": {
     "metaTitle": "Unsubscribe from news",
     "title": "Unsubscribe from news",
-    "text": "After this you get no more news about products and offers from Radhe Foods. Emails about your own orders keep coming.",
+    "text": "After this you get no more news about products and offers from Radhe. Emails about your own orders keep coming.",
     "confirm": "Unsubscribe",
     "doneTitle": "You are unsubscribed",
     "doneText": "{email} gets no more news from us. Emails about your own orders keep coming.",
@@ -1566,7 +1564,7 @@
     "AUTH_TOKEN_INVALID": "Please sign in to continue.",
     "UNAUTHENTICATED": "Please sign in to continue.",
     "AUTH_REFRESH_INVALID": "You have been signed out. Please sign in again.",
-    "CUSTOMER_BLOCKED": "This account is blocked. Please contact Radhe Foods.",
+    "CUSTOMER_BLOCKED": "This account is blocked. Please contact Radhe.",
     "CUSTOMER_NOT_FOUND": "This link is not valid.",
     "CUSTOMER_CREDENTIALS_INVALID": "The email address or the password is incorrect.",
     "CUSTOMER_EMAIL_TAKEN": "An account with this email address already exists.",
@@ -1593,7 +1591,7 @@
     "DELIVERY_COUNTRY_NOT_SERVED": "We do not deliver to this country yet.",
     "ORDER_NOT_PAYABLE": "This order can no longer be paid. Please check your orders.",
     "ORDER_NOT_FOUND": "We could not find this order.",
-    "ORDER_CANNOT_BE_CANCELLED": "This order can no longer be cancelled here. Please contact Radhe Foods.",
+    "ORDER_CANNOT_BE_CANCELLED": "This order can no longer be cancelled here. Please contact Radhe.",
     "PAYMENTS_NOT_CONFIGURED": "Online payment is not available at the moment.",
     "PAYMENT_PROVIDER_ERROR": "The payment service could not be reached. Please try again in a moment.",
     "INVOICE_NOT_FOUND": "We could not find this document.",
@@ -1621,7 +1619,7 @@
     "ISSUE_NOT_POSSIBLE": "A problem can be reported for a delivered order, up to five times.",
     "ISSUE_WINDOW_CLOSED": "The time for reporting a problem with this order has passed.",
     "ISSUE_QUANTITY_INVALID": "You can report at most as many units as were delivered to you.",
-    "ISSUE_TRANSITION_NOT_ALLOWED": "Radhe Foods is already looking at this report; it can no longer be taken back.",
+    "ISSUE_TRANSITION_NOT_ALLOWED": "Radhe is already looking at this report; it can no longer be taken back.",
     "IMAGE_LIMIT_REACHED": "A report can have up to five photos.",
     "IMAGE_INVALID": "Please use JPEG, PNG or WebP pictures.",
     "STOCK_ALERTS_DISABLED": "Notifications about products that come back are not offered at the moment.",

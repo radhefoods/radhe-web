@@ -38,7 +38,7 @@ test.describe("order reviews", () => {
     await expect(
       mine.getByRole("listitem").filter({ hasText: "RF-1085" }),
     ).toContainText("Published");
-    await expect(mine).toContainText("Reply from Radhe Foods");
+    await expect(mine).toContainText("Reply from Radhe");
 
     await open.getByRole("link", { name: "Write a review" }).click();
     await expect(page).toHaveURL(/\/en\/account\/orders\/RF-1087$/);
@@ -56,7 +56,7 @@ test.describe("order reviews", () => {
       .fill("Quick delivery, the rice was well packed and fresh.");
     await section.getByRole("button", { name: "Submit review" }).click();
     await expect(section).toContainText(
-      "Thank you. Your review will be shown once Radhe Foods has read it.",
+      "Thank you. Your review will be shown once Radhe has read it.",
     );
     await expect(section).toContainText("Waiting for approval");
     await expect(
@@ -95,7 +95,7 @@ test.describe("order reviews", () => {
       .filter({ hasText: "Quick delivery, the rice" });
     await expect(card).toContainText("Priya S.");
     await expect(card).toContainText("Verified order");
-    await expect(card).toContainText("Reply from Radhe Foods");
+    await expect(card).toContainText("Reply from Radhe");
     await expect(card).toContainText("Thank you, Priya!");
     // The pending review of the other customer is not public.
     await expect(page.getByText("kaju katli")).toHaveCount(0);

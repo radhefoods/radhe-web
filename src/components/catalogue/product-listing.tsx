@@ -40,7 +40,10 @@ type BaseHref =
  * product together; a category page shows what the admin set for the
  * category (`toProductQuery`, doc PRODUCT_DISPLAY_ORDER). The list's
  * `total` then counts cards and serves the pages; "N products" takes the
- * facets' `total`, which counts products.
+ * facets' `total`, which counts products. That number is no longer on
+ * the screen (owner, 2026-12-25): a screen reader hears it after a
+ * change of the filters, and the button of the phone's filter sheet
+ * names it ("Show 74 products").
  */
 export async function ProductListing({
   locale,

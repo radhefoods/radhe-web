@@ -11,8 +11,10 @@ describe("the structured data of the home page", () => {
       expect(websiteJsonLd(locale)).toMatchObject({
         "@type": "WebSite",
         "@id": `${SITE}/#website`,
-        name: "Radhe Foods",
-        alternateName: "RadheFoods",
+        // The name of today; the former one, which the address still
+        // spells, as the other name of the same site (owner, 2026-12-25).
+        name: "Radhe",
+        alternateName: ["Radhe Foods", "RadheFoods"],
         url: `${SITE}/`,
         inLanguage: locale,
         publisher: { "@id": `${SITE}/#organization` },
@@ -35,7 +37,8 @@ describe("the structured data of the home page", () => {
     expect(organizationJsonLd("Indian groceries")).toMatchObject({
       "@type": "Organization",
       "@id": `${SITE}/#organization`,
-      name: "Radhe Foods",
+      name: "Radhe",
+      alternateName: ["Radhe Foods", "RadheFoods"],
       url: `${SITE}/`,
       logo: `${SITE}/brand/radhe-logo-480.webp`,
       description: "Indian groceries",
@@ -63,7 +66,12 @@ describe("the structured data of a legal page", () => {
       description: "How we deliver.",
       inLanguage: "de",
       dateModified: "2026-11-11T09:00:00.000Z",
-      isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website` },
+      // A legal page keeps the name of the business (owner, 2026-12-25).
+      isPartOf: {
+        "@type": "WebSite",
+        "@id": `${SITE}/#website`,
+        name: "Radhe Foods",
+      },
       publisher: { "@type": "Organization", name: "Radhe Foods" },
     });
   });

@@ -47,7 +47,7 @@ The labels of the history, by the API's `type`:
 | `redeem` | Redeemed on RF-1085 |
 | `redeem_return` | Returned from RF-1085 |
 | `reversal` | Taken back |
-| `adjustment` | Adjusted by Radhe Foods |
+| `adjustment` | Adjusted by Radhe |
 | `expiry` | Expired |
 
 A row that names an order links to it.

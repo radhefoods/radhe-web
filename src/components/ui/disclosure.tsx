@@ -10,8 +10,11 @@ import { cn } from "@/lib/cn";
  * shut where the browser can animate `details` (`disclosure-fold`); else
  * it simply appears. Two looks: a glass card (`card`), or a flat row
  * between hairlines that stacks with its neighbours (`row`, the texts of
- * the product page since 2026-10-21). The title is a heading of the page;
- * its level follows the heading above it (`h2` by default).
+ * the product page from 2026-10-21 until its tabs and again since
+ * 2026-12-25, the questions of the FAQ). The title is a heading of the
+ * page; its level follows the heading above it (`h2` by default). A small
+ * picture may stand before it (`icon`). Each one opens and shuts by
+ * itself, whatever its neighbours do.
  */
 export function Disclosure({
   id,
@@ -19,11 +22,14 @@ export function Disclosure({
   defaultOpen = false,
   look = "card",
   headingLevel = "h2",
+  icon,
   className,
   children,
 }: {
   id: string;
   title: string;
+  /** A small picture before the title, drawn by the caller. */
+  icon?: ReactNode;
   defaultOpen?: boolean;
   look?: "card" | "row";
   headingLevel?: "h2" | "h3";
@@ -52,8 +58,10 @@ export function Disclosure({
           className={cn(
             "font-display text-ink",
             row ? "text-[1.0625rem] sm:text-lg" : "text-lg sm:text-xl",
+            icon && "flex min-w-0 items-center gap-3",
           )}
         >
+          {icon}
           {title}
         </Heading>
         <span

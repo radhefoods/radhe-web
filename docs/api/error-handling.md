@@ -68,7 +68,7 @@ Every code has a text of its own:
 | `AUTH_TOKEN_INVALID` | Please sign in to continue. |
 | `UNAUTHENTICATED` | Please sign in to continue. |
 | `AUTH_REFRESH_INVALID` | You have been signed out. Please sign in again. |
-| `CUSTOMER_BLOCKED` | This account is blocked. Please contact Radhe Foods. |
+| `CUSTOMER_BLOCKED` | This account is blocked. Please contact Radhe. |
 | `CUSTOMER_NOT_FOUND` | This link is not valid. |
 | `CUSTOMER_CREDENTIALS_INVALID` | The email address or the password is incorrect. |
 | `CUSTOMER_EMAIL_TAKEN` | An account with this email address already exists. |
@@ -100,7 +100,7 @@ Every code has a text of its own:
 | `ORDER_NOT_PAYABLE` | This order can no longer be paid. Please check your orders. |
 | `PAYMENT_PROVIDER_ERROR` | The payment service could not be reached. Please try again in a moment. |
 | `ORDER_NOT_FOUND` | We could not find this order. |
-| `ORDER_CANNOT_BE_CANCELLED` | This order can no longer be cancelled here. Please contact Radhe Foods. |
+| `ORDER_CANNOT_BE_CANCELLED` | This order can no longer be cancelled here. Please contact Radhe. |
 | `ORDER_TOKEN_INVALID` | This link does not open this order. |
 | `INVOICE_NOT_FOUND` | We could not find this document. |
 | `RETURN_NOT_POSSIBLE` | A return is possible only after the order was delivered. |
@@ -122,7 +122,7 @@ Every code has a text of its own:
 | `ISSUE_NOT_POSSIBLE` | A problem can be reported for a delivered order, up to five times. |
 | `ISSUE_WINDOW_CLOSED` | The time for reporting a problem with this order has passed. |
 | `ISSUE_QUANTITY_INVALID` | You can report at most as many units as were delivered to you. |
-| `ISSUE_TRANSITION_NOT_ALLOWED` | Radhe Foods is already looking at this report; it can no longer be taken back. |
+| `ISSUE_TRANSITION_NOT_ALLOWED` | Radhe is already looking at this report; it can no longer be taken back. |
 | `IMAGE_LIMIT_REACHED` | A report can have up to five photos. |
 | `IMAGE_INVALID` | Please use JPEG, PNG or WebP pictures. |
 | `STOCK_ALERTS_DISABLED` | Notifications about products that come back are not offered at the moment. |

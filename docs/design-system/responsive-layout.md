@@ -138,7 +138,6 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | The tab bar | Fixed, bottom | `z-40` |
 | The phone bars (cart bar, cart pill, product bar, checkout pill) | Fixed, see above | `z-30` |
 | The dims of the search, of the category bar and of the header's panels; the panel of a filter pill | Fixed; absolute | `z-30` |
-| The bar of the tabs on the product page | `lg:sticky lg:top-header` | `z-6` |
 | The box of the pictures on the product page | `md:sticky md:top-header`; its cell is as tall as the column beside it, so it is let go where that column ends | – |
 | The summary of the cart | `lg:sticky lg:top-header` | – |
 | The summary of the checkout | `lg:sticky lg:top-header` | – |

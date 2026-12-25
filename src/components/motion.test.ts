@@ -52,6 +52,68 @@ describe("hand-written transition lists", () => {
   });
 });
 
+/**
+ * How far below an element the lowest of a shadow's layers still falls:
+ * its way down, its blur and its spread together. Layers drawn inside the
+ * element (`inset`) fall nowhere.
+ */
+function fallOf(shadow: string): number {
+  return Math.max(
+    ...shadow
+      .split(/,(?![^(]*\))/)
+      .map((layer) => layer.trim())
+      .filter((layer) => !layer.startsWith("inset"))
+      .map((layer) => {
+        // The lengths of the layer, without the numbers of its colour.
+        const lengths = layer.replace(/[a-z]+\([^)]*\)|#[0-9a-f]+/gi, "");
+        const [, y = 0, blur = 0, spread = 0] = (
+          lengths.match(/-?\d*\.?\d+/g) ?? []
+        ).map(Number);
+        return y + blur + spread;
+      }),
+  );
+}
+
+describe("the shadow of a card in a row", () => {
+  // A row of cards scrolls sideways, and a box that scrolls cuts what
+  // leaves it. A shadow that reaches further than the room the row leaves
+  // under its cards ends in a straight edge: a dark band under the card
+  // that the owner read as a box (2026-12-25).
+  const css = readFileSync(join(SRC, "app/globals.css"), "utf8");
+  const shadow = (name: string) => {
+    const found = css.match(new RegExp(`--shadow-${name}:([^;]+);`));
+    expect(found, name).not.toBeNull();
+    return found![1].replace(/\s+/g, " ").trim();
+  };
+  /** `py-4` of the row's scroller, and how far a hovered card rises. */
+  const ROOM = 16;
+  const LIFT = 4;
+
+  it("leaves the row the room this test counts with", () => {
+    const row = readFileSync(
+      join(SRC, "components/home/product-row.tsx"),
+      "utf8",
+    );
+    expect(row).toMatch(/overflow-x-auto[^"]* py-4\b/);
+    expect(css).toMatch(/height: var\(--lift, 0\.25rem\)/);
+  });
+
+  it("is read by this test as it is written", () => {
+    expect(fallOf("0 0 0 1px rgb(0 0 0 / 0.1)")).toBe(1);
+    expect(
+      fallOf("inset 0 1px 0 #fff, 0 22px 44px -22px rgb(0 0 0 / 0.3)"),
+    ).toBe(44);
+  });
+
+  it("ends inside the row at rest", () => {
+    expect(fallOf(shadow("card"))).toBeLessThanOrEqual(ROOM);
+  });
+
+  it("ends inside the row while the card is lifted", () => {
+    expect(fallOf(shadow("lift"))).toBeLessThanOrEqual(ROOM + LIFT);
+  });
+});
+
 describe("a card that lifts under the pointer", () => {
   it("keeps the pointer that rests on its lower edge", () => {
     // `hold-pointer` (globals.css) gives the hovered card the strip its

@@ -92,7 +92,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
     await expect(footer).not.toContainText("info@radhefoods.de");
 
     const profiles = footer
-      .getByRole("list", { name: "Radhe Foods on social media" })
+      .getByRole("list", { name: "Radhe on social media" })
       .getByRole("link");
     expect(
       await profiles.evaluateAll((links) =>
@@ -103,11 +103,11 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
       ),
     ).toEqual([
       [
-        "Radhe Foods on Reddit, opens in a new tab",
+        "Radhe on Reddit, opens in a new tab",
         "https://www.reddit.com/r/radhe/",
       ],
       [
-        "Radhe Foods on Instagram, opens in a new tab",
+        "Radhe on Instagram, opens in a new tab",
         "https://www.instagram.com/radhe/",
       ],
     ]);
@@ -188,7 +188,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
     await page.goto("/en");
     const profiles = page
       .getByRole("contentinfo")
-      .getByRole("list", { name: "Radhe Foods on social media" })
+      .getByRole("list", { name: "Radhe on social media" })
       .getByRole("link");
     await expect(profiles).toHaveCount(4);
     await expect(
@@ -213,7 +213,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
     const youtube = profiles.last();
     await expect(youtube).toHaveAttribute(
       "aria-label",
-      "Radhe Foods on YouTube, opens in a new tab",
+      "Radhe on YouTube, opens in a new tab",
     );
     await expect(youtube).toHaveAttribute(
       "href",
@@ -250,7 +250,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
     await page.goto("/en");
     const profiles = page
       .getByRole("contentinfo")
-      .getByRole("list", { name: "Radhe Foods on social media" })
+      .getByRole("list", { name: "Radhe on social media" })
       .getByRole("link");
     await expect(profiles).toHaveCount(1);
     await expect(profiles).toHaveAttribute(
@@ -296,7 +296,7 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
       await expect(footer.locator("#footer-phone")).toHaveCount(0);
       await expect(footer.getByText("Customer service hotline")).toHaveCount(0);
       await expect(
-        footer.getByRole("list", { name: "Radhe Foods on social media" }),
+        footer.getByRole("list", { name: "Radhe on social media" }),
       ).toHaveCount(0);
       // No value of an earlier day stands in.
       await expect(footer).not.toContainText("Kaiserslautern");

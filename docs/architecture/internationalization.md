@@ -101,7 +101,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `language` | The names of the two languages |
 | `common` | The skip link, "close", "try again", the search field and its dropdown, "Tax included.", the general error |
 | `nav` | Header, tab bar, the groups of the category navigation, the spoken labels of account, cart and wishlist, the announcement band (`announcements`, `hideAnnouncements`), the account's panel of the header (`menu`, whose three lines on what an account is for also stand on the cover of the sign-in pages) |
-| `product` | The add-to-cart control and the stepper, why a size cannot be ordered, the heart of the wishlist, the product page with its gallery (`gallery`), its buying row (`addCompact`, `inCart`, `inCartNamed`), "Best value" (`bestValue`), its tabs (`tabs`, `ingredientsAndAllergens`) and the row "Popular items" (`popularTitle`), delivery and payment under the buying row (`info`) |
+| `product` | The add-to-cart control and the stepper, why a size cannot be ordered, the heart of the wishlist, the product page with its gallery (`gallery`), its buying row (`addCompact`, `inCart`, `inCartNamed`), "Best value" (`bestValue`), its drawers (`tabs`, the name of their region, and `ingredientsAndAllergens`) and the row "Popular items" (`popularTitle`), delivery and payment under the buying row (`info`) |
 | `catalogue` | Lists: titles, intro texts, descriptions for search engines, pagination, empty lists, the page of all categories |
 | `filters` | The filter panel and the sorting |
 | `home` | The home page: hero, steps, rows, the carousel, the delivery card |

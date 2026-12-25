@@ -122,7 +122,7 @@ export default async function StyleguidePage({
         <Logo className="h-14" />
         <h1 className="font-display text-ink text-4xl">Design system</h1>
         <p className="text-ink-muted max-w-2xl">
-          Tokens and components of the Radhe Foods shop. The tokens live in{" "}
+          Tokens and components of the Radhe shop. The tokens live in{" "}
           <code>src/app/globals.css</code>, the components in{" "}
           <code>src/components</code>.
         </p>

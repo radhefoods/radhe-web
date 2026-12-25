@@ -111,9 +111,9 @@ The admin writes Markdown. `LegalText` in `src/components/legal/legal-text.tsx` 
 
 | Page | Title and description | Index | Canonical |
 | --- | --- | --- | --- |
-| Front page | "Blog", "Recipes, kitchen tips and news from Radhe Foods." | `noindex, follow` during a search and while no post is published | Itself; `?page=N` from page 2 |
-| Category | The admin's SEO title, else the name; the SEO description, else the description, else "Articles in {name} from the Radhe Foods blog." | `noindex, follow` during a search | Itself with the slug of each language; `?page=N` from page 2 |
-| Tag | "Articles on “{tag}”", "Every article of the Radhe Foods blog on “{tag}”." | `noindex, follow` during a search | Itself; `?page=N` from page 2 |
+| Front page | "Blog", "Recipes, kitchen tips and news from Radhe." | `noindex, follow` during a search and while no post is published | Itself; `?page=N` from page 2 |
+| Category | The admin's SEO title, else the name; the SEO description, else the description, else "Articles in {name} from the Radhe blog." | `noindex, follow` during a search | Itself with the slug of each language; `?page=N` from page 2 |
+| Tag | "Articles on “{tag}”", "Every article of the Radhe blog on “{tag}”." | `noindex, follow` during a search | Itself; `?page=N` from page 2 |
 | Article | `seo.title` and `seo.description` of the API; a title that names the shop stands as written (`titleOnce`) | Indexed | The slug of each language from `alternates` |
 
 An article also carries Open Graph data of type `article` (title, description, address, `publishedTime`, `modifiedTime`, author, tags, the `medium` picture), a Twitter card (`summary_large_image` with a picture, `summary` without), and an `Article` block of structured data (`articleJsonLd` in `src/lib/seo/json-ld.tsx`: headline, description, dates, author, publisher, the `large` picture, language of the text, section, keywords). The sitemap lists the posts and the categories with posts in both languages; tag pages stay out, and the front page is left out while no post is published. See [SEO](../architecture/seo.md).

@@ -23,7 +23,7 @@ A white field with softly rounded corners in the header, with the placeholder "S
 | Element | Shown | Does |
 | --- | --- | --- |
 | A cross, "Clear the search" | While the field holds text | Empties the field and keeps the focus in it |
-| A leaf button with an arrow, "Search" | Always | Sends the form |
+| A leaf button with an arrow, "Search" | Always | Sends the form. It stands 6 px from the top, the right and the bottom edge of the field and is as high as the room between them, at every height of the field, with corners of 14 px that run with the field's 20 px (since 2026-12-25; a pill of a fixed height until then, which stood a hair off the middle and whose round ends did not follow the field's corners) |
 
 From `lg` the field stands centred between the logo and the tools and takes the room the row leaves it, at most 54 rem (owner, 2026-12-13); on smaller screens it is a row of its own under the logo. It is a plain form that sends `q` to the product list, so it works before any script has loaded.
 
@@ -47,7 +47,7 @@ With the focus in the field (a click, Tab, typing or an arrow key) the page behi
 | Kind | An entry shows | Leads to |
 | --- | --- | --- |
 | Suggestion (`terms[]`) | `text` | `/en/products?q=<text>` |
-| Category (`categories[]`) | The shop's icon of the category (from the tree of the header, by `id`), `name`, "in {parent.name}" for one below another, "{productCount} products" | Its category page, by `slug` |
+| Category (`categories[]`) | The shop's icon of the category (from the tree of the header, by `id`), `name`, "in {parent.name}" for one below another. No count of its products (since 2026-12-25) | Its category page, by `slug` |
 | Brand (`brands[]`) | `name` | `/en/products?brand=<name>`: the list filtered by the brand, without the typed words |
 | Product (`products.items[]`) | The picture (56 px), the brand in small capitals (left out for a placeholder such as "N/A"), the name with the size, the price (red beside the struck regular price when reduced), and only where there is something to say a line "Sold out" / "Currently not available" in red or "Only {n} left" in wheat ([prices and availability](../business-logic/prices-and-availability.md)) | Its product page: `slug` is the one of the pack size shown |
 
@@ -113,7 +113,7 @@ The product list ([Catalogue](catalogue.md)) with the heading "Results for “{q
 | "Popular categories" and "Browse a category" | The first 8 and the first 4 parent categories, in the order the API answers them | The API orders, the browser cuts |
 | What a product entry says about its stock | `ordering` of the entry, worded by `orderingReason` and `fewLeft` | The API decides, the browser words |
 | The cards of the results page | One card per pack size, the sizes of a product together (`view=variants_by_product`) | The API; the shop asks for that view |
-| The count "N products" of the results page | `total` of the facets call, which takes the same `q` | The API |
+| How many products the results hold | `total` of the facets call, which takes the same `q`. Said to a screen reader, not on the screen ([Catalogue](catalogue.md#sorting-pages-and-counts)) | The API |
 | Fewer than 2 characters | No request; the dropdown of the empty field. The field refuses to submit (`minlength`); typed into the address by hand, `q` is ignored and the plain list shows | The browser (`parseListingState`) |
 | More than 80 characters | The field takes no more (`maxlength`); a longer `q` in the address is cut to 80 | The browser |
 | What is sent | The text of the field without blanks around it and with one blank between two words. The field itself is never trimmed or cut | The browser (`tidy`) |

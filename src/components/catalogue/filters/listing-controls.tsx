@@ -252,11 +252,12 @@ export function ListingControls({
   const active = activeFilters(view);
   const count = filterCount(view);
   const cleared = clearedFilters(view);
+  // How many products the list holds is said, not shown (owner,
+  // 2026-12-25: "74 products" stood beside the sorting until then). A
+  // screen reader still hears what a filter left, which a sighted
+  // customer sees in the list itself.
   const countLine = (
-    <p
-      role="status"
-      className="text-ink-muted text-[0.9375rem] font-semibold whitespace-nowrap"
-    >
+    <p role="status" className="sr-only">
       {t("count", { count: total })}
     </p>
   );
@@ -390,8 +391,8 @@ export function ListingControls({
               {t("sortTitle")}
             </button>
           </div>
+          {countLine}
           <div className="ml-auto flex items-center gap-3">
-            {countLine}
             <div className="filters-bar hidden md:contents">
               <FacetPopover
                 label={`${t("sortBy")}: ${sortLabel}`}

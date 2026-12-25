@@ -18,6 +18,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-25 | The brief of ten tasks: cart rows without line total and heart; the texts of the product page as drawers under delivery and payment, with tables (nutrition read from the admin's text); a softer card shadow that fits the row; the search button inset evenly; "All products" and "All categories" at the foot of the menu; plain pagination; no product counts on category cards, chips and beside the sorting; the banner moves on under a resting pointer; "Radhe" as the shop's name everywhere but in legal places; five footer designs (F01 to F05) in a lab, not built |
 | 2026-12-25 | Afternoon: the newsletter texts. No paragraph of consent under the footer's field (the title, the line, the owner's line and the link to the privacy policy say it); the profile's emails under the title and the line of the band, with the owner's sentence at the checkbox |
 | 2026-12-25 | Night: the line under the newsletter field in the owner's words ("You can unsubscribe anytime, but we think you'll love staying with us!") |
 | 2026-12-25 | Evening: the account in design A01 "Hairline Sidebar", "We'll email you" as plain text on the notifications page |

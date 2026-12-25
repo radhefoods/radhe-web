@@ -22,12 +22,12 @@ Both start on the page of an order ([orders.md](orders.md)). Their pages begin w
 
 The section "Returns" shows while the API says a return is possible (`order.returns.possible`) or the order has return requests.
 
-- A request shows "Return {returnNumber}", its status chip, "Requested on …", one line per product ("2 × Guava / Jamfal (500g) · Damaged", and "1 of 2 approved" when fewer were approved), "Answer of Radhe Foods: …", "Credited: …", and "Withdraw the request" while `canCancel`.
+- A request shows "Return {returnNumber}", its status chip, "Requested on …", one line per product ("2 × Guava / Jamfal (500g) · Damaged", and "1 of 2 approved" when fewer were approved), "Answer of Radhe: …", "Credited: …", and "Withdraw the request" while `canCancel`.
 - The way to a request is the button "Request a return" with "You can ask to send products back until 26 November 2026." from `order.returns.until`.
 
 ### Requesting a return
 
-`ReturnRequestView` in `src/components/account/return-request.tsx`: "Back to the order", "Request a return", and "Choose what you want to send back from order RF-1084. Radhe Foods decides about every request and answers by email."
+`ReturnRequestView` in `src/components/account/return-request.tsx`: "Back to the order", "Request a return", and "Choose what you want to send back from order RF-1084. Radhe decides about every request and answers by email."
 
 | Part | Content |
 | --- | --- |
@@ -52,7 +52,7 @@ On a delivered order the section "Problems" (`OrderIssues`) lists the reports ma
 | 3 "Tell us a bit more" | A text of 10 to 2000 characters with a counter ("0 / 2000"), and "Add photos" ("JPEG, PNG or WebP · up to 5"). Each chosen photo shows as a thumbnail with a button to take it off |
 | 4 "How should we make it right?" | One of three, as plain radio rows: "Refund" ("To the payment method you used", preselected), "Replace in next delivery" ("With your next order"), "Just tell us" ("No refund needed") |
 
-The summary card: "Order RF-1084", "Delivered 12 November 2026 · Berlin", "Items affected" (the chosen units, or "The whole delivery"), "Problems", "Item value" (only with items), "You would like", the button "Submit report" and "Radhe Foods looks at every report and answers by email." Under it "Your previous reports" when the order has some.
+The summary card: "Order RF-1084", "Delivered 12 November 2026 · Berlin", "Items affected" (the chosen units, or "The whole delivery"), "Problems", "Item value" (only with items), "You would like", the button "Submit report" and "Radhe looks at every report and answers by email." Under it "Your previous reports" when the order has some.
 
 When the window has closed the page says "The time for reporting a problem with this order has passed."; when no report is possible for another reason, "No report is possible for this order at the moment." After sending, the customer is on the page of the report; when a photo did not upload, with "The report was sent, but some photos could not be uploaded."
 
@@ -108,7 +108,7 @@ Reasons of a return, in the order of the list: `damaged` "Damaged", `wrong_item`
 | More than five photos | Only the first five are kept, with "Up to 5 photos per report." | The browser; the API has the same limit |
 | The days left and the item value | Calculated for display only (below) | The browser |
 
-The API's refusals show as an alert above the button, in the words of `errors`: for example "The time for returns of this order has passed." (`RETURN_WINDOW_CLOSED`), "You can return at most 2 units of this product." (`RETURN_QUANTITY_INVALID`), "A problem can be reported for a delivered order, up to five times." (`ISSUE_NOT_POSSIBLE`), "Radhe Foods is already looking at this report; it can no longer be taken back." (`ISSUE_TRANSITION_NOT_ALLOWED`). After a refusal the quantities are read again.
+The API's refusals show as an alert above the button, in the words of `errors`: for example "The time for returns of this order has passed." (`RETURN_WINDOW_CLOSED`), "You can return at most 2 units of this product." (`RETURN_QUANTITY_INVALID`), "A problem can be reported for a delivered order, up to five times." (`ISSUE_NOT_POSSIBLE`), "Radhe is already looking at this report; it can no longer be taken back." (`ISSUE_TRANSITION_NOT_ALLOWED`). After a refusal the quantities are read again.
 
 ### The two sums of the report page
 

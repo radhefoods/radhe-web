@@ -10,6 +10,15 @@ const size = (value: number, unit: PackSize["unit"], label: string) => ({
 
 describe("withoutShopName", () => {
   it("takes the shop's name from the end of a title", () => {
+    expect(withoutShopName("Rice | Radhe")).toBe("Rice");
+    expect(withoutShopName("The perfect dal – Radhe")).toBe("The perfect dal");
+    expect(withoutShopName("Reis - radhe ")).toBe("Reis");
+  });
+
+  it("takes the name the shop bore before from the end of a title, whole", () => {
+    // What the admin's titles for search engines end with (2026-12-25).
+    // Never half of it: "Rice | Radhe Foods" is not "Rice | Radhe" plus
+    // "Foods".
     expect(withoutShopName("Rice | Radhe Foods")).toBe("Rice");
     expect(withoutShopName("The perfect dal – Radhe Foods")).toBe(
       "The perfect dal",
@@ -20,19 +29,30 @@ describe("withoutShopName", () => {
   it("leaves every other title as it is", () => {
     expect(withoutShopName("Basmati Rice")).toBe("Basmati Rice");
     expect(withoutShopName("Radhe Foods Chai")).toBe("Radhe Foods Chai");
+    expect(withoutShopName("Radhe Chai")).toBe("Radhe Chai");
     // A title that is nothing but the name is not emptied.
     expect(withoutShopName("Radhe Foods")).toBe("Radhe Foods");
+    expect(withoutShopName("Radhe")).toBe("Radhe");
   });
 });
 
 describe("titleOnce", () => {
-  it("keeps a title that names the shop as it was written", () => {
+  it("leaves a title that ends with a name of the shop to the pattern of the shop", () => {
+    // The layout appends the name of today: "Rice | Radhe". The admin's
+    // titles still end with the former one.
+    expect(titleOnce("Rice | Radhe Foods")).toBe("Rice");
+    expect(titleOnce("Rice | Radhe")).toBe("Rice");
+  });
+
+  it("keeps a title that names the shop in its own words as it was written", () => {
     // The layout would append the name a second time.
-    expect(titleOnce("Rice | Radhe Foods")).toEqual({
-      absolute: "Rice | Radhe Foods",
-    });
+    expect(titleOnce("About Radhe")).toEqual({ absolute: "About Radhe" });
     expect(titleOnce("Versand bei RADHE FOODS")).toEqual({
       absolute: "Versand bei RADHE FOODS",
+    });
+    // Named in the words and again at the end: once is enough.
+    expect(titleOnce("About Radhe | Radhe Foods")).toEqual({
+      absolute: "About Radhe",
     });
   });
 

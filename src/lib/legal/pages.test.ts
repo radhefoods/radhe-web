@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { FOOTER_LEGAL_HREF, footerLegalPages, legalTitle } from "./pages";
+import {
+  FOOTER_LEGAL_HREF,
+  LEGAL_NAME,
+  footerLegalPages,
+  legalTitle,
+} from "./pages";
 
 describe("the legal pages of the footer", () => {
   it("links all ten when the admin has published the six of the API", () => {
@@ -102,16 +107,21 @@ describe("the legal pages of the footer", () => {
 });
 
 describe("the title of a legal page", () => {
-  it("keeps a title that names the shop as the admin wrote it", () => {
-    expect(legalTitle("AGB | Radhe Foods", "Radhe Foods")).toEqual({
+  it("keeps a title that names the business as the admin wrote it", () => {
+    expect(legalTitle("AGB | Radhe Foods")).toEqual({
       absolute: "AGB | Radhe Foods",
     });
-    expect(legalTitle("Versand bei RADHE FOODS", "Radhe Foods")).toEqual({
+    expect(legalTitle("Versand bei RADHE FOODS")).toEqual({
       absolute: "Versand bei RADHE FOODS",
     });
   });
 
-  it("leaves any other title to the pattern of the shop, which appends the name", () => {
-    expect(legalTitle("Impressum", "Radhe Foods")).toBe("Impressum");
+  it("appends the name of the business to any other title, not the shop's name of today", () => {
+    // Whole, so that the layout does not append "Radhe" (owner,
+    // 2026-12-25: nothing legal changes with the shop's name).
+    expect(legalTitle("Impressum")).toEqual({
+      absolute: "Impressum | Radhe Foods",
+    });
+    expect(LEGAL_NAME).toBe("Radhe Foods");
   });
 });

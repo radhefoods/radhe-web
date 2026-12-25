@@ -12,11 +12,11 @@ const ANNOUNCED_FOR_MS = 1500;
 
 /**
  * The heart that saves a product to the wishlist (doc 16): on the top
- * corner of a card's tile (`tile`), at the end of the buying row of the
+ * corner of a card's tile (`tile`), or at the end of the buying row of the
  * product page (`row`, as high as the button beside it; it also remembers
- * the pack size that is open), or at the end of a line of the cart
- * (`plain`). The
- * heart fills red when the product is saved; a tap toggles it at once, and
+ * the pack size that is open). A line of the cart had one until
+ * 2026-12-25 (owner: the row holds the product, its number and the bin).
+ * The heart fills red when the product is saved; a tap toggles it at once, and
  * the store talks to the API (or to local storage) and turns it back when
  * the call fails. The change is spoken once.
  */
@@ -41,8 +41,7 @@ interface WishlistButtonProps {
   variantId?: Id;
   /** The name with the size, for the spoken labels. */
   name: string;
-  /** `plain`: a quiet round button of a cart line, beside the bin. */
-  look?: "tile" | "row" | "plain";
+  look?: "tile" | "row";
   className?: string;
 }
 
@@ -92,14 +91,12 @@ const WishlistHeart = memo(function WishlistHeart({
           "text-ink ease-glass grid shrink-0 place-items-center rounded-full transition-[color,box-shadow,background-color,transform,translate,scale] duration-200 hover:text-red-600 active:scale-90",
           look === "tile"
             ? "glass-soft hover:shadow-lift size-9 hover:bg-white"
-            : look === "plain"
-              ? "text-ink-muted size-9 hover:bg-red-50"
-              : cn(
-                  "size-[3.375rem]",
-                  saved
-                    ? "bg-red-50 shadow-[inset_0_0_0_1.5px_rgb(191_60_29/0.35)]"
-                    : "bg-white/80 shadow-[inset_0_0_0_1.5px_var(--color-line-strong)] hover:shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]",
-                ),
+            : cn(
+                "size-[3.375rem]",
+                saved
+                  ? "bg-red-50 shadow-[inset_0_0_0_1.5px_rgb(191_60_29/0.35)]"
+                  : "bg-white/80 shadow-[inset_0_0_0_1.5px_var(--color-line-strong)] hover:shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]",
+              ),
           saved && "text-red-600",
           className,
         )}

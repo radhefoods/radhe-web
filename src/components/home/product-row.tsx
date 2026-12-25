@@ -191,7 +191,9 @@ export function ProductRow({
           // Bleeds into the gutter of the page on either side and scrolls
           // under it; at rest the first card lines up with the heading.
           // The vertical padding (taken back by the negative margin) is
-          // room for the lift and the shadow of a hovered card.
+          // room for the lift and the shadow of a hovered card: a box
+          // that scrolls sideways cuts what leaves it, so the shadows of
+          // a card end within these 16 px (`--shadow-lift`).
           "no-scrollbar -mx-4 mt-1 -mb-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 py-4 sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8",
           "scroll-px-4",
         )}

@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Grid2x2 } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  Grid2x2,
+  ShoppingBasket,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import {
@@ -215,7 +221,7 @@ function ItemShell({
           >
             <div className="container-page pt-[1.625rem] pb-5">
               {children}
-              <div className="border-ink/9 text-ink-muted mt-5 flex items-center justify-center gap-4 border-t pt-3.5 text-[0.84375rem]">
+              <div className="border-ink/9 text-ink-muted mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-3 text-[0.84375rem]">
                 {foot}
               </div>
             </div>
@@ -226,16 +232,44 @@ function ItemShell({
   );
 }
 
-/* The way on at the foot of a menu. */
+/* A way on at the foot of a menu: a quiet pill of leaf words that takes
+   the leaf wash of the menu's lines under the pointer. */
 const footLink =
-  "group/all text-leaf-700 hover:text-leaf-800 flex min-h-9 items-center gap-[0.4375rem] rounded-xs font-semibold";
+  "group/all ease-glass text-leaf-700 hover:text-leaf-800 hover:bg-leaf-300/22 aria-[current=page]:bg-leaf-50/90 flex min-h-10 items-center gap-2 rounded-full px-3.5 font-semibold transition-[background-color,color] duration-200";
 
-function FootArrow() {
+/**
+ * One way on at the foot of a menu: what it leads to as a small picture,
+ * its name, and an arrow that moves under the pointer. Every way on of
+ * every menu is built by this, so two of them side by side are of one
+ * type, one height and one spacing (owner, 2026-12-25).
+ */
+function FootLink({
+  href,
+  icon: Icon,
+  current,
+  onNavigate,
+  children,
+}: {
+  href: "/products" | "/categories";
+  icon: LucideIcon;
+  current: boolean;
+  onNavigate: () => void;
+  children: ReactNode;
+}) {
   return (
-    <ArrowRight
-      aria-hidden="true"
-      className="ease-glass size-4 transition-transform duration-200 group-hover/all:translate-x-1"
-    />
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      onClick={onNavigate}
+      className={footLink}
+    >
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+      <ArrowRight
+        aria-hidden="true"
+        className="ease-glass size-4 shrink-0 transition-transform duration-200 group-hover/all:translate-x-1"
+      />
+    </Link>
   );
 }
 
@@ -333,15 +367,14 @@ function BarItem({
         )
       }
       foot={
-        <Link
+        <FootLink
           href="/categories"
-          aria-current={pathname === "/categories" ? "page" : undefined}
-          onClick={onNavigate}
-          className={footLink}
+          icon={Grid2x2}
+          current={pathname === "/categories"}
+          onNavigate={onNavigate}
         >
           {t("allCategories")}
-          <FootArrow />
-        </Link>
+        </FootLink>
       }
     >
       <div className="flex flex-col gap-6">
@@ -383,8 +416,10 @@ function BarItem({
 /**
  * "All categories", the first item of the bar (owner, 2026-12-07; the last
  * one before): one menu with every group side by side, each a column of
- * its categories (`sectionsOf`), and at its foot the way to the whole
- * range. The sub-categories are in the menus of the groups, not here.
+ * its categories (`sectionsOf`), and at its foot the two ways on, side by
+ * side: to all products and to the page of all categories (owner,
+ * 2026-12-25; all products alone until then). The sub-categories are in
+ * the menus of the groups, not here.
  */
 function AllItem({
   items,
@@ -439,15 +474,25 @@ function AllItem({
         </button>
       }
       foot={
-        <Link
-          href="/products"
-          aria-current={pathname === "/products" ? "page" : undefined}
-          onClick={onNavigate}
-          className={footLink}
-        >
-          {t("allProducts")}
-          <FootArrow />
-        </Link>
+        <>
+          <FootLink
+            href="/products"
+            icon={ShoppingBasket}
+            current={pathname === "/products"}
+            onNavigate={onNavigate}
+          >
+            {t("allProducts")}
+          </FootLink>
+          <span aria-hidden="true" className="bg-ink/12 h-4 w-px" />
+          <FootLink
+            href="/categories"
+            icon={Grid2x2}
+            current={pathname === "/categories"}
+            onNavigate={onNavigate}
+          >
+            {t("allCategories")}
+          </FootLink>
+        </>
       }
     >
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10.5rem,13.5rem))] justify-center gap-x-8 gap-y-[1.375rem]">
@@ -503,7 +548,8 @@ function AllItem({
  * to the page of all categories. No menu counts products or categories
  * (owner, 2026-12-07). The menu of "All categories" lists every group in a
  * column and leads on to all products, which the bar itself named first
- * until 2026-11-30 (owner, 2026-10-21). A category that stands alone is a
+ * until 2026-11-30 (owner, 2026-10-21), and to the page of all categories
+ * (owner, 2026-12-25). A category that stands alone is a
  * link with a chevron for its menu. Below 80 rem the last groups share
  * one item, "More", their categories under the names of their groups.
  *

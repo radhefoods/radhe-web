@@ -193,6 +193,15 @@ test.describe("an automatic discount", () => {
       .filter({ hasText: `${TURMERIC} (100g)` });
     await expect(reduced).toContainText("€1.43", { timeout: 60_000 });
     await expect(reduced).toContainText(/Regular price:\s*€1\.79/);
+    // A row holds the product, its number and the bin (owner, 2026-12-25):
+    // not what the two packs come to, and no heart of the wishlist.
+    await expect(reduced).not.toContainText("€2.86");
+    await expect(
+      reduced.getByRole("button", { name: /wishlist/i }),
+    ).toHaveCount(0);
+    await expect(
+      reduced.getByRole("button", { name: /^Remove .* from the cart$/ }),
+    ).toHaveCount(1);
     const plain = lines
       .getByRole("listitem")
       .filter({ hasText: `${TURMERIC} (1kg)` });

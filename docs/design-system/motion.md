@@ -29,7 +29,7 @@ The `--animate-*` tokens of `@theme` become `animate-*` classes. All run once wi
 | `animate-overlay-in` | 220 ms, `ease-out` | `opacity` 0 to 1 | The dim behind a `Sheet`, behind an open menu of the category bar and behind a panel of the header (`PageDim`) |
 | `animate-dot-fill` | 6 s, `linear` (the carousel sets the duration inline to its own pace) | `scaleX(0)` to 1 | The dot of the shown slide of `HeroCarousel` |
 | `animate-tick` | 360 ms | `opacity`, `translateY(-6px)` to rest | An amount that changed: the total of a cart line, the total of the bill (`BillTotals`), the count beside the cart's title; the price of the product page when another pack size is chosen (`PackSizePrice`) |
-| `animate-rise` | 420 ms | `opacity`, `translateY(10px)` to rest | The panels of cart and checkout as they arrive: the summary of the cart after the list by `[animation-delay:60ms]`, the summary of the checkout after its panels by `[animation-delay:120ms]`; the title and the form of a sign-in page (`AuthPage`, after 120 ms); the field of a discount code as it opens; on the product page the pane of a tab as it appears (`ProductTabs`) and the pill "In your cart" when it takes the button's place |
+| `animate-rise` | 420 ms | `opacity`, `translateY(10px)` to rest | The panels of cart and checkout as they arrive: the summary of the cart after the list by `[animation-delay:60ms]`, the summary of the checkout after its panels by `[animation-delay:120ms]`; the title and the form of a sign-in page (`AuthPage`, after 120 ms); the field of a discount code as it opens; on the product page the pill "In your cart" when it takes the button's place |
 
 Five more are utilities with keyframes of their own, outside `@theme`:
 
@@ -82,7 +82,7 @@ Only transforms and opacity move, so the leaves cost no layout. The cart control
 | 6 px | `DRAG_PX` | A pointer that moved this far is dragging, not clicking |
 | a fifth of the width, or 0.5 px per ms | `TURN_SHARE`, `FLICK_PX_PER_MS` | A drag this long or this quick turns the slide |
 
-Autoplay waits while the pointer rests on the carousel, while something in it has the focus, during a drag and while the tab is hidden. Once the visitor turned a slide themselves (a swipe or a dot) it stops for good. With reduced motion there is no autoplay and every change jumps.
+Autoplay waits while the keyboard's focus is in the carousel (`:focus-visible`), during a drag and while the tab is hidden. A pointer that rests on it does not make it wait, and neither does the focus a click leaves behind (owner, 2026-12-25; until then it waited under the pointer, so a banner under a resting mouse never moved on). The timer is not started afresh when the pointer comes or goes. Once the visitor turned a slide themselves (a swipe or a dot) it stops for good. With reduced motion there is no autoplay and every change jumps.
 
 ## Other timed behaviour
 
@@ -111,7 +111,8 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 | `ProductCard`, `CategoryCard`, `BrandCard`, a card of the blog, a card of the page of all categories, a tile of the "not found" page | Rises 4 px (`hover:-translate-y-1`) with `shadow-lift`, 300 ms in the glass easing, and holds the pointer (`hold-pointer`, below); the picture grows to 105% in 500 ms (`motion-safe:` only) | – |
 | `Button` | Deeper glow or tint, 200 ms | `scale(0.98)` |
 | The tools of the header (wishlist, account, cart) | A breath of grey (`ink` at 7 %), 200 ms; the heart turns red and fills faintly, the cart nods (`animate-wiggle`) | `scale(0.94)` |
-| Arrows of a row, page numbers | Frosted white, leaf word, 200 ms | `scale(0.95)` |
+| Arrows of a row | Frosted white, leaf word, 200 ms | `scale(0.95)` |
+| Page numbers and the arrows beside them | A breath of grey (`ink` at 7 %) on a control without a ground, 200 ms; the current page keeps its leaf | `scale(0.95)` |
 | An item of the category bar | A breath of grey; a leaf wash while its menu is open | – |
 | A line of a menu of the category bar | A leaf wash, and the line leans 4 px to the right, 200 ms | – |
 | Stepper buttons, hearts, the bin of a cart line | A tint, 150 to 200 ms | `scale(0.9)` |
@@ -119,7 +120,7 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 | The pill of "Notify me" on a card | A pale leaf fill, 200 ms; its bell rings (`animate-wiggle`) | `scale(0.96)` |
 | The arrows on the picture of the product page | Grow to 108%, 200 ms | `scale(0.95)` |
 | A thumbnail of the product page that is not chosen | Full strength (from 75%), and it rises 2 px, 200 ms | `scale(0.95)` |
-| A tab of the product page that is not chosen | A breath of grey, the word in ink, 200 ms | `scale(0.97)` |
+| The title of a drawer of the product page (a `Disclosure` row) | The circle of the chevron darkens a little (`ink` at 6 % to 10 %), 200 ms; open, the chevron stands turned by half a turn | – |
 | The pill "In your cart" of the product page | Deeper leaf tint, 200 ms | `scale(0.98)` |
 | The link at the foot of "Delivery and payment" | Deeper leaf; its round arrow moves 3 px to the right, 200 ms | – |
 | An arrow beside a link ("Checkout", "All categories", "Choose in your profile", the link on the cover of the sign-in pages) | Slides right by 2 to 4 px | – |
@@ -147,6 +148,17 @@ Two faults made a product card shake under the pointer until 2026-12-20 (owner: 
 `hold-pointer` is on the product card, the category and brand card, the card of the blog, the buttons of the profiles in the footer (`--lift: 3px`) and the tiles of the "not found" page. A thumbnail of the product page (2 px) clips its picture and has no such strip.
 
 **Worked example.** A card of 411 px stands with its foot at 600 px. The pointer rests at 598 px. Hovered, the card rises 4 px, its foot is at 596 px, and the strip from 596 to 600 px is the card's: the pointer is still on it, and the card rests. Moved to 601 px, the pointer is off the card and the strip, and the card comes down once.
+
+### The shadow of a card in a row
+
+A row of cards scrolls sideways, and a box that scrolls in one direction clips in the other: whatever a card draws beyond the row's own box is cut off in a straight line. The row leaves 16 px above and below its cards for that (`py-4` in `src/components/home/product-row.tsx`). Until 2026-12-25 `shadow-lift` reached 44 px below the card (22 + 44 − 22), so more than half of it was cut, and what was left showed as a dark band with a straight lower edge under the card: the owner's "excessively prominent and box-like" shadow. In a grid, where nothing clips, the same shadow was whole but heavy.
+
+| Token | Its farthest reach below the card | Room in a row |
+| --- | --- | --- |
+| `shadow-card` (at rest) | 8 + 22 − 14 = 16 px | 16 px |
+| `shadow-lift` (lifted 4 px) | 14 + 22 − 16 = 20 px, less the 4 px of the lift: 16 px under where the card stood | 16 px |
+
+The reach of a layer is its offset plus its blur plus its spread. `src/components/motion.test.ts` computes it from `src/app/globals.css` and fails when `shadow-card` reaches beyond 16 px or `shadow-lift` beyond 20 px, and when the row loses its `py-4`. Only the shadow and the transform change between the two states, so nothing around a card moves.
 
 ## Reduced motion
 

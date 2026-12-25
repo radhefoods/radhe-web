@@ -6,7 +6,7 @@ export const SOCIAL_IMAGE = {
   url: "/brand/radhe-social-1200x630.jpg",
   width: 1200,
   height: 630,
-  alt: "Radhe Foods",
+  alt: "Radhe",
 };
 
 /**

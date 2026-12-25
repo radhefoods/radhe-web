@@ -151,11 +151,14 @@ interface Track {
  * one of the first after the last, and the moment the track reaches a
  * copy it jumps, unseen, to the real slide. The dots turn it; the dot of
  * the shown slide fills up while the next one is on its way. It moves on
- * by itself every six seconds, except while the pointer rests on it, while
- * a drag is under way, while something in it has the focus, while the tab
- * is hidden, or when the visitor asked for less motion (then every change
- * jumps). With one slide there is nothing to turn. Not rendered at all
- * when there is no banner (the page decides).
+ * by itself every six seconds, also under a pointer that rests on it
+ * (owner, 2026-12-25: it waited there before, and began its six seconds
+ * anew when the pointer left), except while a drag is under way, while
+ * something in it has the keyboard's focus, while the tab is hidden, or
+ * when the visitor asked for less motion (then every change jumps). A
+ * swipe or a dot stops it for good: that is the way to stop it. With one
+ * slide there is nothing to turn. Not rendered at all when there is no
+ * banner (the page decides).
  */
 export function HeroCarousel({
   banners,
@@ -172,8 +175,10 @@ export function HeroCarousel({
   /** The hand's offset while dragging, in pixels. */
   const [dragPx, setDragPx] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // Resting under a pointer or a focus: the autoplay waits.
-  const [resting, setResting] = useState(false);
+  // Something in it has the focus: the autoplay waits, so that a slide
+  // does not leave while the keyboard is on its link. A pointer that rests
+  // on it is no reason to wait (owner, 2026-12-25).
+  const [focused, setFocused] = useState(false);
   // The visitor took the slides into their own hands (a swipe, a dot):
   // from then on they stay where they were put (WCAG 2.2.2, a way to stop
   // content that moves by itself).
@@ -222,7 +227,7 @@ export function HeroCarousel({
   }, [track.glide]);
 
   const playing =
-    count > 1 && !stopped && !resting && !dragging && !reducedMotion && visible;
+    count > 1 && !stopped && !focused && !dragging && !reducedMotion && visible;
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(
@@ -251,7 +256,6 @@ export function HeroCarousel({
       gaveUp: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
-    setResting(true);
     setDragging(true);
     // Wherever the track is on its way, it now follows the hand from here.
     setTrack((current) => ({ ...current, glide: false }));
@@ -285,7 +289,6 @@ export function HeroCarousel({
     if (element.hasPointerCapture(event.pointerId)) {
       element.releasePointerCapture(event.pointerId);
     }
-    if (event.pointerType !== "mouse") setResting(false);
     if (state.gaveUp) return;
     const width = element.clientWidth || 1;
     const dx = event.clientX - state.startX;
@@ -316,14 +319,14 @@ export function HeroCarousel({
     }
   };
 
-  const onPointer = (event: PointerEvent<HTMLElement>, inside: boolean) => {
-    if (event.pointerType === "mouse") setResting(inside);
-  };
   const onFocusChange = (event: FocusEvent<HTMLElement>, inside: boolean) => {
     const next = event.relatedTarget;
-    if (inside) setResting(true);
-    else if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
-      setResting(false);
+    // Only a focus that shows (the keyboard's): a press of the mouse on a
+    // banner puts the focus on its link too, and is no reason to wait.
+    if (inside) {
+      if (event.target.matches(":focus-visible")) setFocused(true);
+    } else if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
+      setFocused(false);
     }
   };
 
@@ -362,8 +365,6 @@ export function HeroCarousel({
     <section
       aria-roledescription="carousel"
       aria-label={labels.region}
-      onPointerEnter={(event) => onPointer(event, true)}
-      onPointerLeave={(event) => onPointer(event, false)}
       onFocus={(event) => onFocusChange(event, true)}
       onBlur={(event) => onFocusChange(event, false)}
       className={cn("group/hero relative", className)}

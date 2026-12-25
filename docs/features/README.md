@@ -22,7 +22,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | [Search](search.md) | Implemented | 2026-10 | The live dropdown since 2026-10-28; the field and the dropdown as they look since 2026-11-30; the search of the API (corrections, marks, one call) since 2026-12-14 |
 | [Catalogue](catalogue.md) | Implemented | 2026-10 | Brands are a filter of the lists; there are no brand pages |
 | [Product card](product-card.md) | Implemented | 2026-10-16 | The pill of "Notify me" on a card that cannot be ordered since 2026-11-30; the trolley button, the leaves of the tap and the deal badge since 2026-12-07 |
-| [Product page](product-page.md) | Implemented | 2026-10 | Pictures per pack size since 2026-11-11; the page as it is (the box of the pictures that stays in view, the buying row with a number, the texts as tabs, the three rows) since 2026-11-30 |
+| [Product page](product-page.md) | Implemented | 2026-10 | Pictures per pack size since 2026-11-11; the page as it is (the box of the pictures that stays in view, the buying row with a number, the three rows) since 2026-11-30; the texts as drawers under delivery and payment since 2026-12-25 (tabs until then) |
 
 ### Buying
 
@@ -95,7 +95,7 @@ What the shop had and has no more. The reasons are in the [decision log](../deci
 | A guest's address card with "Save address" at the checkout | 2026-11-24 | The address typed into the page ([checkout](checkout.md)) |
 | "Popular right now" under the list of the cart page (built 2026-11-24) | 2026-11-25 | Nothing: the [cart page](cart.md) suggests no products |
 | The card of the boxes under the summary of cart and checkout: a status line, two meters, a closing line and the folded list "Box by box" (built 2026-11-24) | 2026-11-30 | The boxes as pills inside the summary ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
-| On the product page: the chips above the name, the heart on the picture, the two cards that folded open ("About this product", "Product details"), the row "Shop by category" | 2026-11-30 | The [product page](product-page.md) as it is: the brand in "Product details", the heart in the buying row, tabs, the row "Popular categories" |
+| On the product page: the chips above the name, the heart on the picture, the two cards that folded open ("About this product", "Product details"), the row "Shop by category" | 2026-11-30 | The [product page](product-page.md) as it is: the brand in "Product details", the heart in the buying row, tabs (drawers in the right column since 2026-12-25), the row "Popular categories" |
 | The round bell of "Notify me" on a product card (built 2026-11-26) | 2026-11-30 | A pill with its words ([back-in-stock emails](back-in-stock.md#on-a-product-card)) |
 
 ## Not built

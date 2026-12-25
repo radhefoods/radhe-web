@@ -58,7 +58,7 @@ Since 2026-12-19 the admin arranges the home page in the admin panel: any number
 | `type` of the section | A card | Leads to |
 | --- | --- | --- |
 | `products` | The [product card](product-card.md) of the lists, as the pack size the item names (`variantId`). A sold-out product stands in its place with "Sold out", as in the lists | The product page |
-| `categories` | `CategoryCard`: picture, name, tagline, "N products". A category without a picture shows the ghosted Radhe mark; no product picture stands in | The category page |
+| `categories` | `CategoryCard`: picture, name, tagline, and no count of products (owner, 2026-12-25). A category without a picture shows the ghosted Radhe mark; no product picture stands in | The category page |
 | `brands` | `BrandCard`, the category card for a brand: the picture the API sends (one product of the brand, whole on white) or the mark, and the name | The product list with `brand=<name>` |
 
 The first four pictures of the first section load at once, as those of "Popular right now" do; every other picture loads lazily. A section is complete as answered, in either layout: the browser asks the API for no further cards.
@@ -103,7 +103,7 @@ The visible text is "See all"; a screen reader hears it with the title ("See all
 
 ### 2. Popular categories
 
-The parent categories that hold at least one product (`shopCategories`), in the admin's order, as a row of `CategoryCard`: picture, name, tagline, "N products". "See all" leads to `/en/categories` · `/de/kategorien` ([Catalogue](catalogue.md)). A category without a picture shows the picture of the first product of its row (`standInPictures`); without either, the ghosted Radhe mark.
+The parent categories that hold at least one product (`shopCategories`), in the admin's order, as a row of `CategoryCard`: picture, name and tagline. "See all" leads to `/en/categories` · `/de/kategorien` ([Catalogue](catalogue.md)). A category without a picture shows the picture of the first product of its row (`standInPictures`); without either, the ghosted Radhe mark.
 
 ### 3. Popular right now
 
@@ -201,7 +201,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | What | How |
 | --- | --- |
 | Autoplay | Every 6 s; the dot of the shown slide fills meanwhile |
-| Autoplay waits | While the pointer rests on it, something in it has the focus, a drag is under way or the tab is hidden |
+| Autoplay waits | While the keyboard's focus is in it, a drag is under way or the tab is hidden. Not under a pointer that rests on it (owner, 2026-12-25: \"Hovering does not pause or reset the existing autoplay timer\"; it waited there until then), and not after a click with the mouse |
 | Autoplay stops for good | After the visitor swiped or pressed a dot (a way to stop moving content, WCAG 2.2.2) |
 | Reduced motion | No autoplay; every change jumps |
 | Drag | The track follows the finger or the mouse; a drag of a fifth of the width or a quick flick turns the slide; a vertical movement scrolls the page instead; a drag never opens the banner's link |

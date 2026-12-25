@@ -8,6 +8,7 @@ import { getSettings } from "@/features/catalogue/data";
 import { footerContact } from "@/features/footer/contact";
 import { fillContact } from "@/features/legal/contact-tokens";
 import type { Locale } from "@/i18n/routing";
+import { legalTitle } from "@/lib/legal/pages";
 import { alternates, sameHref } from "@/lib/seo/alternates";
 import { legalCard, legalPage } from "./legal-frame";
 import { LegalText, PLACEHOLDER } from "./legal-text";
@@ -53,7 +54,7 @@ export async function staticLegalMetadata(
     loadText(name, locale),
   ]);
   return {
-    title: t(name),
+    title: legalTitle(t(name)),
     // The two pages that are always the shop's own say what they are
     // about; the others keep the description of the shop.
     ...((name === "guarantee" || name === "accessibility") && {

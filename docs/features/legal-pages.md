@@ -161,8 +161,8 @@ A page of the API is linked only when it is published, so the footer never leads
 
 | Page | Title | Description | Index |
 | --- | --- | --- | --- |
-| From the API | The admin's `seo.title`, else the title of the text; one that names the shop stands as written, any other gets " \| Radhe Foods" (`legalTitle`) | The admin's `seo.description`, else one sentence of the shop per page (`legal.descriptions`) | Indexed |
-| From a file | The title of the shop | The tagline of the shop; the legal guarantee and the accessibility statement have a sentence of their own (`staticLegal.descriptions`) | `noindex, follow` while a placeholder is open |
+| From the API | The admin's `seo.title`, else the title of the text; one that names the business stands as written, any other gets " \| Radhe Foods" (`legalTitle`). The title is whole (absolute): the shop's pattern, which appends "Radhe" since 2026-12-25, does not apply to a legal page | The admin's `seo.description`, else one sentence of the shop per page (`legal.descriptions`) | Indexed |
+| From a file, and "Withdraw from a contract" | The title of the shop with " \| Radhe Foods" (`legalTitle`) | The tagline of the shop; the legal guarantee and the accessibility statement have a sentence of their own (`staticLegal.descriptions`) | `noindex, follow` while a placeholder is open |
 | "Withdraw from a contract" | "Withdraw from a contract" · "Vertrag widerrufen" | `withdraw.metaDescription` | Indexed, with a breadcrumb as structured data |
 
 A page from the API also carries Open Graph data and a `WebPage` block of structured data with the language of the text and the publication date of the version as `dateModified`. Every page names its address in both languages. The sitemap lists a page of the API when it is published, with that date; the cookie page, the legal guarantee, the accessibility statement and "Withdraw from a contract" always, without a date; the imprint and the right of withdrawal not while they show the file.

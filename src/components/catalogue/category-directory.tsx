@@ -1,4 +1,3 @@
-import { getTranslations } from "next-intl/server";
 import { TileArrow, tileCardStyles } from "./category-card";
 import { CategoryPicture } from "./category-picture";
 import { IntentLink } from "./intent-link";
@@ -20,10 +19,10 @@ const EAGER = 5;
  * category cards (`tileCardStyles`: white, soft corners, lifting under the
  * pointer), one link. The picture leads, four to three, with the arrow in
  * its corner that turns leaf under the pointer; under the picture the name
- * and the tagline, two lines of it at most, and at the foot of the card a
- * leaf pill that says how many products the category holds. The cards of a
- * line are of one height and their pills stand on one line; the pictures of
- * the page are of one size. From `md` a card is between 228 and 314 px
+ * and the tagline, two lines of it at most, and nothing else (owner,
+ * 2026-12-25: a leaf pill at the foot of the card said how many products
+ * the category holds until then). The cards of a line are of one height;
+ * the pictures of the page are of one size. From `md` a card is between 228 and 314 px
  * wide at every width of the screen, so its name is set in one size there
  * (17 px; 18 px only on the two wide cards of a small tablet) and its text
  * keeps one inset. Nothing lies on the picture but the arrow: the
@@ -39,12 +38,9 @@ const EAGER = 5;
  */
 function DirectoryCard({
   category,
-  countLabel,
   eager,
 }: {
   category: Category;
-  /** "12 products", in the visitor's language. */
-  countLabel: string;
   /** The picture loads at once: it is among the first of the page. */
   eager: boolean;
 }) {
@@ -63,7 +59,7 @@ function DirectoryCard({
         >
           <TileArrow />
         </CategoryPicture>
-        <span className="flex flex-1 flex-col gap-1 px-2 pt-3 pb-2 sm:max-md:px-2.5 sm:max-md:pt-3.5 sm:max-md:pb-2.5">
+        <span className="flex flex-1 flex-col gap-1 px-2 pt-3 pb-2.5 sm:max-md:px-2.5 sm:max-md:pt-3.5 sm:max-md:pb-3">
           <span className="font-display text-ink group-hover:text-leaf-700 text-[1.0625rem] leading-tight transition-colors duration-200 sm:max-md:text-lg">
             {category.name}
           </span>
@@ -72,11 +68,6 @@ function DirectoryCard({
               {category.tagline}
             </span>
           )}
-          <span className="mt-auto flex pt-2">
-            <span className="bg-leaf-50 text-leaf-800 rounded-full px-2.5 py-1 text-xs leading-4 font-bold tabular-nums">
-              {countLabel}
-            </span>
-          </span>
         </span>
       </IntentLink>
     </li>
@@ -102,19 +93,13 @@ function DirectoryCard({
  *
  * @param categories the parent categories to show (those with products)
  */
-export async function CategoryDirectory({
-  categories,
-}: {
-  categories: Category[];
-}) {
-  const t = await getTranslations("product");
+export function CategoryDirectory({ categories }: { categories: Category[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {categories.map((category, index) => (
         <DirectoryCard
           key={category.id}
           category={category}
-          countLabel={t("productCount", { count: category.productCount })}
           eager={index < EAGER}
         />
       ))}

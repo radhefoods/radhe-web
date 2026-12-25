@@ -58,14 +58,14 @@ These six are texts of the shop in `messages/en.json` and `messages/de.json`; th
 
 | Part | Content | From |
 | --- | --- | --- |
-| Head, on strong glass | The label "About Radhe Foods", the one `h1` "Authentic Indian and South Asian groceries, delivered across Germany" · "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert", an intro, and the buttons "Browse the range" (all products) and "All categories" | Texts of the shop (`about`) |
+| Head, on strong glass | The label "About Radhe", the one `h1` "Authentic Indian and South Asian groceries, delivered across Germany" · "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert", an intro, and the buttons "Browse the range" (all products) and "All categories" | Texts of the shop (`about`) |
 | "Who we are" and "Our mission" | Two cards side by side from `lg`: the story in two paragraphs with the link "How ordering works", and the mission on leaf glass | Texts of the shop |
 | "What we stand for" | Four cards: "An authentic range", "In stock in Germany", "Clear prices", "Secure payment" | Texts of the shop |
 | "Our commitment to you" | Three cards, each with a link: delivery across Germany ("Delivery and payment"), "If something is not right" ("Legal Guarantee"), "People who answer" ("FAQ") | The delivery time (`delivery.estimate`), the amount that frees delivery (`deliveryFee.freeFrom`) and the days for a return (`returns.windowDays`) are the settings'; a sentence whose figure is missing is left out, and with a return window of 0 days the card says "Tell us about it. We look at every case and put it right." |
 | "How to reach us" | The email address (a `mailto:` link), the phone number (a `tel:` link), the times of the customer service, and the postal address with the country of the page's language | `footerContact` of the settings, as in the footer. A detail that is not stated has no row; without any, the card is left out and the questions take the width |
-| "Questions about Radhe Foods" | Four questions with their answers, all open | Texts of the shop; the answer about delivery carries the delivery time of the settings |
+| "Questions about Radhe" | Four questions with their answers, all open | Texts of the shop; the answer about delivery carries the delivery time of the settings |
 
-The page states nothing the shop cannot stand behind: no year of founding, no number of customers or products, no award. Its figures are the admin's and change with the panel within five minutes. It hands three blocks of structured data to search engines: `AboutPage` with the company as its subject (`Organization` with the email address, the phone number as dialled, and `sameAs`: the profiles of the footer), the breadcrumb, and `FAQPage` with the four questions exactly as the page shows them. The title is "About us | Radhe Foods" · "Über uns | Radhe Foods"; the page is in the sitemap with priority 0.6.
+The page states nothing the shop cannot stand behind: no year of founding, no number of customers or products, no award. Its figures are the admin's and change with the panel within five minutes. It hands three blocks of structured data to search engines: `AboutPage` with the company as its subject (`Organization` with the email address, the phone number as dialled, and `sameAs`: the profiles of the footer), the breadcrumb, and `FAQPage` with the four questions exactly as the page shows them. The title is "About us | Radhe" · "Über uns | Radhe"; the page is in the sitemap with priority 0.6.
 
 ### Delivery and payment
 
@@ -129,7 +129,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | The legal notice | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
 | The reference of an error | An unexpected error shows "Reference for our support: {requestId}", a number to quote; no address stands beside it. See [Error pages](error-pages.md) |
 
-Several texts ask the customer to "contact us" or "contact Radhe Foods" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address; on a shop page the footer below does.
+Several texts ask the customer to "contact us" or "contact Radhe" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address; on a shop page the footer below does.
 
 No value of these details is written into the shop. Where the settings state none, the footer, "About us" and the legal texts show none, and "Withdraw from a contract" points to the legal notice.
 

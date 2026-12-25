@@ -6,6 +6,13 @@ import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
 import { CategoryTiles } from "@/components/catalogue/category-tiles";
 import { ProductCard } from "@/components/catalogue/product-card";
 import {
+  Facts,
+  Nutrition,
+  ProductInformation,
+  Texts,
+  type InfoSection,
+} from "@/components/catalogue/product-information";
+import {
   PackSizeGallery,
   PackSizeHeadline,
   PackSizeNote,
@@ -15,10 +22,6 @@ import {
   PackSizes,
   ProductPurchase,
 } from "@/components/catalogue/product-purchase";
-import {
-  ProductTabs,
-  type ProductTab,
-} from "@/components/catalogue/product-tabs";
 import { PurchaseInfo } from "@/components/catalogue/purchase-info";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
 import {
@@ -78,28 +81,6 @@ const hrefsOf = (slugs: LocalizedSlugs) => ({
 /** A card of a row: two and a sliver on phones, then three, four, five. */
 const cardSizes =
   "(min-width: 1344px) 228px, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 44vw";
-
-/**
- * Facts of a product as a list of names and values between hairlines, for
- * a tab. Rows without a value are left out; nothing when none has one.
- */
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
-  const filled = rows.filter(([, value]) => Boolean(value));
-  if (filled.length === 0) return null;
-  return (
-    <dl className="divide-ink/9 divide-y text-[0.90625rem] leading-normal">
-      {filled.map(([label, value]) => (
-        <div
-          key={label}
-          className="grid gap-x-4 gap-y-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)]"
-        >
-          <dt className="font-semibold">{label}</dt>
-          <dd className="text-ink-muted whitespace-pre-line">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 /** The first words of a description, for the snippet of a search result. */
 function excerptOf(description: string): string | undefined {
@@ -230,9 +211,18 @@ async function popular(
  * 2026-10-28); the pack sizes as capsules with the price per unit in each;
  * one line with the stock, "Best value" and the delivery estimate; the
  * buying row (the number, the button, the heart); then delivery and
- * payment as one card. On a phone the columns stack and nothing sticks.
- * Under both columns the texts of the product as tabs, the first one open
- * (the highlights are not shown any more, owner, 2026-10-28). Under all
+ * payment as one card, and under that card the texts of the product as
+ * drawers that fold open, each by itself, the first one open (owner,
+ * 2026-12-25; from 2026-11-30 until then they were tabs over one large
+ * pane under both columns): about the product, ingredients and allergens,
+ * nutrition, product details; a drawer without a text is left out. Facts
+ * stand as tables whose rows are by turns tinted and plain, the nutrition
+ * too where the admin's text is a list (`nutritionTable`). The pictures
+ * stay in view beside the drawers for as long as the column is longer
+ * than the screen, and never leave the product's own section: what sticks
+ * is held by the cell it stands in, which ends with that column. On a
+ * phone the columns stack and nothing sticks. (The highlights are not
+ * shown any more, owner, 2026-10-28.) Under all
  * that three rows, each with a large heading and a pill that leads to the
  * full list (owner, 2026-11-30): more products of the same category, the
  * popular products, and the popular categories as the home page shows
@@ -267,18 +257,18 @@ export default async function ProductPage({ params }: Props) {
   const rowLabels = { back: tHome("rowBack"), forward: tHome("rowForward") };
   const subtitle = product.subtitle ?? product.shortDescription;
 
-  // The texts of the product, one tab each; a tab without a text is left
-  // out. The item number belongs to the chosen size and follows it.
+  // The texts of the product, one drawer each; a drawer without a text is
+  // left out. The item number belongs to the chosen size and follows it.
   const { food } = product;
-  const tabs: ProductTab[] = [];
+  const sections: InfoSection[] = [];
   if (product.description || product.uses.length > 0) {
-    tabs.push({
+    sections.push({
       key: "about",
       title: t("description"),
       body: (
         <>
           {product.description && (
-            <p className="text-ink-muted max-w-[64ch] leading-[1.65] whitespace-pre-line">
+            <p className="text-ink-muted text-[0.96875rem] leading-[1.65] whitespace-pre-line">
               {product.description}
             </p>
           )}
@@ -304,12 +294,12 @@ export default async function ProductPage({ params }: Props) {
     });
   }
   if (food.ingredients || food.allergens) {
-    tabs.push({
+    sections.push({
       key: "ingredients",
       title: t("ingredientsAndAllergens"),
       body: (
-        <Facts
-          rows={[
+        <Texts
+          parts={[
             [t("ingredients"), food.ingredients],
             [t("allergens"), food.allergens],
           ]}
@@ -318,21 +308,18 @@ export default async function ProductPage({ params }: Props) {
     });
   }
   if (food.nutrition) {
-    tabs.push({
+    sections.push({
       key: "nutrition",
       title: t("nutrition"),
-      body: (
-        <p className="text-ink-muted max-w-[64ch] leading-[1.65] whitespace-pre-line tabular-nums">
-          {food.nutrition}
-        </p>
-      ),
+      body: <Nutrition text={food.nutrition} label={t("nutrition")} />,
     });
   }
-  tabs.push({
+  sections.push({
     key: "details",
     title: t("details"),
     body: (
       <Facts
+        label={t("details")}
         rows={[
           [t("storage"), food.storageInstructions],
           [t("origin"), food.origin],
@@ -362,7 +349,9 @@ export default async function ProductPage({ params }: Props) {
       <PackSizes product={product}>
         <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] md:gap-7 lg:gap-12 xl:gap-16">
           {/* The cell is as tall as the column beside it: the box of the
-              pictures stays under the header until that column ends. */}
+              pictures stays under the header until that column ends, so
+              it is beside an open drawer however long that is, and never
+              over what follows the product. */}
           <div className="min-w-0">
             <PackSizeGallery
               fallbackLabel={t("noPicture")}
@@ -371,7 +360,8 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           {/* The column of the decision, open on the page: the name, the
-              price, the sizes, the buying row, then delivery and payment. */}
+              price, the sizes, the buying row, delivery and payment, and
+              then the texts of the product as drawers. */}
           <div className="flex min-w-0 flex-col gap-4 md:gap-[1.125rem] md:self-start">
             <PackSizeHeadline className="font-display text-ink text-[1.75rem] leading-[1.05] text-balance sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]" />
             {subtitle && (
@@ -401,14 +391,10 @@ export default async function ProductPage({ params }: Props) {
             <ProductPurchase />
 
             <PurchaseInfo settings={settings} locale={locale} />
+
+            <ProductInformation label={t("tabs")} sections={sections} />
           </div>
         </div>
-
-        <ProductTabs
-          label={t("tabs")}
-          tabs={tabs}
-          className="mt-8 lg:mt-[1.875rem]"
-        />
       </PackSizes>
 
       {related && (

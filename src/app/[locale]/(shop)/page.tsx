@@ -40,6 +40,7 @@ import type { Locale } from "@/i18n/routing";
 import type { Category, ProductList } from "@/lib/api/types";
 import { alternates, sameHref } from "@/lib/seo/alternates";
 import { JsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
+import { SITE_NAME } from "@/lib/seo/title";
 import { sharedOpenGraph } from "@/lib/seo/open-graph";
 
 // Rendered at every visit, like the category pages, from the same cached
@@ -54,7 +55,7 @@ export async function generateMetadata({
 }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = await localeOf(params);
   const t = await getTranslations("home");
-  const title = `Radhe Foods | ${t("metaTitle")}`;
+  const title = `${SITE_NAME} | ${t("metaTitle")}`;
   const description = t("metaDescription");
   const links = alternates(locale, sameHref("/"));
   return {

@@ -148,7 +148,7 @@ A request ends by itself when its email went out, so the list holds what is stil
 | `400 VALIDATION_FAILED` naming `email` or `consent` | The message under that field |
 | `409 STOCK_ALERT_LIMIT_REACHED` with `details.unconfirmed` | "Please confirm the requests we already emailed you about first." |
 | `409 STOCK_ALERT_LIMIT_REACHED` without it | "You are waiting for the maximum number of products." |
-| `403 CUSTOMER_BLOCKED` | "This account is blocked. Please contact Radhe Foods." |
+| `403 CUSTOMER_BLOCKED` | "This account is blocked. Please contact Radhe." |
 | `429`, no connection, anything else | The sentence of the error; the control stays, so the tap can be repeated |
 | `404 STOCK_ALERT_TOKEN_INVALID` on a link page, and `400 VALIDATION_FAILED` there (a token cut short) | "This link is no longer valid." |
 | `404 STOCK_ALERT_NOT_FOUND` on cancelling | Treated as cancelled: the request is gone either way |

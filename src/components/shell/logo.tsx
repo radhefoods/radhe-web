@@ -20,7 +20,7 @@ export function Logo({ className }: { className?: string }) {
       sizes="100px"
       width={240}
       height={144}
-      alt="Radhe Foods"
+      alt="Radhe"
       className={cn("h-10 w-auto", className)}
     />
   );

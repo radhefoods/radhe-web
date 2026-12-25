@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format/dates";
 import {
   FILE_UNTIL_PUBLISHED,
   LEGAL_HREF,
+  LEGAL_NAME,
   legalTitle,
 } from "@/lib/legal/pages";
 import { alternates, pageUrl, sameHref } from "@/lib/seo/alternates";
@@ -54,20 +55,21 @@ export async function legalMetadata(
     return file ? staticLegalMetadata(file, locale) : {};
   }
 
-  const [t, tSite, openGraph] = await Promise.all([
+  const [t, openGraph] = await Promise.all([
     getTranslations({ locale, namespace: "legal" }),
-    getTranslations({ locale, namespace: "site" }),
     sharedOpenGraph(locale),
   ]);
   // An API older than 2026-11-11 has no `seo`.
   const title = document.seo?.title || document.title;
   const description = document.seo?.description || t(`descriptions.${type}`);
   return {
-    title: legalTitle(title, tSite("name")),
+    title: legalTitle(title),
     description,
     alternates: alternates(locale, hrefs),
     openGraph: {
       ...openGraph,
+      // A legal page names the business as its texts do.
+      siteName: LEGAL_NAME,
       type: "website",
       title,
       description,

@@ -5,7 +5,7 @@ The lists a visitor browses: all products, the page of a category, and the page 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20 (five to a line on a desktop since 2026-12-25), the long description of a category 2026-12-25 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the filter panel 2026-10-15, the views 2026-10-24, the page of all categories 2026-10-25, as a directory from 2026-12-13, as a grid of picture cards since 2026-12-20 (five to a line on a desktop since 2026-12-25), the long description of a category 2026-12-25; no counts of products on category cards, on the chips of the sub-categories and beside the sorting since 2026-12-25 |
 | **Pages** | `/en/products` · `/de/produkte`, `/en/category/[slug]` · `/de/kategorie/[slug]`, `/en/categories` · `/de/kategorien` |
 | **Code** | `src/app/[locale]/(shop)/products/page.tsx`, `src/app/[locale]/(shop)/category`, `src/app/[locale]/(shop)/categories`, `src/components/catalogue`, `src/features/catalogue` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
@@ -18,11 +18,11 @@ The lists a visitor browses: all products, the page of a category, and the page 
 
 ### All products
 
-The heading "All products", the line "Everything Radhe Foods has in stock, straight from India.", then the list (`ProductListing` in `src/components/catalogue/product-listing.tsx`).
+The heading "All products", the line "Everything Radhe has in stock, straight from India.", then the list (`ProductListing` in `src/components/catalogue/product-listing.tsx`).
 
 ### A category page
 
-Breadcrumbs ("Home", the categories above, the category itself, not a link), the category's name as the heading, its description (or, without one, its tagline), its sub-categories as chips with their product counts, then the list. The list holds the products of the category and of its sub-categories. Below the list and its page numbers, directly above the footer, stands the long description of the category, when the admin wrote one.
+Breadcrumbs ("Home", the categories above, the category itself, not a link), the category's name as the heading, its description (or, without one, its tagline), its sub-categories as chips with their names alone (owner, 2026-12-25: "Dals & Lentils 35 → Dals & Lentils"), then the list. The list holds the products of the category and of its sub-categories. Below the list and its page numbers, directly above the footer, stands the long description of the category, when the admin wrote one.
 
 ### The long description of a category
 
@@ -69,7 +69,7 @@ One grid of picture cards (owner, 2026-12-20: "beautiful, premium and profession
 | Part | What it shows |
 | --- | --- |
 | The grid | Every parent category with products, in the admin's order: two cards to a line on phones, three from `md`, four from `lg`, five from `xl` (owner, 2026-12-25: five to a line on a desktop; four from `xl` until then). These are the steps of the shop's product lists. The cards of a line are one height, and from `md` a card is between 228 and 314 px wide at every width of the screen |
-| A card | One link to the category, in the build of the shop's category cards (white, soft corners, rising 4 px under the pointer): the picture, four to three and of one size on the whole page, with an arrow in its lower right corner that turns leaf under the pointer; under the picture the name (17 px; 18 px on the two wide cards of a small tablet) and the tagline, the tagline on two lines at most; at the foot of the card a leaf pill "N products", on one line across the cards of a line. Nothing but the arrow lies on the picture: the admin's pictures carry the name of the category along their upper edge, and a pill in that corner (for a few minutes of 2026-12-21) covered its first letters |
+| A card | One link to the category, in the build of the shop's category cards (white, soft corners, rising 4 px under the pointer): the picture, four to three and of one size on the whole page, with an arrow in its lower right corner that turns leaf under the pointer; under the picture the name (17 px; 18 px on the two wide cards of a small tablet) and the tagline, the tagline on two lines at most; nothing else: no count of products (owner, 2026-12-25; a leaf pill "N products" stood at the foot of the card until then, and the card ends under its texts now, with no room left for it). Nothing but the arrow lies on the picture: the admin's pictures carry the name of the category along their upper edge |
 | The picture | The one the admin gave the category, cropped to the tile. Until there is one: the icon of the category, the icon of the header's menus, in a round medallion of glass on a wash of leaf |
 
 The sub-categories are not on this page (owner, 2026-12-20: "Remove subcategories from the presentation of this page only"). They stay in the header's menus, in the phone menu, on the page of their category and in the filters; nothing of the category structure changed.
@@ -128,11 +128,11 @@ A filter in use is always shown, so it can be taken off. While the list is narro
 | Sorting | `sort`: "Recommended" (the default, not written in the address; while there is a search it is called "Relevance", the API's best answer first, see [Search](search.md)), `newest` "Newest first", `price_asc` "Price: low to high", `price_desc` "Price: high to low", `discount` "Biggest saving", `name` "Name A–Z" | The API orders |
 | Page size | 24 cards (`PAGE_SIZE`) | The shop |
 | Page | `page`, left out for page 1; every filter or sorting change goes back to page 1 | The shop |
-| "N products" | The facets' `total`, which counts products | The API |
+| How many products the list holds | The facets' `total`, which counts products. Not on the screen (owner, 2026-12-25: "74 products" stood beside the sorting until then): the line is said to a screen reader only (`role="status"`, `sr-only`), so that a change of filters is still announced. The button "Show N products" of the phone sheet and the counts beside the values of a filter stay: they say what a choice would leave | The API |
 | Number of pages | The list's `totalPages`, which counts cards | The API |
 | Page numbers shown | The first, the last, the current and its two neighbours; gaps as "…" (`pageWindow`) | The shop |
 
-**Worked example, counts.** A category holds 4 products with 6 pack sizes and lists one card per size. The page shows six cards under "4 products".
+**Worked example, counts.** A category holds 4 products with 6 pack sizes and lists one card per size. The page shows six cards, and a screen reader hears "4 products".
 
 **Worked example, page numbers.** Page 5 of 10 shows `1 … 4 5 6 … 10`; page 1 of 3 shows `1 2 3`.
 

@@ -8,6 +8,7 @@ import { footerContact } from "@/features/footer/contact";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 import { Link } from "@/i18n/navigation";
+import { legalTitle } from "@/lib/legal/pages";
 import { alternates, pageUrl, sameHref } from "@/lib/seo/alternates";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await localeOf(params);
   const t = await getTranslations("withdraw");
   return {
-    title: t("title"),
+    // A legal page: it names the business as its texts do.
+    title: legalTitle(t("title")),
     description: t("metaDescription"),
     alternates: alternates(locale, sameHref("/withdraw-from-contract")),
   };

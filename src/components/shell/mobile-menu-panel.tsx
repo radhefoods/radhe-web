@@ -288,12 +288,6 @@ function CategoryList({
                           <span className="min-w-0 flex-1">
                             {category.name}
                           </span>
-                          <span
-                            aria-hidden="true"
-                            className="text-ink-subtle text-xs font-medium tabular-nums"
-                          >
-                            {category.productCount}
-                          </span>
                           <ChevronRight
                             aria-hidden="true"
                             className="text-ink-subtle size-4 shrink-0"

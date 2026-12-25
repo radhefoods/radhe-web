@@ -22,7 +22,7 @@ The page stands in its own frame, the `(plain)` layout (`src/app/[locale]/(plain
 
 | State | What shows |
 | --- | --- |
-| The page opens | The heading "Unsubscribe from news", the text "After this you get no more news about products and offers from Radhe Foods. Emails about your own orders keep coming." and the button "Unsubscribe" |
+| The page opens | The heading "Unsubscribe from news", the text "After this you get no more news about products and offers from Radhe. Emails about your own orders keep coming." and the button "Unsubscribe" |
 | The call is on its way | The button shows that it is busy |
 | Done | The green message "You are unsubscribed": "anna@example.com gets no more news from us. Emails about your own orders keep coming." Under it "Changed your mind? You can switch news on again in your profile." and the button "To my profile" |
 | The link is not valid | The message "This link is not valid": "Please use the link from our latest email, or switch news off in your profile." and the button "To my profile" |

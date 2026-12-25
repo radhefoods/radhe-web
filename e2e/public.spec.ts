@@ -118,7 +118,7 @@ test.describe("help and legal pages", () => {
     }
     await expect(
       footer.getByText(
-        "Shop authentic Indian and South Asian groceries online at Radhe Foods, with delivery across Germany.",
+        "Shop authentic Indian and South Asian groceries online at Radhe, with delivery across Germany.",
       ),
     ).toBeVisible();
 
@@ -131,7 +131,7 @@ test.describe("help and legal pages", () => {
     ).toHaveText(["Über Radhe", "FAQ", "Bewertungen", "Blog", "Mein Konto"]);
   });
 
-  test("the footer says how to reach Radhe Foods, and copies it", async ({
+  test("the footer says how to reach Radhe, and copies it", async ({
     page,
     context,
   }) => {
@@ -207,7 +207,7 @@ test.describe("help and legal pages", () => {
     await page.goto("/en");
     const footer = page.getByRole("contentinfo");
     const profiles = footer
-      .getByRole("list", { name: "Radhe Foods on social media" })
+      .getByRole("list", { name: "Radhe on social media" })
       .getByRole("link");
     // The four profiles the settings answer, in their order, each by the
     // official mark of its network and each in a new tab.
@@ -221,19 +221,19 @@ test.describe("help and legal pages", () => {
       ),
     ).toEqual([
       [
-        "Radhe Foods on Instagram, opens in a new tab",
+        "Radhe on Instagram, opens in a new tab",
         "https://www.instagram.com/radhefoods.de/",
       ],
       [
-        "Radhe Foods on Facebook, opens in a new tab",
+        "Radhe on Facebook, opens in a new tab",
         "https://www.facebook.com/profile.php?id=61594678580069",
       ],
       [
-        "Radhe Foods on X (Twitter), opens in a new tab",
+        "Radhe on X (Twitter), opens in a new tab",
         "https://x.com/radhefoods_de",
       ],
       [
-        "Radhe Foods on Reddit, opens in a new tab",
+        "Radhe on Reddit, opens in a new tab",
         "https://www.reddit.com/user/radhefoods/",
       ],
     ]);
@@ -254,9 +254,7 @@ test.describe("help and legal pages", () => {
     // the pane: they stand in the line of the logo, at its right end. On a
     // phone five would not fit there, so they stand under the text, as
     // they do in the column of a wide screen.
-    const logo = await footer
-      .getByRole("img", { name: "Radhe Foods" })
-      .boundingBox();
+    const logo = await footer.getByRole("img", { name: "Radhe" }).boundingBox();
     const first = await profiles.first().boundingBox();
     const width = page.viewportSize()?.width ?? 0;
     const under = width >= 1280 || width < 640;
@@ -286,9 +284,9 @@ test.describe("help and legal pages", () => {
     await page.goto("/de");
     await expect(
       footer
-        .getByRole("list", { name: "Radhe Foods in den sozialen Medien" })
+        .getByRole("list", { name: "Radhe in den sozialen Medien" })
         .getByRole("link", {
-          name: "Radhe Foods auf Reddit, öffnet in einem neuen Tab",
+          name: "Radhe auf Reddit, öffnet in einem neuen Tab",
         }),
     ).toHaveAttribute("href", "https://www.reddit.com/user/radhefoods/");
     expect(missing).toEqual([]);
@@ -370,7 +368,9 @@ test.describe("help and legal pages", () => {
     );
     await expect(page.locator("main script:not([type])")).toHaveCount(0);
 
-    // The title the admin wrote for search engines names the shop already.
+    // The title the admin wrote for search engines names the business
+    // already. A legal page keeps that name (owner, 2026-12-25: the shop
+    // is "Radhe" to its customers everywhere else).
     await expect(page).toHaveTitle("Versand | Radhe Foods");
     const head = page.locator("head");
     await expect(head.locator('meta[name="description"]')).toHaveAttribute(
@@ -494,8 +494,10 @@ test.describe("all categories", () => {
       "All categories",
     );
     const main = page.getByRole("main");
-    // A card is one link: its name, its tagline, its count.
-    const rice = main.getByRole("link", { name: /^Rice.*products$/ });
+    // A card is one link: its name and its tagline, and no count of its
+    // products (owner, 2026-12-25; a leaf pill at its foot until then).
+    const rice = main.getByRole("link", { name: /^Rice/ });
+    await expect(main).not.toContainText(/\d+ products?/);
     await expect(rice).toHaveAttribute("href", "/en/category/rice");
     // The rice category of the mock has a picture of its own; a category
     // without one shows its icon, never the picture of a product (owner,
@@ -504,7 +506,7 @@ test.describe("all categories", () => {
       "src",
       /\/media\/categories\//,
     );
-    const spices = main.getByRole("link", { name: /^Spices.*products$/ });
+    const spices = main.getByRole("link", { name: /^Spices/ });
     await expect(spices.locator("img")).toHaveCount(0);
     await expect(spices.locator("svg").first()).toBeVisible();
 
@@ -531,17 +533,16 @@ test.describe("all categories", () => {
       links.map((link) => {
         const card = link.getBoundingClientRect();
         const tile = link.firstElementChild!.getBoundingClientRect();
-        const pill = [...link.querySelectorAll("span")]
-          .filter((span) => /^\d+ products?$/.test(span.textContent ?? ""))
-          .at(-1)!
-          .getBoundingClientRect();
+        const texts = link.lastElementChild!.getBoundingClientRect();
         return {
           top: Math.round(card.top),
+          bottom: card.bottom,
           height: card.height,
           tileWidth: tile.width,
           tileHeight: tile.height,
           tileBottom: tile.bottom,
-          pillTop: pill.top,
+          textsTop: texts.top,
+          textsBottom: texts.bottom,
         };
       }),
     );
@@ -561,13 +562,13 @@ test.describe("all categories", () => {
       ),
     ).toBeLessThanOrEqual(0);
     expect(spread(line.map((box) => box.height))).toBeLessThanOrEqual(1);
-    // The count stands under the picture, never on it (the admin's
-    // pictures carry the category's name along their upper edge), and the
-    // counts of a line stand on one line.
+    // The name and the tagline stand under the picture, never on it (the
+    // admin's pictures carry the category's name along their upper edge),
+    // and fill the card to its foot: the pill that is gone left no gap.
     for (const box of boxes) {
-      expect(box.pillTop).toBeGreaterThanOrEqual(box.tileBottom);
+      expect(box.textsTop).toBeGreaterThanOrEqual(box.tileBottom);
+      expect(box.bottom - box.textsBottom).toBeLessThanOrEqual(9);
     }
-    expect(spread(line.map((box) => box.pillTop))).toBeLessThanOrEqual(1);
 
     await expect(page.locator('link[hreflang="de"]')).toHaveAttribute(
       "href",
@@ -579,8 +580,9 @@ test.describe("all categories", () => {
       "Alle Kategorien",
     );
     await expect(
-      page.getByRole("main").getByRole("link", { name: /^Reis.*Produkte$/ }),
+      page.getByRole("main").getByRole("link", { name: /^Reis/ }),
     ).toHaveAttribute("href", "/de/kategorie/reis");
+    await expect(page.getByRole("main")).not.toContainText(/\d+ Produkte?\b/);
     await expect(
       page.getByRole("main").getByText(`${count} Kategorien`, { exact: true }),
     ).toBeVisible();
@@ -943,7 +945,8 @@ test.describe("for search engines", () => {
       page.locator('head meta[property="og:image"]'),
     ).toHaveAttribute("content", /radhe-social-1200x630\.jpg$/);
     const manifest = await page.request.get("/manifest.webmanifest");
-    expect((await manifest.json()).name).toBe("Radhe Foods");
+    // The shop's name to its customers (owner, 2026-12-25).
+    expect((await manifest.json()).name).toBe("Radhe");
   });
 });
 
@@ -953,7 +956,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
   }) => {
     const missing = missingTexts(page);
     await page.goto("/en/about-us");
-    await expect(page).toHaveTitle("About us | Radhe Foods");
+    await expect(page).toHaveTitle("About us | Radhe");
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -967,7 +970,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
       "What we stand for",
       "Our commitment to you",
       "How to reach us",
-      "Questions about Radhe Foods",
+      "Questions about Radhe",
     ]) {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
@@ -1009,7 +1012,8 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     expect(about.url).toMatch(/\/en\/about-us$/);
     expect(about.mainEntity).toMatchObject({
       "@type": "Organization",
-      name: "Radhe Foods",
+      name: "Radhe",
+      alternateName: ["Radhe Foods", "RadheFoods"],
       email: "info@radhefoods.de",
       telephone: "+4915512345678",
     });
@@ -1033,7 +1037,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     );
 
     await page.goto("/de/ueber-uns");
-    await expect(page).toHaveTitle("Über uns | Radhe Foods");
+    await expect(page).toHaveTitle("Über uns | Radhe");
     await expect(
       page.getByRole("heading", {
         level: 1,

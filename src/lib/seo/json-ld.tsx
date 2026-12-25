@@ -11,7 +11,8 @@ import type {
 import { galleryOf, packSizesOf } from "@/lib/catalogue/pictures";
 import { centsToDecimalString } from "@/lib/format/money";
 import { absoluteUrl, pageUrl } from "./alternates";
-import { SITE_NAME } from "./title";
+import { LEGAL_NAME } from "@/lib/legal/pages";
+import { FORMER_SITE_NAME, SITE_NAME } from "./title";
 import {
   brandOf,
   formatProductName,
@@ -42,7 +43,9 @@ const ORGANIZATION_ID = `${env.siteUrl}/#organization`;
  * `WebSite` block of the home page before anything else.
  */
 export { SITE_NAME };
-const SITE_ALTERNATE_NAME = "RadheFoods";
+// The name the shop bore until 2026-12-25, which its address still spells,
+// so that a search engine reads the two names as one shop.
+const SITE_ALTERNATE_NAMES = [FORMER_SITE_NAME, "RadheFoods"];
 
 /** The home of the site as a whole: the domain's root, not a language. */
 const SITE_HOME = `${env.siteUrl}/`;
@@ -53,7 +56,7 @@ export function organizationJsonLd(description: string): JsonLdObject {
     "@type": "Organization",
     "@id": ORGANIZATION_ID,
     name: SITE_NAME,
-    alternateName: SITE_ALTERNATE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: SITE_HOME,
     logo: absoluteUrl("/brand/radhe-logo-480.webp"),
     description,
@@ -109,7 +112,7 @@ export function websiteJsonLd(locale: Locale): JsonLdObject {
     "@type": "WebSite",
     "@id": `${env.siteUrl}/#website`,
     name: SITE_NAME,
-    alternateName: SITE_ALTERNATE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: SITE_HOME,
     inLanguage: locale,
     publisher: { "@id": ORGANIZATION_ID },
@@ -286,7 +289,7 @@ export function articleJsonLd(post: BlogPost, locale: Locale): JsonLdObject {
     publisher: {
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
-      name: "Radhe Foods",
+      name: SITE_NAME,
       url: env.siteUrl,
       logo: absoluteUrl("/brand/radhe-logo-480.webp"),
     },
@@ -302,7 +305,9 @@ export function articleJsonLd(post: BlogPost, locale: Locale): JsonLdObject {
 /**
  * A page of text of the shop (a legal page): what it is, the language its
  * text is in and when it was last changed. The shop and the organization
- * are named in full: their own blocks are on the home page only.
+ * are named in full: their own blocks are on the home page only. They
+ * carry the name the business has in its legal texts (`LEGAL_NAME`), which
+ * the blocks of the home page give as the other name of the same shop.
  */
 export function webPageJsonLd(page: {
   url: string;
@@ -325,13 +330,13 @@ export function webPageJsonLd(page: {
     isPartOf: {
       "@type": "WebSite",
       "@id": `${env.siteUrl}/#website`,
-      name: "Radhe Foods",
+      name: LEGAL_NAME,
       url: env.siteUrl,
     },
     publisher: {
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
-      name: "Radhe Foods",
+      name: LEGAL_NAME,
       url: env.siteUrl,
     },
   };

@@ -38,12 +38,12 @@ export default function GlobalError({
   return (
     <html lang="en">
       <head>
-        <title>Radhe Foods</title>
+        <title>Radhe</title>
         <meta name="robots" content="noindex" />
       </head>
       <body style={{ margin: 0, background: "#ffffff" }}>
         <main style={box}>
-          <h1 style={{ fontSize: "1.75rem", margin: 0 }}>Radhe Foods</h1>
+          <h1 style={{ fontSize: "1.75rem", margin: 0 }}>Radhe</h1>
           <p lang="en">
             The shop could not be loaded. Please try again in a moment.
           </p>

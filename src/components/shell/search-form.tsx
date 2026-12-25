@@ -1112,9 +1112,6 @@ export function SearchForm({
           </span>
         )}
       </span>
-      <span className="text-ink-muted shrink-0 text-[0.8125rem] tabular-nums">
-        {tProduct("productCount", { count: category.productCount })}
-      </span>
     </Link>
   );
 
@@ -1587,7 +1584,13 @@ export function SearchForm({
           // that draws no shadows (forced colours).
           className="placeholder:text-ink-muted ease-glass h-12 w-full rounded-[1.25rem] border-0 bg-white/80 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_0_0_1px_rgb(23_33_27/0.12),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,box-shadow,height] duration-300 hover:bg-white/90 focus-visible:bg-white focus-visible:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_26px_50px_-32px_rgb(23_33_27/0.4)] focus-visible:outline-hidden lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
         />
-        <div className="absolute inset-y-0 right-2 z-2 flex items-center gap-1.5">
+        {/* The button stands 6 px inside the field on its three sides and
+            is as high as the room that leaves, at every height of the
+            field; its corners run with the field's (a radius of 20 px
+            less those 6), so the gap is one width all the way round
+            (owner, 2026-12-25: a pill of a fixed height sat a pixel
+            nearer the top than the side, and left the corners wider). */}
+        <div className="absolute inset-y-1.5 right-1.5 z-2 flex items-stretch gap-1.5">
           {filled && (
             <button
               type="button"
@@ -1598,7 +1601,7 @@ export function SearchForm({
                 clear(element);
                 element.focus();
               }}
-              className="text-ink-subtle hover:bg-ink/8 hover:text-ink grid size-9 place-items-center rounded-full transition-colors duration-200"
+              className="text-ink-subtle hover:bg-ink/8 hover:text-ink grid size-9 place-items-center self-center rounded-full transition-colors duration-200"
             >
               <X
                 aria-hidden="true"
@@ -1610,7 +1613,7 @@ export function SearchForm({
           <button
             type="submit"
             aria-label={t("search")}
-            className="bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex h-9 items-center justify-center rounded-full px-3.5 text-white transition-[background-color,transform,translate,scale] duration-200 active:scale-[0.97] lg:h-10 lg:px-[1.125rem]"
+            className="bg-leaf-600 hover:bg-leaf-700 ease-glass inline-flex items-center justify-center rounded-[0.875rem] px-3.5 text-white transition-[background-color,transform,translate,scale] duration-200 active:scale-[0.97] lg:px-[1.125rem]"
           >
             <ArrowRight
               aria-hidden="true"

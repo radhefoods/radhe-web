@@ -39,7 +39,7 @@ The list is the container the row measures, so the latest orders of the overview
 | Outcome | One alert when the customer comes back from the payment page, when the last attempt failed, or when the API cancelled the order because a product sold out; "Your order is cancelled." after cancelling here |
 | "Progress" | The timeline (below); "Track parcel" (opens the carrier's page in a new tab) when the order has `delivery.trackingUrl`; "Tracking number: …" when it has one |
 | "Payment" | First in the right column; in one column the first block while the order waits for its payment |
-| "Items" | Rows between hairlines. Per pack size: a small picture (44 px; a parcel on a white tile without one), name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe Foods" when the order has adjustments |
+| "Items" | Rows between hairlines. Per pack size: a small picture (44 px; a parcel on a white tile without one), name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe" when the order has adjustments |
 | "Bill" | The rows of `BillTotals` ([cart-and-bill.md](../business-logic/cart-and-bill.md)); when the final total differs or there are adjustments, the final bill under "Final bill after delivery" with "Agreed at your order" and the first total below; the boxes line |
 | "Shipping address" · "Lieferadresse" and "Billing address" · "Rechnungsadresse" | Side by side where the page's column is at least 30 rem wide, one under the other in a narrower one. The shipping address as ordered (`deliveryAddress`, with the phone number). The billing address (`billingAddress`) when the order has one of its own (`billingSameAsDelivery: false`); for an order with one address "Same as shipping address" · "Entspricht der Lieferadresse" stands in its place, and the address is not repeated. The same sentence shows for an order of an API that sends neither field (before 2026-12-25): such an order has one address. Under the two: "Your note: …" when the order has one, "You accepted our terms on …". Where the second address comes from: [Checkout](checkout.md#the-billing-address) |
 | "Invoices and credit notes" (German: "Rechnungen und Korrekturen") | One row per document with its PDF, once the order has an invoice: the invoice, its credit notes, and the cancellation invoice of a paid order that was cancelled |
@@ -82,7 +82,7 @@ A paid order shows "Paid on …" with "by card" or "with PayPal", "Credited: …
 
 ### Cancelling
 
-"Cancel order" opens a sheet "Cancel order RF-1084". Its introduction depends on the payment: "This order is not paid yet. If you cancel it, nothing is charged; your cart is still there for a new order." or "A placed order cannot be changed. You can cancel it here and order again; Radhe Foods refunds what you paid and tells you by email." Then "Why do you cancel?" with five reasons ("I changed my mind", "I ordered by mistake", "I chose the wrong products", "The delivery is too late for me", "Another reason"), an optional text, "Cancel the order now" and "Keep the order".
+"Cancel order" opens a sheet "Cancel order RF-1084". Its introduction depends on the payment: "This order is not paid yet. If you cancel it, nothing is charged; your cart is still there for a new order." or "A placed order cannot be changed. You can cancel it here and order again; Radhe refunds what you paid and tells you by email." Then "Why do you cancel?" with five reasons ("I changed my mind", "I ordered by mistake", "I chose the wrong products", "The delivery is too late for me", "Another reason"), an optional text, "Cancel the order now" and "Keep the order".
 
 ### Invoices
 
@@ -123,7 +123,7 @@ Without a usable token, or when the API refuses it (`ORDER_TOKEN_INVALID`, `VALI
 | `returned` | Returned | `mute` | | | |
 | `cancelled` | Cancelled | `mute` | | | |
 
-The chip tones are set in `ORDER_STATUS_TONE` and `PAYMENT_STATUS_TONE`; `mute` is grey. Delivery methods: `radhe_delivery` "Delivered by Radhe Foods", `dhl` "Parcel with DHL", `hermes` "Parcel with Hermes".
+The chip tones are set in `ORDER_STATUS_TONE` and `PAYMENT_STATUS_TONE`; `mute` is grey. Delivery methods: `radhe_delivery` "Delivered by Radhe", `dhl` "Parcel with DHL", `hermes` "Parcel with Hermes".
 
 | Case | What happens | Decided by |
 | --- | --- | --- |

@@ -5,18 +5,18 @@ The page of one product, opened on one of its pack sizes: pictures, name, price,
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, pictures per pack size since 2026-11-11, this layout since 2026-11-30, the pictures on one white card since 2026-12-20 |
+| **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); one page for all pack sizes since 2026-10-16, pictures per pack size since 2026-11-11, this layout since 2026-11-30, the pictures on one white card since 2026-12-20, the texts as drawers in the right column since 2026-12-25 (tabs under both columns until then) |
 | **Pages** | `/en/products/[slug]` · `/de/produkte/[slug]` |
-| **Code** | `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-gallery.tsx`, `src/components/catalogue/product-tabs.tsx`, `src/components/catalogue/purchase-info.tsx`, `src/features/catalogue/best-value.ts`, `src/lib/catalogue/pictures.ts` |
+| **Code** | `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/components/catalogue/product-purchase.tsx`, `src/components/catalogue/product-gallery.tsx`, `src/components/catalogue/product-information.tsx`, `src/features/catalogue/nutrition.ts`, `src/components/catalogue/purchase-info.tsx`, `src/features/catalogue/best-value.ts`, `src/lib/catalogue/pictures.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue), [Settings](../api/endpoints.md#settings-and-legal-texts) |
-| **State** | The address bar (the pack size); the chosen size, the chosen picture, the chosen tab and the number to add in component state; the fresh stock in the TanStack Query cache (`product-ordering`) |
+| **State** | The address bar (the pack size); the chosen size, the chosen picture and the number to add in component state; an open drawer is the browser's own (`details`); the fresh stock in the TanStack Query cache (`product-ordering`) |
 | **Texts** | `product`, `home`, `common`, `nav`, `catalogue` |
-| **Tests** | `e2e/catalogue.spec.ts` ("languages and addresses", "the cart of a visitor", "the shop at a glance"), `src/features/catalogue/best-value.test.ts`, `src/lib/catalogue/pictures.test.ts`, `src/lib/seo/title.test.ts`, `src/lib/seo/json-ld.test.ts`, `src/features/catalogue/availability.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("languages and addresses", "the cart of a visitor", "the shop at a glance"), `src/components/catalogue/product-information.test.tsx`, `src/features/catalogue/nutrition.test.ts`, `src/features/catalogue/best-value.test.ts`, `src/lib/catalogue/pictures.test.ts`, `src/lib/seo/title.test.ts`, `src/lib/seo/json-ld.test.ts`, `src/features/catalogue/availability.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (section 7), [variant-images.md](../reference/backend/variant-images.md), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
 
-From `md` two columns: on the left the pictures on a white card of their own, kept in view under the header while the right column scrolls and let go where that column ends; on the right, open on the page without a box, what the customer decides by. Under both columns the texts of the product as tabs, then three rows. On phones one column in the same order, and nothing stays in view.
+From `md` two columns: on the left the pictures on a white card of their own, kept in view under the header while the right column scrolls and let go where that column ends; on the right, open on the page without a box, what the customer decides by, and under it the texts of the product as drawers that fold open. Under both columns three rows. On phones one column in the same order, and nothing stays in view.
 
 | # | Region | Content | Shown when |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ From `md` two columns: on the left the pictures on a white card of their own, ke
 | 8 | Buying row | The number, the button "Add to cart", the heart of the wishlist ([the buying row](#the-buying-row)) | The size can be ordered; else a pill "Sold out" or "Currently not available" with the heart beside it, and under the row "Notify me" while the shop offers it ([back-in-stock emails](back-in-stock.md)) |
 | 9 | Limits | "At most {count} per order", "Minimum order: {count}" | See the rules |
 | 10 | Delivery and payment | One white glass card: two rows with round green medallions (free delivery or the fee; the secure payment with the marks of Visa, Mastercard, American Express and PayPal as pills), and "All about delivery and payment" on a tinted foot with a round arrow | Always |
-| 11 | The texts of the product | Tabs: "About this product", "Ingredients and allergens", "Nutrition", "Product details" ([the tabs](#the-tabs)) | Always; a tab without a text is left out |
+| 11 | The texts of the product | Drawers under "Delivery and payment", in the right column: "About this product", "Ingredients and allergens", "Nutrition", "Product details" ([the drawers](#the-drawers)) | Always; a drawer without a text is left out |
 | 12 | "More from {category}" | Up to 12 [cards](product-card.md) of other products, one per product, with "View all" to the category | The category holds another product |
 | 13 | "Popular items" | The popular products of the [home page](home.md), without this product, with "View all" to all products | There is one |
 | 14 | "Popular categories" | The categories with products as cards, with "See all" to the page of all categories, as the row of that name on the home page | There is one |
@@ -76,20 +76,26 @@ The row fits itself to its own width, not to the window's (a container query on 
 
 The pill "In your cart" shows its arrow from 22 rem and a check from 27 rem.
 
-### The tabs
+### The drawers
 
-`ProductTabs` (`src/components/catalogue/product-tabs.tsx`) shows the texts of the product: a bar of capsules on glass, the chosen one in leaf, and under it one glass pane with the text of the chosen tab. The first tab is open when the page opens.
+`ProductInformation` (`src/components/catalogue/product-information.tsx`) shows the texts of the product directly under the card "Delivery and payment", in the right column (owner, 2026-12-25: "expandable and collapsible drawers directly below 'All about delivery and payment' on the right side"; from 2026-11-30 until then they were tabs over one large glass pane under both columns). A drawer is a row between two hairlines, with no box, no ground and no shadow: a small leaf icon, the title, and a chevron in a circle that turns when the drawer is open (`Disclosure` with `look="row"`, the rows of the FAQ). Each drawer opens and shuts by itself, so several can be open at once. The first one is open when the page opens.
 
-| Tab | Content | Shown when |
+| Drawer | Content | Shown when |
 | --- | --- | --- |
-| "About this product" | The description, and "Good for" with the uses as chips | There is a description or a use |
-| "Ingredients and allergens" | "Ingredients" and "Allergens" as a list of names and values | There is one of the two |
-| "Nutrition" | The API's text, with its line breaks | There is one |
-| "Product details" | Storage, Origin, Brand / manufacturer, Item number; a row without a value is left out | Always: the item number is always there |
+| "About this product" | The description, with its line breaks, and "Good for" with the uses as chips | There is a description or a use |
+| "Ingredients and allergens" | "Ingredients" and "Allergens", each a small heading over its text (`Texts`): they are sentences, and a table would squeeze them into a narrow column | There is one of the two |
+| "Nutrition" | A table (`Nutrition`): what the amounts are for ("Per 100 g") as its caption, then one row per nutrient with the amount at the right; a part of the row above ("of which saturates", "davon Zucker") is indented and quieter | There is a text |
+| "Product details" | A table (`Facts`): Storage, Origin, Brand / manufacturer, Item number; a row without a value is left out | Always: the item number is always there |
 
 "Brand / manufacturer" is the product's `food.manufacturer`, else its brand; a placeholder such as "N/A" counts as none (`brandOf`). The item number is the chosen size's and follows it.
 
-Every pane is in the HTML the server sends, chosen or not, so a search engine and the browser's own search read all of them; the panes that are not chosen are hidden. From `lg` the bar stays in view under the header while its pane scrolls, and each tab carries an icon. Where the tabs do not fit, the bar scrolls sideways.
+**The tables.** The rows are by turns tinted (`leaf-50` at 70 %, with rounded ends) and plain, beginning with a tinted one; no lines and no frame. The name of a row is its header (`th scope="row"`), and the table carries the title of its drawer as its name.
+
+**Nutrition as a table.** The API sends nutrition as one text of the admin, such as "Per 100 g: Energy 1525 kJ / 365 kcal, Fat 0 g, of which saturates 0 g, Carbohydrate 90 g, of which sugars 80 g, Protein 0 g, Salt 0 g." `nutritionTable` (`src/features/catalogue/nutrition.ts`) reads it into rows: the part before the first colon is the basis, the entries are parted by commas, semicolons or line breaks, and each entry is a name followed by its amount (from the first number on; a comma between two digits is a decimal comma, as in "0,5 g"). It is strict: when any entry is not a name with an amount, or fewer than two rows come out, there is no table and the text shows exactly as the admin wrote it, with its line breaks. Nothing is computed, rounded or translated.
+
+**Worked example.** "Per 100 g: Energy 1525 kJ / 365 kcal, Fat 0 g, of which saturates 0 g" becomes the caption "Per 100 g" and three rows: "Energy" with "1525 kJ / 365 kcal", "Fat" with "0 g", and, indented, "of which saturates" with "0 g". "Rich in fibre and iron. Store in a cool place." has no amounts and stays a paragraph.
+
+Every drawer is in the HTML the server sends, open or not, so a search engine and the browser's own search read all of them. The pictures stay in view beside the drawers while the page scrolls through them ([behaviour](#behaviour)).
 
 ### States
 
@@ -120,7 +126,7 @@ Every size came with the page, so a change needs no request. A capsule is a link
 
 | Changes with the size | Stays |
 | --- | --- |
-| Headline, price with regular price and discount, the line of the lowest price of the last 30 days, pictures (starting at the size's main picture), the capsule under the thumb, the note line, the buying row and its number, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, subtitle, the texts of the tabs and the chosen tab, delivery and payment, the rows below |
+| Headline, price with regular price and discount, the line of the lowest price of the last 30 days, pictures (starting at the size's main picture), the capsule under the thumb, the note line, the buying row and its number, limits, item number, the size the heart remembers, the phone bar | Breadcrumbs, subtitle, the texts of the drawers and which of them are open, delivery and payment, the rows below |
 | The address (`history.pushState`) and the title of the tab | The description, canonical address and structured data the server sent for the size of the first address |
 
 Back and forward move between the sizes that were looked at, still without a request.
@@ -216,22 +222,22 @@ The page is not built ahead of time: it is rendered at the first visit and kept 
 
 ## Behaviour
 
-- **Layout.** From `md` the two columns are `minmax(0,1.04fr) minmax(0,1fr)`. The box of the pictures is `position: sticky` at `top-header` ([responsive layout](../design-system/responsive-layout.md)): its cell is as tall as the column beside it, so the box travels with the window until that column ends. Below `md` one column, and nothing sticks.
+- **Layout.** From `md` the two columns are `minmax(0,1.04fr) minmax(0,1fr)`. The box of the pictures is `position: sticky` at `top-header` ([responsive layout](../design-system/responsive-layout.md)): its cell is as tall as the column beside it, so the box travels with the window until that column ends. An open drawer makes the right column longer, and the pictures stay beside it for as long; they are let go at the foot of that column and never lie over the rows below. Below `md` one column, and nothing sticks.
 - **Gallery.** A thumbnail is a button "Picture 2 of 3" with `aria-pressed`, and shows its picture in the large tile; the arrows are buttons "Previous picture" and "Next picture". The counter is for the eye; the pressed thumbnail says the same. "Zoom" is a button with `aria-pressed`, and Escape lets go. The picture grows and shrinks in 300 ms. The main pictures of the other sizes are fetched when the page is idle (not on a connection that asks to save data), so a change of size shows its picture at once. A size without a picture never shows the picture of another size.
 - **Picker.** The list is named "Pack size". The chosen capsule carries `aria-current="page"`; the white thumb slides to it in 420 ms. A reduced size shows its price per unit in red. From `sm` a track of few sizes is only as wide as they need (7 rem each); below `sm` it takes the width of the column. Every capsule keeps at least 5.5 rem, and a track of many sizes scrolls sideways.
 - **Buying row.** The stepper is a group "Quantity of {name}" with "One less" and "One more"; before the size is in the cart, minus is switched off at the minimum. The button is named "Add to cart: {name}" whatever it shows. The pill "In your cart" rises once when it takes the button's place.
-- **Tabs.** `role="tablist"` named "Product information", with `tab` and `tabpanel`. One tab is in the tab order; Arrow Left and Arrow Right move to the neighbour and around the ends, Home and End to the first and the last, and the pane follows the focus. A pane takes the focus itself (`tabindex="0"`), since it holds text and no controls, and rises as it appears.
+- **Drawers.** A region named "Product information" (its heading is for screen readers only). Each drawer is a native `details` whose title is a heading (`h3`) inside the `summary`: Tab reaches every title, Enter or Space opens and shuts it, and it works before any script has loaded. The content glides open where the browser can animate `details` (`disclosure-fold`). The amounts of the tables are set in tabular figures, so they stand under each other.
 - **Add to cart.** Leaves burst from the button as on a card ([Product card](product-card.md#behaviour)); "Added" is spoken.
 
 ## Not built
 
-- Reviews or stars of a product, and a tab for them: customers review orders ([Reviews](reviews.md)), and the API has no reviews of a product.
-- A nutrition table: nutrition is the admin's plain text.
+- Reviews or stars of a product, and a drawer for them: customers review orders ([Reviews](reviews.md)), and the API has no reviews of a product.
+- Nutrition values as fields of their own, daily reference amounts or a second column per portion: nutrition is one text of the admin, which the page reads into a table where it is a list ([the drawers](#the-drawers)).
 - A separate large view of the pictures (a lightbox, full screen); zoom on a touch screen; videos.
 - Typing a quantity: the number has no field.
 - A line "{count} in your cart": the pill in the button's place says that the size is in the cart, the number says how many.
 - The amount on the button of the phone bar, and a number chosen before adding there: that button adds the minimum.
-- Folding sections for the texts: they are tabs.
+- Tabs for the texts (they were tabs from 2026-11-30 to 2026-12-25), and one drawer that shuts when another opens: each opens by itself.
 - The product's `highlights`, which the API sends and the page does not show.
 - The GTIN on the page (it is in the structured data only), share buttons, "recently viewed".
 - A page per brand: the brand is text in "Product details".
@@ -240,10 +246,12 @@ The page is not built ahead of time: it is rendered at the first visit and kept 
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(shop)/products/[slug]/page.tsx` | The page: reads the product, redirects, lays out the regions, puts the tabs together (`Facts` for a list of names and values), metadata and structured data, the three rows |
+| `src/app/[locale]/(shop)/products/[slug]/page.tsx` | The page: reads the product, redirects, lays out the regions, puts the drawers together, metadata and structured data, the three rows |
 | `src/components/catalogue/product-purchase.tsx` | `PackSizes` (the chosen size, fresh stock and pictures) and the parts that follow it: `PackSizeGallery`, `PackSizeHeadline`, `PackSizePrice`, `PackSizePicker`, `PackSizeNote`, `PackSizeSku`, `PackSizeWishlist`, `BuyControls`, `ProductPurchase` |
 | `src/components/catalogue/product-gallery.tsx` | `ProductGallery` (the box, the arrows, the counter, the zoom), `GALLERY_SIZES`, `ZOOM_SIZES` and `usePicturesAhead` |
-| `src/components/catalogue/product-tabs.tsx` | `ProductTabs`: the texts of the product as tabs |
+| `src/components/catalogue/product-information.tsx` | `ProductInformation`: the texts of the product as drawers; `Facts` (a table of names and values), `Texts` (labelled texts), `Nutrition` (the table, or the text as written) |
+| `src/features/catalogue/nutrition.ts` | `nutritionTable`: the admin's nutrition text as rows, or `null` |
+| `src/components/ui/disclosure.tsx` | `Disclosure`: one drawer |
 | `src/components/catalogue/purchase-info.tsx` | `PurchaseInfo`: delivery and payment |
 | `src/components/catalogue/payment-marks.tsx` | The four payment marks as drawings, as chips or as pills |
 | `src/components/catalogue/add-to-cart.tsx` | The pill of a size that cannot be ordered; the button with its stepper in the phone bar |

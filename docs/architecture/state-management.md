@@ -17,7 +17,7 @@ The shop keeps no global store. What the API knows is held in TanStack Query's c
 | The language | The address; the cookie `NEXT_LOCALE` for a request without a language | `src/proxy.ts` |
 | The open order attempt, the token of a guest order | `sessionStorage` | `src/lib/checkout/order-attempt.ts`, `src/lib/orders/guest-token.ts` |
 | A referral code from a link | `localStorage` | `src/lib/referral/referral-code.ts` |
-| What is typed into a form, an open menu, panel or sheet, the folded announcement band, the scrolled look of the header; on the product page the chosen picture and whether it is enlarged, the chosen tab, and the number to add before the size is in the cart | The component (`useState`, `react-hook-form` for the address form) | The component |
+| What is typed into a form, an open menu, panel or sheet, the folded announcement band, the scrolled look of the header; on the product page the chosen picture and whether it is enlarged, and the number to add before the size is in the cart | The component (`useState`, `react-hook-form` for the address form) | The component |
 | Which side of the sign-in pages was left last, and when (the cover slides only on the way from one side to the other) | A variable of the module, in the memory of the page: gone with a reload | `src/components/auth/auth-cover.tsx` |
 
 ## Providers and contexts

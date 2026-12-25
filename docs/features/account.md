@@ -166,7 +166,7 @@ Texts of the delete panel:
 | No password typed | "Please enter your password." |
 | The box not ticked | "Please tick the box to go on." |
 | `CUSTOMER_CREDENTIALS_INVALID` | "The password is not right." (the field is emptied) |
-| `CUSTOMER_HAS_OPEN_ORDERS` | "Your account cannot be deleted yet", "These orders are still open: RF-1084, RF-1085.", "1 open return · 2 open reports", "Please wait until they are done, or contact Radhe Foods." |
+| `CUSTOMER_HAS_OPEN_ORDERS` | "Your account cannot be deleted yet", "These orders are still open: RF-1084, RF-1085.", "1 open return · 2 open reports", "Please wait until they are done, or contact Radhe." |
 
 ## Data and API
 

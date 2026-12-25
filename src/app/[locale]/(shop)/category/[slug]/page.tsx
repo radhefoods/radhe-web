@@ -77,6 +77,13 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The page of a category: its name and its line, its sub-categories as a
+ * row of pills, the products with their filters, and on the first page
+ * the admin's long description. A pill names its sub-category and nothing
+ * else (owner, 2026-12-25: it also said how many products it holds until
+ * then), and the list says no total beside its sorting.
+ */
 export default async function CategoryPage({ params, searchParams }: Props) {
   const locale = await localeOf(params);
   const { slug } = await params;
@@ -117,12 +124,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
               <li key={child.id}>
                 <Link
                   href={categoryHref(child.slug)}
-                  className="glass-soft ease-glass hover:text-leaf-700 flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-white/90 active:scale-[0.98]"
+                  className="glass-soft ease-glass hover:text-leaf-700 flex min-h-11 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform,translate,scale] duration-200 hover:bg-white/90 active:scale-[0.98]"
                 >
                   {child.name}
-                  <span className="text-ink-subtle text-xs tabular-nums">
-                    {child.productCount}
-                  </span>
                 </Link>
               </li>
             ))}

@@ -54,7 +54,7 @@ The prism colours are in [README.md](README.md#prism-the-search-only).
 | --- | --- | --- |
 | `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account only the summary beside the problem report (the account stands on the page without glass since 2026-12-25, design A01), the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the empty checkout (`src/components/checkout/checkout-view.tsx`; "Who orders" and "Delivery address" stand on the page itself, without glass, since 2026-12-24), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
 | `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie notice, the phone bars of cart, checkout and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
-| `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the numbers of `Pagination`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
+| `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
 | `glass-dark` | White text on dark | `Tooltip`, the dots of `HeroCarousel` |
 | `glass-leaf` | A leaf tint: a reached goal, a chosen tile | The styleguide only; no page of the shop uses it |
 | `glass-bar` | The bar of a header | The plate behind the header of the shop (`HeaderBar` in `src/components/shell/header-bar.tsx`), which turns to `bg-white/82` once the page is scrolled; the header of the plain frame (`src/app/[locale]/(plain)/layout.tsx`) |
@@ -69,7 +69,6 @@ A few surfaces are frosted by hand, because their values differ from the strengt
 | --- | --- | --- |
 | The search field | `bg-white/80`, `bg-white/90` under the pointer and white with the focus, a hairline around it (`ink` at 12 %) that becomes one leaf line of 2 px with the focus, and a soft fall. No rim of colours since 2026-12-07 (`prism-rim` is gone) | `src/components/shell/search-form.tsx` |
 | The announcement band above the header | No glass: a gradient from `leaf-300` at 32 % through `wheat-400` at 60 % and back | `src/components/shell/announcement-bar.tsx` |
-| The tabs of the product page | The bar `bg-white/66`, the pane `bg-white/56`, both with `backdrop-blur-[22px] backdrop-saturate-150`, a white hairline along the top, a hairline around and a soft fall | `src/components/catalogue/product-tabs.tsx` |
 | "Delivery and payment" on the product page | `bg-white/72` without a blur, a white hairline along the top, a hairline around and a soft fall; its foot `bg-white/50` | `src/components/catalogue/purchase-info.tsx` |
 | The track of the pack sizes on the product page | No glass: recessed, `ink` at 6 % with a shadow inside; the thumb is solid white with a shadow of its own | `PackSizePicker` in `src/components/catalogue/product-purchase.tsx` |
 | "Zoom" on the picture of the product page | `bg-white/86 backdrop-blur-sm`, a hairline around | `src/components/catalogue/product-gallery.tsx` |
@@ -89,7 +88,7 @@ Inside a glass panel, quiet tiles are translucent white without a blur of their 
 | The picture tile inside a card | `bg-white` | The same |
 | Pictures inside glass panels (cart line, checkout line, search entry, a line of the header's cart) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |
-| The thumb of a segmented control (the `pill` look of the language switch, the active tab, the chosen pack size of the product page) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
+| The thumb of a segmented control (the `pill` look of the language switch, the chosen pack size of the product page) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
 | The open page of the account's navigation, the chosen list of a customer's wishlist | `bg-leaf-50` with the word in `leaf-700`; the list also inside one leaf line of 1.5 px | The account has no frosted track: the chosen entry is a tint on the page |
 
 Glass is for the chrome only. Too much of it is slow on phones and hard to read, which is why a list of cards is never a list of blurred panels.
