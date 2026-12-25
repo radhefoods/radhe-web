@@ -128,7 +128,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `faq`, `blog` | The fixed texts of the FAQ and the blog; their content comes from the API |
 | `unsubscribe` | The page behind the unsubscribe link |
 | `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
-| `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), what "Subscribe" agrees to and the name of the link to the privacy policy (`consent`, `privacy`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
+| `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), the owner's line about unsubscribing (`anytime`), what "Subscribe" agrees to and the name of the link to the privacy policy (`consent`, `privacy`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
 | `staticLegal` | The titles of the legal pages read from `content/legal` and the note on an unfinished template |
 | `cookieNotice`, `invitation` | The cookie notice; the note about a referral code |
 | `notFound` | The 404 page |

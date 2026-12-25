@@ -26,8 +26,9 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * one field on 2026-12-24): on the left what they are, on the right one
  * pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
- * the pill, small, what the press agrees to, how to stop the emails and
- * the privacy policy. The address is subscribed at once
+ * the pill, small, the owner's line that the emails can be stopped at any
+ * time (their words, 2026-12-25), and under it what the press agrees to
+ * and the privacy policy. The address is subscribed at once
  * (`POST /v1/store/newsletter`): no account, no sign-in, and no email
  * that confirms it, so the answer is said in place and nothing asks to
  * look into an inbox.
@@ -183,23 +184,28 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             </p>
           )}
         </div>
-        <p
+        {/* The small print, under one name: the field is described by
+            both of its lines. */}
+        <div
           id="newsletter-consent"
           className="text-ink-subtle mt-2 px-4 text-xs leading-normal"
         >
-          {t("consent")}
-          {privacy && (
-            <>
-              {" "}
-              <Link
-                href={LEGAL_HREF.privacy}
-                className="hover:text-ink rounded-xs font-semibold underline underline-offset-[3px] transition-colors duration-200"
-              >
-                {t("privacy")}
-              </Link>
-            </>
-          )}
-        </p>
+          <p>{t("anytime")}</p>
+          <p className="mt-1">
+            {t("consent")}
+            {privacy && (
+              <>
+                {" "}
+                <Link
+                  href={LEGAL_HREF.privacy}
+                  className="hover:text-ink rounded-xs font-semibold underline underline-offset-[3px] transition-colors duration-200"
+                >
+                  {t("privacy")}
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
       </form>
     </div>
   );

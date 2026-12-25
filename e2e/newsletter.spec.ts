@@ -221,12 +221,25 @@ test("the band says what is agreed to, and needs no account", async ({
 }) => {
   await page.goto("/en");
   const { footer, field } = band(page);
+  // Under the field the owner's line (2026-12-25), and under it what the
+  // press agrees to.
   await expect(
     footer.getByText(
-      "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products. You can unsubscribe at any time with the link in every email.",
+      "You can unsubscribe anytime, but we think you'll love staying with us!",
     ),
   ).toBeVisible();
-  // The field is described by that text for a screen reader.
+  await expect(
+    footer.getByText(
+      "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products.",
+    ),
+  ).toBeVisible();
+  // The line it took the place of.
+  await expect(
+    footer.getByText(
+      "You can unsubscribe at any time with the link in every email.",
+    ),
+  ).toHaveCount(0);
+  // The field is described by both lines for a screen reader.
   await expect(field).toHaveAttribute("aria-describedby", "newsletter-consent");
   await expect(
     footer.locator("#newsletter-consent").getByRole("link"),
@@ -246,7 +259,12 @@ test("the band says what is agreed to, and needs no account", async ({
   const german = band(page, "de");
   await expect(
     german.footer.getByText(
-      "Mit dem Abonnieren stimmen Sie zu, E-Mails von Radhe Foods mit Angeboten, Rezepten und Neuigkeiten zu unseren Produkten zu erhalten. Sie können sich jederzeit über den Link in jeder E-Mail abmelden.",
+      "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!",
+    ),
+  ).toBeVisible();
+  await expect(
+    german.footer.getByText(
+      "Mit dem Abonnieren stimmen Sie zu, E-Mails von Radhe Foods mit Angeboten, Rezepten und Neuigkeiten zu unseren Produkten zu erhalten.",
     ),
   ).toBeVisible();
   await expect(

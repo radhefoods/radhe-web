@@ -1448,7 +1448,8 @@
   "newsletter": {
     "title": "Subscribe to Radhe emails",
     "text": "Explore South Asian flavours with exclusive offers and inspiring recipes.",
-    "consent": "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products. You can unsubscribe at any time with the link in every email.",
+    "anytime": "You can unsubscribe anytime, but we think you'll love staying with us!",
+    "consent": "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products.",
     "privacy": "Privacy Policy",
     "email": "Email address for the newsletter",
     "placeholder": "Email address",

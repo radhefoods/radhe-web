@@ -2,6 +2,23 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The line under the newsletter field in the owner's words (2026-12-25, night)
+
+The owner's brief: "Replace the existing newsletter subscription text below the email input field in the website footer with:" "You can unsubscribe anytime, but we think you'll love staying with us!" and "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!". What the visitor sees is in [Header, navigation and footer](../features/header-navigation-footer.md#footer).
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Replace the existing newsletter subscription text below the email input field" | The line under the field is the owner's sentence, word for word, in both languages (`newsletter.anytime`). It takes the place of "You can unsubscribe at any time with the link in every email." · "Sie können sich jederzeit über den Link in jeder E-Mail abmelden." | Both say that the emails can be stopped; the owner's says it in the shop's voice |
+| "Maintain the existing typography, alignment and styling" | The same 12 px in the quiet grey, flush with the text of the field; no new style | – |
+| "Ensure the necessary subscription consent information and Privacy Policy link remain available" | The sentence about what the press agrees to stays as it was, as a second line under the owner's, and ends with the link to the privacy policy: "By subscribing you agree to receive emails from Radhe Foods with offers, recipes and news about our products." | The owner's sentence says how to leave, not what is agreed to. Without the second line a visitor would press the button without being told what the address is used for |
+| "without modifying the existing newsletter subscription functionality or consent mechanism" | No call, field or condition changed. Pressing the button is still the yes, and the field is still described by the small print for a screen reader, now by both lines | – |
+
+**Decided while building.**
+
+- **Two lines, the owner's first.** One paragraph of both read backwards ("You can unsubscribe … By subscribing you agree …"); as two lines each stands for itself, and the owner's is the one directly under the field. Whether the second line stays is the owner's to say: with their sentence and the link alone, what the emails are would be told by the heading and the line beside the field only.
+
+**What was checked.** On the development machine the types, the format and the lint of the changed files, and `node docs/tools/check-docs.mjs`; the whole of `npm run check` and both builds in CI, before the commit reached `main`. The changed browser test of `e2e/newsletter.spec.ts` was not run: the development machine had 0.8 GB of free memory.
+
 ## The account in design A01, "We'll email you" as plain text (2026-12-25, evening)
 
 The owner chose design A01 ("Hairline Sidebar") of the twenty account designs made earlier that day: "I have finalized the **A01 design** for the customer account area." What the customer sees is in [Account](../features/account.md), [Orders](../features/orders.md), [Returns and reports](../features/returns-and-reports.md), [Wishlist](../features/wishlist.md) and [Back in stock](../features/back-in-stock.md#notifications-in-the-account).

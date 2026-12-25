@@ -1448,7 +1448,8 @@
   "newsletter": {
     "title": "Radhe E-Mails abonnieren",
     "text": "Entdecken Sie die Geschmacksvielfalt Südasiens mit exklusiven Angeboten und inspirierenden Rezepten.",
-    "consent": "Mit dem Abonnieren stimmen Sie zu, E-Mails von Radhe Foods mit Angeboten, Rezepten und Neuigkeiten zu unseren Produkten zu erhalten. Sie können sich jederzeit über den Link in jeder E-Mail abmelden.",
+    "anytime": "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!",
+    "consent": "Mit dem Abonnieren stimmen Sie zu, E-Mails von Radhe Foods mit Angeboten, Rezepten und Neuigkeiten zu unseren Produkten zu erhalten.",
     "privacy": "Datenschutzerklärung",
     "email": "E-Mail-Adresse für den Newsletter",
     "placeholder": "E-Mail-Adresse",
