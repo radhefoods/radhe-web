@@ -64,7 +64,7 @@ These are read by the utilities of [liquid-glass.md](liquid-glass.md), not writt
 | `leaf-200` | `#9fd6b6` | Styleguide only |
 | `leaf-300` | `#6fbd93` | The start of the free-delivery bar (`FreeDeliveryProgress`); as a wash (22 to 35 %) the open item of the category bar, a line of its menus under the pointer and the two ends of the announcement band |
 | `leaf-400` | `#419f6f` | The top of the badge with a customer's initials (`Avatar`) |
-| `leaf-500` | `#218a59` | The top of `leaf-gradient`; the icons of the figures of the account's overview and of the open page in its sidebar |
+| `leaf-500` | `#218a59` | The top of `leaf-gradient` |
 | `leaf-600` | `#157a4b` | The action colour: the focus outline, the foot of `leaf-gradient`, checked boxes and radios (`accent-leaf-600`), the count badges of the header and the tab bar (`countBadge`), the button of the search field, the button of the footer's band, the icons in the menus of the header, the icon of a field while it has the focus, the mark and the caret of the code box that waits for its digit, the signed-in dot, the line of `NavigationProgress`; mixed with `leaf-900`, the start of `leaf-cover` |
 | `leaf-700` | `#0f5c38` | Text on a tint, links, the hover of a link and of the button of the footer's band, the foot of `leaf-gradient-deep` and of `Avatar` |
 | `leaf-800` | `#0d5234` | The hover of leaf links and of the `secondary` button's word; the word of an open item of the category bar |
@@ -126,7 +126,9 @@ Sizes and weights in real use:
 | Element | Classes | Example |
 | --- | --- | --- |
 | Page title (`h1`) | `font-display text-3xl sm:text-4xl` | Most pages, e.g. `src/app/[locale]/(shop)/cart/page.tsx` |
-| Title of an account page or a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.875rem]` (30 px) in `AccountHeading`, `text-[2rem]` for the greeting of the overview, `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/account/account-heading.tsx` |
+| Title of an account page (`h1`) | `font-display`: `text-[1.625rem]` (26 px) in `AccountHeading` and `text-[2rem]` (32 px) once the page's column is 45 rem wide; the greeting of the overview `text-[1.75rem]` (28 px) and `text-[2.125rem]` (34 px) | `src/components/account/account-heading.tsx`, `src/components/account/overview.tsx` |
+| Headline of a section and of a block of an account page (`h2`) | `sectionTitle`: 18 px, bold, `tracking-[-0.015em]`; `blockTitle`: 16 px, bold | `src/components/account/account-ui.tsx` |
+| Title of a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/auth/auth-page.tsx` |
 | Product headline | `font-display text-[1.75rem] sm:text-[2rem] lg:text-[2.5rem] xl:text-[2.75rem]`, `leading-[1.05]`; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 | Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
 | Panel title | `font-display text-xl` (20 px) | Cart summary, the sections and the summary of the checkout, the title of a `Sheet` |
@@ -136,7 +138,7 @@ Sizes and weights in real use:
 | Small print | `text-xs` (12 px) or `text-[0.8125rem]`, `text-ink-subtle` or `text-ink-muted` | Price per unit, notes under a button |
 | Label in capitals | `text-[0.6875rem]` or `text-xs`, `font-bold`, `tracking-[0.1em]`, `uppercase` (`Eyebrow`: `tracking-[0.14em]`) | The brand line of a card, group captions |
 | Price | `font-display`, `tabular-nums`, `leading-none`: `text-xl` on a card, `text-[2.125rem]` (34 px) on the product page; red when reduced | `Price`; `PackSizePrice` in `src/components/catalogue/product-purchase.tsx` |
-| Total of the bill | `bill-total`: 16 px like the rows above it, bold (owner, 2026-12-25; `font-display text-[1.75rem]` until then). No total of the shop is set larger than the other amounts | `BillTotals`, `OrderCard`, `PaymentPanel` |
+| Total of the bill | `bill-total`: 16 px like the rows above it, bold (owner, 2026-12-25; `font-display text-[1.75rem]` until then). No total of the shop is set larger than the other amounts | `BillTotals`, `OrderRow`, `PaymentPanel` |
 | Badge | `text-[0.6875rem]`, `font-bold`, `tabular-nums` | Count badges, the discount badge |
 
 Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for names and controls, 700 (`font-bold` and `font-display`) for headlines, labels and badges. Every amount and every count carries `tabular-nums`.
@@ -167,7 +169,7 @@ Six parts of the shop write radii by hand, as their designs set them:
 | The header | 20 px for the search field, 26 px for the panels of account and cart, 32 px at the foot of a menu of the category bar |
 | The footer | 36 px for its pane |
 | The sign-in pages | 32 px for the slab, 38 px from `lg`; 15 px for a box of the emailed code |
-| The account | 28 px for the sidebar, the head of a page and the panes of the overview; 30 px for the greeting; 18 px for a figure; 14 px for an entry of the sidebar |
+| The account | 12 px (`rounded-sm`) for an entry of the navigation, a row that is a link, a figure of the overview and a field; 16 px (`rounded-md`) for the note of what waits for its payment; 10 px (`rounded-xs`) for a small product picture; 22 px (`rounded-lg`) for the one pane of glass, the summary beside the problem report. Sections and lists have no box and so no corners |
 | The product page | The card of the pictures 26 px, 28 px from `md`, 34 px from `lg` (the large picture has no corners of its own); a thumbnail 14 px; the card "Delivery and payment" 28 px; the pane of the tabs 24 px, 28 px from `md`, 34 px from `lg` |
 | The boxes of an order | 14 px for a pill of `BoxShipping` |
 

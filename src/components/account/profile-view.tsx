@@ -2,7 +2,6 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState, type FormEvent } from "react";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField, controlStyles } from "@/components/ui/field";
@@ -15,13 +14,27 @@ import { locales, type Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { fieldProblems } from "@/lib/api/errors";
 import type { Customer } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
+import { AccountHeading } from "./account-heading";
+import { blockTitle, sectionTitle, textLink } from "./account-ui";
 import { DeleteAccount } from "./delete-account";
 import { SignOutButton } from "./sign-out";
-import { AccountHeading } from "./account-heading";
 
 const PHONE = /^\+[1-9]\d{6,14}$/;
-const sectionTitle = "font-display text-xl text-ink";
-const panel = "glass-strong flex flex-col gap-4 rounded-2xl p-5";
+
+/*
+ * The profile is its parts one under the other, a hairline between them
+ * and no box around any (owner, 2026-12-25: design A01 "Hairline
+ * Sidebar"). The hairlines run as wide as the page's column; what a part
+ * holds is as wide as it reads well.
+ */
+
+/** One part of the profile: its headline and what belongs to it. */
+const part = "grid min-w-0 content-start gap-3 py-6 first:pt-0";
+/** The fields of a form are as wide as they need, not as the page. */
+const formRoom = "max-w-[40rem]";
+/** A line of text is as long as it reads well. */
+const textRoom = "max-w-[44rem]";
 
 /**
  * Name, phone and the language of emails (`PATCH /v1/store/me`). A save
@@ -94,17 +107,19 @@ function DetailsForm({ customer }: { customer: Customer }) {
   }
 
   return (
-    <form method="post" onSubmit={submit} noValidate className={panel}>
+    <form method="post" onSubmit={submit} noValidate className={part}>
       <h2 className={sectionTitle}>{t("detailsTitle")}</h2>
-      <TextField
-        id="profile-email"
-        label={t("email")}
-        value={customer.email}
-        hint={t("emailHint")}
-        readOnly
-        disabled
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Two fields to a line where the page's column has the room. */}
+      <div className={cn(formRoom, "grid gap-4 @[35rem]:grid-cols-2")}>
+        <TextField
+          id="profile-email"
+          label={t("email")}
+          value={customer.email}
+          hint={t("emailHint")}
+          readOnly
+          disabled
+          className="@[35rem]:col-span-2"
+        />
         <TextField
           id="profile-first-name"
           label={t("firstName")}
@@ -121,34 +136,34 @@ function DetailsForm({ customer }: { customer: Customer }) {
           onChange={(event) => setLastName(event.target.value)}
           error={problems.lastName}
         />
-      </div>
-      <TextField
-        id="profile-phone"
-        label={t("phone")}
-        hint={t("phoneHint")}
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-        error={problems.phone}
-      />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-language" className="text-sm font-bold">
-          {t("language")}
-        </label>
-        <select
-          id="profile-language"
-          value={language}
-          onChange={(event) => setLanguage(event.target.value as Locale)}
-          className={controlStyles}
-        >
-          {locales.map((locale) => (
-            <option key={locale} value={locale}>
-              {tLanguage(locale)}
-            </option>
-          ))}
-        </select>
+        <TextField
+          id="profile-phone"
+          label={t("phone")}
+          hint={t("phoneHint")}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          error={problems.phone}
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="profile-language" className="text-sm font-semibold">
+            {t("language")}
+          </label>
+          <select
+            id="profile-language"
+            value={language}
+            onChange={(event) => setLanguage(event.target.value as Locale)}
+            className={controlStyles}
+          >
+            {locales.map((locale) => (
+              <option key={locale} value={locale}>
+                {tLanguage(locale)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       {error !== null && <ErrorAlert error={error} />}
       <div>
@@ -230,11 +245,11 @@ function CommunicationForm({ customer }: { customer: Customer }) {
   const checkbox = "mt-0.5 size-6 shrink-0 accent-leaf-600";
 
   return (
-    <section aria-labelledby="profile-news" className={panel}>
+    <section aria-labelledby="profile-news" className={part}>
       <h2 id="profile-news" className={sectionTitle}>
         {t("newsTitle")}
       </h2>
-      <label className="flex cursor-pointer items-start gap-3">
+      <label className={cn(textRoom, "flex cursor-pointer items-start gap-3")}>
         <input
           type="checkbox"
           className={checkbox}
@@ -247,16 +262,19 @@ function CommunicationForm({ customer }: { customer: Customer }) {
         />
         <span>{t("newsLabel")}</span>
       </label>
-      <p id="profile-news-hint" className="text-ink-muted text-sm">
+      <p
+        id="profile-news-hint"
+        className={cn(textRoom, "text-ink-muted text-sm")}
+      >
         {t("newsHint")}
       </p>
 
       {whatsappEnabled && (
-        <div className="border-ink/8 flex flex-col gap-4 border-t pt-4">
-          <h3 className="text-lg font-bold">{t("whatsappTitle")}</h3>
+        <div className="border-line mt-1 grid gap-4 border-t pt-4">
+          <h3 className={blockTitle}>{t("whatsappTitle")}</h3>
           <form
             method="post"
-            className="flex flex-wrap items-end gap-3"
+            className={cn(formRoom, "flex flex-wrap items-end gap-3")}
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
@@ -281,11 +299,13 @@ function CommunicationForm({ customer }: { customer: Customer }) {
               error={numberProblem}
               className="min-w-64 flex-1"
             />
-            <Button type="submit" variant="secondary" loading={busy}>
+            <Button type="submit" variant="outline" loading={busy}>
               {t("save")}
             </Button>
           </form>
-          <label className="flex cursor-pointer items-start gap-3">
+          <label
+            className={cn(textRoom, "flex cursor-pointer items-start gap-3")}
+          >
             <input
               type="checkbox"
               className={checkbox}
@@ -314,6 +334,10 @@ function CommunicationForm({ customer }: { customer: Customer }) {
   );
 }
 
+/**
+ * The profile: the customer's details, the news, the sign-in and, last,
+ * the way to close the account, each a part of its own under the other.
+ */
 export function ProfileView() {
   const t = useTranslations("profile");
   const tAccount = useTranslations("account");
@@ -322,36 +346,37 @@ export function ProfileView() {
   if (!customer) return null;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading title={t("title")} section={tAccount("nav.profile")} />
-      {/* The forms start from the stored profile; a new language reloads them. */}
-      <DetailsForm key={`${customer.id}-${locale}`} customer={customer} />
-      <CommunicationForm customer={customer} />
-      <section aria-labelledby="profile-session" className={panel}>
-        <h2 id="profile-session" className={sectionTitle}>
-          {t("sessionTitle")}
-        </h2>
-        <div className="flex flex-wrap items-start gap-3">
-          <SignOutButton />
-          <SignOutButton everywhere variant="quiet" />
-        </div>
-        <Alert tone="info">{t("signOutAllHint")}</Alert>
-        {/* No password section: a new password comes by the link of the
-            email, signed in or not (doc 1). */}
-        <p className="text-ink-muted text-[0.9375rem]">
-          {t.rich("passwordHint", {
-            link: (chunks) => (
-              <Link
-                href="/forgot-password"
-                className="text-leaf-700 rounded-xs font-semibold underline underline-offset-4"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-      </section>
-      <DeleteAccount className={panel} />
+      <div className="divide-line grid divide-y">
+        {/* The forms start from the stored profile; a new language reloads them. */}
+        <DetailsForm key={`${customer.id}-${locale}`} customer={customer} />
+        <CommunicationForm customer={customer} />
+        <section aria-labelledby="profile-session" className={part}>
+          <h2 id="profile-session" className={sectionTitle}>
+            {t("sessionTitle")}
+          </h2>
+          <div className="flex flex-wrap items-start gap-2">
+            <SignOutButton />
+            <SignOutButton everywhere />
+          </div>
+          <p className={cn(textRoom, "text-ink-muted text-[0.8125rem]")}>
+            {t("signOutAllHint")}
+          </p>
+          {/* No password section: a new password comes by the link of the
+              email, signed in or not (doc 1). */}
+          <p className={cn(textRoom, "text-ink-muted")}>
+            {t.rich("passwordHint", {
+              link: (chunks) => (
+                <Link href="/forgot-password" className={textLink}>
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        </section>
+        <DeleteAccount className={part} />
+      </div>
     </div>
   );
 }

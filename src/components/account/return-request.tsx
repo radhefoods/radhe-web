@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Package } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -11,7 +10,7 @@ import { controlStyles } from "@/components/ui/field";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderQueryKey, orderReturnsQueryKey } from "@/features/orders/orders";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import type { Id, ReturnReason } from "@/lib/api/types";
@@ -21,7 +20,8 @@ import {
   formatProductName,
   productTitle,
 } from "@/lib/format/product-name";
-import { AccountHeading } from "./account-heading";
+import { AccountHeading, BackLink } from "./account-heading";
+import { RowsSkeleton, Thumb } from "./account-ui";
 
 const REASONS: ReturnReason[] = [
   "damaged",
@@ -44,6 +44,10 @@ const NOTHING: Choice = { quantity: 0, reason: "", comment: "" };
  * Asking to send products of a delivered order back (doc 12): how many of
  * which pack size, and why. Radhe Foods decides about every request; nothing
  * is refunded by sending this form.
+ *
+ * The products are rows between hairlines (owner, 2026-12-25: design A01);
+ * a row with units to send back lies on the leaf tint and opens its reason
+ * and its comment. No row has a border or a ring of its own.
  */
 export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
   const t = useTranslations("returns");
@@ -75,20 +79,12 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
     pathname: "/account/orders/[orderNumber]" as const,
     params: { orderNumber },
   };
-  const back = (
-    <Link
-      href={orderHref}
-      className="text-ink-muted hover:text-ink -ml-2 flex min-h-10 items-center gap-1 self-start rounded-full py-1 pr-3 pl-1.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-white/60"
-    >
-      <ChevronLeft aria-hidden="true" className="size-5" />
-      {t("back")}
-    </Link>
-  );
+  const back = <BackLink href={orderHref}>{t("back")}</BackLink>;
 
   const loadError = orderQuery.error ?? returnsQuery.error;
   if (loadError && (!order || !returnable)) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4">
         {back}
         <ErrorAlert error={loadError} title={tAccount("loadError")} />
       </div>
@@ -96,9 +92,9 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
   }
   if (!order || !returnable) {
     return (
-      <div className="space-y-4" aria-hidden="true">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-48 rounded-2xl" />
+      <div className="grid gap-5" aria-hidden="true">
+        <Skeleton className="h-9 w-72 max-w-full rounded-sm" />
+        <RowsSkeleton />
       </div>
     );
   }
@@ -162,7 +158,7 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="grid gap-5">
       <AccountHeading
         back={back}
         title={t("formTitle")}
@@ -176,9 +172,9 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
           method="post"
           onSubmit={submit}
           noValidate
-          className="flex flex-col gap-5"
+          className="grid justify-items-start gap-5"
         >
-          <ul className="flex flex-col gap-3">
+          <ul className="border-line divide-line w-full divide-y border-y">
             {rows.map(({ item, available }) => {
               const choice = choices[item.variantId] ?? NOTHING;
               const name = productTitle(item.name, item.packSize);
@@ -189,34 +185,18 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
                 <li
                   key={item.variantId}
                   className={cn(
-                    "ease-glass flex flex-col gap-3 rounded-2xl border-[1.5px] p-4 transition-[background-color,border-color,box-shadow] duration-200",
-                    active
-                      ? "border-leaf-600 bg-leaf-50/90 shadow-[0_0_0_3px_rgb(21_122_75/0.12)]"
-                      : "glass-strong border-transparent",
+                    "ease-glass py-2.5 transition-[background-color,border-color,box-shadow] duration-200",
+                    // Chosen: the row lies on the leaf tint, a little past
+                    // its text, and covers the hairlines around it.
+                    active &&
+                      "bg-leaf-50 relative rounded-[4px] border-transparent shadow-[0_0_0_0.5rem_var(--color-leaf-50)]",
                   )}
                 >
                   {/* The picture of the product beside its name and size
                       (owner, 2026-11-02), as on the order's page. */}
-                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                    {item.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.imageUrl}
-                        alt=""
-                        width={64}
-                        height={64}
-                        loading="lazy"
-                        className="ring-ink/6 size-16 shrink-0 rounded-xl bg-white object-contain p-1 ring-1"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="ring-ink/6 text-ink-subtle grid size-16 shrink-0 place-items-center rounded-xl bg-white ring-1"
-                      >
-                        <Package className="size-6" />
-                      </span>
-                    )}
-                    <div className="min-w-32 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+                    <Thumb src={item.imageUrl} />
+                    <div className="min-w-0 flex-1 basis-44 [overflow-wrap:anywhere]">
                       <p className="font-bold">
                         {formatProductName(item.name)}
                       </p>
@@ -231,8 +211,8 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
                       min={0}
                       max={available}
                       removeAtMin={false}
-                      size="sm"
-                      className="ml-auto w-32 shrink-0 bg-white"
+                      look="field"
+                      className="ml-auto w-32 shrink-0"
                       onChange={(quantity) =>
                         change(item.variantId, { quantity })
                       }
@@ -245,9 +225,12 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
                     />
                   </div>
                   {active && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor={reasonId} className="text-sm font-bold">
+                    <div className="grid gap-2.5 pt-3 pb-1 @[35rem]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+                      <div className="grid content-start gap-1.5">
+                        <label
+                          htmlFor={reasonId}
+                          className="text-sm font-semibold"
+                        >
                           {t("reasonLabel")}
                         </label>
                         <select
@@ -279,16 +262,16 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
                           <p
                             id={`${reasonId}-error`}
                             role="alert"
-                            className="text-sm font-semibold text-red-600"
+                            className="text-sm font-semibold text-red-800"
                           >
                             {t("reasonMissing")}
                           </p>
                         )}
                       </div>
-                      <div className="flex flex-col gap-1.5">
+                      <div className="grid content-start gap-1.5">
                         <label
                           htmlFor={commentId}
-                          className="text-sm font-bold"
+                          className="text-sm font-semibold"
                         >
                           {t("itemComment")}
                         </label>
@@ -312,8 +295,8 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
             })}
           </ul>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="return-comment" className="text-sm font-bold">
+          <div className="grid w-full max-w-[40rem] gap-1.5">
+            <label htmlFor="return-comment" className="text-sm font-semibold">
               {t("comment")}
             </label>
             <textarea
@@ -327,12 +310,12 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
           </div>
 
           {attempted && chosen.length === 0 && (
-            <p role="alert" className="text-sm font-semibold text-red-600">
+            <p role="alert" className="text-sm font-semibold text-red-800">
               {t("chooseOne")}
             </p>
           )}
           {error !== null && <ErrorAlert error={error} />}
-          <Button type="submit" className="self-start" loading={busy}>
+          <Button type="submit" loading={busy}>
             {t("submit")}
           </Button>
         </form>

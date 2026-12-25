@@ -4,13 +4,16 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { INVOICES_QUERY_KEY } from "@/features/orders/orders";
 import { api } from "@/lib/api/browser";
-import { DocumentRow } from "./order-bits";
 import { AccountHeading } from "./account-heading";
+import { EmptyNote, rows, RowsSkeleton } from "./account-ui";
+import { DocumentRow } from "./order-bits";
 
-/** Every invoice and credit note of the customer, newest first, with its PDF. */
+/**
+ * Every invoice and credit note of the customer, newest first, with its
+ * PDF: rows between hairlines (owner, 2026-12-25: design A01).
+ */
 export function InvoiceList() {
   const t = useTranslations("documents");
   const tAccount = useTranslations("account");
@@ -25,7 +28,7 @@ export function InvoiceList() {
   const documents = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading title={t("title")} section={tAccount("nav.invoices")} />
       {query.error && documents.length === 0 ? (
         <ErrorAlert
@@ -34,17 +37,12 @@ export function InvoiceList() {
           onRetry={() => void query.refetch()}
         />
       ) : query.isPending ? (
-        <div className="space-y-3" aria-hidden="true">
-          <Skeleton className="h-16 rounded-2xl" />
-          <Skeleton className="h-16 rounded-2xl" />
-        </div>
+        <RowsSkeleton />
       ) : documents.length === 0 ? (
-        <p className="glass text-ink-muted rounded-3xl px-6 py-10 text-center">
-          {t("empty")}
-        </p>
+        <EmptyNote>{t("empty")}</EmptyNote>
       ) : (
         <>
-          <ul className="glass-strong rounded-2xl px-5">
+          <ul className={rows}>
             {documents.map((document) => (
               <DocumentRow key={document.id} document={document} showOrder />
             ))}
@@ -52,8 +50,9 @@ export function InvoiceList() {
           {query.isFetchNextPageError && <ErrorAlert error={query.error} />}
           {query.hasNextPage && (
             <Button
-              variant="secondary"
-              className="self-center"
+              variant="outline"
+              size="sm"
+              className="justify-self-center"
               loading={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >

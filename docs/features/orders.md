@@ -20,24 +20,31 @@ Returns, problem reports and the review of an order are sections of the order pa
 
 ### The list
 
-"Your orders": one card per order, newest first, 25 at a time; "Show older orders" loads the next 25. A card (`OrderCard`) is one link and shows "Order RF-1084", "Placed on 12 November 2026", the status chips, small product pictures, "3 items" (with the delivery method while the order is on its way) and the total, bold and as large as the text (`bill-total`, since 2026-12-25; 18 px until then). Without orders: "No orders yet" and "Browse the range".
+"Your orders": one row per order between hairlines, newest first, 25 at a time; "Show older orders" loads the next 25. A row (`OrderRow` in `src/components/account/order-bits.tsx`; owner, 2026-12-25: design A01, cards of glass until then) is one link, takes a faint ground under the pointer, and shows up to three small product pictures on white, "Order RF-1084", "Placed on 12 November 2026" (followed by the delivery method while the order is on its way), the status chips, "3 items" and the total, bold and as large as the text (`bill-total`). Without orders: "No orders yet" and "Browse the range".
+
+| Room of the list | A row |
+| --- | --- |
+| Under 43.75 rem | The pictures, the number over its date and count, and the total in one line; the chips under them |
+| From 43.75 rem | One line: pictures, number and date, the chips, the count, the total, an arrow |
+
+The list is the container the row measures, so the latest orders of the overview, which stand in a column, keep the narrow shape on a wide screen.
 
 ### The page of an order
 
-`OrderBody` in `src/components/account/order-detail.tsx`, in this order:
+`OrderBody` in `src/components/account/order-detail.tsx`. The blocks stand on the page without boxes, each under a small bold headline (owner, 2026-12-25: design A01; panes of glass until then). Where the page's column is at least 53.75 rem wide they stand in two columns: on the left the progress, the items, the address, the returns, the problems and the review; on the right, staying in view under the header while the left column scrolls, the payment, the bill, the documents and "Cancel order". Narrower, they are one column in the order of the left column, with the bill, the documents and "Cancel order" last, and the payment first while the order waits for it.
 
 | Block | Content |
 | --- | --- |
 | Head | The head of an account page ([account.md](account.md#the-head-of-a-page)): "All orders" (back), "Order RF-1084" with the status chips beside it, "Placed on …" |
 | Outcome | One alert when the customer comes back from the payment page, when the last attempt failed, or when the API cancelled the order because a product sold out; "Your order is cancelled." after cancelling here |
 | "Progress" | The timeline (below); "Track parcel" (opens the carrier's page in a new tab) when the order has `delivery.trackingUrl`; "Tracking number: …" when it has one |
-| "Payment" | Beside the progress from `xl`; first on smaller screens while the order waits for its payment |
-| "Items" | Per pack size: picture, name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe Foods" when the order has adjustments |
+| "Payment" | First in the right column; in one column the first block while the order waits for its payment |
+| "Items" | Rows between hairlines. Per pack size: a small picture (44 px; a parcel on a white tile without one), name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe Foods" when the order has adjustments |
 | "Bill" | The rows of `BillTotals` ([cart-and-bill.md](../business-logic/cart-and-bill.md)); when the final total differs or there are adjustments, the final bill under "Final bill after delivery" with "Agreed at your order" and the first total below; the boxes line |
 | "Delivery address" | The address as ordered, "Your note: …" when the order has one, "You accepted our terms on …" |
 | "Invoices and credit notes" (German: "Rechnungen und Korrekturen") | One row per document with its PDF, once the order has an invoice: the invoice, its credit notes, and the cancellation invoice of a paid order that was cancelled |
 | "Returns", "Problems", "Your review" | For a signed-in customer; see their documents |
-| "Cancel order" | A red button while the API allows it |
+| "Cancel order" | A button with a red outline while the API allows it |
 
 While the order loads, three grey blocks stand in its place. When the API has no such order (`ORDER_NOT_FOUND`) the page says "This order is gone." with "An order that was not paid is removed once it is cancelled." and "All orders". Any other failure shows "We could not load this page." with "Try again" (network failures, `429` and `502` to `504` are retried twice first).
 
@@ -45,7 +52,7 @@ While the order loads, three grey blocks stand in its place. When the API has no
 
 Built in the browser by `buildTimeline` (`src/features/orders/orders.ts`) from the status, the payment and the three times the order carries; the API gives customers no history.
 
-A step is done (a green tick), current (a halo, `aria-current="step"`), open (an empty ring) or a problem (red, with a cross).
+A step is done (a green tick), current (a halo, `aria-current="step"`), open (an empty ring) or a problem (red, with a cross). The marks are 22 px wide and stand on one thin line; the day of a step stands on a line of its own under its name.
 
 | Step | Shown as | Line under it |
 | --- | --- | --- |
@@ -160,7 +167,8 @@ guest        GET  /v1/store/guest/orders/{n}?token=…          order, payment a
 ## Behaviour
 
 - The cancel form is a `Sheet`: from the bottom on phones, from the right on larger screens ([design-system/components.md](../design-system/components.md)).
-- The two columns of progress and payment fold into one below `xl`, the bill and the address below `md`.
+- The two columns of the order page fold into one where the page's column is narrower than 53.75 rem (a container query on the account's column, so the sidebar's width counts: up to a window of some 1175 px).
+- The guest's order page has no frame around it; it gives its content the same measuring column, so the same two columns appear there.
 
 ## Not built
 
@@ -179,8 +187,8 @@ guest        GET  /v1/store/guest/orders/{n}?token=…          order, payment a
 | `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx` | The guest's order page: also reads `token` |
 | `src/components/account/order-list.tsx` | `useOrders`, the list, the empty state |
 | `src/components/account/order-detail.tsx` | The order page: timeline, items, bill, address, documents, cancelling |
-| `src/components/account/order-payment.tsx` | The payment panel, the outcome alerts, "Pay now" |
-| `src/components/account/order-bits.tsx` | Status chips, the address block, the order card, a document row with its download |
+| `src/components/account/order-payment.tsx` | The payment block, the outcome alerts, "Pay now" |
+| `src/components/account/order-bits.tsx` | Status chips, the address block, the row of an order (`OrderRow`), a document row with its download |
 | `src/components/account/invoice-list.tsx` | The invoices page |
 | `src/components/account/guest-order.tsx` | The guest's page: the token, its states |
 | `src/features/orders/orders.ts` | Cache keys, chip colours, `showsPaymentChip`, `buildTimeline` |

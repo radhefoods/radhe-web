@@ -14,7 +14,7 @@ Icons come from `lucide-react`, imported by name in the file that uses them (`im
 | 16 px | `size-4` | Beside a line of text: the promise at the end of the category bar, chevrons, arrows of links, the glyph of a status pill, the truck of the delivery estimate and the sign of a limit on the product page; the bell of the pill of "Notify me" on a card |
 | 17 px | `size-[1.0625rem]` | The icons of the tabs of the product page, from `lg` |
 | 18 px | `size-[18px]` or `size-[1.125rem]` | The heart of `WishlistButton` on a card and on a cart line, the bin of a cart line, the icon of a category in a menu of the header and in the search dropdown, the lock of "Buy now", the icon at the start of a field (`fieldIcon`), the icons and the arrow on the cover of the sign-in pages, the arrow of the way back to the top; on the product page minus and plus of the buying row, the arrow of "In your cart" and the arrow at the foot of "Delivery and payment" |
-| 19 px | `size-[1.1875rem]` | The icons of the entries in the sidebar of the account; the cart in the button of the product page's buying row and the check of "In your cart" |
+| 19 px | `size-[1.1875rem]` | The cart in the button of the product page's buying row and the check of "In your cart" |
 | 20 px | `size-5` | Inside buttons and round controls: close, the arrows of `Pagination` and of a row, the eye of a password field, the basket of a card; the glass of the search field; the icons of the figures of the account's overview; on the product page the arrows on the picture, the heart of the buying row and the icons in the medallions of "Delivery and payment" |
 | 22 px | `size-[1.375rem]` | The tools of the header: the heart, the person, the cart |
 | 24 px | `size-6` | The menu button, the tabs of the tab bar |

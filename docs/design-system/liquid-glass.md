@@ -52,7 +52,7 @@ The prism colours are in [README.md](README.md#prism-the-search-only).
 
 | Utility | Meant for | Used by |
 | --- | --- | --- |
-| `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account the sidebar from `lg`, the head of a page (`AccountHeading`) and the greeting of the overview, the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the empty checkout (`src/components/checkout/checkout-view.tsx`; "Who orders" and "Delivery address" stand on the page itself, without glass, since 2026-12-24), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
+| `glass` | The default panel | The pane of the footer (`src/components/shell/footer.tsx`), the slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account only the summary beside the problem report (the account stands on the page without glass since 2026-12-25, design A01), the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the empty checkout (`src/components/checkout/checkout-view.tsx`; "Who orders" and "Delivery address" stand on the page itself, without glass, since 2026-12-24), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
 | `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie notice, the phone bars of cart, checkout and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
 | `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the numbers of `Pagination`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
 | `glass-dark` | White text on dark | `Tooltip`, the dots of `HeroCarousel` |
@@ -89,7 +89,8 @@ Inside a glass panel, quiet tiles are translucent white without a blur of their 
 | The picture tile inside a card | `bg-white` | The same |
 | Pictures inside glass panels (cart line, checkout line, search entry, a line of the header's cart) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |
-| The thumb of a segmented control (the `pill` look of the language switch, the active tab, the chosen pack size of the product page, the open page in the row of pills of the account's navigation) | `bg-white` with a small shadow; in the sidebar of the account the open page is `bg-white/86` | The chosen item stands on the frosted track |
+| The thumb of a segmented control (the `pill` look of the language switch, the active tab, the chosen pack size of the product page) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
+| The open page of the account's navigation, the chosen list of a customer's wishlist | `bg-leaf-50` with the word in `leaf-700`; the list also inside one leaf line of 1.5 px | The account has no frosted track: the chosen entry is a tint on the page |
 
 Glass is for the chrome only. Too much of it is slow on phones and hard to read, which is why a list of cards is never a list of blurred panels.
 

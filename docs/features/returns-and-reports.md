@@ -31,8 +31,8 @@ The section "Returns" shows while the API says a return is possible (`order.retu
 
 | Part | Content |
 | --- | --- |
-| One row per pack size that can be returned | The picture (a parcel icon without one), the name, the size, "2 can be returned", and a stepper from 0 to that number |
-| A row with a quantity above 0 | Turns leaf-coloured and opens "Reason" (a list starting at "Please choose") and "What is wrong? (optional)", up to 500 characters |
+| One row per pack size that can be returned, between hairlines | The picture (a parcel icon without one), the name, the size, "2 can be returned", and a stepper from 0 to that number |
+| A row with a quantity above 0 | Lies on a faint leaf ground, without a border or ring around it (owner, 2026-12-25: design A01), and opens "Reason" (a list starting at "Please choose") and "What is wrong? (optional)", up to 500 characters; the two stand side by side where the page's column is at least 35 rem wide |
 | Under the rows | "Anything else we should know? (optional)", up to 1000 characters, and "Send the request" |
 
 When nothing can be returned the page says "Nothing of this order can be returned at the moment."; when it cannot be loaded, "We could not load this page." After sending, the customer is on the order page again, with the request under "Returns" as "Waiting for our answer".
@@ -43,14 +43,14 @@ On a delivered order the section "Problems" (`OrderIssues`) lists the reports ma
 
 ### Reporting a problem
 
-`ReportProblemView` in `src/components/account/report-problem-view.tsx`. The head shows "Report a problem", a chip with the days left ("You have 3 days left to report", "Today is the last day to report") and "Sorry something wasn't right. Tell us what happened and we sort it out, usually the same day." Then four numbered steps, with a summary card beside them from `lg` (it stays in view while the steps scroll) and below them otherwise.
+`ReportProblemView` in `src/components/account/report-problem-view.tsx`. The head shows "Report a problem", a chip with the days left ("You have 3 days left to report", "Today is the last day to report") and "Sorry something wasn't right. Tell us what happened and we sort it out, usually the same day." Then four numbered steps that stand on the page without boxes (owner, 2026-12-25: design A01), with a summary card beside them where the page's column is at least 56.25 rem wide (it stays in view while the steps scroll) and below them otherwise. The summary card is the one pane of glass of the page.
 
 | Step | Content |
 | --- | --- |
 | 1 "Which items had a problem?" | One row per delivered pack size: a checkbox, the picture, the name, the size and unit price, "3 delivered". A ticked row shows "Affected", a stepper from 1 to the delivered number, and "of 3". "Leave them unticked for a problem with the whole delivery." |
-| 2 "What went wrong?" | Six toggles, any number of them: "Damaged", "Missing item", "Wrong item", "Not fresh", "Arrived late", "Something else" |
+| 2 "What went wrong?" | Six toggles drawn as pills, any number of them: "Damaged", "Missing item", "Wrong item", "Not fresh", "Arrived late", "Something else". A chosen pill has one leaf border and a faint leaf ground, no ring |
 | 3 "Tell us a bit more" | A text of 10 to 2000 characters with a counter ("0 / 2000"), and "Add photos" ("JPEG, PNG or WebP · up to 5"). Each chosen photo shows as a thumbnail with a button to take it off |
-| 4 "How should we make it right?" | One of three: "Refund" ("To the payment method you used", preselected), "Replace in next delivery" ("With your next order"), "Just tell us" ("No refund needed") |
+| 4 "How should we make it right?" | One of three, as plain radio rows: "Refund" ("To the payment method you used", preselected), "Replace in next delivery" ("With your next order"), "Just tell us" ("No refund needed") |
 
 The summary card: "Order RF-1084", "Delivered 12 November 2026 · Berlin", "Items affected" (the chosen units, or "The whole delivery"), "Problems", "Item value" (only with items), "You would like", the button "Submit report" and "Radhe Foods looks at every report and answers by email." Under it "Your previous reports" when the order has some.
 
@@ -58,7 +58,7 @@ When the window has closed the page says "The time for reporting a problem with 
 
 ### The reports of the account
 
-"Your reports" with "Problems you reported after a delivery, and what came of them.": one card per report, newest first, in one request: "Report RF-1084-P1", the status chip, "Order RF-1084 · Reported on …", the problems and "2 items". Empty: "No reports. Fingers crossed it stays that way."
+"Your reports" with "Problems you reported after a delivery, and what came of them.": one row per report between hairlines, the whole row a link, newest first, in one request: "Report RF-1084-P1", the status chip, "Order RF-1084 · Reported on …", the problems and "2 items". Empty: "No reports. Fingers crossed it stays that way."
 
 ### The page of a report
 
@@ -141,9 +141,9 @@ a report       GET  /v1/store/issues/{issueNumber}
 ## Behaviour
 
 - The steppers are named for screen readers ("Units of Guava / Jamfal (500g) to return", "… affected").
-- The problems are toggle buttons (`aria-pressed`); the wish is a group of radio buttons drawn as cards.
+- The problems are toggle buttons (`aria-pressed`); the wish is a group of radio buttons, each a row with its hint.
 - On a phone the stepper of a report row takes a line of its own, and the summary card follows the steps.
-- The photo tile is a file input laid over a dashed box, so it takes the keyboard focus and opens the device's own picker.
+- "Add photos" is a file input laid over an outlined pill with a camera, so it takes the keyboard focus and opens the device's own picker.
 
 ## Not built
 

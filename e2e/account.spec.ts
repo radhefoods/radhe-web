@@ -39,7 +39,8 @@ test.describe("the account", () => {
     await expect(
       page.getByRole("link", { name: "Order RF-1086: €36.95" }),
     ).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(3);
+    // The four latest orders, each a row.
+    await expect(page.getByRole("article")).toHaveCount(4);
 
     await page.getByRole("link", { name: "All orders" }).click();
     await expect(page).toHaveURL(/\/en\/account\/orders$/);

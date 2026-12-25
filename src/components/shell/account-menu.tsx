@@ -48,7 +48,7 @@ export function Avatar({
   size = "sm",
 }: {
   customer: Pick<Customer, "firstName" | "lastName" | "email">;
-  /** 32 px in the header, 46 px in a panel, 64 px beside a greeting. */
+  /** 32 px in the header, 46 px in a panel, 56 px beside a greeting. */
   size?: "sm" | "lg" | "xl";
 }) {
   return (
@@ -57,7 +57,7 @@ export function Avatar({
       className={cn(
         "from-leaf-400 to-leaf-700 grid shrink-0 place-items-center rounded-full bg-linear-140 font-bold tracking-[0.02em] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]",
         size === "xl"
-          ? "size-16 text-[1.4375rem]"
+          ? "size-14 text-lg"
           : size === "lg"
             ? "size-[2.875rem] text-[0.9375rem]"
             : "size-8 text-xs",

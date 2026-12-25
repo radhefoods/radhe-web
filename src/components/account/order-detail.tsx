@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
@@ -53,10 +53,25 @@ import {
   usePaymentState,
   type PaymentReturn,
 } from "./order-payment";
-import { AccountHeading } from "./account-heading";
+import { AccountHeading, BackLink } from "./account-heading";
+import { Block, RowsSkeleton, Thumb, rows, sectionTitle } from "./account-ui";
 
-const sectionTitle = "font-display text-xl text-ink";
-const panel = "glass-strong rounded-2xl p-5";
+/*
+ * The page of one order (owner, 2026-12-25: design A01 "Hairline Sidebar"
+ * of the Account area lab). Nothing of it stands in a box: every part is a
+ * headline with what belongs to it, lists are rows between hairlines.
+ *
+ * With room (53.75 rem of the page's column, which is the container: the
+ * frame of the account gives it, and the guest's page brings its own) the
+ * parts stand in two columns: where the order is, what is in it, where it
+ * goes and what can be done about it on the left; the payment, the bill,
+ * the documents and the cancelling on the right, where they stay in view.
+ * With less room they stand in one column in that order; a payment that
+ * still waits comes first.
+ */
+
+/** A line the shop wrote: its answer to a return. */
+const quote = "py-0.5 pl-3.5 shadow-[inset_2px_0_0_var(--color-leaf-600)]";
 
 // --- Progress ----------------------------------------------------------------
 
@@ -104,44 +119,49 @@ function Timeline({
   };
 
   return (
-    <ol>
+    <ol className="grid">
       {steps.map((step, index) => {
         const last = index === steps.length - 1;
         const text = textOf(step);
         return (
           <li
             key={step.key}
-            className="relative grid grid-cols-[1.75rem_1fr] gap-3 pb-5 last:pb-0"
+            className="relative grid grid-cols-[1.375rem_minmax(0,1fr)] gap-3 pb-4 last:pb-0"
           >
+            {/* The line to the next step: leaf once this one is done. */}
             {!last && (
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute top-7 bottom-0 left-[0.8125rem] w-0.5",
-                  step.state === "done" ? "bg-leaf-600" : "bg-ink/10",
+                  "absolute top-[1.375rem] -bottom-0.5 left-2.5 w-0.5",
+                  step.state === "done" ? "bg-leaf-600" : "bg-line-strong",
                 )}
               />
             )}
             <span
               aria-hidden="true"
               className={cn(
-                "z-10 grid size-7 place-items-center rounded-full",
-                step.state === "done" && "leaf-gradient text-white",
-                // The current step is the one with the halo.
+                "relative grid size-[1.375rem] place-items-center rounded-full",
+                step.state === "done" && "bg-leaf-600 text-white",
+                // The current step: a leaf circle with a dot and a halo.
                 step.state === "current" &&
-                  "leaf-gradient ring-leaf-600/20 shadow-leaf ring-4",
-                step.state === "todo" && "border-ink/15 border-2 bg-white",
+                  "bg-canvas shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_0_0_5px_var(--color-leaf-50)]",
+                step.state === "todo" &&
+                  "bg-canvas shadow-[inset_0_0_0_2px_var(--color-line-strong)]",
                 step.state === "problem" && "bg-red-600 text-white",
               )}
             >
               {step.state === "done" && (
-                <Check className="size-4" strokeWidth={3} />
+                <Check className="size-3.5" strokeWidth={3} />
+              )}
+              {step.state === "current" && (
+                <span className="bg-leaf-600 size-2 rounded-full" />
               )}
               {step.state === "problem" && (
-                <X className="size-4" strokeWidth={3} />
+                <X className="size-3.5" strokeWidth={3} />
               )}
             </span>
-            <div className="min-w-0 pt-0.5">
+            <div className="min-w-0">
               <p
                 className={cn(
                   "leading-snug",
@@ -153,13 +173,12 @@ function Timeline({
                 aria-current={step.state === "current" ? "step" : undefined}
               >
                 {t(`timeline.${step.key}`)}
-                {step.at && (
-                  <span className="text-ink-muted font-normal">
-                    {" · "}
-                    {formatDate(step.at, locale)}
-                  </span>
-                )}
               </p>
+              {step.at && (
+                <p className="text-ink-muted text-sm">
+                  {formatDate(step.at, locale)}
+                </p>
+              )}
               {text && <p className="text-ink-muted text-sm">{text}</p>}
             </div>
           </li>
@@ -222,7 +241,7 @@ function CancelOrder({
       onOpenChange={setOpen}
       title={t("title", { orderNumber: order.orderNumber })}
       closeLabel={tCommon("close")}
-      trigger={<Button variant="danger">{t("button")}</Button>}
+      trigger={<Button variant="outline-danger">{t("button")}</Button>}
     >
       <form method="post" onSubmit={submit} className="flex flex-col gap-5">
         <p className="text-ink-muted">
@@ -258,11 +277,11 @@ function CancelOrder({
         </div>
         {error !== null && <ErrorAlert error={error} />}
         <div className="flex flex-col gap-3">
-          <Button type="submit" variant="danger" block loading={busy}>
+          <Button type="submit" variant="outline-danger" block loading={busy}>
             {t("confirm")}
           </Button>
           <Button
-            variant="secondary"
+            variant="outline"
             block
             disabled={busy}
             onClick={() => setOpen(false)}
@@ -277,7 +296,8 @@ function CancelOrder({
 
 // --- Returns -----------------------------------------------------------------
 
-function ReturnCard({
+/** One request to send products back: its state, its products, the answer. */
+function ReturnEntry({
   request,
   onChanged,
 }: {
@@ -290,8 +310,8 @@ function ReturnCard({
   const [error, setError] = useState<unknown>(null);
 
   return (
-    <li className="border-ink/8 flex flex-col gap-2 border-b py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <li className="grid justify-items-start gap-1 py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="font-bold">
           {t("number", { returnNumber: request.returnNumber })}
         </p>
@@ -302,7 +322,7 @@ function ReturnCard({
       <p className="text-ink-muted text-sm">
         {t("requestedOn", { date: formatDate(request.requestedAt, locale) })}
       </p>
-      <ul className="text-[0.9375rem]">
+      <ul>
         {request.items.map((item) => (
           <li key={item.variantId}>
             {t("itemLine", {
@@ -327,7 +347,7 @@ function ReturnCard({
         ))}
       </ul>
       {request.answer && (
-        <p className="ring-ink/6 rounded-xl bg-white/70 px-3.5 py-2.5 text-[0.9375rem] ring-1">
+        <p className={cn(quote, "mt-1")}>
           <span className="font-bold">{t("answer")}:</span> {request.answer}
         </p>
       )}
@@ -340,7 +360,8 @@ function ReturnCard({
         <Button
           variant="quiet"
           size="sm"
-          className="self-start"
+          // The word stands on the edge of the text above it.
+          className="-ml-3"
           loading={busy}
           onClick={async () => {
             setBusy(true);
@@ -421,10 +442,9 @@ export function OrderDetailView({
   }
   if (!order) {
     return (
-      <div className="space-y-4" aria-hidden="true">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-48 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+      <div className="grid gap-5" aria-hidden="true">
+        <Skeleton className="h-9 w-72 max-w-full rounded-sm" />
+        <RowsSkeleton count={4} />
       </div>
     );
   }
@@ -522,23 +542,19 @@ export function OrderBody({
             : t("boxes.mixed", boxes);
   const documents = documentsQuery.data ?? [];
   const returns = returnsQuery.data?.items ?? [];
-  const backLink =
-    "hover:text-ink text-ink-muted -ml-2 flex min-h-10 items-center gap-1 self-start rounded-full py-1 pr-3 pl-1.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-white/60";
+  // The two columns of a wide page. In a narrow one their parts stand in
+  // one column, one after the other (`contents`).
+  const column =
+    "contents @[53.75rem]:grid @[53.75rem]:min-w-0 @[53.75rem]:content-start @[53.75rem]:gap-7";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid min-w-0 gap-5">
       <AccountHeading
         back={
           guest ? (
-            <Link href="/" className={backLink}>
-              <ChevronLeft aria-hidden="true" className="size-5" />
-              {t("guest.backToShop")}
-            </Link>
+            <BackLink href="/">{t("guest.backToShop")}</BackLink>
           ) : (
-            <Link href="/account/orders" className={backLink}>
-              <ChevronLeft aria-hidden="true" className="size-5" />
-              {t("back")}
-            </Link>
+            <BackLink href="/account/orders">{t("back")}</BackLink>
           )
         }
         title={t("orderNumber", { orderNumber: order.orderNumber })}
@@ -561,296 +577,287 @@ export function OrderBody({
       />
       {justCancelled && <Alert tone="good">{t("cancel.done")}</Alert>}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
-        <section aria-labelledby="order-progress" className={panel}>
-          <h2 id="order-progress" className={cn(sectionTitle, "mb-4")}>
-            {t("timeline.title")}
-          </h2>
-          <Timeline order={order} deliveryEstimate={deliveryEstimate} />
-          {order.delivery.trackingUrl && (
-            <a
-              href={order.delivery.trackingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                buttonStyles({ variant: "secondary", size: "sm" }),
-                "mt-4",
-              )}
-            >
-              {t("track")}
-              <ExternalLink aria-hidden="true" className="size-4" />
-            </a>
-          )}
-          {order.delivery.trackingNumber && (
-            <p className="text-ink-muted mt-2 text-sm">
-              {t("trackingNumber")}: {order.delivery.trackingNumber}
-            </p>
-          )}
-        </section>
-
-        <PaymentPanel order={order} state={paymentState} access={access} />
-      </div>
-
-      <section aria-labelledby="order-items" className={panel}>
-        <h2 id="order-items" className={cn(sectionTitle, "mb-2")}>
-          {t("itemsTitle")}
-        </h2>
-        <ul className="divide-ink/8 divide-y">
-          {order.items.map((item) => (
-            <li key={item.variantId} className="flex gap-4 py-3.5">
-              {item.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={item.imageUrl}
-                  alt=""
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="ring-ink/6 size-16 shrink-0 rounded-lg bg-white object-contain p-1 ring-1"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="font-bold">{formatProductName(item.name)}</p>
-                <p className="text-ink-muted text-sm tabular-nums">
-                  {formatPackSize(item.packSize)} · {item.quantity} ×{" "}
-                  {formatMoney(item.unitPrice, locale)}
-                  {/* A size that was reduced: the regular price next to it. */}
-                  {item.regularUnitPrice !== null && (
-                    <>
-                      {" "}
-                      <span className="sr-only">
-                        {tProduct("regularPrice")}:
-                      </span>
-                      <s className="text-ink-subtle">
-                        {formatMoney(item.regularUnitPrice, locale)}
-                      </s>
-                    </>
-                  )}
-                </p>
-                {delivered && item.deliveredQuantity !== item.quantity && (
-                  <p className="text-wheat-800 text-sm font-semibold">
-                    {t("deliveredQuantity", {
-                      delivered: item.deliveredQuantity,
-                      ordered: item.quantity,
-                    })}
-                  </p>
+      <div className="grid items-start gap-x-12 gap-y-7 @[53.75rem]:grid-cols-[minmax(0,1.25fr)_minmax(17rem,0.75fr)]">
+        <div className={column}>
+          <Block title={t("timeline.title")} titleId="order-progress">
+            <Timeline order={order} deliveryEstimate={deliveryEstimate} />
+            {(order.delivery.trackingUrl || order.delivery.trackingNumber) && (
+              <p className="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm">
+                {order.delivery.trackingUrl && (
+                  <a
+                    href={order.delivery.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    <ExternalLink aria-hidden="true" className="size-4" />
+                    {t("track")}
+                  </a>
                 )}
-                {item.returnedQuantity > 0 && (
-                  <p className="text-wheat-800 text-sm font-semibold">
-                    {t("returnedQuantity", { count: item.returnedQuantity })}
-                  </p>
-                )}
-              </div>
-              <p className="shrink-0 font-bold tabular-nums">
-                {formatMoney(
-                  delivered ? item.finalLineTotal : item.lineTotal,
-                  locale,
+                {order.delivery.trackingNumber && (
+                  <span className="text-ink-muted">
+                    {t("trackingNumber")}: {order.delivery.trackingNumber}
+                  </span>
                 )}
               </p>
-            </li>
-          ))}
-        </ul>
-        {order.adjustments.length > 0 && (
-          <div className="ring-ink/6 mt-2 rounded-xl bg-white/70 px-3.5 py-3 text-sm ring-1">
-            <p className="font-bold">{t("adjustmentsTitle")}</p>
-            <ul>
-              {order.adjustments.map((adjustment, index) => (
-                <li key={index}>
-                  {t("adjustment", {
-                    sku: adjustment.sku,
-                    from: adjustment.to,
-                    to: adjustment.from,
-                  })}{" "}
-                  ({t(`adjustmentReason.${adjustment.reason}`)})
+            )}
+          </Block>
+
+          <Block title={t("itemsTitle")} titleId="order-items">
+            <ul className="divide-line grid divide-y">
+              {order.items.map((item) => (
+                <li
+                  key={item.variantId}
+                  className="flex items-center gap-3 py-2"
+                >
+                  <Thumb src={item.imageUrl} />
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <p className="font-bold">{formatProductName(item.name)}</p>
+                    <p className="text-ink-muted text-sm tabular-nums">
+                      {formatPackSize(item.packSize)} · {item.quantity} ×{" "}
+                      {formatMoney(item.unitPrice, locale)}
+                      {/* A size that was reduced: the regular price next to it. */}
+                      {item.regularUnitPrice !== null && (
+                        <>
+                          {" "}
+                          <span className="sr-only">
+                            {tProduct("regularPrice")}:
+                          </span>
+                          <s className="text-ink-subtle">
+                            {formatMoney(item.regularUnitPrice, locale)}
+                          </s>
+                        </>
+                      )}
+                    </p>
+                    {delivered && item.deliveredQuantity !== item.quantity && (
+                      <p className="text-wheat-800 text-sm font-semibold">
+                        {t("deliveredQuantity", {
+                          delivered: item.deliveredQuantity,
+                          ordered: item.quantity,
+                        })}
+                      </p>
+                    )}
+                    {item.returnedQuantity > 0 && (
+                      <p className="text-wheat-800 text-sm font-semibold">
+                        {t("returnedQuantity", {
+                          count: item.returnedQuantity,
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  <p className="shrink-0 font-semibold tabular-nums">
+                    {formatMoney(
+                      delivered ? item.finalLineTotal : item.lineTotal,
+                      locale,
+                    )}
+                  </p>
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-      </section>
+            {order.adjustments.length > 0 && (
+              <div className="bg-wheat-100 text-wheat-800 grid gap-1 rounded-sm px-3.5 py-3 text-sm">
+                <p className="font-bold">{t("adjustmentsTitle")}</p>
+                <ul>
+                  {order.adjustments.map((adjustment, index) => (
+                    <li key={index}>
+                      {t("adjustment", {
+                        sku: adjustment.sku,
+                        from: adjustment.to,
+                        to: adjustment.from,
+                      })}{" "}
+                      ({t(`adjustmentReason.${adjustment.reason}`)})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Block>
 
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <section aria-labelledby="order-bill" className={panel}>
-          <h2 id="order-bill" className={cn(sectionTitle, "mb-3")}>
-            {t("billTitle")}
-          </h2>
-          {changed && (
-            <p className="text-ink-muted mb-1 text-sm font-bold">
-              {t("billFinal")}
+          <Block title={t("addressTitle")} titleId="order-address">
+            <AddressBlock address={order.deliveryAddress} />
+            {order.note && (
+              <p>
+                <span className="font-bold">{t("noteTitle")}:</span>{" "}
+                {order.note}
+              </p>
+            )}
+            <p className="text-ink-muted text-[0.8125rem]">
+              {t("acceptedTerms", {
+                date: formatDate(order.acceptedTerms.at, locale),
+              })}
             </p>
-          )}
-          <BillTotals
-            totals={changed ? order.finalTotals : order.totals}
-            savings={orderSavingsOf(order.items, changed)}
-            discountCode={order.discount?.code ?? null}
-            coins={order.rewards?.coins ?? null}
-            freeDeliveryCode={freeDeliveryCode}
-            regularDeliveryFee={shipping?.regularFee}
-          />
-          {boxesLine && (
-            <p className="text-ink-muted mt-3 text-sm tabular-nums">
-              {boxesLine}
-            </p>
-          )}
-          {changed && (
-            <p className="text-ink-muted border-ink/8 mt-3 flex justify-between gap-4 border-t pt-3 text-sm tabular-nums">
-              <span>{t("billAgreed")}</span>
-              <span>{formatMoney(order.totals.total, locale)}</span>
-            </p>
-          )}
-        </section>
+          </Block>
 
-        <section aria-labelledby="order-address" className={panel}>
-          <h2 id="order-address" className={cn(sectionTitle, "mb-3")}>
-            {t("addressTitle")}
-          </h2>
-          <AddressBlock address={order.deliveryAddress} />
-          {order.note && (
-            <p className="mt-3">
-              <span className="font-bold">{t("noteTitle")}:</span> {order.note}
-            </p>
-          )}
-          <p className="text-ink-muted mt-3 text-sm">
-            {t("acceptedTerms", {
-              date: formatDate(order.acceptedTerms.at, locale),
-            })}
-          </p>
-        </section>
-      </div>
-
-      {documents.length > 0 && (
-        <section
-          id="order-documents"
-          aria-labelledby="order-documents-title"
-          className={cn(panel, "scroll-mt-28")}
-        >
-          <h2 id="order-documents-title" className={cn(sectionTitle, "mb-1")}>
-            {tDocuments("title")}
-          </h2>
-          <ul>
-            {documents.map((document) => (
-              <DocumentRow
-                key={document.id}
-                document={document}
-                pdfPath={calls.pdfPath(orderNumber, document.number)}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!guest && (order.returns.possible || returns.length > 0) && (
-        <section aria-labelledby="order-returns" className={panel}>
-          <h2 id="order-returns" className={cn(sectionTitle, "mb-3")}>
-            {tReturns("title")}
-          </h2>
-          {returns.length > 0 && (
-            <ul className="mb-4">
-              {returns.map((request) => (
-                <ReturnCard
-                  key={request.returnNumber}
-                  request={request}
-                  onChanged={() => {
-                    void returnsQuery.refetch();
-                    refetch();
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-          {order.returns.possible && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link
-                href={{
-                  pathname: "/account/orders/[orderNumber]/return",
-                  params: { orderNumber: order.orderNumber },
-                }}
-                className={buttonStyles({ variant: "secondary", size: "sm" })}
-              >
-                {tReturns("request")}
-              </Link>
-              {order.returns.until && (
-                <p className="text-ink-muted text-sm">
-                  {tReturns("possibleUntil", {
-                    date: formatDate(order.returns.until, locale),
-                  })}
-                </p>
+          {!guest && (order.returns.possible || returns.length > 0) && (
+            <Block title={tReturns("title")} titleId="order-returns">
+              {returns.length > 0 && (
+                <ul className="divide-line divide-y">
+                  {returns.map((request) => (
+                    <ReturnEntry
+                      key={request.returnNumber}
+                      request={request}
+                      onChanged={() => {
+                        void returnsQuery.refetch();
+                        refetch();
+                      }}
+                    />
+                  ))}
+                </ul>
               )}
+              {order.returns.possible && (
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+                  <Link
+                    href={{
+                      pathname: "/account/orders/[orderNumber]/return",
+                      params: { orderNumber: order.orderNumber },
+                    }}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    {tReturns("request")}
+                  </Link>
+                  {order.returns.until && (
+                    <p className="text-ink-muted text-sm">
+                      {tReturns("possibleUntil", {
+                        date: formatDate(order.returns.until, locale),
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
+            </Block>
+          )}
+
+          {!guest && delivered && <OrderIssues order={order} />}
+
+          {/* The one review of a delivered order (doc ORDER_REVIEWS). */}
+          {!guest && delivered && <OrderReview order={order} />}
+        </div>
+
+        <div
+          className={cn(column, "@[53.75rem]:top-header @[53.75rem]:sticky")}
+        >
+          <PaymentPanel order={order} state={paymentState} access={access} />
+
+          <Block title={t("billTitle")} titleId="order-bill">
+            {changed && (
+              <p className="text-ink-muted text-sm font-bold">
+                {t("billFinal")}
+              </p>
+            )}
+            <BillTotals
+              totals={changed ? order.finalTotals : order.totals}
+              savings={orderSavingsOf(order.items, changed)}
+              discountCode={order.discount?.code ?? null}
+              coins={order.rewards?.coins ?? null}
+              freeDeliveryCode={freeDeliveryCode}
+              regularDeliveryFee={shipping?.regularFee}
+            />
+            {boxesLine && (
+              <p className="text-ink-muted text-[0.8125rem] tabular-nums">
+                {boxesLine}
+              </p>
+            )}
+            {changed && (
+              <p className="text-ink-muted border-line flex justify-between gap-4 border-t pt-2.5 text-sm tabular-nums">
+                <span>{t("billAgreed")}</span>
+                <span>{formatMoney(order.totals.total, locale)}</span>
+              </p>
+            )}
+          </Block>
+
+          {documents.length > 0 && (
+            <Block
+              id="order-documents"
+              title={tDocuments("title")}
+              titleId="order-documents-title"
+              className="scroll-mt-28"
+            >
+              <ul className={rows}>
+                {documents.map((document) => (
+                  <DocumentRow
+                    key={document.id}
+                    document={document}
+                    pdfPath={calls.pdfPath(orderNumber, document.number)}
+                  />
+                ))}
+              </ul>
+            </Block>
+          )}
+
+          {order.canCancel && paymentState.status !== "cancelled" && (
+            <div>
+              <CancelOrder
+                order={order}
+                access={access}
+                onCancelled={(cancelled) => {
+                  void client.invalidateQueries({
+                    queryKey: orderPaymentQueryKey(orderNumber, calls.scope),
+                  });
+                  if (!guest) {
+                    void client.invalidateQueries({
+                      queryKey: ordersQueryKey(locale),
+                    });
+                    // The account's count of orders.
+                    void client.invalidateQueries({
+                      queryKey: OVERVIEW_QUERY_KEY,
+                    });
+                  }
+                  // An order given up unpaid is removed by the API (doc 9):
+                  // the account goes to its list, which no longer has it.
+                  if (!guest && cancelled.payment.paidAmount === 0) {
+                    client.removeQueries({
+                      queryKey: orderQueryKey(orderNumber, locale),
+                    });
+                    router.replace("/account/orders");
+                    return;
+                  }
+                  client.setQueryData(
+                    orderQueryKey(orderNumber, locale, calls.scope),
+                    cancelled,
+                  );
+                  // A paid order gets its cancellation invoice in a step after
+                  // the cancellation (backend invoices 1): the answer above is
+                  // from before it, so the documents and the credited amount
+                  // are asked for again.
+                  if (cancelled.payment.paidAmount > 0) {
+                    void client.invalidateQueries({
+                      queryKey: orderDocumentsQueryKey(
+                        orderNumber,
+                        calls.scope,
+                      ),
+                    });
+                    void client.invalidateQueries({
+                      queryKey: orderQueryKey(orderNumber, locale, calls.scope),
+                    });
+                  }
+                  setJustCancelled(true);
+                }}
+              />
             </div>
           )}
-        </section>
-      )}
-
-      {!guest && delivered && <OrderIssues order={order} className={panel} />}
-
-      {/* The one review of a delivered order (doc ORDER_REVIEWS). */}
-      {!guest && delivered && <OrderReview order={order} className={panel} />}
-
-      {order.canCancel && paymentState.status !== "cancelled" && (
-        <div>
-          <CancelOrder
-            order={order}
-            access={access}
-            onCancelled={(cancelled) => {
-              void client.invalidateQueries({
-                queryKey: orderPaymentQueryKey(orderNumber, calls.scope),
-              });
-              if (!guest) {
-                void client.invalidateQueries({
-                  queryKey: ordersQueryKey(locale),
-                });
-                // The account's count of orders.
-                void client.invalidateQueries({
-                  queryKey: OVERVIEW_QUERY_KEY,
-                });
-              }
-              // An order given up unpaid is removed by the API (doc 9):
-              // the account goes to its list, which no longer has it.
-              if (!guest && cancelled.payment.paidAmount === 0) {
-                client.removeQueries({
-                  queryKey: orderQueryKey(orderNumber, locale),
-                });
-                router.replace("/account/orders");
-                return;
-              }
-              client.setQueryData(
-                orderQueryKey(orderNumber, locale, calls.scope),
-                cancelled,
-              );
-              // A paid order gets its cancellation invoice in a step after
-              // the cancellation (backend invoices 1): the answer above is
-              // from before it, so the documents and the credited amount
-              // are asked for again.
-              if (cancelled.payment.paidAmount > 0) {
-                void client.invalidateQueries({
-                  queryKey: orderDocumentsQueryKey(orderNumber, calls.scope),
-                });
-                void client.invalidateQueries({
-                  queryKey: orderQueryKey(orderNumber, locale, calls.scope),
-                });
-              }
-              setJustCancelled(true);
-            }}
-          />
         </div>
-      )}
+      </div>
 
       {guest && (
         <section
           aria-labelledby="order-account"
-          className="glass flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between"
+          className="border-line flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
             <h2 id="order-account" className={sectionTitle}>
               {t("guest.accountTitle")}
             </h2>
-            <p className="text-ink-muted mt-1 text-[0.9375rem]">
+            <p className="text-ink-muted mt-1 max-w-[44rem]">
               {t("guest.accountText")}
             </p>
           </div>
           <Link
             href="/sign-up"
-            className={buttonStyles({ variant: "secondary", size: "sm" })}
+            className={buttonStyles({
+              variant: "outline",
+              size: "sm",
+              className: "shrink-0 self-start sm:self-auto",
+            })}
           >
             {t("guest.accountCta")}
           </Link>

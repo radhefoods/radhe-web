@@ -2,7 +2,8 @@
 
 import { Plus, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { quietDanger } from "@/components/account/account-ui";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField } from "@/components/ui/field";
@@ -168,19 +169,28 @@ function DeleteSheet({
 }
 
 /**
- * The lists of a customer on the wishlist page (doc 16.2): a chooser of
- * frosted pills with the count on each and a star on the default, "New
- * list" at its end; for the chosen list "Rename", "Make default" and
- * "Delete list". Up to 20 lists under names of the customer's own.
+ * The lists of a customer on the wishlist page (doc 16.2; owner,
+ * 2026-12-25: design A01 of the Account area lab): a chooser of pills with
+ * the count on each and a star on the default, the chosen one on a tint of
+ * leaf inside one leaf line, "New list" at its end as an outline; under it
+ * one line for the chosen list: its count, then "Rename", "Make default"
+ * and "Delete list" as quiet words. Up to 20 lists under names of the
+ * customer's own.
  */
 export function WishlistLists({
   lists,
   current,
   onChoose,
+  count,
+  more,
 }: {
   lists: WishlistSummary[];
   current: WishlistSummary;
   onChoose: (id: Id | null) => void;
+  /** Stands at the start of the list's line: how many products it holds. */
+  count?: ReactNode;
+  /** Stands at the end of the list's line, after its actions. */
+  more?: ReactNode;
 }) {
   const t = useTranslations("wishlist");
   const refresh = useWishlistsRefresh();
@@ -206,9 +216,9 @@ export function WishlistLists({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <nav aria-label={t("lists")}>
-        <ul className="glass-soft no-scrollbar -mx-4 flex gap-1 overflow-x-auto rounded-full p-1 sm:mx-0 sm:flex-wrap">
+    <div className="grid min-w-0 gap-3">
+      <nav aria-label={t("lists")} className="min-w-0">
+        <ul className="no-scrollbar -m-0.5 flex gap-2 overflow-x-auto p-0.5">
           {lists.map((list) => {
             const active = list.id === current.id;
             return (
@@ -218,10 +228,10 @@ export function WishlistLists({
                   aria-current={active ? "true" : undefined}
                   onClick={() => onChoose(list.isDefault ? null : list.id)}
                   className={cn(
-                    "ease-glass flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
+                    "ease-glass flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200",
                     active
-                      ? "text-leaf-700 bg-white shadow-[0_1px_2px_rgb(23_33_27/0.08),0_4px_12px_-4px_rgb(23_33_27/0.16)]"
-                      : "text-ink-muted hover:text-ink hover:bg-white/60",
+                      ? "bg-leaf-50 text-leaf-700 shadow-[inset_0_0_0_1.5px_var(--color-leaf-600)]"
+                      : "glass-soft text-ink hover:bg-white/85",
                   )}
                 >
                   {list.isDefault && (
@@ -231,7 +241,12 @@ export function WishlistLists({
                     />
                   )}
                   {list.name}
-                  <span className="text-ink-subtle text-xs tabular-nums">
+                  <span
+                    className={cn(
+                      "text-xs tabular-nums",
+                      !active && "text-ink-subtle",
+                    )}
+                  >
                     {list.count}
                   </span>
                 </button>
@@ -243,7 +258,7 @@ export function WishlistLists({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="text-leaf-700 hover:bg-leaf-50/80 ease-glass flex min-h-10 items-center gap-1 rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200"
+                className="text-leaf-700 hover:bg-ink/5 ease-glass flex min-h-11 items-center gap-1 rounded-full px-4 font-semibold whitespace-nowrap shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors duration-200"
               >
                 <Plus aria-hidden="true" className="size-4" />
                 {t("newList")}
@@ -253,36 +268,42 @@ export function WishlistLists({
         </ul>
       </nav>
 
-      <div
-        role="group"
-        aria-label={t("listActions")}
-        className="flex flex-wrap items-center gap-x-1 gap-y-1"
-      >
-        <Button variant="quiet" size="sm" onClick={() => setRenaming(true)}>
-          {t("rename")}
-        </Button>
-        {!current.isDefault && (
-          <Button
-            variant="quiet"
-            size="sm"
-            loading={busy}
-            onClick={() => void makeDefault()}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+        {count}
+        <div className="-mr-3 ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-1">
+          <div
+            role="group"
+            aria-label={t("listActions")}
+            className="flex flex-wrap items-center gap-x-1 gap-y-1"
           >
-            {t("makeDefault")}
-          </Button>
-        )}
-        <Button
-          variant="quiet"
-          size="sm"
-          className="text-red-600 hover:bg-red-50"
-          onClick={() => setDeleting(current)}
-        >
-          {t("deleteList")}
-        </Button>
-        {current.isDefault && (
-          <p className="text-ink-muted ml-2 text-sm">{t("defaultHint")}</p>
-        )}
+            <Button variant="quiet" size="sm" onClick={() => setRenaming(true)}>
+              {t("rename")}
+            </Button>
+            {!current.isDefault && (
+              <Button
+                variant="quiet"
+                size="sm"
+                loading={busy}
+                onClick={() => void makeDefault()}
+              >
+                {t("makeDefault")}
+              </Button>
+            )}
+            <Button
+              variant="quiet"
+              size="sm"
+              className={quietDanger}
+              onClick={() => setDeleting(current)}
+            >
+              {t("deleteList")}
+            </Button>
+          </div>
+          {more}
+        </div>
       </div>
+      {current.isDefault && (
+        <p className="text-ink-muted text-sm">{t("defaultHint")}</p>
+      )}
       {error !== null && <ErrorAlert error={error} />}
 
       {creating && (

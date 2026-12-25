@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Chip, type ChipTone } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMyRewards } from "@/features/account/rewards";
 import { api } from "@/lib/api/browser";
 import type { Locale } from "@/i18n/routing";
 import type { ReferralStatus } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
-import { CopyLink } from "./copy-link";
 import { AccountHeading } from "./account-heading";
+import { row, rows, RowsSkeleton, Section, smallCaps } from "./account-ui";
+import { CopyLink } from "./copy-link";
 
 export const REFERRAL_QUERY_KEY = ["account", "referral"] as const;
 
@@ -27,6 +27,11 @@ const STATUS_TONE: Record<ReferralStatus, ChipTone> = {
  * signed up with it and how many ordered, and the people themselves with
  * what became of each invitation. The coins an invitation brings come
  * from the program (REWARDS 8), while it is on.
+ *
+ * Two sections on the page, without boxes (owner, 2026-12-25: design A01):
+ * the code set large with the link to copy, and the invited as rows
+ * between hairlines. With room (56.25 rem of the page's column) the two
+ * stand side by side.
  */
 export function ReferralView() {
   const t = useTranslations("referral");
@@ -44,7 +49,7 @@ export function ReferralView() {
     : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading
         title={t("title")}
         section={tAccount("nav.referrals")}
@@ -58,25 +63,16 @@ export function ReferralView() {
           onRetry={() => void query.refetch()}
         />
       ) : !referral ? (
-        <div className="space-y-3" aria-hidden="true">
-          <Skeleton className="h-40 rounded-2xl" />
-          <Skeleton className="h-24 rounded-2xl" />
-        </div>
+        <RowsSkeleton className="h-20" />
       ) : (
-        <>
-          <section
-            aria-labelledby="referral-link"
-            className="glass-strong flex flex-col gap-3 rounded-2xl p-5"
-          >
-            <h2 id="referral-link" className="font-display text-ink text-xl">
-              {t("linkLabel")}
-            </h2>
-            <p className="text-ink-subtle text-xs font-bold tracking-[0.1em] uppercase">
-              {t("code")}
-            </p>
-            <p className="font-display text-ink -mt-2 text-3xl tracking-[0.14em]">
-              {referral.code}
-            </p>
+        <div className="grid gap-7 @[56.25rem]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @[56.25rem]:gap-x-12">
+          <Section title={t("linkLabel")} titleId="referral-link">
+            <div>
+              <p className={smallCaps}>{t("code")}</p>
+              <p className="text-ink text-2xl font-bold tracking-[0.22em] [overflow-wrap:anywhere] tabular-nums">
+                {referral.code}
+              </p>
+            </div>
             <CopyLink
               id="referral-link-field"
               link={referral.link}
@@ -84,39 +80,25 @@ export function ReferralView() {
               copy={t("copy")}
               copied={t("copied")}
             />
-            <p className="font-semibold">{t("counts", referral.counts)}</p>
+            <p className="text-ink-muted">{t("counts", referral.counts)}</p>
             {inviterCoins && (
-              <p className="text-ink-subtle text-xs">
+              <p className="text-ink-muted text-sm">
                 {t("note", { coins: inviterCoins })}
               </p>
             )}
-          </section>
+          </Section>
 
-          <section
-            aria-labelledby="referral-invitees"
-            className="flex flex-col gap-3"
-          >
-            <h2
-              id="referral-invitees"
-              className="font-display text-ink text-xl"
-            >
-              {t("invitees")}
-            </h2>
+          <Section title={t("invitees")} titleId="referral-invitees">
             {referral.invitees.length === 0 ? (
-              <div className="glass flex flex-col items-center gap-3 rounded-3xl px-6 py-12 text-center">
-                <span className="bg-leaf-50 text-leaf-700 grid size-14 place-items-center rounded-full">
-                  <Users aria-hidden="true" className="size-6" />
-                </span>
-                <p className="text-ink-muted max-w-md">{t("empty")}</p>
-              </div>
+              <p className="text-ink-muted max-w-[44rem]">{t("empty")}</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className={rows}>
                 {referral.invitees.map((invitee, index) => (
                   <li
                     key={`${invitee.registeredAt}-${index}`}
-                    className="glass-strong flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl p-4"
+                    className={cn(row, "flex-wrap justify-between gap-y-1.5")}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <p className="font-bold">
                         {invitee.name ?? t("deletedAccount")}
                       </p>
@@ -142,8 +124,8 @@ export function ReferralView() {
                 ))}
               </ul>
             )}
-          </section>
-        </>
+          </Section>
+        </div>
       )}
     </div>
   );

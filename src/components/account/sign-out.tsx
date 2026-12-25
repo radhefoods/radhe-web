@@ -1,6 +1,5 @@
 "use client";
 
-import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
@@ -8,11 +7,13 @@ import { useSignOut } from "@/features/session/sign-out";
 
 /**
  * Signs out: on this device, or (`everywhere`) on all devices. Afterwards
- * the home page is loaded afresh (`useSignOut`).
+ * the home page is loaded afresh (`useSignOut`). A hairline pill with its
+ * words alone, as the actions of the account's sections are (owner,
+ * 2026-12-25: design A01).
  */
 export function SignOutButton({
   everywhere = false,
-  variant = "secondary",
+  variant = "outline",
 }: {
   everywhere?: boolean;
   variant?: ButtonVariant;
@@ -28,7 +29,6 @@ export function SignOutButton({
         loading={busy}
         onClick={() => void signOut()}
       >
-        {!busy && <LogOut aria-hidden="true" className="size-4" />}
         {everywhere ? t("signOutAll") : t("signOut")}
       </Button>
       {error !== null && <ErrorAlert error={error} />}

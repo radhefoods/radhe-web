@@ -149,7 +149,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | `checkout` | `address`, `checkout`, `shipping` | The layout of the checkout |
 | `account` | `account`, `address`, `addressBook`, `documents`, `issues`, `orders`, `payment`, `profile`, `referral`, `returns`, `reviews`, `rewards`, `shipping` | The layout of the account; the guest order page |
 | `emailLinks` | `unsubscribe`, `stockAlertLinks` | The layout of the plain pages |
-| `wishlist` | `wishlist` | The wishlist page |
+| `wishlist` | `wishlist`, `account` (a customer's lists stand in the frame of the account, with its navigation) | The wishlist page |
 | `withdraw` | `withdraw` | The page "Withdraw from a contract", around its form |
 
 `clientMessages(messages, area)` answers the base namespaces plus those of the area. `AreaMessages` is a server component that wraps its children in a second `NextIntlClientProvider` with that selection, so inside it the base and the area are available, and outside it only the base. The other namespaces (`home`, `catalogue`, `footer`, `help`, `faq`, `blog`, `legal`, `staticLegal`, `notFound`, `site`) never reach the browser. A client component that uses a namespace its area does not carry shows a missing text; the test below catches that before a customer does.

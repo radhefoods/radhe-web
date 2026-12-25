@@ -1,24 +1,9 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Bell,
-  Coins,
-  FileText,
-  Gift,
-  Heart,
-  LayoutDashboard,
-  LogOut,
-  MapPin,
-  MessageSquareWarning,
-  Package,
-  Star,
-  User,
-  type LucideIcon,
-} from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Fragment, useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/shell/account-menu";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,101 +15,67 @@ import { useStockAlerts } from "@/features/stock-alerts/stock-alerts";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { parseReturnTo } from "@/lib/navigation/return-to";
+import { smallCaps } from "./account-ui";
 
 /**
- * The entries in their three groups, each with its icon and the count of
- * the overview it shows (doc 2), if any.
+ * The entries in their three groups, each with the count of the overview
+ * it shows (doc 2), if any.
  */
 const GROUPS = [
   {
     key: "shop",
     sections: [
-      { href: "/account", key: "overview", icon: LayoutDashboard, count: null },
-      {
-        href: "/account/orders",
-        key: "orders",
-        icon: Package,
-        count: "orders",
-      },
-      {
-        href: "/account/invoices",
-        key: "invoices",
-        icon: FileText,
-        count: "invoices",
-      },
-      { href: "/account/reviews", key: "reviews", icon: Star, count: null },
-      {
-        href: "/account/reports",
-        key: "reports",
-        icon: MessageSquareWarning,
-        count: "openIssues",
-      },
-      {
-        href: "/account/addresses",
-        key: "addresses",
-        icon: MapPin,
-        count: "addresses",
-      },
-      {
-        href: "/wishlist",
-        key: "wishlist",
-        icon: Heart,
-        count: "wishlistItems",
-      },
+      { href: "/account", key: "overview", count: null },
+      { href: "/account/orders", key: "orders", count: "orders" },
+      { href: "/account/invoices", key: "invoices", count: "invoices" },
+      { href: "/account/reviews", key: "reviews", count: null },
+      { href: "/account/reports", key: "reports", count: "openIssues" },
+      { href: "/account/addresses", key: "addresses", count: "addresses" },
+      { href: "/wishlist", key: "wishlist", count: "wishlistItems" },
     ],
   },
   {
     key: "rewards",
     sections: [
-      { href: "/account/coins", key: "coins", icon: Coins, count: null },
-      { href: "/account/referrals", key: "referrals", icon: Gift, count: null },
+      { href: "/account/coins", key: "coins", count: null },
+      { href: "/account/referrals", key: "referrals", count: null },
     ],
   },
   {
     key: "you",
     sections: [
-      { href: "/account/profile", key: "profile", icon: User, count: null },
-      {
-        href: "/account/notifications",
-        key: "notifications",
-        icon: Bell,
-        count: null,
-      },
+      { href: "/account/profile", key: "profile", count: null },
+      { href: "/account/notifications", key: "notifications", count: null },
     ],
   },
 ] as const satisfies readonly {
   key: string;
-  sections: readonly {
-    href: string;
-    key: string;
-    icon: LucideIcon;
-    count: string | null;
-  }[];
+  sections: readonly { href: string; key: string; count: string | null }[];
 }[];
 
-/* An entry: a pill in the row of phones and tablets, a line of the sidebar
-   from `lg`. The page that is open lies on white. */
+/* An entry: a word in the strip of phones and tablets, a line of the
+   sidebar from `lg`. The page that is open lies on a tint of leaf. */
 const entry =
-  "ease-glass flex min-h-10 w-full items-center gap-3 rounded-full px-4 text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 lg:min-h-[2.625rem] lg:rounded-[0.875rem] lg:px-3 lg:text-[0.90625rem]";
+  "ease-glass flex min-h-11 items-center gap-2.5 rounded-sm px-2.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,color] duration-200 lg:w-full lg:px-3";
+const resting = "text-ink-muted hover:bg-ink/5 hover:text-ink";
 
 /**
- * The frame of the account pages (owner, 2026-11-30: "Frosted Sidebar",
- * design 01 of the Glass System Lab). From `lg` a sidebar of frosted glass
- * stays in view beside the page: who is signed in, the pages of the
- * account in three groups with their icons and the counts of the overview,
- * and "Sign out" at its foot. Below `lg` the same entries are one row of
- * pills that scrolls sideways.
+ * The frame of the account pages (owner, 2026-12-25: design A01 "Hairline
+ * Sidebar" of the Account area lab; until then "Frosted Sidebar", design 01
+ * of the Glass System Lab). From `lg` a slim sidebar of plain words stays
+ * in view beside the page, without a box, a hairline at its edge: who is
+ * signed in, the pages of the account in three groups with the counts of
+ * the overview, and "Sign out" at its foot. Below `lg` the same entries are
+ * one strip under the header that scrolls sideways, and stays at the top of
+ * a phone's screen while the page moves.
  *
- * Everything in the account belongs to one customer and is read in the
- * browser, with the session cookies; a visitor without a session is sent
- * to sign in and comes back to the same page.
+ * The frame asks nobody to sign in: `AccountShell` does that for the pages
+ * of the account. The wishlist page, which visitors have too, puts a
+ * customer's lists into the frame itself.
  */
-export function AccountShell({ children }: { children: ReactNode }) {
+export function AccountFrame({ children }: { children: ReactNode }) {
   const t = useTranslations("account");
-  const client = useQueryClient();
-  const router = useRouter();
   const pathname = usePathname();
-  const params = useParams();
   const session = useSession({ force: true });
   // The counts beside the entries, as in the owner's reference (2026-11-01).
   const overview = useOverview().data;
@@ -150,6 +101,133 @@ export function AccountShell({ children }: { children: ReactNode }) {
     ),
   })).filter((group) => group.sections.length > 0);
 
+  // In the strip the open page may lie beyond the edge: bring it into view,
+  // sideways only, so the page itself does not move.
+  const strip = useRef<HTMLElement>(null);
+  const shown = groups.reduce((sum, group) => sum + group.sections.length, 0);
+  useEffect(() => {
+    const scroller = strip.current;
+    const open = scroller?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!scroller || !open || scroller.scrollWidth <= scroller.clientWidth) {
+      return;
+    }
+    const left =
+      open.offsetLeft - (scroller.clientWidth - open.offsetWidth) / 2;
+    scroller.scrollTo({ left: Math.max(0, left) });
+  }, [pathname, shown]);
+
+  return (
+    <div className="container-page grid gap-5 pb-10 sm:pb-12 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-12 lg:pt-8 lg:pb-16">
+      {/* What scrolls keeps a little room around its entries (the strip in
+          the nav, the sidebar here), so the outline of a focused entry is
+          not cut at its edge. */}
+      <div className="bg-canvas/84 lg:top-header sticky top-0 z-5 -mx-4 min-w-0 scrollbar-thin shadow-[0_1px_0_var(--color-line)] backdrop-blur-[20px] backdrop-saturate-150 sm:-mx-6 md:max-lg:static lg:z-auto lg:mx-0 lg:-my-2 lg:-ml-2 lg:grid lg:max-h-[calc(100dvh-var(--spacing-header)-0.5rem)] lg:gap-[1.125rem] lg:overflow-y-auto lg:bg-transparent lg:py-2 lg:pr-6 lg:pl-2 lg:shadow-[1px_0_0_var(--color-line)] lg:backdrop-filter-none">
+        {/* Who is signed in: the sidebar's head. */}
+        {customer && (
+          <div className="hidden min-w-0 items-center gap-3 px-3 lg:flex">
+            <Avatar customer={customer} size="lg" />
+            <p className="grid min-w-0 leading-[1.3]">
+              {name && <span className="truncate font-bold">{name}</span>}
+              <span className="text-ink-muted truncate text-[0.8125rem]">
+                {customer.email}
+              </span>
+            </p>
+          </div>
+        )}
+        <nav
+          ref={strip}
+          aria-label={t("navLabel")}
+          className="no-scrollbar relative flex min-w-0 items-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6 lg:flex-col lg:items-stretch lg:gap-[1.125rem] lg:overflow-visible lg:p-0"
+        >
+          {groups.map((group) => (
+            <div key={group.key} className="flex lg:grid">
+              {/* The name of a group: for the sidebar only. */}
+              <p
+                id={`account-nav-${group.key}`}
+                className={cn(smallCaps, "px-3 pb-1 max-lg:hidden")}
+              >
+                {t(`groups.${group.key}`)}
+              </p>
+              <ul
+                aria-labelledby={`account-nav-${group.key}`}
+                className="flex gap-0.5 lg:grid lg:gap-px"
+              >
+                {group.sections.map(({ href, key, count }) => {
+                  const active =
+                    href === "/account"
+                      ? pathname === "/account"
+                      : pathname.startsWith(href);
+                  const number = count && counts ? counts[count] : 0;
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          entry,
+                          active ? "bg-leaf-50 text-leaf-700" : resting,
+                        )}
+                      >
+                        <span className="min-w-0 truncate">
+                          {t(`nav.${key}`)}
+                        </span>
+                        {number > 0 && (
+                          <span
+                            className={cn(
+                              "text-xs font-bold tabular-nums lg:ml-auto",
+                              !active && "text-ink-subtle",
+                            )}
+                          >
+                            {number}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+          {customer && (
+            <button
+              type="button"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={() => void signOut()}
+              className={cn(entry, resting, "shrink-0")}
+            >
+              {busy && <Spinner className="size-4" />}
+              {t("signOut")}
+            </button>
+          )}
+        </nav>
+        {signOutError !== null && (
+          <div className="px-4 pb-2 sm:px-6 lg:p-0">
+            <ErrorAlert error={signOutError} />
+          </div>
+        )}
+      </div>
+      <div className="@container grid min-w-0 content-start gap-5 text-[0.9375rem]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The pages of the account in their frame. Everything in the account
+ * belongs to one customer and is read in the browser, with the session
+ * cookies; a visitor without a session is sent to sign in and comes back
+ * to the same page.
+ */
+export function AccountShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("account");
+  const client = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useParams();
+  const session = useSession({ force: true });
+
   // The page to come back to: the address pattern, with the order number
   // filled in where the page has one.
   const orderNumber =
@@ -169,115 +247,25 @@ export function AccountShell({ children }: { children: ReactNode }) {
   }, [session.status, unknown, router, here]);
 
   return (
-    <div className="container-page grid gap-[1.375rem] py-5 sm:py-6 lg:grid-cols-[18.25rem_minmax(0,1fr)] lg:items-start">
-      <div className="lg:glass lg:top-header min-w-0 scrollbar-thin lg:sticky lg:grid lg:max-h-[calc(100dvh-9.5rem)] lg:gap-2.5 lg:overflow-y-auto lg:rounded-[1.75rem] lg:px-3 lg:pt-4 lg:pb-3">
-        {/* Who is signed in: the sidebar's head. */}
-        {customer && (
-          <div className="border-ink/9 hidden items-center gap-3 border-b px-2 pt-1 pb-3.5 lg:flex">
-            <Avatar customer={customer} size="lg" />
-            <p className="grid min-w-0 leading-snug">
-              {name && (
-                <span className="truncate text-[0.96875rem] font-bold tracking-[-0.01em]">
-                  {name}
-                </span>
-              )}
-              <span className="text-ink-muted truncate text-[0.8125rem]">
-                {customer.email}
-              </span>
-            </p>
-          </div>
-        )}
-        <nav aria-label={t("navLabel")} className="min-w-0">
-          <ul className="glass-soft no-scrollbar -mx-4 flex gap-1 overflow-x-auto rounded-full p-1 sm:mx-0 lg:grid lg:gap-0.5 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-filter-none">
-            {groups.map((group) => (
-              <Fragment key={group.key}>
-                {/* The name of a group: for the sidebar only. */}
-                <li className="text-ink-subtle px-3 pt-3.5 pb-1.5 text-[0.6875rem] font-bold tracking-[0.1em] uppercase first:pt-1 max-lg:hidden">
-                  {t(`groups.${group.key}`)}
-                </li>
-                {group.sections.map(({ href, key, icon: Icon, count }) => {
-                  const active =
-                    href === "/account"
-                      ? pathname === "/account"
-                      : pathname.startsWith(href);
-                  const number = count && counts ? counts[count] : 0;
-                  return (
-                    <li key={href}>
-                      <Link
-                        href={href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          entry,
-                          active
-                            ? "text-ink bg-white font-semibold shadow-[0_1px_2px_rgb(23_33_27/0.08),0_4px_12px_-4px_rgb(23_33_27/0.16)] lg:bg-white/86 lg:shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_0_0_1px_rgb(255_255_255/0.6),0_10px_20px_-16px_rgb(23_33_27/0.5)]"
-                            : "text-ink-muted hover:text-ink hover:bg-white/60 lg:hover:bg-white/50",
-                        )}
-                      >
-                        <Icon
-                          aria-hidden="true"
-                          className={cn(
-                            "size-[1.1875rem] shrink-0 max-lg:hidden",
-                            active && "text-leaf-500",
-                          )}
-                        />
-                        <span className="min-w-0 flex-1 truncate">
-                          {t(`nav.${key}`)}
-                        </span>
-                        {number > 0 && (
-                          <span className="bg-ink/7 text-ink min-w-6 rounded-full px-[0.4375rem] py-px text-center text-xs font-bold tabular-nums">
-                            {number}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </Fragment>
-            ))}
-            {customer && (
-              <li className="lg:border-ink/9 lg:mt-2 lg:border-t lg:pt-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-busy={busy || undefined}
-                  onClick={() => void signOut()}
-                  className={cn(entry, "text-red-800 hover:bg-red-50")}
-                >
-                  {busy ? (
-                    <Spinner className="size-[1.1875rem] max-lg:hidden" />
-                  ) : (
-                    <LogOut
-                      aria-hidden="true"
-                      className="size-[1.1875rem] shrink-0 max-lg:hidden"
-                    />
-                  )}
-                  {t("signOut")}
-                </button>
-              </li>
-            )}
-          </ul>
-        </nav>
-        {signOutError !== null && <ErrorAlert error={signOutError} />}
-      </div>
-      <div className="grid min-w-0 gap-[1.125rem]">
-        {session.status === "customer" ? (
-          children
-        ) : unknown ? (
-          <ErrorAlert
-            error={session.error}
-            title={t("loadError")}
-            onRetry={() =>
-              void client.resetQueries({ queryKey: SESSION_QUERY_KEY })
-            }
-          />
-        ) : (
-          <div className="space-y-4" aria-hidden="true">
-            <Skeleton className="h-28 rounded-[1.75rem]" />
-            <Skeleton className="h-40 rounded-2xl" />
-            <Skeleton className="h-40 rounded-2xl" />
-          </div>
-        )}
-      </div>
-    </div>
+    <AccountFrame>
+      {session.status === "customer" ? (
+        children
+      ) : unknown ? (
+        <ErrorAlert
+          error={session.error}
+          title={t("loadError")}
+          onRetry={() =>
+            void client.resetQueries({ queryKey: SESSION_QUERY_KEY })
+          }
+        />
+      ) : (
+        <div className="grid gap-4" aria-hidden="true">
+          <Skeleton className="h-9 w-56 rounded-sm" />
+          <Skeleton className="h-16 rounded-sm" />
+          <Skeleton className="h-16 rounded-sm" />
+          <Skeleton className="h-16 rounded-sm" />
+        </div>
+      )}
+    </AccountFrame>
   );
 }

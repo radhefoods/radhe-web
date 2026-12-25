@@ -35,7 +35,9 @@ A review is written once. There is nothing to edit and nothing to delete.
 | Region | Content |
 | --- | --- |
 | "Orders you can review" | One row per delivered order without a review: its pictures, "Order RF-1084" (a link), "Delivered on … · 3 items", and the button "Write a review", which leads to the order page where the form is. Empty: "Nothing to review yet. Orders appear here once they were delivered." |
-| "Your reviews" | One card per review, whatever its status: the order, the chip, the stars, the words, "Written on …", the note of a rejection, the reply. Empty: "You have not written a review yet." |
+| "Your reviews" | One entry per review, whatever its status, a hairline between two of them: the order, the chip, the stars, the words, "Written on …", the note of a rejection, and the reply as a quote behind a leaf line. Empty: "You have not written a review yet." |
+
+Both regions stand on the page without boxes, as the whole account does (owner, 2026-12-25: design A01; [account.md](account.md)): the orders are rows between hairlines, and "Write a review" is the small leaf button of its row.
 
 Loading shows two grey rows; a failure of either list shows "We could not load this page." with "Try again".
 

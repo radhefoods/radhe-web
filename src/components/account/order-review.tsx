@@ -23,6 +23,7 @@ import { fieldProblems, hasErrorCode, isRetryable } from "@/lib/api/errors";
 import type { MyReview, OrderDetail, OrderReviewState } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
+import { Block } from "./account-ui";
 import { StarPicker } from "./star-picker";
 
 /**
@@ -32,6 +33,9 @@ import { StarPicker } from "./star-picker";
  * the review with its status (waiting for approval, published, not
  * published with the note) and the answer of Radhe Foods. Written once:
  * nothing to edit or delete. Nothing on an API without the route.
+ *
+ * A block of the order's page without a box (owner, 2026-12-25: design
+ * A01); the answer of Radhe Foods is a quote with a leaf line before it.
  */
 export function OrderReview({
   order,
@@ -62,13 +66,11 @@ export function OrderReview({
   }
 
   return (
-    <section
-      aria-labelledby="order-review"
-      className={cn("flex flex-col gap-3", className)}
+    <Block
+      title={t("sectionTitle")}
+      titleId="order-review"
+      className={className}
     >
-      <h2 id="order-review" className="font-display text-ink text-xl">
-        {t("sectionTitle")}
-      </h2>
       {state.review ? (
         <>
           {thanked && <Alert tone="good">{t("thanks")}</Alert>}
@@ -84,7 +86,7 @@ export function OrderReview({
           onAlreadyWritten={() => void query.refetch()}
         />
       )}
-    </section>
+    </Block>
   );
 }
 
@@ -98,8 +100,8 @@ function WrittenReview({
 }) {
   const t = useTranslations("reviews");
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <RatingStars
           average={review.rating}
           label={t("stars", { count: review.rating })}
@@ -109,8 +111,8 @@ function WrittenReview({
           {t(`status.${review.status}`)}
         </Chip>
       </div>
-      <p className="text-[0.9375rem] whitespace-pre-line">{review.text}</p>
-      <p className="text-ink-muted text-sm">
+      <p className="max-w-[44rem] whitespace-pre-line">{review.text}</p>
+      <p className="text-ink-muted text-[0.8125rem]">
         {t("writtenOn", { date: formatDate(review.writtenAt, locale) })}
       </p>
       {review.status === "rejected" && review.rejectionNote && (
@@ -119,11 +121,9 @@ function WrittenReview({
         </p>
       )}
       {review.reply && (
-        <div className="bg-leaf-50/70 ring-leaf-600/10 rounded-xl px-4 py-3 ring-1">
-          <p className="text-leaf-700 text-sm font-bold">{t("reply")}</p>
-          <p className="mt-1 text-[0.9375rem] whitespace-pre-line">
-            {review.reply.text}
-          </p>
+        <div className="max-w-[44rem] py-0.5 pl-3.5 shadow-[inset_2px_0_0_var(--color-leaf-600)]">
+          <p className="text-[0.8125rem] font-bold">{t("reply")}</p>
+          <p className="whitespace-pre-line">{review.reply.text}</p>
         </div>
       )}
     </div>
@@ -191,9 +191,9 @@ function ReviewForm({
       method="post"
       onSubmit={submit}
       noValidate
-      className="flex flex-col gap-4"
+      className="grid justify-items-start gap-3.5"
     >
-      <p className="text-ink-muted text-[0.9375rem]">{t("formIntro")}</p>
+      <p className="text-ink-muted max-w-[44rem]">{t("formIntro")}</p>
       <StarPicker
         name="review-rating"
         legend={t("rating")}
@@ -205,7 +205,7 @@ function ReviewForm({
         labelOf={(value) => t("stars", { count: value })}
         error={problems.rating}
       />
-      <div className="flex flex-col gap-1.5">
+      <div className="grid w-full gap-1.5">
         <label htmlFor="review-text" className="text-sm font-semibold">
           {t("text")}
         </label>
@@ -240,7 +240,7 @@ function ReviewForm({
         </p>
       </div>
       {error !== null && <ErrorAlert error={error} />}
-      <Button type="submit" className="self-start" loading={busy}>
+      <Button type="submit" loading={busy}>
         {t("submit")}
       </Button>
     </form>

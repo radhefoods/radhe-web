@@ -7,9 +7,9 @@ import { useState } from "react";
 import { AddressForm } from "@/components/checkout/address-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   addressToFormValues,
   toAddressInput,
@@ -18,12 +18,26 @@ import {
 import { ADDRESSES_QUERY_KEY } from "@/features/orders/orders";
 import { api } from "@/lib/api/browser";
 import type { Address, AddressList, Id } from "@/lib/api/types";
-import { AddressBlock } from "./order-bits";
 import { AccountHeading } from "./account-heading";
+import { quietDanger, rows, RowsSkeleton, smallCaps } from "./account-ui";
+import { AddressBlock } from "./order-bits";
 
 const ADDRESS_LIMIT = 10;
 
-/** The delivery addresses of the customer: add, change, delete, choose the standard. */
+/** The form of an address is as wide as its fields need, not as the page. */
+const formRoom = "max-w-[40rem]";
+
+/**
+ * The delivery addresses of the customer: add, change, delete, choose the
+ * standard.
+ *
+ * One list between hairlines (owner, 2026-12-25: design A01). With room
+ * (40 rem of the page's column) an address is one row: the address under
+ * the customer's own word for it, "Standard" where it is the one, and at
+ * the end what can be done with it, as quiet words. Narrower, the three
+ * stand one under the other. The form of an address opens in its row; the
+ * form of a new one below the list.
+ */
 export function AddressBook() {
   const t = useTranslations("addressBook");
   const tAddress = useTranslations("address");
@@ -71,7 +85,7 @@ export function AddressBook() {
     `${address.firstName} ${address.lastName}`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading
         title={t("title")}
         section={tAccount("nav.addresses")}
@@ -85,106 +99,103 @@ export function AddressBook() {
           onRetry={() => void query.refetch()}
         />
       ) : !addresses ? (
-        <Skeleton className="h-40 rounded-lg" />
+        <RowsSkeleton count={2} className="h-28" />
       ) : (
-        <>
+        <div className="grid gap-4">
           {error !== null && <ErrorAlert error={error} />}
           {addresses.length === 0 && editing === null && (
-            <p className="glass text-ink-muted rounded-3xl px-6 py-10 text-center">
-              {t("empty")}
-            </p>
+            <p className="text-ink-muted">{t("empty")}</p>
           )}
 
-          <ul className="grid gap-3 md:grid-cols-2">
-            {addresses.map((address) =>
-              editing === address.id ? (
-                <li
-                  key={address.id}
-                  className="glass-strong rounded-2xl p-4 md:col-span-2"
-                >
-                  <AddressForm
-                    idPrefix={`address-${address.id}`}
-                    initial={addressToFormValues(address)}
-                    showDefault={!address.isDefault}
-                    onSave={save}
-                    onCancel={() => setEditing(null)}
-                  />
-                </li>
-              ) : (
-                <li
-                  key={address.id}
-                  className="glass-strong flex flex-col gap-3 rounded-2xl p-4"
-                >
-                  <div className="flex items-start justify-between gap-3 text-[0.9375rem]">
-                    <div className="min-w-0">
+          {addresses.length > 0 && (
+            <ul className={rows}>
+              {addresses.map((address) =>
+                editing === address.id ? (
+                  <li key={address.id} className="py-4">
+                    <div className={formRoom}>
+                      <AddressForm
+                        idPrefix={`address-${address.id}`}
+                        initial={addressToFormValues(address)}
+                        showDefault={!address.isDefault}
+                        onSave={save}
+                        onCancel={() => setEditing(null)}
+                      />
+                    </div>
+                  </li>
+                ) : (
+                  <li
+                    key={address.id}
+                    className="grid min-w-0 content-start justify-items-start gap-2 py-4 @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto] @[40rem]:items-center @[40rem]:gap-4"
+                  >
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       {/* The customer's own word for it, as the title (doc 3). */}
                       {address.label && (
-                        <p className="text-ink-subtle mb-1 text-xs font-bold tracking-[0.1em] uppercase">
-                          {address.label}
-                        </p>
+                        <p className={smallCaps}>{address.label}</p>
                       )}
                       <AddressBlock address={address} />
                     </div>
                     {address.isDefault && (
-                      <span className="bg-leaf-50 text-leaf-700 ring-leaf-600/12 rounded-full px-2.5 py-1 text-xs font-bold ring-1">
+                      <Chip tone="leaf" className="@[40rem]:col-start-2">
                         {tAddress("default")}
-                      </span>
+                      </Chip>
                     )}
-                  </div>
-                  <div className="mt-auto flex flex-wrap gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      aria-label={tAddress("editNamed", {
-                        name: nameOf(address),
-                      })}
-                      onClick={() => setEditing(address.id)}
-                    >
-                      {tAddress("edit")}
-                    </Button>
-                    {!address.isDefault && (
+                    {/* The words stand flush with the address: the room
+                        around a quiet word is drawn back. */}
+                    <div className="-ml-3 flex flex-wrap gap-0.5 @[40rem]:col-start-3 @[40rem]:-mr-3 @[40rem]:ml-0 @[40rem]:justify-end">
                       <Button
                         variant="quiet"
                         size="sm"
-                        loading={busy === address.id}
-                        // One change at a time: every answer is the whole
-                        // list, and two on their way could arrive in the
-                        // wrong order.
-                        disabled={busy !== null}
-                        aria-label={t("makeDefaultNamed", {
+                        aria-label={tAddress("editNamed", {
                           name: nameOf(address),
                         })}
+                        onClick={() => setEditing(address.id)}
+                      >
+                        {tAddress("edit")}
+                      </Button>
+                      {!address.isDefault && (
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          loading={busy === address.id}
+                          // One change at a time: every answer is the whole
+                          // list, and two on their way could arrive in the
+                          // wrong order.
+                          disabled={busy !== null}
+                          aria-label={t("makeDefaultNamed", {
+                            name: nameOf(address),
+                          })}
+                          onClick={() =>
+                            void act(address.id, () =>
+                              api.setDefaultAddress(address.id),
+                            )
+                          }
+                        >
+                          {t("makeDefault")}
+                        </Button>
+                      )}
+                      <Button
+                        variant="quiet"
+                        size="sm"
+                        className={quietDanger}
+                        disabled={busy !== null}
+                        aria-label={t("deleteNamed", { name: nameOf(address) })}
                         onClick={() =>
                           void act(address.id, () =>
-                            api.setDefaultAddress(address.id),
+                            api.deleteAddress(address.id),
                           )
                         }
                       >
-                        {t("makeDefault")}
+                        {t("delete")}
                       </Button>
-                    )}
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      className="text-red-600 hover:bg-red-50"
-                      disabled={busy !== null}
-                      aria-label={t("deleteNamed", { name: nameOf(address) })}
-                      onClick={() =>
-                        void act(address.id, () =>
-                          api.deleteAddress(address.id),
-                        )
-                      }
-                    >
-                      {t("delete")}
-                    </Button>
-                  </div>
-                </li>
-              ),
-            )}
-          </ul>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
 
           {editing === "new" ? (
-            <div className="glass-strong rounded-2xl p-4">
+            <div className={formRoom}>
               <AddressForm
                 idPrefix="address-new"
                 showDefault={addresses.length > 0}
@@ -197,16 +208,16 @@ export function AddressBook() {
           ) : (
             editing === null && (
               <Button
-                variant="secondary"
-                className="self-start"
+                variant="outline"
+                className="justify-self-start"
                 onClick={() => setEditing("new")}
               >
-                <Plus aria-hidden="true" className="size-5" />
+                <Plus aria-hidden="true" className="size-4" />
                 {tAddress("add")}
               </Button>
             )
           )}
-        </>
+        </div>
       )}
     </div>
   );

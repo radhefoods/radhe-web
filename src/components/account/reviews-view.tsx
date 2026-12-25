@@ -6,7 +6,6 @@ import { RatingStars } from "@/components/reviews/rating-stars";
 import { buttonStyles } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   MY_REVIEWS_QUERY_KEY,
   REVIEWABLE_QUERY_KEY,
@@ -16,10 +15,17 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import type { MyReview, OrderSummary } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { AccountHeading } from "./account-heading";
-
-const panel = "glass-strong rounded-2xl p-4 sm:p-5";
+import {
+  row,
+  rows,
+  RowsSkeleton,
+  Section,
+  textLink,
+  Thumbs,
+} from "./account-ui";
 
 /** The link to an order, as the rows name it. */
 function OrderLink({ orderNumber }: { orderNumber: string }) {
@@ -30,94 +36,87 @@ function OrderLink({ orderNumber }: { orderNumber: string }) {
         pathname: "/account/orders/[orderNumber]",
         params: { orderNumber },
       }}
-      className="text-leaf-700 rounded-xs text-lg font-bold underline-offset-4 hover:underline"
+      className={cn(textLink, "font-bold")}
     >
       {t("orderNumber", { orderNumber })}
     </Link>
   );
 }
 
-/** A delivered order without a review: its pictures, its date, and the way to the form. */
+/**
+ * A delivered order without a review, as one row: its pictures, the order
+ * with its date, and the way to the form. Where the row is too narrow for
+ * all three, the button stands under the order.
+ */
 function ReviewableOrder({ order }: { order: OrderSummary }) {
   const t = useTranslations("reviews");
   const locale = useLocale() as Locale;
   return (
-    <li className={panel}>
-      <div className="flex flex-wrap items-center gap-4">
-        <ul className="flex -space-x-2" aria-hidden="true">
-          {order.preview.map(
-            (item, index) =>
-              item.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={index}
-                  src={item.imageUrl}
-                  alt=""
-                  width={44}
-                  height={44}
-                  loading="lazy"
-                  className="bg-mist size-11 rounded-lg border-2 border-white object-cover shadow-[0_1px_3px_rgb(23_33_27/0.1)]"
-                />
-              ),
-          )}
-        </ul>
-        <div className="min-w-0 flex-1">
+    <li className={cn(row, "flex-wrap gap-y-2.5")}>
+      <Thumbs
+        pictures={order.preview.slice(0, 3).map((item) => item.imageUrl)}
+      />
+      <div className="flex min-w-36 flex-1 flex-col">
+        <p>
           <OrderLink orderNumber={order.orderNumber} />
-          <p className="text-ink-muted text-sm">
-            {order.delivery.deliveredAt &&
-              t("deliveredOn", {
-                date: formatDate(order.delivery.deliveredAt, locale),
-              })}
-            {" · "}
-            {t("itemCount", { count: order.itemCount })}
-          </p>
-        </div>
-        <Link
-          href={{
-            pathname: "/account/orders/[orderNumber]",
-            params: { orderNumber: order.orderNumber },
-          }}
-          className={buttonStyles({ variant: "secondary", size: "sm" })}
-        >
-          {t("write")}
-        </Link>
+        </p>
+        <p className="text-ink-muted text-sm">
+          {order.delivery.deliveredAt &&
+            t("deliveredOn", {
+              date: formatDate(order.delivery.deliveredAt, locale),
+            })}
+          {" · "}
+          {t("itemCount", { count: order.itemCount })}
+        </p>
       </div>
+      <Link
+        href={{
+          pathname: "/account/orders/[orderNumber]",
+          params: { orderNumber: order.orderNumber },
+        }}
+        className={buttonStyles({ size: "sm", className: "shrink-0" })}
+      >
+        {t("write")}
+      </Link>
     </li>
   );
 }
 
-/** One of the customer's reviews with its status, the note, the answer. */
+/**
+ * One of the customer's reviews: the order, the stars with the status, the
+ * words, the note of a review that was not published, and the answer of
+ * Radhe Foods as a quote behind a leaf line.
+ */
 function WrittenReview({ review }: { review: MyReview }) {
   const t = useTranslations("reviews");
   const locale = useLocale() as Locale;
   return (
-    <li className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <li className="grid justify-items-start gap-1.5 py-3.5">
+      <p>
         <OrderLink orderNumber={review.orderNumber} />
+      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <RatingStars
+          average={review.rating}
+          label={t("stars", { count: review.rating })}
+        />
         <Chip tone={REVIEW_STATUS_TONE[review.status]}>
           {t(`status.${review.status}`)}
         </Chip>
       </div>
-      <RatingStars
-        average={review.rating}
-        label={t("stars", { count: review.rating })}
-        className="mt-2"
-      />
-      <p className="mt-2 text-[0.9375rem] whitespace-pre-line">{review.text}</p>
-      <p className="text-ink-muted mt-2 text-sm">
+      <p className="max-w-[44rem] whitespace-pre-line">{review.text}</p>
+      <p className="text-ink-muted text-[0.8125rem]">
         {t("writtenOn", { date: formatDate(review.writtenAt, locale) })}
       </p>
       {review.status === "rejected" && review.rejectionNote && (
-        <p className="mt-2 text-sm font-semibold text-red-800">
+        <p className="text-sm font-semibold text-red-800">
           {t("rejectionNote", { note: review.rejectionNote })}
         </p>
       )}
       {review.reply && (
-        <div className="bg-leaf-50/70 ring-leaf-600/10 mt-3 rounded-xl px-4 py-3 ring-1">
-          <p className="text-leaf-700 text-sm font-bold">{t("reply")}</p>
-          <p className="mt-1 text-[0.9375rem] whitespace-pre-line">
-            {review.reply.text}
-          </p>
+        <div className="mt-1 max-w-[44rem] py-0.5 pl-3.5 shadow-[inset_2px_0_0_var(--color-leaf-600)]">
+          <p className="text-[0.8125rem] font-bold">{t("reply")}</p>
+          <p className="whitespace-pre-line">{review.reply.text}</p>
         </div>
       )}
     </li>
@@ -130,6 +129,10 @@ function WrittenReview({ review }: { review: MyReview }) {
  * is, and the reviews written so far with their status (waiting for
  * approval, published, not published with the note) and the answer of
  * Radhe Foods. Written once: nothing to edit or delete.
+ *
+ * Two sections on the page, without boxes (owner, 2026-12-25: design A01):
+ * the orders as rows between hairlines, the reviews one under the other
+ * with a hairline above each.
  */
 export function ReviewsView() {
   const t = useTranslations("reviews");
@@ -149,7 +152,7 @@ export function ReviewsView() {
   const written = mine.data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading
         title={t("title")}
         section={tAccount("nav.reviews")}
@@ -166,52 +169,33 @@ export function ReviewsView() {
           }}
         />
       ) : !orders || !written ? (
-        <div className="space-y-3" aria-hidden="true">
-          <Skeleton className="h-24 rounded-2xl" />
-          <Skeleton className="h-24 rounded-2xl" />
-        </div>
+        <RowsSkeleton count={2} />
       ) : (
-        <>
-          <section
-            aria-labelledby="reviews-open"
-            className="flex flex-col gap-3"
-          >
-            <h2 id="reviews-open" className="font-display text-ink text-xl">
-              {t("reviewable")}
-            </h2>
+        <div className="grid gap-7">
+          <Section title={t("reviewable")} titleId="reviews-open">
             {orders.length === 0 ? (
-              <p className="glass text-ink-muted rounded-2xl px-5 py-6">
-                {t("nothingToReview")}
-              </p>
+              <p className="text-ink-muted">{t("nothingToReview")}</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className={rows}>
                 {orders.map((order) => (
                   <ReviewableOrder key={order.orderNumber} order={order} />
                 ))}
               </ul>
             )}
-          </section>
+          </Section>
 
-          <section
-            aria-labelledby="reviews-mine"
-            className="flex flex-col gap-3"
-          >
-            <h2 id="reviews-mine" className="font-display text-ink text-xl">
-              {t("mine")}
-            </h2>
+          <Section title={t("mine")} titleId="reviews-mine">
             {written.length === 0 ? (
-              <p className="glass text-ink-muted rounded-2xl px-5 py-6">
-                {t("noneYet")}
-              </p>
+              <p className="text-ink-muted">{t("noneYet")}</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="border-line divide-line divide-y border-t">
                 {written.map((review) => (
                   <WrittenReview key={review.id} review={review} />
                 ))}
               </ul>
             )}
-          </section>
-        </>
+          </Section>
+        </div>
       )}
     </div>
   );

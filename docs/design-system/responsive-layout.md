@@ -27,7 +27,7 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | `sm:container-page` | Edge to edge on phones, inside the page from `sm` | The hero carousel |
 | `max-w-[65.625rem]` | The slab of the sign-in pages (1050 px), in the middle of the page | `AuthPage` in `src/components/auth/auth-page.tsx` |
 | `max-w-xl` | A single card in the middle | The choice between sign-in and guest at the checkout |
-| `lg:grid-cols-[18.25rem_minmax(0,1fr)]` | The account: its sidebar and the page beside it | `AccountShell` in `src/components/account/account-shell.tsx` |
+| `lg:grid-cols-[13.5rem_minmax(0,1fr)]`, 3 rem apart | The account: its sidebar and the page beside it. The page's column is a container (`@container`): what stands in it widens by the column's room, `@[45rem]:` and the like, not by the window | `AccountFrame` in `src/components/account/account-shell.tsx` |
 | `md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)]` | The product page: the box of the pictures and, beside it, the column of the decision; the gap between them grows from 1.75 rem to 3 rem at `lg` and 4 rem at `xl` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 
 The body is a column of at least the height of the window (`flex min-h-dvh flex-col`), and `main` takes the room that is left (`flex-1`), so the footer stays at the foot of a short page.
@@ -116,7 +116,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | `Sheet` | From the bottom, at most `88dvh` high, with a grab handle | From the right, 26 rem wide, from `sm` |
 | Filters | Two buttons ("Filters", "Sort") that open one sheet | A row of pills with panels, from `md` |
 | Cart line | Picture and texts in the first row; stepper, total and the two buttons share the second | One row, every column aligned across lines (`grid-cols-subgrid`), from `sm` |
-| Account navigation | A row of pills that scrolls sideways, "Sign out" at its end | A sidebar of 18.25 rem with the customer's name, three groups, icons and "Sign out", from `lg` |
+| Account navigation | A strip of words from edge to edge that scrolls sideways, "Sign out" at its end; it stays at the top of a phone's screen | A sidebar of 13.5 rem without a box, a hairline at its edge, with the customer's name, three groups and "Sign out", from `lg` |
 | Sign-in pages | The form, and under it the cover as a short card | Two halves side by side, from `lg` |
 | Footer | The logo across the pane, "Shop" and "Help" side by side, "Legal" across with its links in two columns, the contact details one under the other | From `md` the three link lists side by side and the contact details two by two; five columns from `xl` |
 | Hero | Edge to edge | A rounded tile, from `sm` |
@@ -143,7 +143,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | The summary of the cart | `lg:sticky lg:top-header` | – |
 | The summary of the checkout | `lg:sticky lg:top-header` | – |
 | The side column of the report page | `lg:sticky lg:top-header` | – |
-| The sidebar of the account | `lg:sticky lg:top-header`; at most `calc(100dvh - 9.5rem)` high, more scrolls inside it | – |
+| The sidebar of the account | `lg:sticky lg:top-header`; at most `calc(100dvh - 8.25rem - 1.5rem)` high, more scrolls inside it | The strip of entries: `sticky top-0` below `md`, where the header scrolls away; it scrolls with the page from `md` to `lg`, where the header stays |
 
 The header that stays above them is, from `lg`, a first row of 4.75 rem (76 px), a hairline and the category bar of 3.125 rem (50 px): 127 px at the top of a page, and 115 px once the page is scrolled and the first row has drawn together to 4 rem (64 px). The announcement band above it (38 px) is not sticky. Between `md` and `lg` the sticky header is the logo's line and the search's line.
 

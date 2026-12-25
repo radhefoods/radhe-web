@@ -22,6 +22,7 @@ import type { OrderDetail, OrderStatus, PaymentBlock } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
+import { Block, textLink } from "./account-ui";
 
 // The payment of an order, and the way back from Stripe (doc 10). Stripe
 // sends the customer to the order page with `?payment=success` or
@@ -32,10 +33,7 @@ import { formatMoney } from "@/lib/format/money";
 /** What the address of the order page says about the way back. */
 export type PaymentReturn = "success" | "cancelled" | null;
 
-const panel = "glass-strong rounded-2xl p-5";
-const sectionTitle = "font-display text-xl text-ink";
-const link =
-  "text-leaf-700 flex items-center gap-1.5 self-start rounded-xs font-semibold underline underline-offset-4";
+const link = cn(textLink, "inline-flex items-center gap-1.5");
 
 /** After `?payment=success`: asked every few seconds, then more slowly. */
 const QUICK_MS = 3_000;
@@ -256,7 +254,7 @@ export function PaymentOutcome({
         <Link
           href="/cart"
           className={buttonStyles({
-            variant: "secondary",
+            variant: "outline",
             size: "sm",
             className: "mt-2",
           })}
@@ -300,7 +298,7 @@ export function PaymentOutcome({
       <Alert tone="info" title={t("pendingTitle")}>
         <p>{t("pendingText")}</p>
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           className="mt-2"
           loading={state.checking}
@@ -334,7 +332,10 @@ export function PaymentOutcome({
   return null;
 }
 
-/** The payment panel of the order page: status, method, documents, "Pay now". */
+/**
+ * The payment of the order page (owner, 2026-12-25: design A01): a block
+ * without a box, with the status, the method, the documents and "Pay now".
+ */
 export function PaymentPanel({
   order,
   state,
@@ -352,19 +353,13 @@ export function PaymentPanel({
   const paid = payment.status === "paid" || payment.status === "refunded";
 
   return (
-    <section
-      aria-labelledby="order-payment"
-      className={cn(
-        panel,
-        "flex flex-col gap-3",
-        // The one thing the customer has to do comes first on small screens.
-        waiting && "max-xl:order-first",
-      )}
+    <Block
+      title={t("title")}
+      titleId="order-payment"
+      // The one thing the customer has to do comes first where the page
+      // has one column (under 53.75 rem of it).
+      className={cn(waiting && "@max-[53.75rem]:order-first")}
     >
-      <h2 id="order-payment" className={sectionTitle}>
-        {t("title")}
-      </h2>
-
       {waiting && (
         <>
           <p className="flex flex-wrap items-baseline justify-between gap-3">
@@ -373,7 +368,7 @@ export function PaymentPanel({
               {formatMoney(payment.amount, locale)}
             </span>
           </p>
-          <p className="text-ink-muted text-[0.9375rem]">
+          <p className="text-ink-muted">
             {payment.status === "failed" ? t("failedText") : t("waitingText")}
           </p>
           <PayNowButton
@@ -385,8 +380,12 @@ export function PaymentPanel({
       )}
 
       {paid && (
-        <p className="text-leaf-700 flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">
-          <Check aria-hidden="true" className="size-5" strokeWidth={3} />
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+          <Check
+            aria-hidden="true"
+            className="text-leaf-600 size-4 shrink-0"
+            strokeWidth={3}
+          />
           {payment.paidAt &&
             t("paidOn", { date: formatDate(payment.paidAt, locale) })}
           {payment.method && (
@@ -413,22 +412,26 @@ export function PaymentPanel({
           })}
         </p>
       )}
-      {payment.invoice && (
-        <a href="#order-documents" className={link}>
-          {t("invoice", { number: payment.invoice.number })}
-        </a>
+      {(payment.invoice || payment.receiptUrl) && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {payment.invoice && (
+            <a href="#order-documents" className={link}>
+              {t("invoice", { number: payment.invoice.number })}
+            </a>
+          )}
+          {payment.receiptUrl && (
+            <a
+              href={payment.receiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={link}
+            >
+              {t("receipt")}
+              <ExternalLink aria-hidden="true" className="size-4" />
+            </a>
+          )}
+        </p>
       )}
-      {payment.receiptUrl && (
-        <a
-          href={payment.receiptUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={link}
-        >
-          {t("receipt")}
-          <ExternalLink aria-hidden="true" className="size-4" />
-        </a>
-      )}
-    </section>
+    </Block>
   );
 }

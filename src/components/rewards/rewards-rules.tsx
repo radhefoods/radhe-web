@@ -22,12 +22,20 @@ function percent(value: number, locale: Locale): string {
  * and minimums the admin set. A rule that is switched off is left out.
  * Used on the account's coins page and on the public "How it works"
  * page; renders on the server as well as in the browser.
+ *
+ * `look`: two panes of glass with an icon before each headline (`panes`,
+ * the public page), or two plain lists that stand on the page, their
+ * points in leaf (`plain`, the account, which has no boxes; owner,
+ * 2026-12-25: design A01). The plain lists stand side by side once their
+ * container is 38.75 rem wide.
  */
 export function RewardsRules({
   program,
+  look = "panes",
   className,
 }: {
   program: RewardsProgram;
+  look?: "panes" | "plain";
   className?: string;
 }) {
   const t = useTranslations("rewards");
@@ -112,17 +120,32 @@ export function RewardsRules({
     redeem.push(t("rules.expiry", { months: expiry.inactivityMonths }));
   }
 
-  const column = "glass flex flex-col gap-3 rounded-2xl p-5";
-  const heading = "flex items-center gap-2 text-lg font-bold";
+  const plain = look === "plain";
+  const column = plain
+    ? "flex flex-col gap-1"
+    : "glass flex flex-col gap-3 rounded-2xl p-5";
+  const heading = plain
+    ? "text-ink text-[0.9375rem] font-bold"
+    : "flex items-center gap-2 text-lg font-bold";
   const icon = "text-leaf-700 size-5 shrink-0";
-  const list =
-    "text-ink-muted flex list-disc flex-col gap-1.5 pl-5 text-[0.9375rem]";
+  const list = cn(
+    "text-ink-muted flex list-disc flex-col pl-5 text-[0.9375rem]",
+    plain ? "marker:text-leaf-600 gap-1" : "gap-1.5",
+  );
   return (
-    <div className={cn("grid gap-3 sm:grid-cols-2 sm:gap-4", className)}>
+    <div
+      className={cn(
+        "grid",
+        plain
+          ? "gap-x-10 gap-y-4 @[38.75rem]:grid-cols-2"
+          : "gap-3 sm:grid-cols-2 sm:gap-4",
+        className,
+      )}
+    >
       {earn.length > 0 && (
         <section className={column}>
           <h3 className={heading}>
-            <Sparkles aria-hidden="true" className={icon} />
+            {!plain && <Sparkles aria-hidden="true" className={icon} />}
             {t("rules.earnTitle")}
           </h3>
           <ul className={list}>
@@ -134,7 +157,7 @@ export function RewardsRules({
       )}
       <section className={column}>
         <h3 className={heading}>
-          <Coins aria-hidden="true" className={icon} />
+          {!plain && <Coins aria-hidden="true" className={icon} />}
           {t("rules.redeemTitle")}
         </h3>
         <ul className={list}>

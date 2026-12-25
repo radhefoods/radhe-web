@@ -24,9 +24,9 @@ The visible word is "Coins" in both languages.
 
 | Region | Content |
 | --- | --- |
-| The balance card | "Your balance" with `account.available` large and "coins"; "Earned in all" (`earnedTotal`); "Redeemed in all" (`redeemedTotal`); "Held by an unpaid order" (`reserved`) while above zero |
+| The balance | "Your balance" with `account.available` as a large figure (48 px) and "coins"; under it, as names beside their sums, "Earned in all" (`earnedTotal`), "Redeemed in all" (`redeemedTotal`) and "Held by an unpaid order" (`reserved`) while above zero. No card: the page stands without boxes (owner, 2026-12-25: design A01; [account.md](account.md)) |
 | Notes, each only in its case | "The coins program is paused at the moment. Your balance stays." (program off) · "Your coins expire on 2 May 2027." (`account.expiresAt`) · "After a credit, 12 coins more were taken back than you had. New coins make up for them first." (`account.balance` below zero) · "You can redeem from 200 coins on." (program on, `reason` is `below_min_coins`) · "Redeem your coins on the checkout page." (`canRedeem`) |
-| "How it works" | While the program is on: the rules in two cards, "Collect" and "Redeem" (below) |
+| "How it works" | While the program is on: the rules as two plain lists, "Collect" and "Redeem" (below), their points in leaf (`RewardsRules` with `look="plain"`; the public "How it works" page shows the same rules as two panes of glass) |
 | "History" | One row per movement, newest first, 20 at a time with "Load more": what it was, the day, "Held" while the coins are reserved by an unpaid order, and the coins with their sign (earned in green) |
 
 | State | What shows |
@@ -172,7 +172,7 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 - The box is a small form: Enter in the field redeems. The field is a number input with the numeric keyboard; its refusal is announced and tied to the field (`aria-invalid`, `aria-describedby`).
 - "Remove" is named "Remove the coins" for screen readers.
 - The box and the discount code share one compact field style (`compactInput` in `src/components/checkout/discount-code.tsx`).
-- The two rule cards stand side by side from `sm`.
+- On the public page the two rule panes stand side by side from `sm`. In the account the two lists stand side by side once the page's column is 38.75 rem wide; from 56.25 rem the balance stands left of the rules and the history runs under both.
 
 ## Not built
 

@@ -3,7 +3,15 @@ import { cn } from "@/lib/cn";
 import { Spinner } from "./spinner";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "quiet" | "wheat" | "ghost" | "pay" | "danger";
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "outline-danger"
+  | "quiet"
+  | "wheat"
+  | "ghost"
+  | "pay"
+  | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 /*
@@ -11,13 +19,20 @@ export type ButtonSize = "sm" | "md" | "lg";
  * and with a soft green glow that deepens on hover; the secondary is a
  * frosted white pill with the leaf word on it; quiet is text alone; wheat
  * and ghost stand on the dark band; pay is the deeper leaf; danger is a
- * white pill with a red word.
+ * white pill with a red word. The two outlines are pills without glass, a
+ * hairline around the leaf or the red word: the actions inside the lists
+ * and sections of the account, which stand on the page without a box
+ * (owner, 2026-12-25: design A01 "Hairline Sidebar").
  */
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "leaf-gradient text-white shadow-leaf hover:shadow-leaf-lg hover:brightness-[1.04]",
   secondary:
     "glass text-leaf-700 hover:bg-white/85 hover:text-leaf-800 hover:shadow-lift",
+  outline:
+    "text-leaf-700 shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-ink/5 hover:text-leaf-800",
+  "outline-danger":
+    "text-red-800 shadow-[inset_0_0_0_1px_rgb(191_60_29/0.24)] hover:bg-red-50/80",
   quiet: "px-3 text-leaf-700 hover:bg-leaf-50/80",
   // The one action on a dark band: the highlight, with dark text.
   wheat:

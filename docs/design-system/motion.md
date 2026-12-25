@@ -129,8 +129,8 @@ Autoplay waits while the pointer rests on the carousel, while something in it ha
 | A copy button of the footer's contact details | Whiter, its icon ink, 200 ms; after a copy a leaf-green tick for two seconds | `scale(0.9)` |
 | A button of a profile in the footer | Whiter, its mark leaf, and it rises 3 px, 200 ms | – |
 | The link on the cover of the sign-in pages | Whiter, and it rises 1 px, 200 ms | – |
-| A figure of the account's overview | Whiter, and it rises 2 px, 200 ms | – |
-| An entry of the account's navigation | A breath of white, the word in ink, 200 ms | – |
+| A figure of the account's overview, a row of the account that is a link (an order, a report) | A breath of grey (`ink` at 5 %), 200 ms; nothing rises (since 2026-12-25, design A01) | – |
+| An entry of the account's navigation | A breath of grey (`ink` at 5 %), the word in ink, 200 ms | – |
 | The chevron of a `details`, of a menu item, of a group | Turns 180° while open, 150 to 300 ms | – |
 
 A row's scroll box keeps vertical padding (taken back by a negative margin) so that a card that lifts is never cut.
@@ -144,7 +144,7 @@ Two faults made a product card shake under the pointer until 2026-12-20 (owner: 
 | The lift jumped instead of gliding | Tailwind 4 moves and sizes with the properties `translate` and `scale`; a transition that lists its properties by hand and named only `transform` (`transition-[box-shadow,transform]`) animated neither. Forty such lists in the shop, so every lift, every press and the entrance of the search dropdown were instant | Every hand-written list names `transform,translate,scale`. `src/components/motion.test.ts` reads the source and fails on a list that names `transform` alone |
 | A pointer resting on the lowest 4 px of a card flipped the hover with every frame | The lifted card no longer covered that strip, so the pointer was off the card, the card fell back under it, was hovered again, and so on | `hold-pointer` (`src/app/globals.css`): while the card is hovered, a strip as high as the lift (`--lift`, 4 px unless told) under its foot belongs to it (`::after`). The card must be positioned and must not clip what stands outside it, so the card of the blog rounds its picture itself instead of clipping the whole card |
 
-`hold-pointer` is on the product card, the category and brand card, the card of the blog, the cards of orders and reports (`--lift: 0.125rem`), the figures of the account's overview, the buttons of the profiles in the footer (`--lift: 3px`) and the tiles of the "not found" page. A thumbnail of the product page (2 px) clips its picture and has no such strip.
+`hold-pointer` is on the product card, the category and brand card, the card of the blog, the buttons of the profiles in the footer (`--lift: 3px`) and the tiles of the "not found" page. A thumbnail of the product page (2 px) clips its picture and has no such strip.
 
 **Worked example.** A card of 411 px stands with its foot at 600 px. The pointer rests at 598 px. Hovered, the card rises 4 px, its foot is at 596 px, and the strip from 596 to 600 px is the card's: the pointer is still on it, and the card rests. Moved to 601 px, the pointer is off the card and the strip, and the card comes down once.
 

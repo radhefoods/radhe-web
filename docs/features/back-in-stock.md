@@ -103,10 +103,13 @@ An entry "Notifications" in the group "Your details" of the account's navigation
 
 | State | What shows |
 | --- | --- |
-| Loading | The title, the line "You get one email as soon as a product you are waiting for can be ordered again." and three grey cards |
-| Nothing waits | A bell, "You are not waiting for any product." and the button "Browse the range" |
-| Requests | The product card of each pack size, newest first, as listings show it (its pill reads "We'll email you"); under each "Waiting since 26 November 2026" and "Cancel" |
-| A pack size left the shop | A quiet tile "No longer in the shop": "This product has left our range.", with the same line and "Cancel" |
+| Loading | The title, the line "You get one email as soon as a product you are waiting for can be ordered again." and three grey squares |
+| Nothing waits | Between two hairlines: "You are not waiting for any product." and the button "Browse the range" |
+| Requests | A grid of the pack sizes, newest first: two to a line, then three, four and five as the page's column grows, as the products of the wishlist. The four parts of a product (picture, name, price, request) share their rows with the neighbours' (a row subgrid), so the prices of a line stand at one height. Each stands on the page without a card (owner, 2026-12-25: design A01): the picture on a white square, the brand in small capitals, the name with the size as the way to its page, then one line with the price (the regular price crossed out beside a reduced one, the price per kilogram, litre or piece under it) and, at its end, the words "We'll email you". Under that "Waiting since 26 November 2026" and the quiet word "Cancel" |
+| A pack size can be ordered again while its request is still open | The shop's add button stands in the place of "We'll email you" |
+| A pack size left the shop | A quiet square "No longer in the shop": "This product has left our range.", with the same line and "Cancel" |
+
+"We'll email you" is plain text on this page (owner, 2026-12-25): no capsule, no ground, no border and no shadow around it. It stands at the end of the price's line on the price's baseline, in the quiet grey of a note, and goes under the price where a narrow card has no room for both. The words are not a control here; "Cancel" under them takes the request back. The heart of the wishlist and the badges of a listing's card are not on this page.
 | The list could not be read | "We could not load your notifications." with the error's sentence and a retry |
 
 While the shop does not offer the emails, the page is the shop's "not found" page, with that title. Like every page of the account it is put on the screen by the browser once the account's frame knows who is here: the address answers `200` with `noindex`, a visitor is sent to the sign-in first, and a signed-in customer reads "Page not found".

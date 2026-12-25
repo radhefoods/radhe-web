@@ -1,11 +1,13 @@
 # Account
 
-The pages of a signed-in customer: an overview of everything, the profile, and the saved delivery addresses, inside one frame with the account's navigation. Orders, returns, reports, reviews, coins and referrals have their pages in the same frame, under the same head, and their own documents.
+The pages of a signed-in customer: an overview of everything, the profile, and the saved delivery addresses, inside one frame with the account's navigation. Orders, returns, reports, reviews, coins, referrals and a customer's wishlist have their pages in the same frame, under the same head, and their own documents.
+
+The look of the whole account is the owner's choice of 2026-12-25: design A01 "Hairline Sidebar" of the Account area lab. The account stands on the page without boxes: a slim sidebar of plain words with a hairline at its edge, lists as rows between hairlines, sections as a headline and what belongs to it. Glass is kept for what floats (the summary beside the problem report). Every colour is a token of the theme ([design system](../design-system/README.md)); the shop has one look, light, and the account follows it.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-11-01 (the overview with its figures, labels on addresses, closing the account); the sidebar, the head of every page and the overview as it is 2026-11-30. The account area with orders, addresses and profile is older; the day is not recorded |
+| **Since** | 2026-11-01 (the overview with its figures, labels on addresses, closing the account); the look of every page as it is 2026-12-25 (design A01; from 2026-11-30 until then "Frosted Sidebar", panes of glass). The account area with orders, addresses and profile is older; the day is not recorded |
 | **Pages** | `/en/account` · `/de/konto`, `/en/account/profile` · `/de/konto/profil`, `/en/account/addresses` · `/de/konto/adressen` |
 | **Code** | `src/app/[locale]/(shop)/account`, `src/components/account`, `src/features/account`, `src/features/session/sign-out.ts`, `src/components/checkout/address-form.tsx`, `src/features/checkout/address-schema.ts` |
 | **API** | [Account](../api/endpoints.md#account), [Addresses](../api/endpoints.md#addresses) |
@@ -20,14 +22,14 @@ Who may open these pages and what a visitor without a session sees is in [authen
 
 ### The frame and its navigation
 
-`AccountShell` (`src/components/account/account-shell.tsx`) frames every page of the account. Nothing of the account is indexed.
+`AccountFrame` (`src/components/account/account-shell.tsx`) frames every page of the account; `AccountShell` in the same file is the frame with the question who is here, and stands around every page under `/account`. Nothing of the account is indexed.
 
 | Screen | The frame |
 | --- | --- |
-| From `lg` | A sidebar of frosted glass, 18.25 rem (292 px) wide, beside the page. From top to bottom: who is signed in (the initials on the leaf badge, the name, the email address), the navigation in three groups with an icon before each entry, and "Sign out" under a hairline |
-| Below `lg` | One row of pills above the page that scrolls sideways: the same entries with "Sign out" as the last, without the icons, the names of the groups and the customer's name |
+| From `lg` | A sidebar of plain words, 13.5 rem (216 px) wide, beside the page, 3 rem apart from it. It has no box and no glass: one hairline at its right edge. From top to bottom: who is signed in (the initials on the leaf badge, the name, the email address), the navigation in three groups under their names in small capitals, and "Sign out" as its last entry. No entry has an icon |
+| Below `lg` | One strip of words above the page that scrolls sideways: the same entries with "Sign out" as the last, without the names of the groups and the customer's name. The strip runs from edge to edge of the screen on the page's ground, blurred, with a hairline under it. On a phone it stays at the top of the screen while the page moves; the open page is brought into view in it |
 
-The entry of the open page lies on white; in the sidebar its icon is leaf.
+The entry of the open page lies on a tint of leaf (`leaf-50`) with its word in `leaf-700`; the others are quiet and take a faint ground under the pointer.
 
 | Group | Entry | Leads to | Number beside it |
 | --- | --- | --- | --- |
@@ -37,15 +39,15 @@ The entry of the open page lies on white; in the sidebar its icon is leaf.
 | | Reviews | `/account/reviews` ([reviews.md](reviews.md)) | – |
 | | Reports | `/account/reports` ([returns-and-reports.md](returns-and-reports.md)) | `counts.openIssues` |
 | | Addresses | `/account/addresses` | `counts.addresses` |
-| | Wishlist | `/wishlist`, outside the frame ([wishlist.md](wishlist.md)) | `counts.wishlistItems` |
+| | Wishlist | `/wishlist`: a page of the shop that puts a customer's lists into this frame itself ([wishlist.md](wishlist.md)) | `counts.wishlistItems` |
 | "Rewards" | Coins | `/account/coins` ([rewards.md](rewards.md)) | – |
 | | Referrals | `/account/referrals` ([referrals.md](referrals.md)) | – |
 | "Your details" | Profile | `/account/profile` | – |
 | | Notifications | `/account/notifications` ([back-in-stock.md](back-in-stock.md)) | – |
 
-The numbers come from `GET /v1/store/me/overview` and show as a small pill only above zero. "Coins" is listed while the overview says the program is on or the customer still has coins (`rewards.enabled` or `rewards.available > 0`); an API that sends no `rewards` never lists it. "Notifications" is listed while the shop offers "Notify me" (`stockAlerts.enabled` of the settings). An entry is current when the address starts with its own; "Overview" only on `/account` itself.
+The numbers come from `GET /v1/store/me/overview` and show as a small figure at the end of the entry, only above zero. "Coins" is listed while the overview says the program is on or the customer still has coins (`rewards.enabled` or `rewards.available > 0`); an API that sends no `rewards` never lists it. "Notifications" is listed while the shop offers "Notify me" (`stockAlerts.enabled` of the settings). An entry is current when the address starts with its own; "Overview" only on `/account` itself.
 
-"Sign out", in red, ends the session on this device and loads the home page afresh ([Authentication](authentication.md#signing-out)). While it runs it is switched off and, in the sidebar, shows a spinner; a failure shows under the navigation and the customer stays signed in.
+"Sign out", a word like the other entries, ends the session on this device and loads the home page afresh ([Authentication](authentication.md#signing-out)). While it runs it is switched off and shows a spinner; a failure shows under the navigation and the customer stays signed in.
 
 While the frame does not yet know who is here it shows the navigation without the customer's name and without "Sign out", and grey blocks in place of the page.
 
@@ -53,17 +55,17 @@ From `md` the account of the header opens a panel with six of these ways in and 
 
 ### The head of a page
 
-Every page of the account but the overview begins with `AccountHeading` (`src/components/account/account-heading.tsx`), a pane of frosted glass:
+Every page of the account but the overview begins with `AccountHeading` (`src/components/account/account-heading.tsx`). It stands on the page without a box:
 
 | Part | Content |
 | --- | --- |
-| The way the customer came | The trail "Account / Orders": "Account" is a link to the overview, the second word names the entry of the navigation. A page one step below an entry shows its own way back in the trail's place |
-| Title | The `h1` of the page; beside it what the page puts there (the status of an order, the status of a report, the days left to report a problem) |
+| The way the customer came | The trail "Account / Orders", small: "Account" is a link to the overview, the second word names the entry of the navigation. A page one step below an entry shows its own way back in the trail's place (`BackLink`: an arrow and the words, in leaf) |
+| Title | The `h1` of the page, 26 px and 32 px where the page's column is at least 45 rem wide; beside it what the page puts there (the status of an order, the status of a report, the days left to report a problem) |
 | Line | One sentence about the page, where it has one |
 
 | Page | Above the title |
 | --- | --- |
-| Orders, Invoices, Reviews, Reports, Addresses, Coins, Referrals, Profile, Notifications | The trail |
+| Orders, Invoices, Reviews, Reports, Addresses, Wishlist, Coins, Referrals, Profile, Notifications | The trail |
 | An order | "All orders" |
 | A report | "All reports" |
 | The return form, the problem report | "Back to the order" |
@@ -73,9 +75,10 @@ Every page of the account but the overview begins with `AccountHeading` (`src/co
 
 `AccountOverview` in `src/components/account/overview.tsx`, top to bottom:
 
-1. **The greeting**, a pane of frosted glass with a reflection across it: the initials on a round leaf badge (`initialsOf` in `src/lib/format/initials.ts`: the first letters of first and last name; the first letter of the email address without a name), "Namaste", "Hello Anna" ("Hello" without a first name), the email address and the phone number, "Member since November 2026".
-2. **The order on its way**, beside the greeting and under it where the pane is narrow: a pill "Order RF-1087 is on its way" with the button "View order", which leads to that order. Only while the first page of orders holds one with the status `dispatched`.
-3. **The figures**, in the same pane, each a link with an icon, a title, a number and a line:
+1. **The greeting**, on the page itself: the initials on a round leaf badge of 56 px (`initialsOf` in `src/lib/format/initials.ts`: the first letters of first and last name; the first letter of the email address without a name), "Namaste" in small capitals, "Hello Anna" ("Hello" without a first name), and one line with the email address, the phone number and "Member since November 2026".
+2. **"Waiting for your payment"**, the one box of the page: a note on a tint of wheat with a clock, and one link per unpaid order ("Order RF-1084: €23.45"). Only when the first page of orders holds one with the status `pending_payment`.
+3. **The order on its way**: one line with a lorry, "Order RF-1087 is on its way" and the outlined button "View order", which leads to that order. Only while the first page of orders holds one with the status `dispatched`.
+4. **The figures**, one strip without boxes, a hairline between two of them once they stand in one line. Each is a link with a title, a number and a line, and no icon:
 
 | Figure | Number | Line | Leads to |
 | --- | --- | --- | --- |
@@ -86,29 +89,28 @@ Every page of the account but the overview begins with `AccountHeading` (`src/co
 | Coins | `rewards.available` | "Redeem at the checkout" | `/account/coins` |
 
    The coins figure exists only while `rewards.enabled`.
-4. **"Waiting for your payment"**, a wheat-coloured box with one link per unpaid order ("Order RF-1084: €23.45"), only when the first page of orders holds one with the status `pending_payment`.
-5. **"Your latest orders"**: the three newest as cards (see [orders.md](orders.md)) with the link "All orders". Without any order: "No orders yet", "Your orders appear here as soon as you place one." and the button "Browse the range" to `/products`.
-6. **Beside the orders** from `xl`, below them otherwise: "Invite friends" (the code, the link with "Copy link", "3 signed up · 1 ordered", "All invitations"; see [referrals.md](referrals.md)) and "Standard address" (its label, the address, or "No address saved yet.", and "Manage addresses").
+5. **"Your latest orders"**: the four newest as rows between hairlines (see [orders.md](orders.md)) with the link "All orders". Without any order: "No orders yet", "Your orders appear here as soon as you place one." and the button "Browse the range" to `/products`.
+6. **Beside the orders** where the page's column is at least 51.25 rem wide, below them otherwise: "Standard address" (its label in small capitals, the address, or "No address saved yet.", and "Manage addresses") and "Invite friends" (the code, the link with "Copy link", "3 signed up · 1 ordered" and, while the coins program is on, what an invitation earns, "All invitations"; see [referrals.md](referrals.md)).
 
 The way to the profile and "Sign out" are entries of the navigation; the greeting holds no buttons.
 
 | State | What shows |
 | --- | --- |
-| Loading | The greeting from the session at once; four grey figures; two grey order cards |
+| Loading | The greeting from the session at once; four grey figures; three grey rows |
 | The API has no overview (`404 NOT_FOUND`) | The greeting and the orders; no figures, no "Member since", no side column, no error |
 | The overview fails otherwise | "We could not load this page." with "Try again", between the greeting and the orders |
 | The orders fail | The same alert in place of the orders |
 
 ### Profile
 
-`ProfileView` in `src/components/account/profile-view.tsx`, a column of four panels:
+`ProfileView` in `src/components/account/profile-view.tsx`: four parts under each other, a hairline between two of them and no box around any:
 
-| Panel | Content |
+| Part | Content |
 | --- | --- |
 | "Your details" | "Email address" (read only, "You sign in with this address. It cannot be changed here."), "First name", "Last name", "Phone (optional)", "Language of our emails" (English or Deutsch), "Save" |
 | "News from Radhe Foods" | One checkbox, "Yes, send me news about new products and offers by email.", with "You can switch this off at any time, here or with the link in every such email. Emails about your own orders always come." The checkbox follows the customer as the API last answered it: a sign-up in the footer with the address of the account ticks it, also while this page is open. With `NEXT_PUBLIC_FEATURE_WHATSAPP` on, also "WhatsApp": a number with "Save" and the checkbox "Yes, tell me by WhatsApp when my order is on its way." |
-| "Sign-in" | "Sign out", "Sign out on all devices", and "To change your password, request a link by email and choose a new one." with a link to `/forgot-password` |
-| "Delete account" | The warning, "Your password", the checkbox "I understand that my account is deleted for good.", the red button "Delete my account" |
+| "Sign-in" | "Sign out" and "Sign out on all devices" as outlined buttons, a quiet line about the second, and "To change your password, request a link by email and choose a new one." with a link to `/forgot-password` |
+| "Delete account" | The headline in red, the warning, "Your password", the checkbox "I understand that my account is deleted for good.", the button "Delete my account" with a red outline |
 
 A saved profile and a saved preference are confirmed by a toast that stays four seconds: "Your profile has been saved successfully." and "Your preferences have been saved."
 
@@ -116,16 +118,16 @@ The band at the head of the footer, on every page of the shop, leads to this pag
 
 ### Addresses
 
-`AddressBook` in `src/components/account/address-book.tsx`: "Delivery addresses" with "Up to 10 addresses in Germany. The standard address is suggested at checkout.", then the addresses as cards, two beside each other from `md`.
+`AddressBook` in `src/components/account/address-book.tsx`: "Delivery addresses" with "Up to 10 addresses in Germany. The standard address is suggested at checkout.", then the addresses as one list between hairlines. Where the page's column is at least 40 rem wide an address is one row: the address, the chip, the actions at the end; narrower, they stand under each other.
 
-| Part of a card | Content |
+| Part of a row | Content |
 | --- | --- |
 | Label | The customer's own word ("Home"), small capitals, when there is one |
 | Address | Name in bold, company, street and house number, second line, postcode and city, phone |
 | Chip | "Standard" on the standard address |
-| Buttons | "Edit"; "Make standard" (not on the standard address); "Delete" |
+| Actions | Quiet words: "Edit"; "Make standard" (not on the standard address); "Delete", in red |
 
-"Edit" turns the card into the form, across both columns. "Add an address" opens an empty form under the list. The form (`AddressForm`, its plain look): "Label (optional)", first and last name, "Company (optional)", street and house number, "Address line 2 (optional)", postcode and city, "Country" fixed to "Germany", "Phone (optional)", the checkbox "Use as my standard address", "Save address" and "Cancel".
+"Edit" opens the form inside the row, at most 40 rem wide. "Add an address", an outlined button with a plus under the list, opens an empty form there. The form (`AddressForm`, its plain look): "Label (optional)", first and last name, "Company (optional)", street and house number, "Address line 2 (optional)", postcode and city, "Country" fixed to "Germany", "Phone (optional)", the checkbox "Use as my standard address", "Save address" and "Cancel".
 
 | State | What shows |
 | --- | --- |
@@ -153,7 +155,7 @@ The band at the head of the footer, on every page of the shop, leads to this pag
 | "Use as my standard address" | Offered when adding to an existing list and when editing an address that is not the standard one | The browser |
 | Which address is the standard after a delete | As the answered list says | The API |
 | Deleting an address | At once, without a second question | The browser |
-| Two changes at a time | Not possible: while one is on its way the buttons of every card are disabled, because every answer is the whole list | The browser |
+| Two changes at a time | Not possible: while one is on its way the actions of every row are disabled, because every answer is the whole list | The browser |
 | The fields of the profile and of an address | [forms-and-validation.md](../business-logic/forms-and-validation.md) | The browser, then the API |
 
 Texts of the delete panel:
@@ -189,11 +191,12 @@ addresses    GET    /v1/store/me/addresses
 
 ## Behaviour
 
-- **The sidebar.** It stays in view while the page scrolls and stops under the header (`top-header`, see [responsive layout](../design-system/responsive-layout.md#sticky-and-fixed-elements)); when it is taller than the window it scrolls inside itself.
-- **The overview's layout.** The figures stand one to a row on phones, two from `sm` and four in a row from `xl`. With the coins there are five: the fifth takes a row of its own from `sm`, they stand three and two from `xl`, and five in a row from `2xl` (96 rem). The two columns under the greeting are side by side from `xl`.
+- **The sidebar.** It stays in view while the page scrolls and stops under the header (`top-header`, see [responsive layout](../design-system/responsive-layout.md#sticky-and-fixed-elements)); when it is taller than the window it scrolls inside itself. Below `lg` the strip stays at the top of a phone's screen, where the header scrolls away; between `md` and `lg`, where the header stays, it scrolls with the page.
+- **Widths follow the page's column, not the window.** The column beside the sidebar is a container (`@container`), and so is a list of orders: a piece changes its shape by the room it has (`@[45rem]:` and the like), so a list in a narrow column keeps its narrow shape on a wide screen.
+- **The overview's layout.** The figures stand two to a row; once the page's column is 45 rem wide they stand in one line, four of them or five with the coins. The two columns under them are side by side from 51.25 rem of the column.
 - **Screen reader.** The navigation is a `nav` named "Account"; the current entry carries `aria-current="page"`, and "Sign out" is a button among its links. The trail of a page is a `nav` named "You are here" (`account.trail`). A figure of the overview is read number first ("6 Orders, 2 on the way") and drawn with its title above the number.
-- **Motion.** A figure of the overview rises 2 px under the pointer; an entry of the navigation changes its ground in 200 ms.
-- The edit, standard and delete buttons of a card are named with the person ("Edit the address of Anna Example") for screen readers.
+- **Motion.** A figure of the overview, a row that is a link and an entry of the navigation change their ground in 200 ms under the pointer; nothing rises.
+- The edit, standard and delete actions of a row are named with the person ("Edit the address of Anna Example") for screen readers.
 - In the checkout the same address form is used with floating labels; see [checkout.md](checkout.md).
 
 ## Not built
@@ -213,9 +216,11 @@ addresses    GET    /v1/store/me/addresses
 | --- | --- |
 | `src/app/[locale]/(shop)/account/layout.tsx` | The frame of every account page, with the account's texts and `noindex` |
 | `src/app/[locale]/(shop)/account/page.tsx`, `src/app/[locale]/(shop)/account/profile/page.tsx`, `src/app/[locale]/(shop)/account/addresses/page.tsx` | The three pages |
-| `src/components/account/account-shell.tsx` | `AccountShell`: the sidebar and the row of pills, the groups with their counts, "Sign out"; sends a visitor to the sign-in |
-| `src/components/account/account-heading.tsx` | `AccountHeading`: the head of a page, with the trail or the page's way back |
-| `src/components/account/overview.tsx` | `AccountOverview`: the greeting with the order on its way and the figures, the unpaid orders, the latest orders, the side column |
+| `src/components/account/account-shell.tsx` | `AccountFrame`: the sidebar and the strip, the groups with their counts, "Sign out". `AccountShell`: the frame that sends a visitor to the sign-in |
+| `src/components/account/account-heading.tsx` | `AccountHeading`: the head of a page, with the trail or the page's way back; `BackLink`: that way back |
+| `src/components/account/account-ui.tsx` | The pieces every page of the account is drawn with: `Section` and `Block` (a headline and what belongs to it), `rows` and `row` (a list between hairlines), `rowLink` (a row that is one link), `Thumb` and `Thumbs` (product pictures on white, 44 px), `EmptyNote`, `RowsSkeleton`, `textLink`, `smallCaps` |
+| `src/components/account/overview.tsx` | `AccountOverview`: the greeting, the unpaid orders, the order on its way, the figures, the latest orders, the side column |
+| `src/components/wishlist/wishlist-view.tsx` | `WishlistView`: puts a customer's lists into `AccountFrame` ([wishlist.md](wishlist.md#the-wishlist-page-of-a-customer)) |
 | `src/components/shell/account-menu.tsx` | `Avatar`: the badge with the initials, in the sidebar and beside the greeting |
 | `src/features/session/sign-out.ts` | `useSignOut`, see [Authentication](authentication.md#signing-out) |
 | `src/components/account/profile-view.tsx` | The details form, the news and WhatsApp switches, the sign-in panel |

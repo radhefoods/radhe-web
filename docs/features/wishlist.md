@@ -5,7 +5,7 @@ The wishlist keeps products for later. A heart on every product saves it; the wi
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-19. Several named lists: 2026-11-01 |
+| **Since** | 2026-10-19. Several named lists: 2026-11-01. A customer's page in the frame of the account: 2026-12-25 |
 | **Pages** | `/en/wishlist` · `/de/merkliste` |
 | **Code** | `src/app/[locale]/(shop)/wishlist/page.tsx`, `src/components/wishlist`, `src/features/wishlist`, `src/lib/wishlist`, `src/components/catalogue/wishlist-button.tsx` |
 | **API** | [Wishlist](../api/endpoints.md#wishlist) |
@@ -49,12 +49,13 @@ For everyone, signed in or not: a heart that leads to the wishlist page, with th
 
 ### The wishlist page of a customer
 
+For a customer the page is a page of the account (owner, 2026-12-25: design A01 of the Account area lab): it stands in the account's frame, with the sidebar beside it from `lg` and the strip above it below `lg`, and "Wishlist" is the open entry ([account.md](account.md#the-frame-and-its-navigation)). The address stays `/wishlist`, and a visitor's page stays a page of the shop without that frame. `WishlistView` decides: it draws `AccountFrame` around a customer's lists, and the shop's page width around a visitor's.
+
 | Region | Content |
 | --- | --- |
-| Title | The name of the chosen list; "Your wishlist" while the lists are not known |
-| The lists | A row of frosted pills, one per list: a star on the default one, the name, the count. At its end "New list", while fewer than 20 lists exist. The row scrolls sideways on phones |
-| This list | "Rename"; "Make default" (not on the default list); "Delete list"; on the default list the note "The heart on a product saves to this list." |
-| Count and "Remove all" | As for a visitor, while the list has products |
+| Head | The head of an account page: the trail "Account / Wishlist" and, as the title, the name of the chosen list; "Your wishlist" while the lists are not known |
+| The lists | A row of pills, one per list: a star on the default one, the name, the count. The chosen one lies on a tint of leaf inside one leaf line; the others are soft glass. At its end "New list" as an outline, while fewer than 20 lists exist. The row scrolls sideways where it does not fit |
+| This list | One line: "{count} products" at its start, while the list has products; at its end "Rename", "Make default" (not on the default list), "Delete list" in red, all quiet words, and "Remove all" while the list has products. On the default list the note "The heart on a product saves to this list." under the line |
 | The products | The cards of the catalogue, each as the pack size it was saved from, and under each card its actions |
 
 Under a card:
@@ -72,7 +73,8 @@ The names are asked for in a sheet: "New list" with the field "Name of the list"
 | State | What shows |
 | --- | --- |
 | Loading | Four grey cards under the title |
-| The chosen list is empty | The empty state of a visitor |
+| Who is here is not known yet | The page of a visitor with its grey cards; the frame of the account follows once the session says a customer is signed in |
+| The chosen list is empty | Between two hairlines: "Nothing saved yet", "Tap the heart on a product to keep it here for later." and the button "Browse the range" |
 | The lists could not be read | "We could not load your wishlist." above; the default list still shows, without the row of lists |
 | The products could not be read | "We could not load your wishlist." with a retry |
 | An empty name | "Please give the list a name." at the field |
@@ -129,7 +131,7 @@ Every answer of a list endpoint is the whole list and replaces the cached one. A
 
 ## Behaviour
 
-- **Layout.** The products stand in the grid of the catalogue: two cards across on phones, up to five on wide screens.
+- **Layout.** A visitor's products stand in the grid of the catalogue: two cards across on phones, up to five on wide screens. A customer's stand beside the account's sidebar and count their columns by the room of the page's column: two, three from 40 rem, four from 52 rem, five from 62 rem.
 - **Other tabs.** A visitor's list follows a change made in another tab of the browser (`storage` event).
 - **Keyboard and screen reader.** The row of lists is a navigation named "Your lists", the chosen pill is marked as current, the star reads "Default". The actions of a list are a group named "This list". "Move to …" and "Copy to …" are native selects, named "Move {name} to another list" and "Copy {name} to another list". The name field of a sheet has the focus when the sheet opens ([components](../design-system/components.md) for the sheet itself).
 - **Motion.** The heart pops once when it fills ([motion](../design-system/motion.md)).

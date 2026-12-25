@@ -18,8 +18,12 @@ import {
   rememberGuestToken,
   resolveGuestToken,
 } from "@/lib/orders/guest-token";
+import { RowsSkeleton } from "./account-ui";
 import { OrderBody } from "./order-detail";
 import type { PaymentReturn } from "./order-payment";
+
+/** The column of an account page, for the one page outside the account. */
+const column = "@container grid min-w-0 content-start gap-5 text-[0.9375rem]";
 
 /**
  * The API refused the token: the documented `403`, or the `400` it answers
@@ -39,6 +43,11 @@ function tokenRefused(error: unknown): boolean {
  * lands here with `?payment=success|cancelled`, the emails with the
  * token alone. A missing or wrong token says that the link is not valid;
  * an order that was given up unpaid says that it is gone.
+ *
+ * The page stands outside the account's frame and is drawn as the
+ * account's order page is (owner, 2026-12-25: design A01), so it brings
+ * the column the frame gives its pages: the container the parts measure
+ * their room by, and the size of the account's text.
  */
 export function GuestOrderView({
   orderNumber,
@@ -95,17 +104,19 @@ export function GuestOrderView({
   }, [paymentReturn, paid]);
 
   const toShop = (
-    <Link
-      href="/"
-      className={buttonStyles({ variant: "secondary", size: "sm" })}
-    >
-      {t("guest.backToShop")}
-    </Link>
+    <div>
+      <Link
+        href="/"
+        className={buttonStyles({ variant: "outline", size: "sm" })}
+      >
+        {t("guest.backToShop")}
+      </Link>
+    </div>
   );
 
   if (invalid) {
     return (
-      <div className="space-y-4">
+      <div className={column}>
         <Alert tone="warn" title={t("guest.invalidTitle")}>
           {t("guest.invalidText")}
         </Alert>
@@ -115,7 +126,7 @@ export function GuestOrderView({
   }
   if (orderQuery.error && !order) {
     return (
-      <div className="space-y-4">
+      <div className={column}>
         {hasErrorCode(orderQuery.error, "ORDER_NOT_FOUND") ? (
           <Alert tone="info" title={t("guest.goneTitle")}>
             {t("guest.goneText")}
@@ -133,21 +144,22 @@ export function GuestOrderView({
   }
   if (!order || !access) {
     return (
-      <div className="space-y-4" aria-hidden="true">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-48 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+      <div className={column} aria-hidden="true">
+        <Skeleton className="h-9 w-72 max-w-full rounded-sm" />
+        <RowsSkeleton count={4} />
       </div>
     );
   }
   return (
-    <OrderBody
-      order={order}
-      access={access}
-      paymentReturn={paymentReturn}
-      payAtOnce={payAtOnce}
-      deliveryEstimate={deliveryEstimate}
-      refetch={() => void orderQuery.refetch()}
-    />
+    <div className={column}>
+      <OrderBody
+        order={order}
+        access={access}
+        paymentReturn={paymentReturn}
+        payAtOnce={payAtOnce}
+        deliveryEstimate={deliveryEstimate}
+        refetch={() => void orderQuery.refetch()}
+      />
+    </div>
   );
 }

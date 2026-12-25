@@ -47,7 +47,8 @@ const AREAS = {
     "shipping",
   ],
   emailLinks: ["unsubscribe", "stockAlertLinks"],
-  wishlist: ["wishlist"],
+  // `account`: a customer's lists stand in the frame of the account.
+  wishlist: ["wishlist", "account"],
   // The form of the page "Withdraw from a contract".
   withdraw: ["withdraw"],
 } as const satisfies Record<string, readonly Namespace[]>;

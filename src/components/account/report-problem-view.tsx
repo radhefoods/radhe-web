@@ -1,26 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  Banknote,
-  ChevronLeft,
-  Clock,
-  Leaf,
-  MessageCircle,
-  PackageMinus,
-  PackageX,
-  Pencil,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { controlStyles } from "@/components/ui/field";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,27 +42,18 @@ import {
   formatProductName,
   productTitle,
 } from "@/lib/format/product-name";
+import { AccountHeading, BackLink } from "./account-heading";
+import {
+  Block,
+  RowsSkeleton,
+  Thumb,
+  rowLink,
+  rows as hairlineRows,
+  sectionTitle,
+} from "./account-ui";
 import { PhotoPicker } from "./photo-picker";
-import { AccountHeading } from "./account-heading";
 
-const PROBLEM_ICON: Record<IssueProblem, ReactNode> = {
-  damaged: <PackageX aria-hidden="true" className="size-5" />,
-  missing: <PackageMinus aria-hidden="true" className="size-5" />,
-  wrong_item: <ArrowLeftRight aria-hidden="true" className="size-5" />,
-  not_fresh: <Leaf aria-hidden="true" className="size-5" />,
-  late: <Clock aria-hidden="true" className="size-5" />,
-  other: <Pencil aria-hidden="true" className="size-5" />,
-};
-
-const WISH_ICON: Record<IssueResolutionType, ReactNode> = {
-  refund: <Banknote aria-hidden="true" className="size-5" />,
-  replacement: <Truck aria-hidden="true" className="size-5" />,
-  none: <MessageCircle aria-hidden="true" className="size-5" />,
-};
-
-const panel = "glass-strong rounded-2xl p-5";
-
-/** A numbered step, as the reference draws them. */
+/** A numbered step: its number on the leaf tint, its question, a hint. */
 function Step({
   number,
   title,
@@ -88,34 +66,45 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={`report-step-${number}`} className={panel}>
+    <section
+      aria-labelledby={`report-step-${number}`}
+      className="grid min-w-0 gap-2.5"
+    >
       <h2
         id={`report-step-${number}`}
-        className="flex flex-wrap items-center gap-3 text-lg font-bold"
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[1.0625rem] font-bold"
       >
         <span
           aria-hidden="true"
-          className="leaf-gradient grid size-7 shrink-0 place-items-center rounded-full text-sm text-white"
+          className="bg-leaf-50 text-leaf-700 grid size-[1.625rem] shrink-0 place-items-center rounded-full text-[0.8125rem] tabular-nums"
         >
           {number}
         </span>
         {title}
         {hint && (
-          <span className="text-ink-muted text-sm font-normal">{hint}</span>
+          <span className="text-ink-muted basis-full text-[0.9375rem] font-normal">
+            {hint}
+          </span>
         )}
       </h2>
-      <div className="mt-4">{children}</div>
+      {children}
     </section>
   );
 }
 
 /**
- * "Report a problem" (doc 23), after the owner's reference: the days left
- * to report, four numbered steps (the items with how many units, the
- * problems, the text with the photos, the wish), a summary card with the
- * button beside them on wide screens, and the reports made before. The
- * report is created first, then the photos go up; a failed upload still
- * shows the report, with a note that photos can be added there.
+ * "Report a problem" (doc 23): the days left to report, four numbered
+ * steps (the items with how many units, the problems, the text with the
+ * photos, the wish), a summary with the button beside them on wide
+ * screens, and the reports made before. The report is created first, then
+ * the photos go up; a failed upload still shows the report, with a note
+ * that photos can be added there.
+ *
+ * Drawn after design A01 (owner, 2026-12-25): the steps stand on the page
+ * without boxes, the items are rows between hairlines and a ticked one
+ * lies on the leaf tint, a problem is a pill that takes one leaf border
+ * when chosen, the wishes are plain rows, and the summary is the one pane
+ * of glass of the page, because it stays in view while the form scrolls.
  */
 export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
   const t = useTranslations("issues");
@@ -151,20 +140,12 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
     pathname: "/account/orders/[orderNumber]" as const,
     params: { orderNumber },
   };
-  const back = (
-    <Link
-      href={orderHref}
-      className="text-ink-muted hover:text-ink -ml-2 flex min-h-10 items-center gap-1 self-start rounded-full py-1 pr-3 pl-1.5 text-[0.9375rem] font-semibold transition-colors duration-200 hover:bg-white/60"
-    >
-      <ChevronLeft aria-hidden="true" className="size-5" />
-      {t("back")}
-    </Link>
-  );
+  const back = <BackLink href={orderHref}>{t("back")}</BackLink>;
 
   const loadError = orderQuery.error ?? issuesQuery.error;
   if (loadError && (!order || !issues)) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4">
         {back}
         <ErrorAlert error={loadError} title={tAccount("loadError")} />
       </div>
@@ -172,9 +153,9 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
   }
   if (!order || !issues) {
     return (
-      <div className="space-y-4" aria-hidden="true">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-48 rounded-2xl" />
+      <div className="grid gap-5" aria-hidden="true">
+        <Skeleton className="h-9 w-72 max-w-full rounded-sm" />
+        <RowsSkeleton />
       </div>
     );
   }
@@ -259,7 +240,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
 
   if (!issues.window.possible) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4">
         <AccountHeading back={back} title={t("reportTitle")} />
         <Alert tone="info">
           {issues.window.until && Date.parse(issues.window.until) < now
@@ -271,12 +252,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
   }
 
   return (
-    <form
-      method="post"
-      onSubmit={submit}
-      noValidate
-      className="flex flex-col gap-5"
-    >
+    <form method="post" onSubmit={submit} noValidate className="grid gap-5">
       <AccountHeading
         back={back}
         title={t("reportTitle")}
@@ -291,10 +267,10 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-4">
+      <div className="grid items-start gap-x-12 gap-y-8 @[56.25rem]:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 gap-8">
           <Step number={1} title={t("step1")} hint={t("step1Hint")}>
-            <ul className="flex flex-col gap-3">
+            <ul className={hairlineRows}>
               {rows.map(({ item, available }) => {
                 const quantity = quantities[item.variantId] ?? 0;
                 const active = quantity > 0;
@@ -303,34 +279,25 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                   <li
                     key={item.variantId}
                     className={cn(
-                      "ease-glass flex flex-wrap items-center gap-3 rounded-2xl border-[1.5px] p-3 transition-[background-color,border-color,box-shadow] duration-200",
-                      active
-                        ? "border-leaf-600 bg-leaf-50/80 shadow-[0_0_0_3px_rgb(21_122_75/0.12)]"
-                        : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)]",
+                      "ease-glass flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 transition-[background-color,border-color,box-shadow] duration-200",
+                      // Ticked: the row lies on the leaf tint, a little past
+                      // its text, and covers the hairlines around it.
+                      active &&
+                        "bg-leaf-50 relative rounded-[4px] border-transparent shadow-[0_0_0_0.5rem_var(--color-leaf-50)]",
                     )}
                   >
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                    <label className="flex min-h-11 min-w-0 flex-1 basis-44 cursor-pointer items-center gap-3">
                       <input
                         type="checkbox"
-                        className="accent-leaf-600 size-6 shrink-0"
+                        className="accent-leaf-600 size-5 shrink-0"
                         checked={active}
                         aria-label={name}
                         onChange={(event) =>
                           setQuantity(item, event.target.checked ? 1 : 0)
                         }
                       />
-                      {item.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.imageUrl}
-                          alt=""
-                          width={56}
-                          height={56}
-                          loading="lazy"
-                          className="ring-ink/6 size-14 shrink-0 rounded-lg bg-white object-contain p-1 ring-1"
-                        />
-                      )}
-                      <span className="flex min-w-0 flex-col">
+                      <Thumb src={item.imageUrl} />
+                      <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                         <span className="font-bold">
                           {formatProductName(item.name)}
                         </span>
@@ -352,8 +319,8 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                             min={1}
                             max={available}
                             removeAtMin={false}
-                            size="sm"
-                            className="w-28 bg-white"
+                            look="field"
+                            className="w-28"
                             onChange={(next) => setQuantity(item, next)}
                             labels={{
                               quantity: t("affectedNamed", { name }),
@@ -379,7 +346,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
           </Step>
 
           <Step number={2} title={t("step2")} hint={t("step2Hint")}>
-            <ul className="grid gap-2 sm:grid-cols-3">
+            <ul className="flex flex-wrap gap-2">
               {ISSUE_PROBLEMS.map((problem) => {
                 const active = problems.includes(problem);
                 return (
@@ -395,22 +362,13 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                         )
                       }
                       className={cn(
-                        "ease-glass flex min-h-14 w-full items-center gap-3 rounded-2xl border-[1.5px] px-4 py-2 text-left font-semibold transition-[background-color,border-color,box-shadow] duration-200",
+                        "ease-glass inline-flex min-h-11 items-center rounded-full border-[1.5px] px-4 font-semibold transition-[background-color,border-color,color] duration-200",
+                        // Chosen: one leaf border and the leaf tint, no ring.
                         active
-                          ? "border-leaf-600 bg-leaf-50/80 text-leaf-700 shadow-[0_0_0_3px_rgb(21_122_75/0.12)]"
-                          : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)] hover:bg-white",
+                          ? "border-leaf-600 bg-leaf-50 text-leaf-700"
+                          : "border-line-strong hover:bg-ink/5",
                       )}
                     >
-                      <span
-                        className={cn(
-                          "grid size-9 shrink-0 place-items-center rounded-full",
-                          active
-                            ? "bg-leaf-600 text-white"
-                            : "bg-ink/6 text-ink",
-                        )}
-                      >
-                        {PROBLEM_ICON[problem]}
-                      </span>
                       {t(`problem.${problem}`)}
                     </button>
                   </li>
@@ -418,18 +376,15 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
               })}
             </ul>
             {attempted && problems.length === 0 && (
-              <p
-                role="alert"
-                className="mt-2 text-sm font-semibold text-red-800"
-              >
+              <p role="alert" className="text-sm font-semibold text-red-800">
                 {t("problemMissing")}
               </p>
             )}
           </Step>
 
           <Step number={3} title={t("step3")}>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
+            <div className="grid gap-3.5">
+              <div className="grid gap-1.5">
                 <label htmlFor="report-description" className="sr-only">
                   {t("step3")}
                 </label>
@@ -446,7 +401,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                 <p
                   id="report-description-hint"
                   className={cn(
-                    "flex justify-between text-sm",
+                    "flex justify-between gap-4 text-[0.8125rem]",
                     attempted && !textOk
                       ? "font-semibold text-red-800"
                       : "text-ink-muted",
@@ -457,7 +412,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                   ) : (
                     <span>{t("descriptionHint")}</span>
                   )}
-                  <span className="tabular-nums">
+                  <span className="shrink-0 tabular-nums">
                     {description.length} / {ISSUE_TEXT_MAX}
                   </span>
                 </p>
@@ -473,77 +428,54 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
           <Step number={4} title={t("step4")}>
             <fieldset>
               <legend className="sr-only">{t("step4")}</legend>
-              <ul className="grid gap-3 sm:grid-cols-3">
-                {ISSUE_WISHES.map((option) => {
-                  const active = wish === option;
-                  return (
-                    <li key={option}>
-                      <label
-                        className={cn(
-                          "ease-glass flex h-full cursor-pointer flex-col gap-3 rounded-2xl border-[1.5px] p-4 transition-[background-color,border-color,box-shadow] duration-200",
-                          active
-                            ? "border-leaf-600 bg-leaf-50/80 shadow-[0_0_0_3px_rgb(21_122_75/0.12)]"
-                            : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)] hover:bg-white",
-                        )}
-                      >
-                        <span className="flex items-center justify-between">
-                          <span
-                            className={cn(
-                              "grid size-9 place-items-center rounded-full",
-                              active
-                                ? "bg-leaf-600 text-white"
-                                : "bg-ink/6 text-ink",
-                            )}
-                          >
-                            {WISH_ICON[option]}
-                          </span>
-                          <input
-                            type="radio"
-                            name="report-wish"
-                            value={option}
-                            checked={active}
-                            onChange={() => setWish(option)}
-                            className="accent-leaf-600 size-5"
-                          />
+              <ul className="grid gap-0.5">
+                {ISSUE_WISHES.map((option) => (
+                  <li key={option}>
+                    <label className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2.5">
+                      <input
+                        type="radio"
+                        name="report-wish"
+                        value={option}
+                        checked={wish === option}
+                        onChange={() => setWish(option)}
+                        className="accent-leaf-600 mt-px size-5 shrink-0"
+                      />
+                      <span className="flex flex-col">
+                        <span className="font-bold">{t(`wish.${option}`)}</span>
+                        <span className="text-ink-muted text-sm">
+                          {t(`wishHint.${option}`)}
                         </span>
-                        <span className="flex flex-col">
-                          <span className="font-bold">
-                            {t(`wish.${option}`)}
-                          </span>
-                          <span className="text-ink-muted text-sm">
-                            {t(`wishHint.${option}`)}
-                          </span>
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
+                      </span>
+                    </label>
+                  </li>
+                ))}
               </ul>
             </fieldset>
           </Step>
         </div>
 
-        <div className="lg:top-header flex flex-col gap-4 lg:sticky">
+        <div className="@[56.25rem]:top-header grid min-w-0 gap-7 @[56.25rem]:sticky">
           <section
             aria-labelledby="report-summary"
-            className="bg-wheat-100/80 ring-wheat-800/12 flex flex-col gap-3 rounded-2xl p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] ring-1"
+            className="glass grid content-start gap-3 rounded-lg p-5"
           >
-            <Eyebrow tone="leaf">{t("summaryTitle", { orderNumber })}</Eyebrow>
-            <h2 id="report-summary" className="sr-only">
-              {t("summaryTitle", { orderNumber })}
-            </h2>
-            {order.delivery.deliveredAt && (
-              <p className="text-ink-muted -mt-1 text-sm">
-                {t("summaryDelivered", {
-                  date: formatDate(order.delivery.deliveredAt, locale),
-                  city: order.deliveryAddress.city,
-                })}
-              </p>
-            )}
-            <dl className="divide-wheat-800/10 divide-y text-sm">
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-ink-muted">{t("summaryItems")}</dt>
-                <dd className="text-right font-semibold">
+            <div>
+              <h2 id="report-summary" className={sectionTitle}>
+                {t("summaryTitle", { orderNumber })}
+              </h2>
+              {order.delivery.deliveredAt && (
+                <p className="text-ink-muted text-sm">
+                  {t("summaryDelivered", {
+                    date: formatDate(order.delivery.deliveredAt, locale),
+                    city: order.deliveryAddress.city,
+                  })}
+                </p>
+              )}
+            </div>
+            <dl className="grid gap-2">
+              <div>
+                <dt className="text-ink-muted text-sm">{t("summaryItems")}</dt>
+                <dd className="font-semibold [overflow-wrap:anywhere]">
                   {chosen.length === 0
                     ? t("summaryNone")
                     : chosen
@@ -554,48 +486,42 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                         .join(", ")}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-ink-muted">{t("summaryProblems")}</dt>
-                <dd className="text-right font-semibold">
+              <div>
+                <dt className="text-ink-muted text-sm">
+                  {t("summaryProblems")}
+                </dt>
+                <dd className="font-semibold">
                   {problems.length === 0
                     ? "–"
                     : problems.map((p) => t(`problem.${p}`)).join(", ")}
                 </dd>
               </div>
               {chosen.length > 0 && (
-                <div className="flex justify-between gap-3 py-2">
-                  <dt className="text-ink-muted">{t("summaryValue")}</dt>
-                  <dd className="text-right font-semibold tabular-nums">
+                <div>
+                  <dt className="text-ink-muted text-sm">
+                    {t("summaryValue")}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
                     {formatMoney(value, locale)}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-ink-muted">{t("summaryWish")}</dt>
-                <dd className="text-right font-semibold">
-                  {t(`wish.${wish}`)}
-                </dd>
+              <div>
+                <dt className="text-ink-muted text-sm">{t("summaryWish")}</dt>
+                <dd className="font-semibold">{t(`wish.${wish}`)}</dd>
               </div>
             </dl>
             {error !== null && <ErrorAlert error={error} />}
-            <Button type="submit" size="lg" block loading={busy}>
+            <Button type="submit" block loading={busy}>
               {t("submit")}
               {!busy && <ArrowRight aria-hidden="true" className="size-4" />}
             </Button>
-            <p className="text-ink-muted text-center text-xs">
-              {t("submitNote")}
-            </p>
+            <p className="text-ink-muted text-[0.8125rem]">{t("submitNote")}</p>
           </section>
 
           {issues.items.length > 0 && (
-            <section
-              aria-labelledby="report-previous"
-              className={cn(panel, "flex flex-col gap-3")}
-            >
-              <h2 id="report-previous" className="text-lg font-bold">
-                {t("previous")}
-              </h2>
-              <ul className="flex flex-col gap-2">
+            <Block title={t("previous")} titleId="report-previous">
+              <ul className={hairlineRows}>
                 {issues.items.map((issue) => (
                   <li key={issue.issueNumber}>
                     <Link
@@ -603,9 +529,12 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                         pathname: "/account/reports/[issueNumber]",
                         params: { issueNumber: issue.issueNumber },
                       }}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/70"
+                      className={cn(
+                        rowLink,
+                        "flex flex-wrap items-center justify-between gap-2 py-2.5",
+                      )}
                     >
-                      <span className="flex flex-col">
+                      <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                         <span className="font-semibold">
                           {issue.issueNumber}
                         </span>
@@ -624,7 +553,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Block>
           )}
         </div>
       </div>

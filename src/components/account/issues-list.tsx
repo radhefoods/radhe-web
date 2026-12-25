@@ -1,19 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Chip } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ISSUE_STATUS_TONE, issuesQueryKey } from "@/features/issues/issues";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { AccountHeading } from "./account-heading";
+import { EmptyNote, rowLink, rows, RowsSkeleton } from "./account-ui";
 
-/** Every problem report of the customer, newest first (doc 23). */
+/**
+ * Every problem report of the customer, newest first (doc 23): rows
+ * between hairlines, each the way to its report (owner, 2026-12-25: design
+ * A01).
+ */
 export function IssuesList() {
   const t = useTranslations("issues");
   const tAccount = useTranslations("account");
@@ -26,7 +31,7 @@ export function IssuesList() {
   const issues = query.data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-5">
       <AccountHeading
         title={t("listTitle")}
         section={tAccount("nav.reports")}
@@ -39,54 +44,56 @@ export function IssuesList() {
           onRetry={() => void query.refetch()}
         />
       ) : !issues ? (
-        <div className="space-y-3" aria-hidden="true">
-          <Skeleton className="h-24 rounded-2xl" />
-          <Skeleton className="h-24 rounded-2xl" />
-        </div>
+        <RowsSkeleton />
       ) : issues.length === 0 ? (
-        <div className="glass flex flex-col items-center gap-3 rounded-3xl px-6 py-14 text-center">
-          <span className="bg-leaf-50 text-leaf-700 grid size-16 place-items-center rounded-full">
-            <ShieldCheck aria-hidden="true" className="size-7" />
-          </span>
-          <p className="text-ink-muted max-w-md">{t("empty")}</p>
-        </div>
+        <EmptyNote>{t("empty")}</EmptyNote>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className={rows}>
           {issues.map((issue) => (
             <li key={issue.issueNumber}>
-              <article className="glass-strong hover:shadow-lift ease-glass hold-pointer relative flex flex-col gap-2 rounded-2xl p-4 transition-[box-shadow,transform,translate,scale,background-color] duration-300 [--lift:0.125rem] hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="text-lg font-bold">
+              <article
+                className={cn(
+                  rowLink,
+                  "relative flex min-h-14 flex-wrap items-center gap-x-3.5 gap-y-1.5 py-3",
+                )}
+              >
+                <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
+                  <h2 className="font-bold">
                     <Link
                       href={{
                         pathname: "/account/reports/[issueNumber]",
                         params: { issueNumber: issue.issueNumber },
                       }}
-                      className="rounded-xs after:absolute after:inset-0"
+                      // The whole row is the link.
+                      className="rounded-sm after:absolute after:inset-0 after:rounded-sm"
                     >
                       {t("number", { issueNumber: issue.issueNumber })}
                     </Link>
                   </h2>
-                  <Chip tone={ISSUE_STATUS_TONE[issue.status]}>
-                    {t(`status.${issue.status}`)}
-                  </Chip>
+                  <p className="text-ink-muted text-sm">
+                    {t("forOrder", { orderNumber: issue.orderNumber })}
+                    {" · "}
+                    {t("reportedOn", {
+                      date: formatDate(issue.reportedAt, locale),
+                    })}
+                  </p>
+                  <p className="text-sm">
+                    {issue.problems.map((p) => t(`problem.${p}`)).join(", ")}
+                    {issue.items.length > 0 && (
+                      <span className="text-ink-muted">
+                        {" · "}
+                        {t("itemCount", { count: issue.items.length })}
+                      </span>
+                    )}
+                  </p>
                 </div>
-                <p className="text-ink-muted text-sm">
-                  {t("forOrder", { orderNumber: issue.orderNumber })}
-                  {" · "}
-                  {t("reportedOn", {
-                    date: formatDate(issue.reportedAt, locale),
-                  })}
-                </p>
-                <p className="text-[0.9375rem]">
-                  {issue.problems.map((p) => t(`problem.${p}`)).join(", ")}
-                  {issue.items.length > 0 && (
-                    <span className="text-ink-muted">
-                      {" · "}
-                      {t("itemCount", { count: issue.items.length })}
-                    </span>
-                  )}
-                </p>
+                <Chip tone={ISSUE_STATUS_TONE[issue.status]}>
+                  {t(`status.${issue.status}`)}
+                </Chip>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="text-ink-subtle size-[1.125rem] shrink-0 max-sm:hidden"
+                />
               </article>
             </li>
           ))}

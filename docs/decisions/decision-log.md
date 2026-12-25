@@ -2,6 +2,42 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The account in design A01, "We'll email you" as plain text (2026-12-25, evening)
+
+The owner chose design A01 ("Hairline Sidebar") of the twenty account designs made earlier that day: "I have finalized the **A01 design** for the customer account area." What the customer sees is in [Account](../features/account.md), [Orders](../features/orders.md), [Returns and reports](../features/returns-and-reports.md), [Wishlist](../features/wishlist.md) and [Back in stock](../features/back-in-stock.md#notifications-in-the-account).
+
+| Asked | Built | Why this way |
+| --- | --- | --- |
+| "Implement the finalized A01 design across the entire customer account area in `radhe-web`, including all existing account pages and sections" | Every page of the account: the overview, the orders and an order, the return request, the problem report, the reports and a report, the invoices, the reviews, the addresses, the coins, the invitations, the notifications, the profile, and the customer's wishlist. The guest's order page shares the order page and follows | One frame (`AccountFrame`), one head (`AccountHeading`) and one set of pieces (`src/components/account/account-ui.tsx`) carry all of them |
+| "Follow the selected artifact's layout, typography, spacing, navigation and visual styling" | A sidebar of words, 13.5 rem wide, without a box and with one hairline at its side: the customer, three groups under small capitals, entries without icons, the open one on a leaf tint, counts at the end, "Sign out" as the last entry. Below `lg` the same entries are one strip to scroll. A page begins with its trail or its way back and a headline of 26 px (32 px on a wide column), without a pane. Lists are rows between hairlines; parts of a page stand under small bold headlines | The measures were read from the stylesheet of the chosen design, not from its picture |
+| "Maintain the existing Radhe Foods Liquid Glass / Glassmorphism theme" | The shop's colours, radii, font and easing only; no new token. Glass stays where the shop has it (header, footer, sheets, messages, the product card) and, inside the account, on the strip of the navigation, the list pills of the wishlist and the summary of the problem report | A01 is a design without boxes; the theme is its ground, its tints and its controls |
+| "Support … English and German" | No new text: every word was in both languages already | – |
+| "… and all screen sizes" | Container queries on the account's column (`@container`), so a part folds by the room it has, not by the window: an order's row at 43.75 rem, the order page at 53.75 rem, the overview's columns at 51.25 rem | Beside the sidebar the column is 15 rem narrower than the window; window breakpoints would have folded too late |
+| "Preserve all existing functionality and dynamic data" | No call, condition, state or text changed; every figure and line that stood on a page still does | – |
+| Notifications: "Remove the coloured capsule background surrounding the **"We'll email you"** text. Display it as simple text without a box, border, shadow or badge background" | The words are text of 13 px in the quiet grey of a note | – |
+| "Maintain clean spacing and alignment with the product price" | They stand at the end of the price's line, on the price's baseline; under the price, flush with it, where a reduced price or a narrow column leaves no room. The four parts of a product share their rows with the neighbours', so the prices of a line stand at one height | – |
+| "Keep all other elements consistent with the finalized A01 design" | A product of that page as A01 draws it: the picture on white, brand, name with size, price, "Waiting since …" and the quiet word "Cancel" | – |
+
+**Decided while building.**
+
+- **The customer's wishlist stands inside the account's frame**, at its own address `/wishlist`, with the lists as pills and the shop's product card. A visitor's wishlist is as it was. A01 draws the wishlist as a page of the account; the shop's card stays because it carries the heart, the prices and the basket button.
+- **The capsule stays on the product card** (listings, the wishlist): the brief names the notifications only, and there the words are a control that takes the request back.
+- **A product of the notifications is no product card any more**: no heart, no badge of a reduction, no "Sold out" mark. A01 shows it so. A size that can be ordered again keeps the basket button.
+- **Four latest orders on the overview** (three before), as A01 shows.
+- **An order's row keeps what the card showed**: the number of items and, once dispatched, how it travels. No tile "+2" after the third picture: the API's number counts units, not pictures.
+- **"Sign out" is the last entry of the navigation**, in the colour of the others.
+- **The strip stays at the top of the window on phones only**; from `md` to `lg` the header is fixed there and the strip scrolls with the page.
+- **Two button looks, `outline` and `outline-danger`**: a hairline pill without glass, for an action that stands on the page itself. "Delete my account", "Cancel order" and "Take back" have the red one; A01's solid red button is no look of the shop.
+- **The order page in one column** keeps the order of the left column and ends with the bill, the documents and "Cancel order"; a payment that is waited for comes first.
+- **A chosen row of the return form and of the problem report lies on a leaf tint, a chosen problem has one leaf border**: the ring these had is gone, as the owner asked for the checkout the day before.
+- **Nothing of the account rises under the pointer** any more; a row takes a faint ground (`src/components/motion.test.ts` lists the cards that still rise).
+- **Smaller pictures in an order** (44 px), and the steppers of the two forms in the look of a field.
+
+**Not built.**
+
+- **A dark mode.** The brief asks for light and dark; the shop has one look, light ([design system](../design-system/README.md)). The account uses the shop's colour tokens only, so a dark look of the shop would reach it without another change here.
+- **The plain product card of the design in the wishlist**: see above.
+
 ## The total as large as the other amounts; five category cards to a line (2026-12-25, later)
 
 Two of the four tasks of the owner's brief of that day; the other two asked for design variations to choose from (the information area of the product page, the account area) and changed nothing in the shop.

@@ -11,8 +11,11 @@ const COPIED_FOR_MS = 2000;
 
 /**
  * A link to pass on (the referral link, doc 21): the address in a field
- * that selects itself on focus, and a button that copies it. Where the
- * clipboard is not available the field is there to copy by hand.
+ * that selects itself on focus, and beside it the button that copies it,
+ * a hairline pill as the other actions of the account are (owner,
+ * 2026-12-25: design A01). The two stay in one line at every width: the
+ * field gives way, the button keeps its words. Where the clipboard is not
+ * available the field is there to copy by hand.
  */
 export function CopyLink({
   id,
@@ -52,17 +55,17 @@ export function CopyLink({
   }
 
   return (
-    <div className={cn("flex flex-col gap-2 sm:flex-row", className)}>
+    <div className={cn("flex w-full max-w-[34rem] gap-2", className)}>
       <input
         id={id}
         aria-label={label}
         readOnly
         value={link}
         onFocus={(event) => event.target.select()}
-        className={cn(controlStyles, "min-h-11 text-sm")}
+        className={cn(controlStyles, "min-h-11 min-w-0 flex-1 text-sm")}
       />
       <Button
-        variant="secondary"
+        variant="outline"
         size="sm"
         onClick={() => void copyLink()}
         className="shrink-0"

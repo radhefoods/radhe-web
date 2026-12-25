@@ -8,7 +8,7 @@ The base components live in `src/components/ui`: fifteen files that know nothing
 
 | Prop | Values | Default |
 | --- | --- | --- |
-| `variant` | `primary`, `secondary`, `quiet`, `wheat`, `ghost`, `pay`, `danger` | `primary` |
+| `variant` | `primary`, `secondary`, `outline`, `outline-danger`, `quiet`, `wheat`, `ghost`, `pay`, `danger` | `primary` |
 | `size` | `sm` (`min-h-11`, 44 px), `md` (`min-h-12`, 48 px), `lg` (`min-h-13`, 52 px) | `md` |
 | `block` | Full width of its container | `false` |
 | `loading` | Shows a `Spinner`, disables the button, sets `aria-busy` | `false` |
@@ -18,6 +18,8 @@ The base components live in `src/components/ui`: fifteen files that know nothing
 | --- | --- | --- |
 | `primary` | `leaf-gradient`, white word, `shadow-leaf`, deeper glow and 4% brighter under the pointer | The one action of a view |
 | `secondary` | `glass`, the word in `leaf-700` | The second action; "Try again" of `ErrorAlert` |
+| `outline` | No glass: a hairline in `line-strong` around the word in `leaf-700`, a faint ground under the pointer | The second action inside a list or a section of the account, which stands on the page without a box ("PDF", "View order", "Add an address") |
+| `outline-danger` | The same with a red hairline and the word in `red-800` | Cancelling and taking back inside the account |
 | `quiet` | Text alone in `leaf-700`, a `leaf-50` tint under the pointer | Actions that must not compete |
 | `wheat` | `bg-wheat-400`, ink word | The one action on the dark band |
 | `ghost` | Translucent white with a white border and a blur | The second action on the dark band |
@@ -192,7 +194,7 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 | `Logo` | `src/components/shell/logo.tsx` | The wordmark, see [icons-and-images.md](icons-and-images.md) | Header, footer, the plain frame, the cover of the sign-in pages |
 | `iconControl`, `countBadge` | `src/components/shell/icon-control.ts` | The classes of a tool of the header: a round hit area 44 px high that takes a breath of grey under the pointer and while its panel is open. The classes of the count at its corner: white numerals on leaf behind a ring of white | The wishlist, the account and the cart of the header; the count also on the cart tab of phones |
 | `usePopover`, `PageDim` | `src/components/shell/use-popover.ts`, `src/components/shell/page-dim.tsx` | When a panel that hangs from a tool opens and closes; the dimmed page behind it | The panels of the account and of the cart in the header, see [features/header-navigation-footer.md](../features/header-navigation-footer.md#how-a-panel-opens-and-closes) |
-| `Avatar` | `src/components/shell/account-menu.tsx` | The round leaf badge with a customer's initials; `size`: `sm` (32 px, the header), `lg` (46 px, a panel or the sidebar), `xl` (64 px, beside a greeting) | The account of the header and its panel; the sidebar and the overview of the account |
+| `Avatar` | `src/components/shell/account-menu.tsx` | The round leaf badge with a customer's initials; `size`: `sm` (32 px, the header), `lg` (46 px, a panel or the sidebar), `xl` (56 px, beside a greeting) | The account of the header and its panel; the sidebar and the overview of the account |
 | `CategoryIcon` | `src/components/catalogue/category-icon.tsx` | The icon the shop gives a category or a group, see [icons-and-images.md](icons-and-images.md#the-icon-of-a-category) | The menus of the category bar, the dropdown of the search |
 | `LocaleSwitcher` | `src/components/shell/locale-switcher.tsx` | EN and DE; `look`: `toggle` (two words, the current one on grey) or `pill` (a segmented control, the default); `landmark`: a `nav` (the default), or with `false` a `div role="group"` of the same name, for the second switch of a page | The header (`toggle`), the footer (`pill`, as a group) |
 | `ProblemToast`, `SuccessToast` | `src/components/shell/problem-toast.tsx`, `src/components/shell/success-toast.tsx` | A frosted message at the top of the window: a failure (stays until closed, `role="alert"`), or a saved change (gone after 4 s, `role="status"`) | Cart and wishlist problems; the profile |
@@ -220,10 +222,11 @@ A view that loads draws its own skeleton in the shape of what will come (`CartSk
 | `BoxShipping` | `src/components/cart/box-shipping.tsx` | The boxes of an order as pills (one to a line in a summary beside the list), with one sentence and a thin meter under them; it has no surface of its own and stands inside a summary ([features/shipping.md](../features/shipping.md#delivery-by-the-box-the-pills)) | The summaries of the cart and of the checkout |
 | `AddressForm` | `src/components/checkout/address-form.tsx` | The fields of an address; `look` as `TextField` | Checkout, the address book |
 | `RatingStars` | `src/components/reviews/rating-stars.tsx` | Five stars filled to the decimal, `role="img"` with a spoken label | Review cards and summary, the home page, the account |
-| `OrderStatusChips`, `OrderCard`, `AddressBlock`, `DocumentRow` | `src/components/account/order-bits.tsx` | The repeated parts of the account's lists | Orders, invoices, addresses, the overview |
+| `OrderStatusChips`, `OrderRow`, `AddressBlock`, `DocumentRow` | `src/components/account/order-bits.tsx` | The repeated parts of the account's lists: the chips of an order, an order as one row that is a link, an address, a document with its PDF | Orders, invoices, addresses, the overview |
+| `Section`, `Block`, `Thumb`, `Thumbs`, `EmptyNote`, `RowsSkeleton`; the classes `rows`, `row`, `rowLink`, `textLink`, `smallCaps`, `sectionTitle`, `blockTitle`, `quietDanger` | `src/components/account/account-ui.tsx` | What every page of the account is drawn with (design A01): a headline with what belongs to it, a list as rows between hairlines, a row that is one link, small product pictures on white, an empty list as a line between hairlines, rows that shimmer while a list loads | Every page of the account; a customer's wishlist |
 | `LegalText` | `src/components/legal/legal-text.tsx` | A Markdown text in the type of the shop, HTML not rendered | Legal pages, FAQ answers, blog articles |
 | `CategoryDescription` | `src/components/catalogue/category-description.tsx` | The admin's long description of a category: cleaned HTML of the API on a pane of `glass-strong`, its elements styled by the utility `rich-text` (`src/app/globals.css`), a table in a box that scrolls sideways | The category page |
-| `AccountHeading` | `src/components/account/account-heading.tsx` | The head of an account page: a pane of glass with the trail or the page's way back, the `h1`, something beside it and a line under it | Every page of the account but the overview; the order page of a guest |
+| `AccountHeading`, `BackLink` | `src/components/account/account-heading.tsx` | The head of an account page, without a box: the trail or the page's way back (`BackLink`), the `h1`, something beside it and a line under it | Every page of the account but the overview; a customer's wishlist; the order page of a guest |
 | `AuthPage`, `AuthCover` | `src/components/auth/auth-page.tsx`, `src/components/auth/auth-cover.tsx` | The slab of the sign-in pages: the page with its form on one half, the green cover with the way to the other page on the other; `side` says which half holds the form | Sign-in, sign-up, forgot and reset |
 | `authLink` | `src/components/auth/auth-link.ts` | The look of a link inside a form of the sign-in pages | The sign-in, sign-up and forgot forms |
 

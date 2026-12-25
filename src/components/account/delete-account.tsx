@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -13,6 +12,7 @@ import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { hasErrorCode, type ErrorDetails } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
+import { sectionTitle } from "./account-ui";
 
 /**
  * Closing the account for good (doc 2, `POST /v1/store/me/delete`): the
@@ -21,6 +21,10 @@ import { cn } from "@/lib/cn";
  * order, a return or a report is still open the API refuses, and the
  * section lists what is open. On success the customer is signed out and
  * the home page loads afresh.
+ *
+ * The last part of the profile, on the page without a box (owner,
+ * 2026-12-25: design A01): its headline is red, and so is the word on its
+ * button, a hairline pill; nothing else marks it.
  */
 export function DeleteAccount({ className }: { className?: string }) {
   const t = useTranslations("profile.delete");
@@ -67,14 +71,14 @@ export function DeleteAccount({ className }: { className?: string }) {
       onSubmit={submit}
       noValidate
       aria-labelledby="profile-delete"
-      className={cn("ring-1 ring-red-600/15", className)}
+      className={className}
     >
-      <h2 id="profile-delete" className="font-display text-ink text-xl">
+      <h2 id="profile-delete" className={cn(sectionTitle, "text-red-800")}>
         {t("title")}
       </h2>
-      <p className="text-ink-muted text-[0.9375rem]">{t("text")}</p>
+      <p className="text-ink-muted max-w-[44rem]">{t("text")}</p>
       {blocked && (
-        <Alert tone="warn" title={t("blockedTitle")}>
+        <Alert tone="warn" title={t("blockedTitle")} className="max-w-[44rem]">
           {blocked.orderNumbers.length > 0 && (
             <p>
               {t("blockedOrders", {
@@ -117,7 +121,7 @@ export function DeleteAccount({ className }: { className?: string }) {
         }
         className="max-w-sm"
       />
-      <label className="flex cursor-pointer items-start gap-3">
+      <label className="flex max-w-[44rem] cursor-pointer items-start gap-3">
         <input
           type="checkbox"
           className="accent-leaf-600 mt-0.5 size-6 shrink-0"
@@ -141,11 +145,10 @@ export function DeleteAccount({ className }: { className?: string }) {
       {error !== null && <ErrorAlert error={error} />}
       <Button
         type="submit"
-        variant="danger"
+        variant="outline-danger"
         loading={busy}
-        className="self-start"
+        className="justify-self-start"
       >
-        {!busy && <Trash2 aria-hidden="true" className="size-4" />}
         {t("button")}
       </Button>
     </form>

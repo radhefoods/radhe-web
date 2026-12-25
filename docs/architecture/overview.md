@@ -57,7 +57,7 @@ Versions are those of `package.json`.
 | `src/components/checkout` | The checkout page, the address form, the discount code, the coins |
 | `src/components/wishlist` | The wishlist page and its lists |
 | `src/components/auth` | Sign-in, sign-up, forgot and reset password, and the frame the four share: the slab with its green cover |
-| `src/components/account` | The account frame with its sidebar, the head of a page, overview, orders, payment, invoices, returns, reports, reviews, addresses, profile, referrals, coins, the guest order |
+| `src/components/account` | The account frame with its sidebar, the head of a page, the pieces its pages are drawn with (`account-ui.tsx`), overview, orders, payment, invoices, returns, reports, reviews, addresses, profile, referrals, coins, the guest order |
 | `src/components/blog` | Post card, post picture, the list of posts |
 | `src/components/legal` | Legal texts from the API and from the files, the Markdown renderer |
 | `src/components/reviews` | Stars, review card, the summary of all reviews |
@@ -160,7 +160,7 @@ The server never sees a session: the refresh cookie travels to the API's own aut
 | `LocaleAlternatesProvider` | `src/components/shell/locale-switcher.tsx` | Lets a page tell the language switch its address in the other language |
 | `CookieNotice` | `src/components/shell/cookie-notice.tsx` | The notice, drawn with the page until it was read |
 | Shop frame | `src/app/[locale]/(shop)/layout.tsx` | `StockAlertsProvider` (whether "Notify me" is offered, from the settings) around `Header`, `InvitationNotice`, `<main id="main">`, `Footer`, `CartProblem`, `WishlistProblem`, `StockAlertNotice`, `CartSummaryBar`, `TabBar` |
-| Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the navigation with "Sign out", and the way to sign-in for a visitor), `noindex` |
+| Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the frame `AccountFrame` with the navigation and "Sign out", and the way to sign-in for a visitor), `noindex`. The wishlist page of the shop frame draws `AccountFrame` around a customer's lists itself |
 | Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | The `Header` of the shop, `<main id="main">` with the texts of the checkout, `CartProblem`; no footer and no tab bar |
 | Plain frame | `src/app/[locale]/(plain)/layout.tsx` | The logo and the page; the texts of the email links |
 | `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `account`, `emailLinks`, `wishlist`, `withdraw` |

@@ -6,6 +6,8 @@ import { cn } from "@/lib/cn";
 /**
  * One to five stars to choose from: five radio buttons drawn as stars, so
  * the arrow keys move between them and a screen reader hears "3 stars".
+ * They stand on the page without a box, as the account does (owner,
+ * 2026-12-25: design A01).
  */
 export function StarPicker({
   name,
@@ -24,15 +26,15 @@ export function StarPicker({
   error?: string | null;
 }) {
   return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="text-sm font-semibold">{legend}</legend>
-      <div className="flex gap-1">
+    <fieldset className="grid gap-1">
+      <legend className="mb-1 font-semibold">{legend}</legend>
+      <div className="-ml-2 flex gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => {
           const filled = value !== null && star <= value;
           return (
             <label
               key={star}
-              className="ease-glass has-focus-visible:outline-leaf-600 relative grid size-11 cursor-pointer place-items-center rounded-full transition-[background-color,transform,translate,scale] duration-150 hover:bg-white/70 active:scale-95 has-focus-visible:outline-2 has-focus-visible:outline-offset-1"
+              className="ease-glass has-focus-visible:outline-leaf-600 hover:bg-ink/5 relative grid size-11 cursor-pointer place-items-center rounded-full transition-[background-color,transform,translate,scale] duration-150 active:scale-95 has-focus-visible:outline-2 has-focus-visible:outline-offset-1"
             >
               <input
                 type="radio"

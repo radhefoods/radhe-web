@@ -45,7 +45,7 @@ All say `noindex`. None needs a signed-in customer.
 | File | English | German | The page | Who | Feature |
 | --- | --- | --- | --- | --- | --- |
 | `src/app/[locale]/(shop)/cart/page.tsx` | `/en/cart` | `/de/warenkorb` | The cart | Visitors and customers | [Cart](../features/cart.md) |
-| `src/app/[locale]/(shop)/wishlist/page.tsx` | `/en/wishlist` | `/de/merkliste` | The wishlist | Visitors and customers | [Wishlist](../features/wishlist.md) |
+| `src/app/[locale]/(shop)/wishlist/page.tsx` | `/en/wishlist` | `/de/merkliste` | The wishlist; for a customer inside the frame of the account, which the page draws itself | Visitors and customers | [Wishlist](../features/wishlist.md) |
 | `src/app/[locale]/(shop)/sign-in/page.tsx` | `/en/sign-in` | `/de/anmelden` | Sign-in; takes `?returnTo=` and `?email=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md) |
 | `src/app/[locale]/(shop)/sign-up/page.tsx` | `/en/sign-up` | `/de/registrieren` | Sign-up; takes `?returnTo=` and `?ref=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md), [Referrals](../features/referrals.md) |
 | `src/app/[locale]/(shop)/forgot-password/page.tsx` | `/en/forgot-password` | `/de/passwort-vergessen` | Asks for the reset email | Everyone | [Authentication](../features/authentication.md) |

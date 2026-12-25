@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { ChevronRight, Download, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,21 +22,25 @@ import type {
   OrderSummary,
   PaymentStatus,
 } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
+import { rowLink, textLink, Thumbs } from "./account-ui";
 
 // Small parts the account pages share.
 
 export function OrderStatusChips({
   status,
   paymentStatus,
+  className,
 }: {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  className?: string;
 }) {
   const t = useTranslations("orders");
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className={cn("flex flex-wrap gap-1.5", className)}>
       <Chip tone={ORDER_STATUS_TONE[status]}>{t(`status.${status}`)}</Chip>
       {showsPaymentChip(status, paymentStatus) && (
         <Chip tone={PAYMENT_STATUS_TONE[paymentStatus]}>
@@ -77,10 +81,16 @@ export function AddressBlock({ address }: { address: AddressLike }) {
 }
 
 /**
- * An order in a list: number, date, statuses, a few pictures, the total.
+ * An order in a list (owner, 2026-12-25: design A01): one row between
+ * hairlines, the whole of it the way to the order. In a narrow list the
+ * pictures, the number with its date and count of items, and the total
+ * stand in one line and the states under it; with room (43.75 rem of the
+ * list, which is the container) everything is one line: pictures, number
+ * and date, the states, the count of items, the total and an arrow. While
+ * the order is on its way, the delivery method follows the date.
  * @param heading the level that follows the headline above the list
  */
-export function OrderCard({
+export function OrderRow({
   order,
   heading: Heading = "h3",
 }: {
@@ -89,63 +99,61 @@ export function OrderCard({
 }) {
   const t = useTranslations("orders");
   const locale = useLocale() as Locale;
+  const pictures = order.preview.slice(0, 3).map((item) => item.imageUrl);
   return (
-    <article className="glass-strong hover:shadow-lift ease-glass hold-pointer relative flex flex-col gap-3 rounded-2xl p-4 transition-[box-shadow,transform,translate,scale,background-color] duration-300 [--lift:0.125rem] hover:-translate-y-0.5 hover:bg-white/90 sm:p-5">
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div>
-          <Heading className="text-lg font-bold">
-            <Link
-              href={{
-                pathname: "/account/orders/[orderNumber]",
-                params: { orderNumber: order.orderNumber },
-              }}
-              aria-label={t("viewNamed", { orderNumber: order.orderNumber })}
-              // The whole card is the link.
-              className="rounded-xs after:absolute after:inset-0"
-            >
-              {t("orderNumber", { orderNumber: order.orderNumber })}
-            </Link>
-          </Heading>
-          <p className="text-ink-muted text-sm">
-            {t("placedOn", { date: formatDate(order.placedAt, locale) })}
-          </p>
-        </div>
+    <article
+      className={cn(
+        rowLink,
+        "relative grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 py-3 @[43.75rem]:grid-cols-[7.25rem_minmax(8rem,1fr)_minmax(0,auto)_5rem_5.5rem_1.125rem]",
+      )}
+    >
+      <Thumbs pictures={pictures} />
+      <div className="col-start-2 grid min-w-0 [overflow-wrap:anywhere]">
+        <Heading className="font-bold">
+          <Link
+            href={{
+              pathname: "/account/orders/[orderNumber]",
+              params: { orderNumber: order.orderNumber },
+            }}
+            aria-label={t("viewNamed", { orderNumber: order.orderNumber })}
+            // The whole row is the link.
+            className="rounded-sm after:absolute after:inset-0 after:rounded-sm"
+          >
+            {t("orderNumber", { orderNumber: order.orderNumber })}
+          </Link>
+        </Heading>
+        <p className="text-ink-muted text-sm">
+          {t("placedOn", { date: formatDate(order.placedAt, locale) })}
+          {/* The count has a column of its own where the row has room. */}
+          <span className="@[43.75rem]:hidden">
+            {" · "}
+            {t("itemCount", { count: order.itemCount })}
+          </span>
+          {order.status === "dispatched" && (
+            <>
+              {" · "}
+              {t(`method.${order.delivery.method}`)}
+            </>
+          )}
+        </p>
+      </div>
+      <div className="col-span-full row-start-2 justify-self-start @[43.75rem]:col-span-1 @[43.75rem]:col-start-3 @[43.75rem]:row-start-1 @[43.75rem]:justify-self-end">
         <OrderStatusChips
           status={order.status}
           paymentStatus={order.paymentStatus}
+          className="@[43.75rem]:justify-end"
         />
-      </header>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <ul className="flex -space-x-2" aria-hidden="true">
-            {order.preview.map(
-              (item, index) =>
-                item.imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={index}
-                    src={item.imageUrl}
-                    alt=""
-                    width={44}
-                    height={44}
-                    loading="lazy"
-                    className="bg-mist size-11 rounded-lg border-2 border-white object-cover shadow-[0_1px_3px_rgb(23_33_27/0.1)]"
-                  />
-                ),
-            )}
-          </ul>
-          <p className="text-ink-muted text-sm">
-            {t("itemCount", { count: order.itemCount })}
-            {order.status === "dispatched" && (
-              <>
-                {" · "}
-                {t(`method.${order.delivery.method}`)}
-              </>
-            )}
-          </p>
-        </div>
-        <p className="bill-total">{formatMoney(order.finalTotal, locale)}</p>
       </div>
+      <p className="text-ink-muted hidden text-sm @[43.75rem]:col-start-4 @[43.75rem]:row-start-1 @[43.75rem]:block">
+        {t("itemCount", { count: order.itemCount })}
+      </p>
+      <p className="bill-total col-start-3 row-start-1 text-right @[43.75rem]:col-start-5">
+        {formatMoney(order.finalTotal, locale)}
+      </p>
+      <ChevronRight
+        aria-hidden="true"
+        className="text-ink-subtle hidden size-[1.125rem] @[43.75rem]:col-start-6 @[43.75rem]:row-start-1 @[43.75rem]:block"
+      />
     </article>
   );
 }
@@ -164,9 +172,10 @@ async function downloadPdf(number: string, path: string): Promise<void> {
 }
 
 /**
- * An invoice or a credit note in a list, with its PDF. The credit note of a
- * cancelled paid order is its cancellation invoice, and is named as its PDF
- * names it.
+ * An invoice or a credit note in a list, with its PDF: one row between the
+ * hairlines of its list (`<ul className={rows}>`), a sheet before it where
+ * there is room. The credit note of a cancelled paid order is its
+ * cancellation invoice, and is named as its PDF names it.
  */
 export function DocumentRow({
   document: entry,
@@ -190,43 +199,50 @@ export function DocumentRow({
       : t(entry.type);
 
   return (
-    <li className="border-ink/8 flex flex-col gap-2 border-b py-3.5 last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="font-bold">
-            {title} {entry.number}
-          </p>
-          <p className="text-ink-muted text-sm">
-            {t("issuedOn", { date: formatDate(entry.issuedAt, locale) })}
-            {credit && entry.invoiceNumber && (
-              <> · {t("forInvoice", { number: entry.invoiceNumber })}</>
-            )}
-            {credit && entry.creditReason && (
-              <> · {t(`creditReason.${entry.creditReason}`)}</>
-            )}
-            {showOrder && (
-              <>
-                {" · "}
-                <Link
-                  href={{
-                    pathname: "/account/orders/[orderNumber]",
-                    params: { orderNumber: entry.orderNumber },
-                  }}
-                  className="text-leaf-700 rounded-xs font-semibold underline underline-offset-4"
-                >
-                  {t("order", { orderNumber: entry.orderNumber })}
-                </Link>
-              </>
-            )}
-          </p>
+    <li className="@container grid gap-2 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3.5">
+          <FileText
+            aria-hidden="true"
+            className="text-ink-subtle hidden size-5 shrink-0 @[32.5rem]:block"
+          />
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <p className="font-bold">
+              {title} {entry.number}
+            </p>
+            <p className="text-ink-muted text-sm">
+              {t("issuedOn", { date: formatDate(entry.issuedAt, locale) })}
+              {credit && entry.invoiceNumber && (
+                <> · {t("forInvoice", { number: entry.invoiceNumber })}</>
+              )}
+              {credit && entry.creditReason && (
+                <> · {t(`creditReason.${entry.creditReason}`)}</>
+              )}
+              {showOrder && (
+                <>
+                  {" · "}
+                  <Link
+                    href={{
+                      pathname: "/account/orders/[orderNumber]",
+                      params: { orderNumber: entry.orderNumber },
+                    }}
+                    className={textLink}
+                  >
+                    {t("order", { orderNumber: entry.orderNumber })}
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3.5">
           <p className="bill-total">
             {formatMoney(credit ? -entry.total : entry.total, locale)}
           </p>
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
+            className="px-4"
             loading={busy}
             aria-label={t("downloadNamed", { number: entry.number })}
             onClick={async () => {

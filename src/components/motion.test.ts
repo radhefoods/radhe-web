@@ -56,12 +56,12 @@ describe("a card that lifts under the pointer", () => {
   it("keeps the pointer that rests on its lower edge", () => {
     // `hold-pointer` (globals.css) gives the hovered card the strip its
     // lift uncovers; without it the hover ends there and the card shakes.
+    // The rows of the account (an order, a report) are no cards since
+    // 2026-12-25 and do not lift: they change their ground only.
     const cards = [
       "components/catalogue/product-card.tsx",
       "components/catalogue/category-card.tsx",
       "components/blog/post-card.tsx",
-      "components/account/order-bits.tsx",
-      "components/account/issues-list.tsx",
     ];
     for (const file of cards) {
       const lifting = readFileSync(join(SRC, file), "utf8")

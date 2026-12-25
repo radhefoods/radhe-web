@@ -16,16 +16,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * The wishlist (doc 16), for visitors and customers alike: a visitor's list
  * is read from the browser and rendered by the API, a customer's comes from
- * the account. Everything is read in the browser.
+ * the account and stands in the account's frame. Everything is read in the
+ * browser, and the view sets the width of its page for that reason.
  */
 export default async function WishlistPage({ params }: Props) {
   await localeOf(params);
   // The title is the list's name for a customer (doc 16.2): the view sets it.
   return (
-    <div className="container-page py-6 sm:py-8">
-      <AreaMessages area="wishlist">
-        <WishlistView />
-      </AreaMessages>
-    </div>
+    <AreaMessages area="wishlist">
+      <WishlistView />
+    </AreaMessages>
   );
 }

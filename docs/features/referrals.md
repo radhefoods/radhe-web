@@ -23,7 +23,7 @@ Every customer has a referral code and a link that carries it. Someone who opens
 | Region | Content |
 | --- | --- |
 | "Your invitation link" | "Your code" with the code in large, widely spaced letters; the link in a read-only field that selects itself when it gets the focus; the button "Copy link"; "3 signed up · 1 ordered" from `counts.registered` and `counts.qualified`; and, while the coins program pays the inviter, "You receive 100 coins when a friend's first order is delivered." |
-| "Who used your link" | One card per invited person: the name (or "Deleted account" once they closed their account), the masked email address when the API sends one, "Signed up on …", "Delivered on …" once their first order arrived, and a status chip |
+| "Who used your link" | One row per invited person, between hairlines: the name (or "Deleted account" once they closed their account), the masked email address when the API sends one, "Signed up on …", "Delivered on …" once their first order arrived, and a status chip |
 
 | State | What shows |
 | --- | --- |
