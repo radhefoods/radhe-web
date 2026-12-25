@@ -25,7 +25,7 @@ import { cn } from "@/lib/cn";
 type FieldName = keyof AddressFormValues;
 type ErrorKey = "required" | "tooLong" | "postalCode" | "phone" | "invalid";
 
-/** What the page that holds an `order` form may ask of it. */
+/** What the page that holds an `order` or a `billing` form may ask of it. */
 export interface AddressFormHandle {
   /**
    * Checks the address the way "Save" would. The values when they hold;
@@ -33,18 +33,30 @@ export interface AddressFormHandle {
    * the focus.
    */
   validate: () => Promise<AddressFormValues | null>;
+  /** What the fields hold right now, checked or not. */
+  values: () => AddressFormValues;
+  /** Puts these values into the fields, in place of what they hold. */
+  fill: (values: AddressFormValues) => void;
+  /**
+   * Marks the fields the API refused; the first of them gets the focus.
+   */
+  refuse: (fields: readonly FieldName[]) => void;
 }
 
 /**
  * The form of a delivery address. It checks what the API checks before
  * sending, and shows what the API still refuses next to the field it names.
  *
- * Two uses. `saved` (the address book of an account, and a customer at
+ * Three uses. `saved` (the address book of an account, and a customer at
  * the checkout): the address gets a label, may become the standard one,
  * and is stored with "Save address". `order` (a guest at the checkout,
  * owner, 2026-11-17): the address goes with the one order and nowhere
  * else, so there is no label, no standard and nothing to save; the page
  * asks the form for its values when the order is placed (`handle`).
+ * `billing` (who the invoice of an order is made out to, doc 32): as
+ * `order`, without the phone number, which the API refuses there; the
+ * company shows from the start, an invoice being what a company is named
+ * for, and the browser is told that the fields are a billing address.
  *
  * `look="float"` is the checkout's: the labels rest inside the fields,
  * the company hides behind a link until it is wanted, and the country is
@@ -65,9 +77,9 @@ export function AddressForm({
   initial?: AddressFormValues;
   /** Offer "use as my standard address" (pointless for the first address). */
   showDefault?: boolean;
-  mode?: "saved" | "order";
+  mode?: "saved" | "order" | "billing";
   look?: "plain" | "float";
-  /** For `order`: lets the page check the form and read its values. */
+  /** For `order` and `billing`: lets the page check the form and read its values. */
   handle?: Ref<AddressFormHandle>;
   /** Stores the address. Throws the error of the API when it refuses. */
   onSave?: (values: AddressFormValues) => Promise<void>;
@@ -83,9 +95,15 @@ export function AddressForm({
   const { errors, isSubmitting } = form.formState;
   const floating = look === "float";
   const saved = mode === "saved";
+  const billing = mode === "billing";
   // The company is rare: at the checkout it is one tap away, and there
-  // from the start when the address has one.
-  const [company, setCompany] = useState(!floating || initial.company !== "");
+  // from the start when the address has one, and on an invoice.
+  const [company, setCompany] = useState(
+    !floating || billing || initial.company !== "",
+  );
+  // A billing address is named as one, so that a browser fills it from
+  // the billing details it keeps and not from the delivery address.
+  const auto = (token: string) => (billing ? `billing ${token}` : token);
   // Asked for with a tap: the field takes the focus it was opened for.
   const companyAsked = useRef(false);
   useEffect(() => {
@@ -106,6 +124,16 @@ export function AddressForm({
           values = checked;
         })();
         return values;
+      },
+      values: () => form.getValues(),
+      fill: (values) => {
+        // The values of before, messages included, make room for these.
+        form.reset(values);
+        if (values.company !== "") setCompany(true);
+      },
+      refuse: (fields) => {
+        for (const name of fields) form.setError(name, { message: "invalid" });
+        if (fields.length > 0) form.setFocus(fields[0]);
       },
     }),
     [form],
@@ -157,12 +185,20 @@ export function AddressForm({
           className="sm:col-span-2"
         />
       )}
-      <TextField {...field("firstName")} autoComplete="given-name" required />
-      <TextField {...field("lastName")} autoComplete="family-name" required />
+      <TextField
+        {...field("firstName")}
+        autoComplete={auto("given-name")}
+        required
+      />
+      <TextField
+        {...field("lastName")}
+        autoComplete={auto("family-name")}
+        required
+      />
       {company && (
         <TextField
           {...field("company")}
-          autoComplete="organization"
+          autoComplete={auto("organization")}
           className="sm:col-span-2"
         />
       )}
@@ -174,13 +210,17 @@ export function AddressForm({
             : "grid-cols-[1fr_7rem] gap-4",
         )}
       >
-        <TextField {...field("street")} autoComplete="address-line1" required />
+        <TextField
+          {...field("street")}
+          autoComplete={auto("address-line1")}
+          required
+        />
         <TextField {...field("houseNumber")} required />
       </div>
       <TextField
         {...field("additionalLine")}
         hint={t("additionalLineHint")}
-        autoComplete="address-line2"
+        autoComplete={auto("address-line2")}
         className="sm:col-span-2"
       />
       <div
@@ -193,12 +233,16 @@ export function AddressForm({
       >
         <TextField
           {...field("postalCode")}
-          autoComplete="postal-code"
+          autoComplete={auto("postal-code")}
           inputMode="numeric"
           maxLength={5}
           required
         />
-        <TextField {...field("city")} autoComplete="address-level2" required />
+        <TextField
+          {...field("city")}
+          autoComplete={auto("address-level2")}
+          required
+        />
       </div>
       {!floating && (
         <TextField
@@ -209,14 +253,17 @@ export function AddressForm({
           disabled
         />
       )}
-      <TextField
-        {...field("phone")}
-        hint={t("phoneHint")}
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        className={cn(floating && "sm:col-span-2")}
-      />
+      {/* An invoice has no phone number: the API refuses one there. */}
+      {!billing && (
+        <TextField
+          {...field("phone")}
+          hint={t("phoneHint")}
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          className={cn(floating && "sm:col-span-2")}
+        />
+      )}
       {!company && (
         <p className="sm:col-span-2">
           <button

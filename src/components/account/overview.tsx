@@ -17,7 +17,8 @@ import { formatMonthYear } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
 import { rows, RowsSkeleton, Section, smallCaps, textLink } from "./account-ui";
 import { CopyLink } from "./copy-link";
-import { AddressBlock, OrderRow } from "./order-bits";
+import { AddressBlock } from "./order-addresses";
+import { OrderRow } from "./order-bits";
 import { NoOrders, useOrders } from "./order-list";
 
 /** How many of the latest orders the overview lists. */

@@ -20,7 +20,7 @@ import { api } from "@/lib/api/browser";
 import type { Address, AddressList, Id } from "@/lib/api/types";
 import { AccountHeading } from "./account-heading";
 import { quietDanger, rows, RowsSkeleton, smallCaps } from "./account-ui";
-import { AddressBlock } from "./order-bits";
+import { AddressBlock } from "./order-addresses";
 
 const ADDRESS_LIMIT = 10;
 

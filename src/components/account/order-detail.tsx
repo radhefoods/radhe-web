@@ -39,7 +39,8 @@ import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
 import { formatWeight } from "@/lib/format/weight";
-import { AddressBlock, DocumentRow, OrderStatusChips } from "./order-bits";
+import { OrderAddresses } from "./order-addresses";
+import { DocumentRow, OrderStatusChips } from "./order-bits";
 import { OrderIssues } from "./order-issues";
 import { OrderReview } from "./order-review";
 import {
@@ -673,8 +674,12 @@ export function OrderBody({
             )}
           </Block>
 
-          <Block title={t("addressTitle")} titleId="order-address">
-            <AddressBlock address={order.deliveryAddress} />
+          {/* Where the goods go, and who the invoice is made out to (doc
+              32): side by side with room, and under them what belongs to
+              the order as a whole. An order with one address says so
+              instead of showing it twice. */}
+          <div className="grid min-w-0 content-start gap-2.5">
+            <OrderAddresses order={order} />
             {order.note && (
               <p>
                 <span className="font-bold">{t("noteTitle")}:</span>{" "}
@@ -686,7 +691,7 @@ export function OrderBody({
                 date: formatDate(order.acceptedTerms.at, locale),
               })}
             </p>
-          </Block>
+          </div>
 
           {!guest && (order.returns.possible || returns.length > 0) && (
             <Block title={tReturns("title")} titleId="order-returns">

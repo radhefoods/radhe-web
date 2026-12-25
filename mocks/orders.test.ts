@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorCode } from "../src/lib/api/errors.ts";
-import type { AddressInput, CheckoutInput } from "../src/lib/api/types.ts";
+import { fieldProblems, hasErrorCode } from "../src/lib/api/errors.ts";
+import type {
+  AddressInput,
+  BillingAddressInput,
+  CheckoutInput,
+} from "../src/lib/api/types.ts";
 import { consentVersions } from "../src/lib/checkout/order-attempt.ts";
 import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
@@ -617,5 +621,197 @@ describe("guest checkout", () => {
       )
       .catch((e) => e);
     expect(hasErrorCode(changed, "ORDER_TOTAL_CHANGED")).toBe(true);
+  });
+});
+
+describe("the billing address of an order", () => {
+  const billing: BillingAddressInput = {
+    firstName: "Bina",
+    lastName: "Payer",
+    company: "Payer & Töchter",
+    street: "Rechnungsweg",
+    houseNumber: "7",
+    additionalLine: "c/o Buchhaltung",
+    postalCode: "80331",
+    city: "München",
+    countryCode: "DE",
+  };
+
+  it("is the delivery address while the checkout names no other", async () => {
+    const { api, input } = await readyToOrder();
+    const { order, checkout } = await api.checkout(input, "billing-0001");
+    expect(checkout.url).toContain("/__mock/stripe/RF-1085");
+    expect(order.billingSameAsDelivery).toBe(true);
+    expect(order.billingAddress).toEqual(order.deliveryAddress);
+    // `null` says the same as leaving the field out.
+    const again = await api.checkout(
+      { ...input, billingAddress: null },
+      "billing-0002",
+    );
+    expect(again.order.orderNumber).toBe("RF-1086");
+    expect(again.order.billingSameAsDelivery).toBe(true);
+    expect(again.order.billingAddress).toEqual(again.order.deliveryAddress);
+  });
+
+  it("is kept with the order when the customer typed one, and the invoice is made out to it", async () => {
+    const { api, input } = await readyToOrder();
+    const result = await api.checkout(
+      { ...input, billingAddress: billing },
+      "billing-0003",
+    );
+    // The order is made and has its payment page.
+    expect(result.created).toBe(true);
+    expect(result.checkout.url).toContain("/__mock/stripe/RF-1085");
+    expect(result.order.billingSameAsDelivery).toBe(false);
+    expect(result.order.billingAddress).toEqual(billing);
+    expect(result.order.deliveryAddress).toMatchObject({
+      firstName: "Priya",
+      street: "Hauptstraße",
+      city: "Frankfurt am Main",
+    });
+    // The order page reads the same two addresses.
+    const { order } = await api.getOrder("RF-1085");
+    expect(order.billingAddress).toEqual(billing);
+    expect(order.billingSameAsDelivery).toBe(false);
+    // It is the address of this order, not one of the address book.
+    expect((await api.listAddresses()).items).toHaveLength(1);
+
+    await payOnPage(result.checkout.url);
+    const paid = (await api.getOrder("RF-1085")).order;
+    const { invoice } = await api.getInvoice(paid.payment.invoice!.number);
+    expect(invoice.customer).toMatchObject({
+      name: "Bina Payer",
+      company: "Payer & Töchter",
+      addressLines: [
+        "Rechnungsweg 7",
+        "c/o Buchhaltung",
+        "80331 München",
+        "Deutschland",
+      ],
+    });
+    expect(invoice.deliveryAddress).toEqual({
+      name: "Priya Shah",
+      company: null,
+      addressLines: [
+        "Hauptstraße 12",
+        "60311 Frankfurt am Main",
+        "Deutschland",
+      ],
+    });
+  });
+
+  it("is not a second address when it is the delivery address typed again", async () => {
+    const { api, input } = await readyToOrder();
+    const result = await api.checkout(
+      { ...input, billingAddress: { ...home, countryCode: "DE" } },
+      "billing-0004",
+    );
+    expect(result.order.billingSameAsDelivery).toBe(true);
+    expect(result.order.billingAddress).toEqual(result.order.deliveryAddress);
+    await payOnPage(result.checkout.url);
+    const paid = (await api.getOrder("RF-1085")).order;
+    const { invoice } = await api.getInvoice(paid.payment.invoice!.number);
+    expect(invoice.customer.name).toBe("Priya Shah");
+    expect(invoice.deliveryAddress).toBeNull();
+  });
+
+  it("is checked like a delivery address, and a refusal names its field", async () => {
+    const { api, input } = await readyToOrder();
+    const refusedFor = async (billingAddress: unknown, key: string) => {
+      const error = await api
+        .checkout(
+          { ...input, billingAddress: billingAddress as BillingAddressInput },
+          key,
+        )
+        .catch((e) => e);
+      expect(hasErrorCode(error, "VALIDATION_FAILED")).toBe(true);
+      return Object.keys(fieldProblems(error));
+    };
+    expect(
+      await refusedFor({ ...billing, postalCode: "8033" }, "billing-0005"),
+    ).toEqual(["billingAddress.postalCode"]);
+    const withoutCity: Record<string, unknown> = { ...billing };
+    delete withoutCity.city;
+    expect(await refusedFor(withoutCity, "billing-0006")).toEqual([
+      "billingAddress.city",
+    ]);
+    expect(
+      await refusedFor({ ...billing, countryCode: "AT" }, "billing-0007"),
+    ).toEqual(["billingAddress.countryCode"]);
+    // What a delivery address may carry and a billing address may not.
+    expect(
+      await refusedFor({ ...billing, phone: "+4915112345678" }, "billing-0008"),
+    ).toEqual(["billingAddress.phone"]);
+    expect(
+      await refusedFor({ ...billing, label: "Office" }, "billing-0009"),
+    ).toEqual(["billingAddress.label"]);
+    expect(
+      await refusedFor({ ...billing, isDefault: true }, "billing-0010"),
+    ).toEqual(["billingAddress.isDefault"]);
+    expect(await refusedFor("Bina Payer", "billing-0011")).toEqual([
+      "billingAddress",
+    ]);
+    // No order was made by any of them.
+    expect((await api.listOrders()).items).toHaveLength(0);
+  });
+
+  it("goes with a guest order the same way", async () => {
+    const api = mock.guestApi();
+    const items = [{ variantId: SKU.chakkiAtta5kg, quantity: 2 }];
+    const bill = await api.previewCart(items);
+    const legal = await api.listLegal();
+    const input = {
+      email: "gita@example.com",
+      items,
+      address: home,
+      expectedTotal: bill.totals.total,
+      consent: {
+        accepted: true as const,
+        versions: consentVersions(legal.items),
+      },
+    };
+
+    const refused = await api
+      .guestCheckout(
+        {
+          ...input,
+          billingAddress: {
+            ...billing,
+            phone: "+4915112345678",
+          } as BillingAddressInput,
+        },
+        "billing-guest-0001",
+      )
+      .catch((e) => e);
+    expect(Object.keys(fieldProblems(refused))).toEqual([
+      "billingAddress.phone",
+    ]);
+
+    const result = await api.guestCheckout(
+      { ...input, billingAddress: billing },
+      "billing-guest-0002",
+    );
+    expect(result.checkout.url).toContain(
+      `/__mock/stripe/${result.order.orderNumber}`,
+    );
+    expect(result.order.billingSameAsDelivery).toBe(false);
+    expect(result.order.billingAddress).toEqual(billing);
+    // The guest order page reads the same.
+    const opened = await api.getGuestOrder(
+      result.order.orderNumber,
+      result.token,
+    );
+    expect(opened.order.billingAddress).toEqual(billing);
+    expect(opened.order.deliveryAddress).toMatchObject({ firstName: "Priya" });
+
+    // Without one, the order has one address.
+    const plain = await mock
+      .guestApi()
+      .guestCheckout(
+        { ...input, email: "hari@example.com" },
+        "billing-guest-0003",
+      );
+    expect(plain.order.billingSameAsDelivery).toBe(true);
+    expect(plain.order.billingAddress).toEqual(plain.order.deliveryAddress);
   });
 });

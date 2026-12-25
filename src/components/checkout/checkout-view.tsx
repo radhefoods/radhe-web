@@ -36,7 +36,10 @@ import { saleSavingsOf } from "@/features/cart/savings";
 import { freeDeliveryCodeOf, lostFreeBoxes } from "@/features/cart/shipping";
 import {
   addressToFormValues,
+  billingValuesOf,
+  refusedBillingFields,
   toAddressInput,
+  toBillingAddressInput,
   toGuestAddressInput,
   type AddressFormValues,
 } from "@/features/checkout/address-schema";
@@ -324,6 +327,14 @@ const EMAIL_SETTLE_MS = 600;
  * by the preview (with a discount code, if any), and the order made by the
  * guest checkout with the token that opens it afterwards. Either way the
  * browser goes to `checkout.url`.
+ *
+ * Under the delivery address, for a customer and for a guest alike, the
+ * box "Billing address is the same as shipping address" (doc 32), ticked
+ * from the start: the invoice goes where the goods go, and nothing about
+ * it is sent. Unticked, the fields of a billing address show under it;
+ * they are checked with the rest of the page and sent as `billingAddress`
+ * with that one order. What was typed stays with the page while the box
+ * is ticked again.
  */
 export function CheckoutView({
   deliveryEstimate,
@@ -381,6 +392,16 @@ export function CheckoutView({
   const [emailProof, setEmailProof] = useState<EmailProof | null>(null);
   const proofOf = (email: string) =>
     email !== "" && emailProof?.email === email ? emailProof.token : undefined;
+  // The billing address (doc 32) is the delivery address until the box
+  // is unticked. Its form is on the page only while it shows, so what was
+  // typed is kept here for the time the box is ticked again.
+  const [billingSame, setBillingSame] = useState(true);
+  const [billingDraft, setBillingDraft] = useState<
+    AddressFormValues | undefined
+  >(undefined);
+  const billingForm = useRef<AddressFormHandle>(null);
+  /** The button was pressed with a billing field refused, by the page or the API. */
+  const [billingMissing, setBillingMissing] = useState(false);
   const consentBox = useRef<HTMLInputElement>(null);
   const addressSection = useRef<HTMLElement>(null);
   const asGuest = isGuest && guestMode;
@@ -566,6 +587,13 @@ export function CheckoutView({
     // What stops the order takes the focus, or comes into view: on a
     // phone the button floats at the foot of the screen, far from the
     // field it complains about.
+    // The billing fields stand last among what is typed: they are checked
+    // first, so that the focus ends on the first refused field of the page.
+    let billing: AddressFormValues | null = null;
+    if (!billingSame) {
+      billing = (await billingForm.current?.validate()) ?? null;
+      setBillingMissing(billing === null);
+    }
     let guestAddress: AddressFormValues | null = null;
     if (asGuest) {
       // A guest's address goes with the order, nowhere else: it is read
@@ -584,6 +612,7 @@ export function CheckoutView({
       addressSection.current?.scrollIntoView({ block: "nearest" });
       return;
     }
+    if (!billingSame && !billing) return;
     if (!consent) {
       consentBox.current?.focus();
       return;
@@ -604,6 +633,12 @@ export function CheckoutView({
       // What this order is made from: a retry of the same order uses the
       // same key, a changed one a key of its own.
       const lines = bill.lines.map((line) => [line.variantId, line.quantity]);
+      // Who the invoice is made out to, when the box is unticked: the
+      // fields, never the id of a saved address. Ticked, nothing is sent
+      // and the API takes the delivery address (doc 32).
+      const billingAddress = billing
+        ? toBillingAddressInput(billing)
+        : undefined;
       // The total the customer sees right now, with the discount code
       // taken off. If the bill changed since, the API refuses and answers
       // with the new one.
@@ -617,6 +652,7 @@ export function CheckoutView({
           email,
           items: guestItems,
           address: toGuestAddressInput(guestAddress!),
+          ...(billingAddress && { billingAddress }),
           ...(guestCode && { discountCode: guestCode }),
           ...(proof && { discountEmailToken: proof }),
           expectedTotal: bill.totals.total,
@@ -630,6 +666,7 @@ export function CheckoutView({
       } else {
         const request = {
           addressId: selected!.id,
+          ...(billingAddress && { billingAddress }),
           expectedTotal: bill.totals.total,
           consent: consentInput,
           language: locale,
@@ -726,6 +763,15 @@ export function CheckoutView({
         clearCheckoutKey();
         setKeyUsed(true);
       } else {
+        // A billing field the API refused (`billingAddress.postalCode`,
+        // doc 32) says so where it stands, and has the focus: no order
+        // was made, and the customer stays on the page.
+        const refused = billingSame ? [] : refusedBillingFields(error);
+        if (refused.length > 0 && billingForm.current) {
+          billingForm.current.refuse(refused);
+          setBillingMissing(true);
+          return;
+        }
         setPlaceError(error);
         // The cart or the addresses are not what this page shows any more.
         void billQuery.refetch();
@@ -1025,6 +1071,86 @@ export function CheckoutView({
               )}
             </div>
           )}
+
+          {/* Who the invoice is made out to (doc 32): the delivery
+              address, until the customer unticks the box. Then an address
+              of its own, typed here and sent with this order alone; it is
+              not saved with the account. */}
+          <div className="grid gap-3.5">
+            <label
+              htmlFor="checkout-billing-same"
+              className="flex cursor-pointer items-start gap-3 py-2.5"
+            >
+              <input
+                id="checkout-billing-same"
+                type="checkbox"
+                checked={billingSame}
+                onChange={(event) => {
+                  const same = event.target.checked;
+                  // What was typed stays with the page while it is hidden.
+                  if (same) setBillingDraft(billingForm.current?.values());
+                  setBillingSame(same);
+                }}
+                className="accent-leaf-600 mt-0.5 size-5 shrink-0"
+              />
+              <span>{t("billing.same")}</span>
+            </label>
+            {!billingSame && (
+              <div
+                role="group"
+                aria-labelledby="checkout-billing-title"
+                className="animate-rise grid gap-3.5"
+              >
+                <h3 id="checkout-billing-title" className="font-bold">
+                  {t("billing.title")}
+                </h3>
+                {/* A customer may take the fields from a saved address;
+                    what is sent is the fields, as they stand then. */}
+                {isCustomer && addresses.length > 0 && (
+                  <div className="grid gap-2">
+                    <p
+                      id="checkout-billing-fill"
+                      className="text-ink-muted text-sm"
+                    >
+                      {t("billing.fillFrom")}
+                    </p>
+                    <ul
+                      aria-labelledby="checkout-billing-fill"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {addresses.map((address) => (
+                        <li key={address.id} className="min-w-0">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="max-w-full"
+                            onClick={() =>
+                              billingForm.current?.fill(
+                                billingValuesOf(address),
+                              )
+                            }
+                          >
+                            <span className="min-w-0 truncate">
+                              {address.label ||
+                                `${address.firstName} ${address.lastName}`}
+                              , {address.street} {address.houseNumber}
+                            </span>
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <AddressForm
+                  idPrefix="checkout-billing"
+                  mode="billing"
+                  look="float"
+                  initial={billingDraft}
+                  handle={billingForm}
+                />
+              </div>
+            )}
+          </div>
         </Panel>
       </div>
 
@@ -1255,11 +1381,13 @@ export function CheckoutView({
               />
             )}
 
-            {attempted && asGuest && fieldsMissing && (
-              <p role="alert" className="text-sm font-semibold text-red-600">
-                {t("fieldsMissing")}
-              </p>
-            )}
+            {attempted &&
+              ((asGuest && fieldsMissing) ||
+                (!billingSame && billingMissing)) && (
+                <p role="alert" className="text-sm font-semibold text-red-600">
+                  {t("fieldsMissing")}
+                </p>
+              )}
             {attempted && !asGuest && (!selected || showForm) && (
               <p role="alert" className="text-sm font-semibold text-red-600">
                 {t("addressMissing")}

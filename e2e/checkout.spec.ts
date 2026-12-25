@@ -4,6 +4,7 @@ import {
   PASSWORD,
   createAccount,
   discountCode,
+  missingTexts,
   signupCode,
 } from "./helpers";
 
@@ -410,6 +411,203 @@ test.describe("the saved addresses of the checkout", () => {
         return `${style.outlineStyle} ${style.outlineWidth}`;
       }),
     ).toBe("solid 3px");
+  });
+});
+
+test.describe("the billing address", () => {
+  const sameBox = (page: Page) =>
+    page.getByRole("checkbox", {
+      name: "Billing address is the same as shipping address",
+    });
+  const billingFields = (page: Page) =>
+    page.getByRole("group", { name: "Billing address" });
+  /** The body of the order the page sends when "Buy now" is pressed. */
+  const orderRequest = (page: Page) =>
+    page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/v1/store/checkout",
+    );
+
+  test("is the shipping address from the start: nothing is asked, nothing is sent, and the order says so", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await seedCustomer(page);
+    await page.goto("/de/kasse");
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Rechnungsadresse entspricht der Lieferadresse",
+      }),
+    ).toBeChecked();
+
+    await page.goto("/en/checkout");
+    await expect(sameBox(page)).toBeChecked();
+    await expect(billingFields(page)).toHaveCount(0);
+    await consentBox(page).check();
+    const sent = orderRequest(page);
+    await buyButton(page).click();
+    expect((await sent).postDataJSON()).not.toHaveProperty("billingAddress");
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await page.getByRole("link", { name: "Pay by card" }).click();
+
+    await expect(page).toHaveURL(
+      /\/en\/account\/orders\/RF-1085\?payment=success$/,
+    );
+    await expect(
+      page.getByRole("region", { name: "Shipping address" }),
+    ).toContainText("Priya Shah");
+    const billing = page.getByRole("region", { name: "Billing address" });
+    await expect(billing).toHaveText(/Same as shipping address$/);
+    await expect(billing).not.toContainText("Priya Shah");
+
+    await page.goto("/de/konto/bestellungen/RF-1085");
+    await expect(
+      page.getByRole("region", { name: "Lieferadresse" }),
+    ).toContainText("Priya Shah");
+    await expect(
+      page.getByRole("region", { name: "Rechnungsadresse" }),
+    ).toContainText("Entspricht der Lieferadresse");
+    expect(missing).toEqual([]);
+  });
+
+  test("of its own: checked like the shipping address, filled from a saved one, kept while hidden, sent with the order and shown on it", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    await page.goto("/en/checkout");
+    await sameBox(page).uncheck();
+    const fields = billingFields(page);
+    await expect(fields).toBeVisible();
+    // The fields of an invoice: no phone number, no label, nothing to
+    // save, and the company is there without asking for it.
+    await expect(fields.getByLabel("Company (optional)")).toBeVisible();
+    await expect(fields.getByLabel("Phone (optional)")).toHaveCount(0);
+    await expect(fields.getByLabel("Label (optional)")).toHaveCount(0);
+    await expect(fields.getByRole("checkbox")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Save address" }),
+    ).toHaveCount(0);
+
+    // Empty, the order is not placed: the fields say what is missing.
+    await consentBox(page).check();
+    await buyButton(page).click();
+    await expect(fields.getByText("Please fill in this field.")).toHaveCount(5);
+    await expect(fields.getByText("Enter a 5-digit postcode.")).toBeVisible();
+    await expect(
+      page.getByText("Please fill in the marked fields."),
+    ).toBeVisible();
+    await expect(fields.getByLabel("First name")).toBeFocused();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+
+    // A saved address fills the fields; what is typed afterwards counts.
+    await fields
+      .getByRole("button", { name: "Priya Shah, Hauptstraße 12" })
+      .click();
+    await expect(fields.getByLabel("First name")).toHaveValue("Priya");
+    await expect(fields.getByLabel("Postcode")).toHaveValue("60311");
+    await expect(fields.getByText("Please fill in this field.")).toHaveCount(0);
+    await fields.getByLabel("First name").fill("Bina");
+    await fields.getByLabel("Last name").fill("Payer");
+    await fields.getByLabel("Company (optional)").fill("Payer & Töchter");
+    await fields.getByLabel("Street").fill("Rechnungsweg");
+    await fields.getByLabel("House number").fill("7");
+    await fields
+      .getByLabel("Address line 2 (optional)")
+      .fill("c/o Buchhaltung");
+    await fields.getByLabel("Postcode").fill("8033");
+    await fields.getByLabel("City").fill("München");
+    await buyButton(page).click();
+    await expect(fields.getByText("Enter a 5-digit postcode.")).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    await fields.getByLabel("Postcode").fill("80331");
+
+    // Ticked again, the fields go; unticked, what was typed is back.
+    await sameBox(page).check();
+    await expect(billingFields(page)).toHaveCount(0);
+    await sameBox(page).uncheck();
+    await expect(fields.getByLabel("First name")).toHaveValue("Bina");
+    await expect(fields.getByLabel("City")).toHaveValue("München");
+
+    const sent = orderRequest(page);
+    await buyButton(page).click();
+    const body = (await sent).postDataJSON();
+    expect(body.billingAddress).toEqual({
+      firstName: "Bina",
+      lastName: "Payer",
+      company: "Payer & Töchter",
+      street: "Rechnungsweg",
+      houseNumber: "7",
+      additionalLine: "c/o Buchhaltung",
+      postalCode: "80331",
+      city: "München",
+      countryCode: "DE",
+    });
+    // The shipping address stays the saved one, by its id.
+    expect(body.addressId).toMatch(/^[0-9a-f]{24}$/);
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await page.getByRole("link", { name: "Pay by card" }).click();
+
+    await expect(page).toHaveURL(
+      /\/en\/account\/orders\/RF-1085\?payment=success$/,
+    );
+    const shipping = page.getByRole("region", { name: "Shipping address" });
+    await expect(shipping).toContainText("Priya Shah");
+    await expect(shipping).toContainText("Hauptstraße 12");
+    const billing = page.getByRole("region", { name: "Billing address" });
+    await expect(billing).toContainText("Bina Payer");
+    await expect(billing).toContainText("Payer & Töchter");
+    await expect(billing).toContainText("Rechnungsweg 7");
+    await expect(billing).toContainText("c/o Buchhaltung");
+    await expect(billing).toContainText("80331 München");
+    await expect(billing).not.toContainText("Same as shipping address");
+
+    // The billing address belongs to the order, not to the address book.
+    const saved = await page.request.get(`${MOCK}/v1/store/me/addresses`);
+    expect((await saved.json()).items).toHaveLength(1);
+  });
+
+  test("a field the API refuses says so where it stands, and no order is made", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    await page.goto("/en/checkout");
+    await sameBox(page).uncheck();
+    const fields = billingFields(page);
+    await fields
+      .getByRole("button", { name: "Priya Shah, Hauptstraße 12" })
+      .click();
+    await fields.getByLabel("City").fill("Offenbach am Main");
+    await consentBox(page).check();
+
+    // The page checks what the API checks, so the API is made to see a
+    // postcode the page never sent: it answers 400 for
+    // `billingAddress.postalCode`.
+    await page.route("**/v1/store/checkout*", async (route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.continue();
+      const body = request.postDataJSON();
+      await route.continue({
+        postData: JSON.stringify({
+          ...body,
+          billingAddress: { ...body.billingAddress, postalCode: "6031" },
+        }),
+      });
+    });
+    await buyButton(page).click();
+    await expect(fields.getByText("Please check this field.")).toBeVisible();
+    await expect(fields.getByLabel("Postcode")).toBeFocused();
+    await expect(fields.getByLabel("Postcode")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(
+      page.getByText("Please fill in the marked fields."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    await expect(buyButton(page)).toBeEnabled();
+    const orders = await page.request.get(`${MOCK}/v1/store/orders`);
+    expect((await orders.json()).items).toHaveLength(0);
   });
 });
 

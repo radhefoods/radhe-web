@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { ApiError } from "@/lib/api/errors";
 import {
+  BILLING_FIELDS,
   EMPTY_ADDRESS,
   addressSchema,
   addressToFormValues,
+  billingValuesOf,
+  refusedBillingFields,
   toAddressInput,
+  toBillingAddressInput,
   type AddressFormValues,
 } from "./address-schema";
 
@@ -151,5 +156,132 @@ describe("the address of a guest order", () => {
     });
     expect(input).not.toHaveProperty("label");
     expect(input).not.toHaveProperty("isDefault");
+  });
+});
+
+describe("the billing address of an order", () => {
+  it("is the eight fields and the country, and nothing the API refuses", () => {
+    const input = toBillingAddressInput({
+      ...valid,
+      label: "Office",
+      company: " Payer & Töchter ",
+      additionalLine: "c/o Buchhaltung",
+      phone: "+49 151 12345678",
+      isDefault: true,
+    });
+    expect(input).toEqual({
+      firstName: "Max",
+      lastName: "Müller",
+      company: "Payer & Töchter",
+      street: "Hauptstraße",
+      houseNumber: "12a",
+      additionalLine: "c/o Buchhaltung",
+      postalCode: "60311",
+      city: "Frankfurt am Main",
+      countryCode: "DE",
+    });
+    // The API answers 400 for any of these (doc 32).
+    expect(input).not.toHaveProperty("phone");
+    expect(input).not.toHaveProperty("label");
+    expect(input).not.toHaveProperty("isDefault");
+  });
+
+  it("leaves an empty company and an empty second line out", () => {
+    const input = toBillingAddressInput(valid);
+    expect(Object.keys(input).sort()).toEqual(
+      [
+        "city",
+        "countryCode",
+        "firstName",
+        "houseNumber",
+        "lastName",
+        "postalCode",
+        "street",
+      ].sort(),
+    );
+  });
+
+  it("is refused by the rules of a delivery address", () => {
+    expect(() =>
+      toBillingAddressInput({ ...valid, postalCode: "6031" }),
+    ).toThrow();
+    expect(() => toBillingAddressInput({ ...valid, city: " " })).toThrow();
+  });
+
+  it("is filled from a saved address without its label, phone and standard", () => {
+    const values = billingValuesOf({
+      id: "66e1a2b3c4d5e6f7a8b9c0d1",
+      label: "Work",
+      firstName: "Max",
+      lastName: "Müller",
+      company: "Müller GmbH",
+      street: "Hauptstraße",
+      houseNumber: "12a",
+      additionalLine: null,
+      postalCode: "60311",
+      city: "Frankfurt am Main",
+      countryCode: "DE",
+      phone: "+4915112345678",
+      isDefault: true,
+    });
+    expect(values).toEqual({
+      ...valid,
+      company: "Müller GmbH",
+      label: "",
+      phone: "",
+      isDefault: false,
+    });
+  });
+
+  it("names the fields the API refused, in the order of the form", () => {
+    const refusal = new ApiError({
+      status: 400,
+      code: "VALIDATION_FAILED",
+      message: "The request contains invalid data.",
+      details: [
+        { field: "billingAddress.postalCode", problems: ["five digits"] },
+        { field: "billingAddress.firstName", problems: ["too long"] },
+        { field: "expectedTotal", problems: ["must be an integer"] },
+        { field: "billingAddress.phone", problems: ["should not exist"] },
+      ],
+    });
+    expect(refusedBillingFields(refusal)).toEqual(["firstName", "postalCode"]);
+  });
+
+  it("names none for a refusal about something else", () => {
+    expect(
+      refusedBillingFields(
+        new ApiError({
+          status: 400,
+          code: "VALIDATION_FAILED",
+          message: "The request contains invalid data.",
+          details: [{ field: "postalCode", problems: ["five digits"] }],
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      refusedBillingFields(
+        new ApiError({
+          status: 409,
+          code: "ORDER_TOTAL_CHANGED",
+          message: "The total has changed.",
+          details: { expectedTotal: 1, total: 2 },
+        }),
+      ),
+    ).toEqual([]);
+    expect(refusedBillingFields(new Error("offline"))).toEqual([]);
+  });
+
+  it("has no phone number, label or standard among its fields", () => {
+    expect([...BILLING_FIELDS]).toEqual([
+      "firstName",
+      "lastName",
+      "company",
+      "street",
+      "houseNumber",
+      "additionalLine",
+      "postalCode",
+      "city",
+    ]);
   });
 });

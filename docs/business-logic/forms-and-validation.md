@@ -6,7 +6,7 @@ Every form of the shop, with the rules it checks in the browser and the message 
 
 | Form | Built with | Rules in |
 | --- | --- | --- |
-| The delivery address (account, checkout, guest checkout) | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
+| The delivery address (account, checkout, guest checkout) and the billing address of the checkout | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
 | Sign-up, sign-in, forgot password, new password, the guest's email address | React state and four small functions; checked on submit | `src/features/auth/validation.ts` |
 | The referral code | React state and one function; checked on submit, looked up while typing | `src/lib/referral/referral-code.ts` |
 | Every other form (profile, closing the account, cancelling, return, report, review, discount code, coins, the name of a wishlist) | React state with the check written in the component; checked on submit | The component itself |
@@ -86,9 +86,9 @@ A password may hold any characters, spaces included; no digit or capital is aske
 
 Examples: the postcode " 60311 " passes (trimmed), "6031" and "6O311" do not. The phone "+49 151 1234-5678" passes and is sent as `+4915112345678`; "0151 12345678" does not, because the country code is missing.
 
-What is sent (`toAddressInput`): empty optional fields as `null`, which clears them at the API; the phone without its spaces and signs. A guest's address (`toGuestAddressInput`) is the same without `label` and `isDefault`.
+What is sent (`toAddressInput`): empty optional fields as `null`, which clears them at the API; the phone without its spaces and signs. A guest's address (`toGuestAddressInput`) is the same without `label` and `isDefault`. A billing address (`toBillingAddressInput`) is the eight fields from the first name to the city with `countryCode` `"DE"`: never `phone`, `label` or `isDefault`, which the API refuses there, and an empty company or second line is left out.
 
-The form has two modes. `saved` (the address book, a customer at the checkout) has the label, the standard checkbox and "Save address". `order` (a guest at the checkout) has neither and no button: the checkout page asks the form to check itself when "Buy now" is pressed, and the first refused field takes the focus.
+The form has three modes. `saved` (the address book, a customer at the checkout) has the label, the standard checkbox and "Save address". `order` (a guest at the checkout) has neither and no button: the checkout page asks the form to check itself when "Buy now" is pressed, and the first refused field takes the focus. `billing` (the billing address of the checkout, [checkout.md](../features/checkout.md#the-billing-address)) is `order` without the phone number and with the company shown from the start; the same rules check it, at the same moment.
 
 ## The profile
 
@@ -143,9 +143,10 @@ The limits of the report and the review are constants (`ISSUE_TEXT_MIN`, `ISSUE_
 | The guest's email address | `checkEmail` | "Please enter a valid email address." |
 | The guest's address | `addressSchema`, in the `order` mode | The messages of the address |
 | A customer's address | One saved address must be chosen and the address form closed | "Please choose or add a delivery address." |
+| The billing address, while "Billing address is the same as shipping address" is unticked | `addressSchema`, in the `billing` mode | The messages of the address |
 | The consent | Ticked | "Please accept the terms to place your order." |
 
-A guest who presses "Buy now" with a refused email address or address also sees "Please fill in the marked fields." above the button, because on a phone the button floats far from the fields. The order of the checks is: the guest's address and email, then the consent. See [checkout.md](../features/checkout.md).
+A guest who presses "Buy now" with a refused email address or address also sees "Please fill in the marked fields." above the button, because on a phone the button floats far from the fields; so does anyone with a refused billing field. The order of the checks is: the guest's address and email (or the customer's chosen address), then the billing address, then the consent. See [checkout.md](../features/checkout.md).
 
 ## Other forms
 
@@ -161,7 +162,7 @@ The API answers a refused request with a code ([api/error-handling.md](../api/er
 
 | The API answers | The form shows |
 | --- | --- |
-| `VALIDATION_FAILED` with the names of fields | `fieldProblems` in `src/lib/api/errors.ts` turns the answer into a list by field. A field the form knows gets a message under it and, in the address form, the focus. The message is the form's general one, not the API's English text: "Please check this field." (`auth.fieldInvalid`, `address.errors.invalid`); the sign-in uses its own two messages, the review its two, the referral code "A referral code has 6 to 12 letters or digits." |
+| `VALIDATION_FAILED` with the names of fields | `fieldProblems` in `src/lib/api/errors.ts` turns the answer into a list by field. A field the form knows gets a message under it and, in the address form, the focus; a field of the billing address is named `billingAddress.postalCode` by the checkout calls (`refusedBillingFields`). The message is the form's general one, not the API's English text: "Please check this field." (`auth.fieldInvalid`, `address.errors.invalid`); the sign-in uses its own two messages, the review its two, the referral code "A referral code has 6 to 12 letters or digits." |
 | A code the form has a place for | The place: `CUSTOMER_EMAIL_TAKEN` under the email address of the sign-up, `PASSWORD_TOO_WEAK` under the password, `SIGNUP_CODE_INVALID` under the code with the attempts left, `CUSTOMER_CREDENTIALS_INVALID` under the password of the delete panel, `DISCOUNT_NOT_APPLICABLE` and `REWARDS_NOT_APPLICABLE` under their fields with the reason, `WISHLIST_NAME_TAKEN` under the name |
 | Anything else, also `VALIDATION_FAILED` for a field the form does not have | One `ErrorAlert` in the form with the sentence of the code from the `errors` texts ("Please check the marked fields." for `VALIDATION_FAILED`); for a fault that is not the customer's, the request id is added for support |
 
@@ -183,7 +184,8 @@ After a refusal the form keeps what was typed. Secrets are the exception: a refu
 | File | Covers |
 | --- | --- |
 | `src/features/auth/validation.test.ts` | Email, password and name checks; the email pattern against `zod`'s |
-| `src/features/checkout/address-schema.test.ts` | Every rule of the address, and what is sent |
+| `src/features/checkout/address-schema.test.ts` | Every rule of the address, and what is sent, also as a billing address |
+| `src/components/checkout/address-form.test.tsx` | The fields of the address form in each of its three modes |
 | `src/lib/referral/referral-code.test.ts` | The shape of a referral code and how it is kept |
 | `src/features/issues/issues.test.ts` | The sums of the report page |
 | `e2e/checkout.spec.ts`, `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `e2e/issues.spec.ts`, `e2e/reviews.spec.ts`, `e2e/referral.spec.ts`, `e2e/rewards.spec.ts` | The forms in the browser, with the messages above |

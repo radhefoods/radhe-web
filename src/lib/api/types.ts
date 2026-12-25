@@ -1245,7 +1245,19 @@ export interface OrderDetail extends OrderSummary {
    */
   shipping?: OrderShipping | null;
   adjustments: OrderAdjustment[];
+  /** Where the goods go. */
   deliveryAddress: OrderAddress;
+  /**
+   * Who the invoice is made out to (32): always an address, the one typed
+   * at the checkout (without `phone`) or the delivery address again where
+   * there is no other. Absent from an API older than 2026-12-25.
+   */
+  billingAddress?: OrderAddress;
+  /**
+   * `true` when the order has one address, which is both. Absent from an
+   * API older than 2026-12-25, whose orders all have one address.
+   */
+  billingSameAsDelivery?: boolean;
   note: string | null;
   payment: PaymentBlock;
   /** Always while `pending_payment`; for a paid order by the shop's rule (9.5). */
@@ -1260,9 +1272,26 @@ export interface OrderDetail extends OrderSummary {
 
 export type ConsentVersions = Partial<Record<LegalType, number>>;
 
+/**
+ * Who the invoice of an order is made out to, when that is not the
+ * delivery address (32): the fields of a delivery address without `label`,
+ * `isDefault` and `phone`, which the API refuses here.
+ */
+export type BillingAddressInput = Omit<
+  AddressInput,
+  "label" | "isDefault" | "phone"
+>;
+
 /** Body of `POST /v1/store/checkout`; the `Idempotency-Key` travels as a header. */
 export interface CheckoutInput {
+  /** One of the customer's saved addresses: where the goods go. */
   addressId: Id;
+  /**
+   * Left out or `null`: the invoice goes to the delivery address ("Billing
+   * address is the same as shipping address" is ticked). An object: the
+   * invoice goes to this address, which is kept with the order alone (32).
+   */
+  billingAddress?: BillingAddressInput | null;
   /** `totals.total` of the bill the customer saw. */
   expectedTotal: Cents;
   consent: { accepted: true; versions: ConsentVersions };
@@ -1286,7 +1315,10 @@ export type GuestAddressInput = Omit<AddressInput, "label" | "isDefault">;
 export interface GuestCheckoutInput {
   email: string;
   items: CartItemInput[];
+  /** Where the goods go. */
   address: GuestAddressInput;
+  /** As in `CheckoutInput`: left out or `null`, the invoice goes to `address` (32). */
+  billingAddress?: BillingAddressInput | null;
   discountCode?: string;
   /** Next to a code for some email addresses: the proof that `email` was confirmed (9.6). */
   discountEmailToken?: string;
@@ -1396,12 +1428,23 @@ export interface InvoiceDetail extends InvoiceSummary {
     taxNumber: string | null;
     registration: string | null;
   };
+  /** Who the document is made out to: the billing address of the order. */
   customer: {
     name: string;
     company: string | null;
     addressLines: string[];
     email: string;
   };
+  /**
+   * Where the goods went, on a document of an order with a billing address
+   * of its own (32); `null` when they went to the address of `customer`.
+   * Absent from an API older than 2026-12-25.
+   */
+  deliveryAddress?: {
+    name: string;
+    company: string | null;
+    addressLines: string[];
+  } | null;
   lines: {
     description: string;
     sku: string;

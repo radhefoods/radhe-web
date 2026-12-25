@@ -55,6 +55,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-25 | The billing address of an order at the checkout: the box "Billing address is the same as shipping address" under the delivery address, the address form in a third use, the two addresses on the order page |
 | 2026-12-20 | The newsletter call of the signed-in customer: `POST /v1/store/me/newsletter` for the address of the account, so that the yes is recorded as given signed in after the access cookie ran out; the session the shop holds decides, and a session that is over falls back to the public call |
 | 2026-12-19 | The home page as the admin arranges it: sections of products, categories and brands from `GET /v1/store/homepage` in the place of the built-in regions, which stay the fallback; where "See all" leads; the brand tile; what was decided while building |
 | 2026-11-17 | What Google is given to index |

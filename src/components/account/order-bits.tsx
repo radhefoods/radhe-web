@@ -17,7 +17,6 @@ import { session } from "@/lib/api/browser";
 import { invoicePdfPath } from "@/lib/api/store-api";
 import type {
   InvoiceSummary,
-  OrderAddress,
   OrderStatus,
   OrderSummary,
   PaymentStatus,
@@ -48,35 +47,6 @@ export function OrderStatusChips({
         </Chip>
       )}
     </span>
-  );
-}
-
-/** An address as stored (optional fields `null`) or as on an order (absent). */
-type AddressLike = Pick<
-  OrderAddress,
-  "firstName" | "lastName" | "street" | "houseNumber" | "postalCode" | "city"
-> & {
-  company?: string | null;
-  additionalLine?: string | null;
-  phone?: string | null;
-};
-
-export function AddressBlock({ address }: { address: AddressLike }) {
-  return (
-    <address className="flex flex-col not-italic">
-      <span className="font-bold">
-        {address.firstName} {address.lastName}
-      </span>
-      {address.company && <span>{address.company}</span>}
-      <span>
-        {address.street} {address.houseNumber}
-      </span>
-      {address.additionalLine && <span>{address.additionalLine}</span>}
-      <span>
-        {address.postalCode} {address.city}
-      </span>
-      {address.phone && <span>{address.phone}</span>}
-    </address>
   );
 }
 

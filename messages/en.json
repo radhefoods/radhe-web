@@ -584,6 +584,11 @@
     "addressTitle": "Delivery address",
     "addressIntro": "We deliver within Germany.",
     "addressMissing": "Please choose or add a delivery address.",
+    "billing": {
+      "same": "Billing address is the same as shipping address",
+      "title": "Billing address",
+      "fillFrom": "Fill in from a saved address:"
+    },
     "guest": {
       "chooseTitle": "How would you like to order?",
       "chooseText": "With your account your cart, your addresses and your orders are in one place. Without one, we send everything about your order by email.",
@@ -866,7 +871,9 @@
     "estimated": "Estimated delivery",
     "track": "Track parcel",
     "trackingNumber": "Tracking number",
-    "addressTitle": "Delivery address",
+    "addressTitle": "Shipping address",
+    "billingTitle": "Billing address",
+    "billingSame": "Same as shipping address",
     "noteTitle": "Your note",
     "itemsTitle": "Items",
     "quantity": "Quantity",

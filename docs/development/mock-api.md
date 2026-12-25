@@ -12,7 +12,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 | `mocks/state.ts` | The state in memory: customers, sessions, carts, orders, wishlists |
 | `mocks/views.ts` | How the state becomes the answers of the API |
 | `mocks/data/` | The fixtures: catalogue, banners, FAQ, blog, discount codes |
-| `mocks/orders.ts`, `mocks/payments.ts` | Orders, the bill, and the page that stands in for Stripe Checkout |
+| `mocks/orders.ts`, `mocks/payments.ts` | Orders, the bill, and the page that stands in for Stripe Checkout. Since 2026-12-25 both checkouts take `billingAddress` as the API does: checked like a delivery address, refused with the field named `billingAddress.{field}` (also for `phone`, `label` and `isDefault`), kept with the order only when it differs from the delivery address; an order answers `billingAddress` and `billingSameAsDelivery`, and its invoice is made out to the billing address and names `deliveryAddress` beside it |
 | `mocks/shipping.ts` | A copy of the backend's rules of delivery by the box, switched off at the start |
 | `mocks/stock-alerts.ts` | The backend's rules of "Notify me" in memory: one request per address and pack size, the confirmation of a visitor, the limits. Switched off at the start |
 | `mocks/discounts.ts`, `mocks/rewards.ts`, `mocks/issues.ts`, `mocks/content.ts`, `mocks/multipart.ts`, `mocks/errors.ts` | Discount codes, coins, problem reports, FAQ and blog, uploads, the error answers |

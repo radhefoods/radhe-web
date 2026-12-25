@@ -232,6 +232,72 @@ function optionalText(
   return value.trim() || null;
 }
 
+/**
+ * The billing address of an order (doc 32): a delivery address without
+ * `label`, `isDefault` and `phone`, which are refused here.
+ */
+const BILLING_ADDRESS_KEYS = GUEST_ADDRESS_KEYS.filter(
+  (key) => key !== "phone",
+);
+
+/** The parts two addresses are compared by: every field but the phone number. */
+const ADDRESS_PARTS = [
+  "firstName",
+  "lastName",
+  "company",
+  "street",
+  "houseNumber",
+  "additionalLine",
+  "postalCode",
+  "city",
+  "countryCode",
+] as const;
+
+/**
+ * `billingAddress` of a checkout body (doc 32). Left out or `null`: the
+ * invoice goes to the delivery address. An object is checked like a
+ * delivery address, and a refusal names the field as `billingAddress.…`.
+ */
+function billingAddressOf(raw: unknown): OrderAddress | null {
+  if (raw === undefined || raw === null) return null;
+  let fields: Partial<Omit<Address, "id">>;
+  try {
+    fields = addressFields(raw, false, BILLING_ADDRESS_KEYS);
+  } catch (error) {
+    if (
+      error instanceof HttpError &&
+      error.code === "VALIDATION_FAILED" &&
+      Array.isArray(error.details)
+    ) {
+      const [{ field, problems }] = error.details as {
+        field: string;
+        problems: string[];
+      }[];
+      throw field
+        ? new HttpError(400, error.code, error.message, [
+            { field: `billingAddress.${field}`, problems },
+          ])
+        : validationFailed(
+            "billingAddress",
+            "billingAddress must be an object",
+          );
+    }
+    throw error;
+  }
+  return {
+    firstName: fields.firstName!,
+    lastName: fields.lastName!,
+    street: fields.street!,
+    houseNumber: fields.houseNumber!,
+    postalCode: fields.postalCode!,
+    city: fields.city!,
+    countryCode: "DE",
+    // Absent when they were not set, as on a delivery address.
+    ...(fields.company && { company: fields.company }),
+    ...(fields.additionalLine && { additionalLine: fields.additionalLine }),
+  };
+}
+
 /** Checks the fields that are present; `partial` skips the missing ones. */
 function addressFields(
   raw: unknown,
@@ -462,6 +528,10 @@ export function orderDetail(order: OrderRecord, locale: Locale): OrderDetail {
     shipping: order.shipping ?? null,
     adjustments: order.adjustments,
     deliveryAddress: order.deliveryAddress,
+    // Always an address: the customer's own, or the delivery address again
+    // where the order has no other (doc 32).
+    billingAddress: order.billingAddress ?? order.deliveryAddress,
+    billingSameAsDelivery: !order.billingAddress,
     note: order.note,
     payment: paymentBlockOf(order),
     canCancel: canCancelOf(order),
@@ -603,6 +673,7 @@ export function checkout(
 ): { status: 200 | 201; body: CheckoutResult } {
   const body = objectBody(raw, [
     "addressId",
+    "billingAddress",
     "expectedTotal",
     "consent",
     "note",
@@ -611,6 +682,7 @@ export function checkout(
   if (typeof body.addressId !== "string" || !OBJECT_ID.test(body.addressId)) {
     throw validationFailed("addressId", "addressId must be an id");
   }
+  const billingAddress = billingAddressOf(body.billingAddress);
   const fields = checkoutFields(body);
   if (!key || !IDEMPOTENCY_KEY.test(key)) {
     throw new HttpError(
@@ -658,7 +730,13 @@ export function checkout(
   return placeOrder(
     customer,
     key,
-    { ...fields, address, items: customer.cart, guestToken: null },
+    {
+      ...fields,
+      address,
+      billingAddress,
+      items: customer.cart,
+      guestToken: null,
+    },
     locale,
     mockBase,
   );
@@ -679,6 +757,7 @@ export function guestCheckout(
     "email",
     "items",
     "address",
+    "billingAddress",
     "discountCode",
     "discountEmailToken",
     "expectedTotal",
@@ -693,6 +772,7 @@ export function guestCheckout(
     false,
     GUEST_ADDRESS_KEYS,
   );
+  const billingAddress = billingAddressOf(body.billingAddress);
   if (
     body.discountCode !== undefined &&
     (typeof body.discountCode !== "string" || body.discountCode.length > 40)
@@ -753,6 +833,7 @@ export function guestCheckout(
     {
       ...fields,
       address,
+      billingAddress,
       items,
       discountCode:
         typeof body.discountCode === "string"
@@ -774,6 +855,8 @@ export function guestCheckout(
 /** What makes an order, once the body and the key are checked. */
 interface OrderIntent extends CheckoutFields {
   address: Address;
+  /** Who the invoice is made out to, when the body named someone (doc 32). */
+  billingAddress?: OrderAddress | null;
   items: CartItemInput[];
   /** A guest's code from the body; an account's is kept with its cart. */
   discountCode?: string | null;
@@ -925,6 +1008,17 @@ function placeOrder(
     ...(address.additionalLine && { additionalLine: address.additionalLine }),
     ...(address.phone && { phone: address.phone }),
   };
+  // A billing address of its own is kept with the order. The delivery
+  // address typed again is not a second address: the order keeps one
+  // (doc 32).
+  const typed = intent.billingAddress ?? null;
+  const billingAddress =
+    typed &&
+    ADDRESS_PARTS.some(
+      (part) => (typed[part] ?? "") !== (deliveryAddress[part] ?? ""),
+    )
+      ? typed
+      : null;
   const now = new Date().toISOString();
   const order: OrderRecord = {
     orderNumber: `RF-${db.orderSequence}`,
@@ -1016,6 +1110,7 @@ function placeOrder(
         }
       : null,
     deliveryAddress,
+    ...(billingAddress && { billingAddress }),
     note,
     consent: {
       at: now,

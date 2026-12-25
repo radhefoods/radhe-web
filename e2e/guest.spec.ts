@@ -119,6 +119,79 @@ test.describe("a guest orders", () => {
     await expect(page.getByText("This link is not valid.")).toBeVisible();
   });
 
+  test("with a billing address of its own, which goes with the order and shows on its page", async ({
+    page,
+  }) => {
+    await seedGuestCart(page, "chakki-atta-5kg", 2);
+    await page.goto("/en/checkout");
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    await fillAddress(page);
+    await page
+      .getByRole("textbox", { name: "Email address" })
+      .fill("gita@example.com");
+
+    // Ticked from the start: the one address of the page is the guest's.
+    const same = page.getByRole("checkbox", {
+      name: "Billing address is the same as shipping address",
+    });
+    await expect(same).toBeChecked();
+    await same.uncheck();
+    const fields = page.getByRole("group", { name: "Billing address" });
+    // A guest has no saved address to take the fields from.
+    await expect(fields.getByRole("button")).toHaveCount(0);
+    await expect(fields.getByLabel("Phone (optional)")).toHaveCount(0);
+
+    // An empty billing address stops the order, with the consent given.
+    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    await page.getByRole("button", { name: "Buy now" }).click();
+    await expect(fields.getByText("Please fill in this field.")).toHaveCount(5);
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+
+    await fields.getByLabel("First name").fill("Bina");
+    await fields.getByLabel("Last name").fill("Payer");
+    await fields.getByLabel("Company (optional)").fill("Payer & Töchter");
+    await fields.getByLabel("Street").fill("Rechnungsweg");
+    await fields.getByLabel("House number").fill("7");
+    await fields.getByLabel("Postcode").fill("80331");
+    await fields.getByLabel("City").fill("München");
+
+    const sent = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/v1/store/guest/checkout",
+    );
+    await page.getByRole("button", { name: "Buy now" }).click();
+    const body = (await sent).postDataJSON();
+    expect(body.billingAddress).toEqual({
+      firstName: "Bina",
+      lastName: "Payer",
+      company: "Payer & Töchter",
+      street: "Rechnungsweg",
+      houseNumber: "7",
+      postalCode: "80331",
+      city: "München",
+      countryCode: "DE",
+    });
+    expect(body.address).toMatchObject({
+      firstName: "Gita",
+      city: "Frankfurt am Main",
+    });
+    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await page.getByRole("link", { name: "Pay by card" }).click();
+
+    await expect(page).toHaveURL(
+      /\/en\/guest\/orders\/RF-1085\?token=[A-Za-z0-9_-]+&payment=success$/,
+    );
+    const shipping = page.getByRole("region", { name: "Shipping address" });
+    await expect(shipping).toContainText("Gita Guest");
+    await expect(shipping).toContainText("Hauptstraße 12a");
+    const billing = page.getByRole("region", { name: "Billing address" });
+    await expect(billing).toContainText("Bina Payer");
+    await expect(billing).toContainText("Payer & Töchter");
+    await expect(billing).toContainText("Rechnungsweg 7");
+    await expect(billing).toContainText("80331 München");
+  });
+
   test("an email address that has an account leads to the sign-in, filled in, with the cart kept", async ({
     page,
     request,

@@ -435,6 +435,16 @@ const SELLER: InvoiceDetail["seller"] = {
   registration: null,
 };
 
+/** The lines of an address on a document: street, second line, postcode and city, country. */
+function addressLinesOf(address: OrderRecord["deliveryAddress"]): string[] {
+  return [
+    `${address.street} ${address.houseNumber}`,
+    ...(address.additionalLine ? [address.additionalLine] : []),
+    `${address.postalCode} ${address.city}`,
+    "Deutschland",
+  ];
+}
+
 function documentFor(
   order: OrderRecord,
   customer: CustomerRecord,
@@ -447,7 +457,10 @@ function documentFor(
   const sequence =
     type === "invoice" ? (db.invoiceSequence += 1) : (db.creditSequence += 1);
   const number = `${type === "invoice" ? "INV" : "CN"}-${year}-${String(sequence).padStart(6, "0")}`;
-  const address = order.deliveryAddress;
+  // A document is made out to the billing address of the order; where
+  // that is an address of its own, it names where the goods went beside
+  // it (doc 32).
+  const address = order.billingAddress ?? order.deliveryAddress;
   const document: InvoiceDetail = {
     id: `66f1c${sequence.toString(16).padStart(19, "0")}`,
     number,
@@ -467,13 +480,16 @@ function documentFor(
     customer: {
       name: `${address.firstName} ${address.lastName}`,
       company: address.company ?? null,
-      addressLines: [
-        `${address.street} ${address.houseNumber}`,
-        `${address.postalCode} ${address.city}`,
-        "Deutschland",
-      ],
+      addressLines: addressLinesOf(address),
       email: customer.email,
     },
+    deliveryAddress: order.billingAddress
+      ? {
+          name: `${order.deliveryAddress.firstName} ${order.deliveryAddress.lastName}`,
+          company: order.deliveryAddress.company ?? null,
+          addressLines: addressLinesOf(order.deliveryAddress),
+        }
+      : null,
     lines,
     totals,
     footer: null,

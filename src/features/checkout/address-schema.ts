@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { Address, AddressInput, GuestAddressInput } from "@/lib/api/types";
+import { fieldProblems } from "@/lib/api/errors";
+import type {
+  Address,
+  AddressInput,
+  BillingAddressInput,
+  GuestAddressInput,
+} from "@/lib/api/types";
 import { normalizePhone } from "@/lib/format/phone";
 
 // The delivery address form. The rules mirror the API (doc 3), so the form
@@ -72,6 +78,75 @@ export function toGuestAddressInput(
     countryCode: "DE",
     phone: input.phone,
   };
+}
+
+/**
+ * The fields of a billing address (doc 32), in the order of the form: a
+ * delivery address without the label, the phone number and the standard.
+ */
+export const BILLING_FIELDS = [
+  "firstName",
+  "lastName",
+  "company",
+  "street",
+  "houseNumber",
+  "additionalLine",
+  "postalCode",
+  "city",
+] as const satisfies readonly (keyof AddressFormValues)[];
+
+export type BillingField = (typeof BILLING_FIELDS)[number];
+
+/**
+ * The billing address of a checkout (doc 32), from the form: its eight
+ * fields and the country. The API refuses `phone`, `label` and `isDefault`
+ * here, so none of them is sent, whatever the form holds; an empty
+ * optional field is left out.
+ */
+export function toBillingAddressInput(
+  values: AddressFormValues,
+): BillingAddressInput {
+  const input = toAddressInput({
+    ...values,
+    label: "",
+    phone: "",
+    isDefault: false,
+  });
+  return {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    ...(input.company && { company: input.company }),
+    street: input.street,
+    houseNumber: input.houseNumber,
+    ...(input.additionalLine && { additionalLine: input.additionalLine }),
+    postalCode: input.postalCode,
+    city: input.city,
+    countryCode: "DE",
+  };
+}
+
+/**
+ * A saved address as the values of the billing form: what the customer
+ * fills the fields from. The label, the phone number and the standard
+ * stay behind.
+ */
+export function billingValuesOf(address: Address): AddressFormValues {
+  return {
+    ...addressToFormValues(address),
+    label: "",
+    phone: "",
+    isDefault: false,
+  };
+}
+
+/**
+ * The fields of the billing form a `VALIDATION_FAILED` names: the API
+ * says `billingAddress.postalCode` (doc 32). In the order of the form;
+ * empty when the refusal is about something else.
+ */
+export function refusedBillingFields(error: unknown): BillingField[] {
+  const problems = fieldProblems(error);
+  return BILLING_FIELDS.filter((name) => `billingAddress.${name}` in problems);
 }
 
 export function addressToFormValues(address: Address): AddressFormValues {

@@ -40,6 +40,7 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 29. Newsletter sign-up for visitors (the field in the footer)
 30. Homepage sections (the homepage as the admin arranges it)
 31. Withdrawal declarations ("Vertrag widerrufen")
+32. Billing address (the box "same as shipping address" at the checkout)
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
 
@@ -1308,6 +1309,8 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
     "firstName": "Anna", "lastName": "Schmidt", "company": "…", "street": "Hauptstraße", "houseNumber": "12a",
     "additionalLine": "2. OG", "postalCode": "60311", "city": "Frankfurt am Main", "countryCode": "DE", "phone": "+4915112345678"
   },
+  "billingAddress": { "…the delivery address again, or the billing address the customer typed…": "" },
+  "billingSameAsDelivery": true,
   "note": "Please ring twice.",
   "payment": { "…payment block, section 10.1…": "" },
   "canCancel": true,
@@ -1325,6 +1328,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 - `regularUnitPrice` is the crossed-out price or `null`. `finalLineTotal = (deliveredQuantity − returnedQuantity) × unitPrice`. `totals.vat[]` has no `vatPercent` (derive it: `vatRate / 100`).
 - `adjustments[].reason` ∈ `missing`, `damaged`, `wrong_item`, `customer_complaint`, `other` (corrections of delivered quantities made by Radhe Foods). A correction lowers `finalTotals`, produces a credit note (section 11) and the difference is refunded by Radhe Foods.
 - `deliveryAddress`: `company`, `additionalLine`, `phone` are **absent** when they were not set.
+- `billingAddress` (since 2026-12-25) is who the invoice is made out to, and **always an address**: the one the customer typed at the checkout (the fields of `deliveryAddress` without `phone`), or the delivery address itself where there is no other. `billingSameAsDelivery` says which: `true` when the order has one address, as every order from before has. Section 32.
 - `canCancel`: whether `POST …/cancel` is allowed right now: always while `pending_payment`; for a paid order by the rule of the shop (section 9.5).
 - `returns.until`: end of the return window (delivery + `returns.windowDays`, ISO) or `null` when not delivered or returns are switched off; `returns.possible` is `true` while the window is open and something can still be sent back.
 - `isGuest`: placed without an account (section 20). The review of a delivered order is read and written through `GET`/`POST /v1/store/orders/{orderNumber}/review` (section 22); the order itself does not carry it.
@@ -1350,6 +1354,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 ```json
 {
   "addressId": "66e1a2b3c4d5e6f7a8b9c0d1",
+  "billingAddress": null,
   "expectedTotal": 2296,
   "consent": {
     "accepted": true,
@@ -1362,7 +1367,8 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 
 | Field | Type | Required | Validation / meaning |
 | ----- | ---- | -------- | -------------------- |
-| `addressId` | ObjectId string | yes | One of the customer's delivery addresses. |
+| `addressId` | ObjectId string | yes | One of the customer's delivery addresses: where the goods go. |
+| `billingAddress` | object \| null | no | Who the invoice is made out to. Left out or `null`: the same as the shipping address (the default). An object: `firstName`, `lastName`, `street`, `houseNumber`, `postalCode` (five digits), `city` required; `company`, `additionalLine`, `countryCode` (`DE`) optional; no `phone`, no `label`. Section 32. |
 | `expectedTotal` | int cents | yes | 1–1 000 000 000. `totals.total` of the bill the customer saw. If the bill changed since (prices, fee, cart), the checkout is refused with the new bill. |
 | `consent.accepted` | boolean | yes | Must be `true`. |
 | `consent.versions` | object | yes | `{ terms?: int ≥1, privacy?: int ≥1 }` – the versions of the two texts with `requiresConsent` from `GET /v1/store/legal`. Both must be the versions that apply now. No other legal page is part of the consent: another key answers `400 VALIDATION_FAILED`. |
@@ -1691,6 +1697,7 @@ The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is
   "creditReference": null,
   "seller": { "name": "Radhe Foods GmbH", "addressLines": ["Hauptstraße 1", "60311 Frankfurt am Main"], "email": "billing@radhefoods.de", "phone": "+49 69 1234567", "website": null, "vatId": "DE123456789", "taxNumber": null, "registration": null },
   "customer": { "name": "Anna Schmidt", "company": null, "addressLines": ["Hauptstraße 12a", "60311 Frankfurt am Main", "Deutschland"], "email": "anna@example.com" },
+  "deliveryAddress": null,
   "lines": [
     { "description": "Bhakhri Atta, 1 kg", "sku": "RF-00042", "quantity": 2, "unitPrice": 399, "vatRate": 700, "vatPercent": 7, "lineTotal": 798 },
     { "description": "Cow Ghee, 500 ml", "sku": "RF-00043", "quantity": 1, "unitPrice": 999, "vatRate": 700, "vatPercent": 7, "lineTotal": 999 }
@@ -1702,6 +1709,7 @@ The invoice (`INV-2026-000001`) is issued the moment the payment is captured, is
 
 - `lines` are the goods, in the language of the order, followed by one negative line per VAT rate for a discount code (`Discount DIWALI10`, `quantity: 1`, `lineTotal: -80`) when the order had one; the delivery fee is in `totals.deliveryFee`. `totals.discount` is what the code took off (`0` without one). A credit note lists what is credited; when a whole order is credited, the delivery fee appears as a line of its own (`Delivery` / `Lieferung`).
 - `creditReference`: for a credit note, what it is for: the return number (`RF-1001-R1`), the corrected product with the reason (`RF-00042: missing`), or the order number for a cancellation. `null` on invoices.
+- `customer` is who the document is made out to: the billing address of the order. `deliveryAddress` (since 2026-12-25) is where the goods went, `{ name, company, addressLines }`, when the order had a billing address of its own; `null` when they went to the address of `customer` (section 32).
 - `footer` is free text from the company settings, or `null`.
 
 ### `GET /v1/store/invoices`
@@ -2074,7 +2082,7 @@ A list entry:
 
 ## 20. Guest checkout
 
-Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, discountCode?, discountEmailToken?, expectedTotal, consent, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt } }` and is sent to Stripe. The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first; for a code that is for some email addresses it takes `email` and `discountEmailToken` too, and the guest checkout `discountEmailToken` (section 9.6, "Who may use a code"). A code for customers with an account is refused to a guest (`409 DISCOUNT_NOT_APPLICABLE`, `reason: "sign_in_required"`). `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
+Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, billingAddress?: { …section 32… } | null, discountCode?, discountEmailToken?, expectedTotal, consent, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt } }` and is sent to Stripe. The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first; for a code that is for some email addresses it takes `email` and `discountEmailToken` too, and the guest checkout `discountEmailToken` (section 9.6, "Who may use a code"). A code for customers with an account is refused to a guest (`409 DISCOUNT_NOT_APPLICABLE`, `reason: "sign_in_required"`). `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
 
 ## 21. Referrals
 
@@ -2417,3 +2425,38 @@ There is no field for a reason, and the page must not ask for one.
 `receivedAt` is the moment of receipt (UTC), the one the confirmation email names. **The answer is the same whether or not an order was found**, so the page says the same for every `201`: the declaration was received at this time, and a confirmation went to the address. The same declaration sent again within ten minutes (word for word) is answered as the first and creates no second one, so a repeated request after a timeout is safe.
 
 **Possible Errors:** `400 VALIDATION_FAILED` (a required field missing or empty, a text too long, no email address, an unknown `locale`, a field the API does not know; nothing was stored), `429 RATE_LIMITED`. There is no "order not found".
+
+## 32. Billing address
+
+Since 2026-12-25 an order has a shipping address and a billing address. Both checkouts take `billingAddress` beside the shipping address (`addressId` of `POST /v1/store/checkout`, `address` of `POST /v1/store/guest/checkout`):
+
+| `billingAddress` | Means |
+| --- | --- |
+| left out, or `null` | "Billing address is the same as shipping address" is ticked, which is the default: the invoice goes to the shipping address |
+| an object | The invoice goes to this address |
+
+```json
+{
+  "firstName": "Bina", "lastName": "Payer", "company": "Payer & Töchter",
+  "street": "Rechnungsweg", "houseNumber": "7", "additionalLine": "c/o Buchhaltung",
+  "postalCode": "80331", "city": "München", "countryCode": "DE"
+}
+```
+
+| Field | Type | Required | Validation |
+| --- | --- | --- | --- |
+| `firstName`, `lastName` | string | yes | 1–80 after trimming |
+| `company` | string \| null | no | ≤120 |
+| `street` | string | yes | 1–120 |
+| `houseNumber` | string | yes | 1–20 |
+| `additionalLine` | string \| null | no | ≤120 |
+| `postalCode` | string | yes | Five digits |
+| `city` | string | yes | 1–80 |
+| `countryCode` | string | no | `DE`, the default; no other country |
+
+- `phone`, `label`, `isDefault` and any other field answer `400 VALIDATION_FAILED`; `error.details[]` names the field (`billingAddress.postalCode`).
+- The address is kept with the order and nowhere else: not in the address book, not for the next order.
+- A billing address that equals the shipping address in every field is not kept apart: the order answers `billingSameAsDelivery: true`.
+- Every answer with an order carries `billingAddress` (always an address) and `billingSameAsDelivery` (section 9.2). The invoice is made out to the billing address and names the shipping address beside it (section 11).
+
+The rules and what the website builds: [billing-address.md](../features/billing-address.md), sections 1 and 5.

@@ -5,14 +5,14 @@ Where a customer follows what they ordered: the list of their orders, the page o
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-16 (orders paid at the checkout); the guest's order page 2026-11-01; the boxes line 2026-11-20; the cancellation invoice 2026-12-17 |
+| **Since** | 2026-10-16 (orders paid at the checkout); the guest's order page 2026-11-01; the boxes line 2026-11-20; the cancellation invoice 2026-12-17; the billing address 2026-12-25 |
 | **Pages** | `/en/account/orders` · `/de/konto/bestellungen`, `/en/account/orders/RF-1084` · `/de/konto/bestellungen/RF-1084`, `/en/account/invoices` · `/de/konto/rechnungen`, `/en/guest/orders/RF-1084?token=…` · `/de/guest/orders/RF-1084?token=…` |
-| **Code** | `src/components/account` (`order-list.tsx`, `order-detail.tsx`, `order-payment.tsx`, `order-bits.tsx`, `invoice-list.tsx`, `guest-order.tsx`), `src/features/orders`, `src/lib/orders` |
+| **Code** | `src/components/account` (`order-list.tsx`, `order-detail.tsx`, `order-payment.tsx`, `order-bits.tsx`, `order-addresses.tsx`, `invoice-list.tsx`, `guest-order.tsx`), `src/features/orders`, `src/lib/orders` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Payments](../api/endpoints.md#payments), [Invoices](../api/endpoints.md#invoices) |
 | **State** | The API. TanStack Query entries `["orders", locale]`, `["order", number, locale]`, `["order-payment", number]`, `["order-documents", number]`, `["invoices"]` (a guest's with a `guest-` prefix); `sessionStorage` `rf.guest-order.v1:<number>`; `payment`, `pay` and `token` in the address bar |
 | **Texts** | `orders`, `payment`, `documents`, `account`, `shipping`, `cart` (the bill rows) |
-| **Tests** | `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `src/features/orders/orders.test.ts`, `src/features/orders/payment-url.test.ts`, `src/lib/orders/guest-token.test.ts`, `mocks/orders.test.ts`, `src/i18n/messages.test.ts` (a text for every document and every reason of a credit note) |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 9 to 11, 20, and "Credit note reasons" in 13), [reference/backend/invoices.md](../reference/backend/invoices.md) (sections 1 and 2), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (sections 2 and 5) |
+| **Tests** | `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `src/features/orders/orders.test.ts`, `src/features/orders/payment-url.test.ts`, `src/lib/orders/guest-token.test.ts`, `src/components/account/order-addresses.test.tsx`, `mocks/orders.test.ts`, `src/i18n/messages.test.ts` (a text for every document and every reason of a credit note) |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 9 to 11, 20, and "Credit note reasons" in 13), [reference/backend/invoices.md](../reference/backend/invoices.md) (sections 1 and 2), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (sections 2 and 5), [reference/backend/billing-address.md](../reference/backend/billing-address.md) (section 3: the two addresses of an order) |
 
 Returns, problem reports and the review of an order are sections of the order page with documents of their own: [returns-and-reports.md](returns-and-reports.md), [reviews.md](reviews.md). The payment itself, with the way to Stripe and back, is in [payments.md](payments.md).
 
@@ -41,7 +41,7 @@ The list is the container the row measures, so the latest orders of the overview
 | "Payment" | First in the right column; in one column the first block while the order waits for its payment |
 | "Items" | Rows between hairlines. Per pack size: a small picture (44 px; a parcel on a white tile without one), name, size · quantity × unit price (the regular price struck through beside a reduced one), "2 of 3 delivered" when less arrived, "1 returned", and the line total (the final one once delivered). Under them "Corrections by Radhe Foods" when the order has adjustments |
 | "Bill" | The rows of `BillTotals` ([cart-and-bill.md](../business-logic/cart-and-bill.md)); when the final total differs or there are adjustments, the final bill under "Final bill after delivery" with "Agreed at your order" and the first total below; the boxes line |
-| "Delivery address" | The address as ordered, "Your note: …" when the order has one, "You accepted our terms on …" |
+| "Shipping address" · "Lieferadresse" and "Billing address" · "Rechnungsadresse" | Side by side where the page's column is at least 30 rem wide, one under the other in a narrower one. The shipping address as ordered (`deliveryAddress`, with the phone number). The billing address (`billingAddress`) when the order has one of its own (`billingSameAsDelivery: false`); for an order with one address "Same as shipping address" · "Entspricht der Lieferadresse" stands in its place, and the address is not repeated. The same sentence shows for an order of an API that sends neither field (before 2026-12-25): such an order has one address. Under the two: "Your note: …" when the order has one, "You accepted our terms on …". Where the second address comes from: [Checkout](checkout.md#the-billing-address) |
 | "Invoices and credit notes" (German: "Rechnungen und Korrekturen") | One row per document with its PDF, once the order has an invoice: the invoice, its credit notes, and the cancellation invoice of a paid order that was cancelled |
 | "Returns", "Problems", "Your review" | For a signed-in customer; see their documents |
 | "Cancel order" | A button with a red outline while the API allows it |
@@ -188,7 +188,8 @@ guest        GET  /v1/store/guest/orders/{n}?token=…          order, payment a
 | `src/components/account/order-list.tsx` | `useOrders`, the list, the empty state |
 | `src/components/account/order-detail.tsx` | The order page: timeline, items, bill, address, documents, cancelling |
 | `src/components/account/order-payment.tsx` | The payment block, the outcome alerts, "Pay now" |
-| `src/components/account/order-bits.tsx` | Status chips, the address block, the row of an order (`OrderRow`), a document row with its download |
+| `src/components/account/order-bits.tsx` | Status chips, the row of an order (`OrderRow`), a document row with its download |
+| `src/components/account/order-addresses.tsx` | The address block (`AddressBlock`) and the two addresses of an order, "Shipping address" and "Billing address" (`OrderAddresses`) |
 | `src/components/account/invoice-list.tsx` | The invoices page |
 | `src/components/account/guest-order.tsx` | The guest's page: the token, its states |
 | `src/features/orders/orders.ts` | Cache keys, chip colours, `showsPaymentChip`, `buildTimeline` |

@@ -1,18 +1,18 @@
 # Checkout
 
-The checkout turns a cart into an order. On one page the customer says who orders and where the delivery goes, sees the order with its bill, accepts the terms and presses "Buy now"; the shop creates the order through the API and hands the browser to the payment page. A signed-in customer orders the cart stored by the API; a visitor may order as a guest with an email address alone.
+The checkout turns a cart into an order. On one page the customer says who orders, where the delivery goes and, where that is someone else, who the invoice is made out to, sees the order with its bill, accepts the terms and presses "Buy now"; the shop creates the order through the API and hands the browser to the payment page. A signed-in customer orders the cart stored by the API; a visitor may order as a guest with an email address alone.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The guest checkout: 2026-11-01. The page as it is: 2026-11-24. Under the header of the shop, and the boxes of an order inside the summary: 2026-11-30 |
+| **Since** | October 2026 (the day is not recorded). The guest checkout: 2026-11-01. The page as it is: 2026-11-24. Under the header of the shop, and the boxes of an order inside the summary: 2026-11-30. The billing address: 2026-12-25 |
 | **Pages** | `/en/checkout` · `/de/kasse`; the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}` (the same path in both languages) |
 | **Code** | `src/app/[locale]/(checkout)`, `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx`, `src/components/checkout`, `src/features/checkout`, `src/lib/checkout`, `src/components/account/guest-order.tsx` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart), [Addresses](../api/endpoints.md#addresses), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
-| **State** | The API; `sessionStorage` `rf.checkout.key.v1` and `rf.checkout.for.v1` (the idempotency key and its order), `rf.guest-order.v1:{ORDERNUMBER}` (a guest order's token); a guest's cart in `localStorage` `rf.cart.v2`; what a guest types stays in the page |
+| **State** | The API; `sessionStorage` `rf.checkout.key.v1` and `rf.checkout.for.v1` (the idempotency key and its order), `rf.guest-order.v1:{ORDERNUMBER}` (a guest order's token); a guest's cart in `localStorage` `rf.cart.v2`; what a guest types, and what anyone types as a billing address, stays in the page |
 | **Texts** | `checkout`, `address`, `cart` (the totals), `shipping`, `product` (prices, "Accepted payment methods"); the guest order page: `orders`, `payment` |
-| **Tests** | `e2e/checkout.spec.ts`, `e2e/guest.spec.ts`, `e2e/shipping.spec.ts`, `e2e/rewards.spec.ts`, `src/lib/checkout/order-attempt.test.ts`, `src/features/checkout/address-schema.test.ts`, `src/lib/orders/guest-token.test.ts` |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), sections 9 and 20; [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) for the guest checkout |
+| **Tests** | `e2e/checkout.spec.ts`, `e2e/guest.spec.ts`, `e2e/shipping.spec.ts`, `e2e/rewards.spec.ts`, `src/lib/checkout/order-attempt.test.ts`, `src/features/checkout/address-schema.test.ts`, `src/components/checkout/address-form.test.tsx`, `src/lib/orders/guest-token.test.ts`, `mocks/orders.test.ts` |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), sections 9, 20 and 32; [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) for the guest checkout; [reference/backend/billing-address.md](../reference/backend/billing-address.md) for the billing address |
 
 ## What the customer sees
 
@@ -59,6 +59,8 @@ The two sections on the left stand on the page itself: no card, no border, no sh
 
 At the checkout the labels rest inside the fields and rise when a field has the focus or a value; the country is not a field. The rules of the fields are in [forms and validation](../business-logic/forms-and-validation.md).
 
+Under the delivery address, in the same section, stands the choice of [the billing address](#the-billing-address).
+
 **Your order**, with the number of items beside the title:
 
 | Order | Part | Content |
@@ -75,6 +77,26 @@ At the checkout the labels rest inside the fields and rise when a field has the 
 | 10 | The boxes of the order | For a bill priced by the box: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 11 | Payment marks | Visa, Mastercard, American Express, PayPal ([payments](payments.md)) |
 
+### The billing address
+
+Every order has a shipping address and a billing address: the goods go to the first, the invoice is made out to the second ([billing-address.md](../reference/backend/billing-address.md)). The checkout asks for a second address only from a customer who wants one.
+
+Under the delivery address, for a customer and for a guest alike, stands the checkbox "Billing address is the same as shipping address" · "Rechnungsadresse entspricht der Lieferadresse". It is ticked when the page opens.
+
+| The box | What shows | What goes with the order |
+| --- | --- | --- |
+| Ticked | Nothing more | No `billingAddress`: the API makes the invoice out to the delivery address |
+| Unticked | Under the box the small headline "Billing address" · "Rechnungsadresse" and the fields: first name, last name, company (optional), street, house number, address line 2 (optional), postcode, city | `billingAddress`: these fields and `countryCode` `"DE"` |
+| Ticked again | The fields go | No `billingAddress`. What was typed is kept in the page and is back when the box is unticked again; loading the page again empties it |
+
+- **The fields** are the address form in its use `billing` (`AddressForm` in `src/components/checkout/address-form.tsx`): a delivery address without the phone number, the label, "Use as my standard address" and "Save address", and without a choice of country. The company shows from the start, where the other forms of the checkout keep it behind "Add a company". The labels float as in the rest of the checkout. The browser is told that the fields are a billing address (`autocomplete="billing given-name"` and so on), so it fills them from the billing details it keeps.
+- **The rules** are those of the delivery address ([forms and validation](../business-logic/forms-and-validation.md#the-delivery-address)): the postcode has five digits. "Buy now" places no order while a required billing field is empty or refused (the table "What 'Buy now' checks" below).
+- **A customer** sees "Fill in from a saved address:" · "Aus einer gespeicherten Adresse übernehmen:" above the fields, with one button per saved address: its label, or the name where it has none, and street with house number ("Priya Shah, Hauptstraße 12"). A press puts that address into the fields, in place of what they hold and without its label and phone number. The fields can be changed afterwards; what is sent is the fields as they stand, never the id of the address. A guest has no saved address and sees no buttons.
+- **For this order alone.** The billing address is not added to the address book and not remembered for the next order; the API keeps it with the order ([billing-address.md](../reference/backend/billing-address.md), section 1). An address that equals the delivery address in every field is not kept apart by the API: the order then has one address.
+- **For a screen reader** the fields are a group named "Billing address", which tells them from the fields of the delivery address above them.
+
+What the order shows afterwards is in [Orders](orders.md#the-page-of-an-order).
+
 ### Loading, empty and error states
 
 | State | What shows |
@@ -88,13 +110,14 @@ At the checkout the labels rest inside the fields and rise when a field has the 
 
 ### What "Buy now" checks
 
-`place()` in `src/components/checkout/checkout-view.tsx` runs these checks in order and stops at the first that fails. What stops the order takes the focus or comes into view, because on a phone the button floats far from the field it complains about.
+`place()` in `src/components/checkout/checkout-view.tsx` runs these checks in order and stops at the first that fails. What stops the order takes the focus or comes into view, because on a phone the button floats far from the field it complains about. The billing fields are looked at before check 1, so that their messages show together with those of the fields above them and the focus ends on the first refused field of the page.
 
 | Order | Check | When it fails |
 | --- | --- | --- |
 | 1 | Guest: the address form (`AddressFormHandle.validate`, the rules of `src/features/checkout/address-schema.ts`) and the email address (`checkEmail`) | The refused fields show their messages; "Please enter a valid email address." at the email field; "Please fill in the marked fields." above the consent. The focus goes to the email field when that is refused, else to the first refused field of the address |
 | 1 | Customer: an address is chosen and no address form is open | "Please choose or add a delivery address."; the address section scrolls into view |
-| 2 | The consent is ticked | "Please accept the terms to place your order."; the focus goes to the checkbox |
+| 2 | The box "Billing address is the same as shipping address" is unticked: the billing fields (`AddressFormHandle.validate`, the same rules) | The refused fields show their messages; "Please fill in the marked fields." above the consent. The focus goes to the first refused billing field |
+| 3 | The consent is ticked | "Please accept the terms to place your order."; the focus goes to the checkbox |
 
 The button itself is switched off while `bill.canOrder` is `false`, while the bill is being read, after the API said the shop cannot sell, and after it said this order was placed already.
 
@@ -106,6 +129,7 @@ The button itself is switched off while `bill.canOrder` is `false`, while the bi
 | The goods | The cart stored by the API; nothing is sent | `items`: the browser's cart, `{ variantId, quantity }` each |
 | Who | The session | `email`, trimmed and in lower case |
 | Where | `addressId` of the chosen address | `address`: the typed fields with `countryCode` `"DE"`; empty optional fields as `null`; the phone number normalised |
+| Who the invoice is made out to | `billingAddress`, only while the box is unticked: `firstName`, `lastName`, `street`, `houseNumber`, `postalCode`, `city` and `countryCode` `"DE"`, with `company` and `additionalLine` when they are filled in (`toBillingAddressInput`). Never `phone`, `label` or `isDefault`, which the API refuses there. Ticked, the field is left out | The same |
 | Code | Kept with the cart by the API | `discountCode`, only when the page keeps one; next to it `discountEmailToken`, the proof that `email` was confirmed, for a code that is for some email addresses |
 | `expectedTotal` | `totals.total` of the bill on the screen | The same, of the preview on the screen |
 | `consent` | `{ accepted: true, versions }` | The same |
@@ -124,7 +148,7 @@ Whether the total, the stock, the address, the code, the coins and the versions 
 | --- | --- |
 | First press | A fresh UUID (`crypto.randomUUID`, or 32 hexadecimal characters where that is missing), kept in `sessionStorage` with a fingerprint of the order |
 | The same order again (the answer was lost, the customer pressed again, the tab was reloaded) | The same key: the API answers the first order and its payment page instead of a second order |
-| Anything of the order changed (the address, a line, a quantity, the total, the code, the versions, a guest's email) | A key of its own: the API answers a key it knows with the first order, whatever is sent with it |
+| Anything of the order changed (the address, the billing address, a line, a quantity, the total, the code, the versions, a guest's email) | A key of its own: the API answers a key it knows with the first order, whatever is sent with it |
 | An order was answered, or the API said `ORDER_NOT_PAYABLE` | The key is dropped (`clearCheckoutKey`) |
 | `sessionStorage` is blocked | The key lives in memory for the page |
 
@@ -145,6 +169,7 @@ The fingerprint is a 32-bit FNV-1a hash of the request and the lines of the bill
 | `503 PAYMENTS_NOT_CONFIGURED` | "Checkout is not available right now": online payment is not set up; the cart stays saved | "Buy now" stays switched off until the page is loaded again |
 | `409 COMPANY_DETAILS_MISSING`, `409 LEGAL_DOCUMENTS_MISSING` | "Ordering is not possible yet": the shop is still being completed; the cart stays saved | The same |
 | `409 ORDER_NOT_PAYABLE` | "This order was already placed": the earlier attempt went through. A customer gets "To my orders"; a guest is pointed to the email about the order | Drops the key; "Buy now" stays switched off |
+| `400 VALIDATION_FAILED` that names a field of the billing address (`billingAddress.postalCode`) | "Please check this field." at that field, which takes the focus, and "Please fill in the marked fields." above the consent | No order was made and the customer stays on the page (`refusedBillingFields` in `src/features/checkout/address-schema.ts`). The page checks what the API checks, so this is the answer of an API whose rules moved on |
 | An order whose payment page has an address `isSafePaymentUrl` refuses | The text of `PAYMENT_PROVIDER_ERROR`, with a retry | Does not leave the shop |
 | Anything else (the network, `429`, `502 PAYMENT_PROVIDER_ERROR`, `404 ADDRESS_NOT_FOUND`, `409 CART_EMPTY`, `403 CUSTOMER_BLOCKED`, …) | The text of the error ([error handling](../api/error-handling.md)); a retry button for `PAYMENT_PROVIDER_ERROR` | Reads the bill again, and the addresses after `ADDRESS_NOT_FOUND` |
 
@@ -198,7 +223,8 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 | Not in the shop | Note |
 | --- | --- |
 | A note for the delivery | The API takes `note`; the page has no field and sends none |
-| A billing address apart from the delivery address | – |
+| Saving a billing address with the account, or remembering it for the next order | The API keeps it with the order alone ([billing-address.md](../reference/backend/billing-address.md), section 1) |
+| Changing an address of an order afterwards | Neither address has a call for it |
 | Delivery outside Germany, a choice of country | `countryCode` is always `"DE"` |
 | A choice of delivery method, date or time | The estimate of the settings is all that is shown |
 | Card fields or a payment form | The payment happens on Stripe's page ([payments](payments.md)) |
@@ -214,10 +240,10 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 | `src/app/[locale]/(checkout)/layout.tsx` | The frame: the header of the shop, the texts of the area, `CartProblem` |
 | `src/app/[locale]/(checkout)/checkout/page.tsx` | The page: the title, "Back to the cart" and "Secure checkout", the settings handed to the view |
 | `src/app/[locale]/(checkout)/error.tsx` | The error page of the area |
-| `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the chooser, the two sections (`Panel`), the summary, `place()`, every alert, the pill |
-| `src/components/checkout/address-form.tsx` | `AddressForm` in its two uses, `saved` and `order`, and `AddressFormHandle` |
+| `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the chooser, the two sections (`Panel`), the box and the fields of the billing address, the summary, `place()`, every alert, the pill |
+| `src/components/checkout/address-form.tsx` | `AddressForm` in its three uses, `saved`, `order` and `billing`, and `AddressFormHandle` (`validate`, `values`, `fill`, `refuse`) |
 | `src/components/checkout/discount-code.tsx`, `src/components/checkout/redeem-coins.tsx` | The discount code and the coins |
-| `src/features/checkout/address-schema.ts` | The rules of an address, `toAddressInput`, `toGuestAddressInput` |
+| `src/features/checkout/address-schema.ts` | The rules of an address, `toAddressInput`, `toGuestAddressInput`; for the billing address `toBillingAddressInput`, `billingValuesOf` (a saved address as the values of the form) and `refusedBillingFields` |
 | `src/lib/checkout/order-attempt.ts` | The idempotency key, `consentVersions`, `requiresConsent` |
 | `src/features/orders/payment-url.ts` | `isSafePaymentUrl` |
 | `src/lib/orders/guest-token.ts` | The token of a guest order in `sessionStorage` |

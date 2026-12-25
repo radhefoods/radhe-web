@@ -539,6 +539,11 @@ export interface OrderRecord {
    */
   shipping?: OrderShipping | null;
   deliveryAddress: OrderAddress;
+  /**
+   * Only on an order with a billing address of its own (doc 32); absent,
+   * the delivery address is the billing address.
+   */
+  billingAddress?: OrderAddress;
   note: string | null;
   consent: {
     at: string;

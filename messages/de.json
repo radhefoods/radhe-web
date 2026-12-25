@@ -584,6 +584,11 @@
     "addressTitle": "Lieferadresse",
     "addressIntro": "Wir liefern innerhalb Deutschlands.",
     "addressMissing": "Bitte wählen Sie eine Lieferadresse oder fügen Sie eine hinzu.",
+    "billing": {
+      "same": "Rechnungsadresse entspricht der Lieferadresse",
+      "title": "Rechnungsadresse",
+      "fillFrom": "Aus einer gespeicherten Adresse übernehmen:"
+    },
     "guest": {
       "chooseTitle": "Wie möchten Sie bestellen?",
       "chooseText": "Mit Ihrem Konto sind Warenkorb, Adressen und Bestellungen an einem Ort. Ohne Konto senden wir Ihnen alles zu Ihrer Bestellung per E-Mail.",
@@ -867,6 +872,8 @@
     "track": "Sendung verfolgen",
     "trackingNumber": "Sendungsnummer",
     "addressTitle": "Lieferadresse",
+    "billingTitle": "Rechnungsadresse",
+    "billingSame": "Entspricht der Lieferadresse",
     "noteTitle": "Ihr Hinweis",
     "itemsTitle": "Artikel",
     "quantity": "Menge",
