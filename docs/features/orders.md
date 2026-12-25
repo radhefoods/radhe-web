@@ -76,9 +76,9 @@ Delivered        open                           "Estimated delivery: …"
 
 ### Paying an unpaid order
 
-While the status is `pending_payment` the "Payment" panel shows "Amount" with the sum, a sentence that the order waits for its payment, the button "Pay €23.45 now" and "By card or PayPal, on the secure page of Stripe." The button opens the order's open payment page, or asks the API for one. Without online payment (`payment.canPayOnline` false) the panel says "Online payment is not available at the moment. Please try again later." A link with `?pay=1` (the payment-failed email) opens the payment page at once. The alerts after the way back from Stripe are in [payments.md](payments.md).
+While the status is `pending_payment` the "Payment" panel shows "Amount" with the sum, a sentence that the order waits for its payment, the button "Pay €23.45 now" and under it the ways of paying the API names now ("By credit or debit card, Apple Pay, PayPal, Klarna or Google Pay, on the secure page of Stripe."; "On the secure page of Stripe." while it names none, see [payments.md](payments.md#the-sentences)). The button opens the order's open payment page, or asks the API for one. Without online payment (`payment.canPayOnline` false) the panel says "Online payment is not available at the moment. Please try again later." A link with `?pay=1` (the payment-failed email) opens the payment page at once. The alerts after the way back from Stripe are in [payments.md](payments.md).
 
-A paid order shows "Paid on …" with "by card" or "with PayPal", "Credited: …" and "Refunded: …" when there are such amounts, "Invoice …" (jumps to the documents) and "Receipt" (Stripe's page, new tab). A cancelled order that cost nothing says "Nothing was charged for this order."
+A paid order shows "Paid on …" with what it was paid with: the wallet when the card came from one ("Apple Pay", "Google Pay"), else "Card", "PayPal" or "Klarna", and a way of paying the shop has no word for as the API wrote it ([payments.md](payments.md#what-an-order-was-paid-with)), "Credited: …" and "Refunded: …" when there are such amounts, "Invoice …" (jumps to the documents) and "Receipt" (Stripe's page, new tab). A cancelled order that cost nothing says "Nothing was charged for this order."
 
 ### Cancelling
 

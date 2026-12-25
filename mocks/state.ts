@@ -13,6 +13,7 @@ import type {
   OrderShipping,
   OrderStatus,
   PaymentMethod,
+  PaymentWallet,
   PaymentStatus,
   ReturnRequest,
   Totals,
@@ -238,8 +239,8 @@ export const legalDocuments: LegalRecord[] = [
       de: "Allgemeine Geschäftsbedingungen",
     },
     content: {
-      en: `${SAMPLE_NOTE.en}\n\n## 1. Scope\n\nThese terms apply to all orders placed in the Radhe Foods online shop.\n\n## 2. Conclusion of contract\n\nBy clicking "Buy now" you place a binding order for the goods in your cart. The contract is concluded when your payment is confirmed.\n\n## 3. Prices and payment\n\nAll prices include VAT. Delivery fees are shown before you order. You pay at checkout by card or PayPal.`,
-      de: `${SAMPLE_NOTE.de}\n\n## 1. Geltungsbereich\n\nDiese Bedingungen gelten für alle Bestellungen im Onlineshop von Radhe Foods.\n\n## 2. Vertragsschluss\n\nMit dem Klick auf „Zahlungspflichtig bestellen“ geben Sie eine verbindliche Bestellung der Waren in Ihrem Warenkorb ab. Der Vertrag kommt mit der Bestätigung Ihrer Zahlung zustande.\n\n## 3. Preise und Zahlung\n\nAlle Preise enthalten die Mehrwertsteuer. Lieferkosten werden vor der Bestellung angezeigt. Sie zahlen an der Kasse per Karte oder PayPal.`,
+      en: `${SAMPLE_NOTE.en}\n\n## 1. Scope\n\nThese terms apply to all orders placed in the Radhe Foods online shop.\n\n## 2. Conclusion of contract\n\nBy clicking "Buy now" you place a binding order for the goods in your cart. The contract is concluded when your payment is confirmed.\n\n## 3. Prices and payment\n\nAll prices include VAT. Delivery fees are shown before you order. You pay at checkout, with the payment methods shown there.`,
+      de: `${SAMPLE_NOTE.de}\n\n## 1. Geltungsbereich\n\nDiese Bedingungen gelten für alle Bestellungen im Onlineshop von Radhe Foods.\n\n## 2. Vertragsschluss\n\nMit dem Klick auf „Zahlungspflichtig bestellen“ geben Sie eine verbindliche Bestellung der Waren in Ihrem Warenkorb ab. Der Vertrag kommt mit der Bestätigung Ihrer Zahlung zustande.\n\n## 3. Preise und Zahlung\n\nAlle Preise enthalten die Mehrwertsteuer. Lieferkosten werden vor der Bestellung angezeigt. Sie zahlen an der Kasse, mit den dort angezeigten Zahlungsarten.`,
     },
     publishedAt: "2026-09-01T08:00:00.000Z",
     published: true,
@@ -484,6 +485,8 @@ export interface PaymentRecord {
   creditedAmount: number;
   refundedAmount: number;
   method: PaymentMethod | null;
+  /** The wallet a card payment came from (doc 10.1). */
+  wallet: PaymentWallet | null;
   paidAt: string | null;
   receiptUrl: string | null;
   invoiceNumber: string | null;

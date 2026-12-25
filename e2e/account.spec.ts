@@ -167,7 +167,7 @@ test.describe("an order", () => {
     );
     await expect(page.getByText("Thank you, your order is paid")).toBeVisible();
     await expect(payment).toContainText("Paid on");
-    await expect(payment).toContainText("by card");
+    await expect(payment).toContainText("Card");
     await expect(payment).toContainText("Invoice INV-");
     await expect(payButton(page)).toHaveCount(0);
     await expect(
@@ -208,7 +208,7 @@ test.describe("an order", () => {
       timeout: 15_000,
     });
     await expect(page.getByRole("region", { name: "Payment" })).toContainText(
-      "with PayPal",
+      "PayPal",
     );
   });
 

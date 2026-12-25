@@ -182,6 +182,15 @@ import {
   soldProduct,
   wishlistView,
 } from "./views.ts";
+import {
+  PAYMENT_METHOD_IDS,
+  answerPaymentMethods,
+  offerPaymentMethods,
+  paymentMethodOffered,
+  paymentMethodsAnswering,
+  paymentMethodsView,
+  resetPaymentMethods,
+} from "./payment-methods.ts";
 
 const ACCESS_COOKIE = "rf_customer_access";
 const REFRESH_COOKIE = "rf_customer_refresh";
@@ -1059,6 +1068,21 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
 // --- 6 Settings and legal texts ---------------------------------------------
 
 route("GET", "/v1/store/settings", () => ({ body: settingsView() }));
+
+// The ways of paying the payment page offers now (doc 10.6).
+route("GET", "/v1/store/payment-methods", () => {
+  if (!paymentMethodsAnswering()) {
+    throw new HttpError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "The mock was told not to answer the ways of paying.",
+    );
+  }
+  return {
+    headers: { "Cache-Control": "public, max-age=300" },
+    body: paymentMethodsView(),
+  };
+});
 
 route("GET", "/v1/store/legal", (ctx) => ({ body: legalList(ctx.locale) }));
 
@@ -2374,8 +2398,22 @@ route("GET", "/__mock/stripe/:orderNumber", (ctx) => {
   const order = orderOfPage(ctx.params.orderNumber);
   const base = `/__mock/stripe/${order.orderNumber}`;
   const amount = `${(order.payment.amount / 100).toFixed(2)} EUR`;
+  // Stripe's page offers what is switched on in the account (doc 10.6).
+  const ways = [
+    ["card", "type=card", "Pay by card"],
+    ["apple_pay", "type=card&wallet=apple_pay", "Pay with Apple Pay"],
+    ["paypal", "type=paypal", "Pay with PayPal"],
+    ["klarna", "type=klarna", "Pay with Klarna"],
+    ["google_pay", "type=card&wallet=google_pay", "Pay with Google Pay"],
+  ]
+    .filter(([id]) => paymentMethodOffered(id))
+    .map(
+      ([, query, label]) =>
+        `<p><a href="${base}/pay?${query}">${label}</a></p>`,
+    )
+    .join("");
   const content = pageIsOpen(order)
-    ? `<p>Order ${order.orderNumber}: ${amount}</p><p><a href="${base}/pay?type=card">Pay by card</a></p><p><a href="${base}/pay?type=paypal">Pay with PayPal</a></p><p><a href="${base}/cancel">Cancel</a></p>`
+    ? `<p>Order ${order.orderNumber}: ${amount}</p>${ways}<p><a href="${base}/cancel">Cancel</a></p>`
     : `<p>This payment page is no longer open.</p><p><a href="${base}/cancel">Back to the order</a></p>`;
   return {
     raw: {
@@ -2389,11 +2427,20 @@ route("GET", "/__mock/stripe/:orderNumber/pay", (ctx) => {
   const order = orderOfPage(ctx.params.orderNumber);
   // A closed page (the order was given up, or the page expired) pays nothing.
   if (!pageIsOpen(order)) return backToOrder(order, "cancelled");
-  if (ctx.url.searchParams.get("type") === "paypal") {
+  const type = ctx.url.searchParams.get("type");
+  const wallet = ctx.url.searchParams.get("wallet");
+  if (type === "paypal") {
     // The bank approves now; Stripe's notification comes a moment later.
     settleLater(order);
+  } else if (type === "klarna") {
+    settlePayment(order, "klarna");
   } else {
-    settlePayment(order, "card");
+    // A card, or a card kept in a wallet (doc 10.1).
+    settlePayment(
+      order,
+      "card",
+      wallet === "apple_pay" || wallet === "google_pay" ? wallet : null,
+    );
   }
   return backToOrder(order, "success");
 });
@@ -3457,6 +3504,37 @@ route("POST", "/__mock/payment", (ctx) => {
   return { status: 204 };
 });
 
+// Not part of the real API: the ways of paying that are switched on in the
+// Stripe account (doc 10.6). `methods` is the whole list of ids that are on
+// (`card`, `apple_pay`, `paypal`, `klarna`, `google_pay`); cards are always
+// offered, as in the API. `answering: false` makes the call fail, as while
+// the API is away; `true` lets it answer again.
+route("POST", "/__mock/payment-methods", (ctx) => {
+  const body = objectBody(ctx.body, ["methods", "answering"]);
+  if (body.methods !== undefined) {
+    const ids = body.methods;
+    if (
+      !Array.isArray(ids) ||
+      !ids.every((id) => PAYMENT_METHOD_IDS.includes(id))
+    ) {
+      throw validationFailed(
+        "methods",
+        `methods must be a list of: ${PAYMENT_METHOD_IDS.join(", ")}`,
+      );
+    }
+    offerPaymentMethods(ids as string[]);
+  }
+  if (body.answering !== undefined) {
+    if (typeof body.answering !== "boolean") {
+      throw validationFailed("answering", "answering must be true or false");
+    }
+    answerPaymentMethods(body.answering);
+  }
+  return {
+    body: { answering: paymentMethodsAnswering(), ...paymentMethodsView() },
+  };
+});
+
 // Not part of the real API: the admin decides about a return.
 route("POST", "/__mock/return", (ctx) => {
   const body = objectBody(ctx.body, ["returnNumber", "action"]);
@@ -3484,6 +3562,7 @@ route("POST", "/__mock/reset", () => {
   resetState();
   resetFixtures();
   resetRewards();
+  resetPaymentMethods();
   stripe.enabled = process.env.MOCK_STRIPE !== "off";
   return { status: 204 };
 });

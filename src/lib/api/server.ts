@@ -33,6 +33,8 @@ export const REVALIDATE = {
   content: 300,
   /** What customers say: a new review shows within minutes of its approval. */
   reviews: 300,
+  /** The ways of paying: the API allows five minutes (doc 10.6). */
+  payments: 300,
 } as const;
 
 /** Tags for on-demand revalidation, should the API notify the shop one day. */
@@ -42,6 +44,7 @@ export const TAGS = {
   legal: "legal",
   content: "content",
   reviews: "reviews",
+  payments: "payments",
 } as const;
 
 /**

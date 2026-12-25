@@ -206,7 +206,7 @@ The foot:
 | Element | Content |
 | --- | --- |
 | Small print | "© {year} Radhe Foods" and "All prices include tax." The copyright line keeps the full name of the business (owner, 2026-12-25: "Radhe" everywhere else, nothing legal changes) |
-| Payment marks | Visa, Mastercard, American Express and PayPal (`PaymentMarks`, see [Payments](payments.md#the-payment-marks)) |
+| Payment marks | One mark per way of paying the API names now (`GET /v1/store/payment-methods`), in its order: for cards Visa, Mastercard and American Express, then Apple Pay, PayPal, Klarna, Google Pay as far as they are offered. No row when the API could not be asked (`PaymentMarks`, see [Payments](payments.md#the-ways-of-paying)) |
 | Language | `LocaleSwitcher` as a segmented control: EN and DE on a frosted track, the current one on a white thumb |
 | Back to the top | A round button with an arrow, "Back to the top" (`BackToTop` in `src/components/shell/back-to-top.tsx`) |
 
@@ -367,7 +367,7 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 | `src/components/shell/copy-button.tsx` | `CopyButton`: copies one contact detail and says so |
 | `src/features/footer/contact.ts` | `footerContact`: the contact details and the profiles from the settings, with what is left out (also read by the page "About us", the page "Withdraw from a contract" and the shop's own legal texts). `dialNumber`: what a `tel:` link dials. `hasContactRows`: whether "Support" has a block (an email address or a phone number). `SOCIAL_NETWORKS`: the sites the shop has a mark for |
 | `src/components/shell/back-to-top.tsx` | `BackToTop`: the way back to the top of the page |
-| `src/components/catalogue/payment-marks.tsx` | `PaymentMarks`: the four marks at the foot of the footer |
+| `src/components/catalogue/payment-marks.tsx` | `PaymentMarks`: the marks of the ways of paying at the foot of the footer, from the list the layout reads (`getPaymentWays`) |
 | `src/lib/legal/pages.ts` | `footerLegalPages`: which legal pages get a link. `FOOTER_LEGAL_HREF`: where each leads (`SHOP_LEGAL_HREF` for the shop's own pages) |
 | `src/components/shell/cookie-notice.tsx` | The notice and the script that hides it before the first paint |
 | `src/components/shell/navigation-progress.tsx` | The loading line |

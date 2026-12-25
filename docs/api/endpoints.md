@@ -113,11 +113,12 @@ Sections 9, 9.6 and 20, and [customer-accounts.md](../reference/backend/customer
 
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
+| `GET /v1/store/payment-methods` | `api.listPaymentMethods` | – | `PaymentWays` | – | `getPaymentWays` in `src/features/payments/data.ts` (the server), for the two layouts, the product page and the three help pages |
 | `GET /v1/store/orders/{orderNumber}/payment` | `api.getOrderPayment` | – | `OrderPayment` | customer | `src/features/orders/order-access.ts`, for `src/components/account/order-payment.tsx` |
 | `POST /v1/store/orders/{orderNumber}/pay` | `api.createPaymentPage` | – | `CheckoutSession` | customer | Same |
 | `POST /v1/store/guest/orders/{orderNumber}/pay` | `api.payGuestOrder` | Query: `token` | `CheckoutSession` | token | Same |
 
-Section 10. The shop never talks to Stripe: it receives the address of a payment page and sends the browser there. `…/payment` is asked while an order waits for its payment and after the way back from Stripe; with `?payment=success` and a page still completing it is asked again every 3 seconds, after 40 answers every 10. `…/pay` answers `ORDER_NOT_PAYABLE` when the order was paid or cancelled meanwhile; the page then reads the payment afresh. See [features/payments.md](../features/payments.md).
+Section 10. `payment-methods` (10.6) is public and answers the ways of paying the payment page offers now; the server keeps the answer 300 seconds, and a failure means no marks and no list ([features/payments.md](../features/payments.md#the-ways-of-paying)). The shop never talks to Stripe: it receives the address of a payment page and sends the browser there. `…/payment` is asked while an order waits for its payment and after the way back from Stripe; with `?payment=success` and a page still completing it is asked again every 3 seconds, after 40 answers every 10. `…/pay` answers `ORDER_NOT_PAYABLE` when the order was paid or cancelled meanwhile; the page then reads the payment afresh. See [features/payments.md](../features/payments.md).
 
 ## Invoices
 

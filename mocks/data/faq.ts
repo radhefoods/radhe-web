@@ -170,8 +170,8 @@ export const faqs: FaqRecord[] = [
       de: "Welche Zahlungsarten akzeptieren Sie?",
     },
     answer: {
-      en: "Card and PayPal, at checkout. See [delivery and payment](/delivery-and-payment).",
-      de: "Karte und PayPal, an der Kasse. Siehe [Lieferung und Zahlung](/delivery-and-payment).",
+      en: "With the payment methods shown at checkout. See [delivery and payment](/delivery-and-payment).",
+      de: "Mit den Zahlungsarten, die an der Kasse angezeigt werden. Siehe [Lieferung und Zahlung](/delivery-and-payment).",
     },
     groupId: null,
     sortOrder: 1,

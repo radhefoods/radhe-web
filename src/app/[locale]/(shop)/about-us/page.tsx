@@ -18,6 +18,8 @@ import { getTranslations } from "next-intl/server";
 import type { ComponentProps, ReactNode } from "react";
 import { buttonStyles } from "@/components/ui/button";
 import { getSettings } from "@/features/catalogue/data";
+import { getPaymentWays } from "@/features/payments/data";
+import { paymentList } from "@/features/payments/payment-methods";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { footerContact } from "@/features/footer/contact";
 import { localeOf } from "@/i18n/locale";
@@ -97,12 +99,17 @@ function ContactRow({
  */
 export default async function AboutPage({ params }: Props) {
   const locale = await localeOf(params);
-  const [t, tNav, tSite, settings] = await Promise.all([
+  const [t, tNav, tSite, tCommon, settings, paymentWays] = await Promise.all([
     getTranslations("about"),
     getTranslations("nav"),
     getTranslations("site"),
+    getTranslations("common"),
     getSettings(),
+    getPaymentWays(),
   ]);
+  // The ways of paying the API names now (doc 10.6); without them the
+  // two sentences about paying name none.
+  const methods = paymentList(paymentWays, locale, tCommon("listOr"));
   const contact = footerContact(settings, locale);
   const estimate = settings?.delivery.estimate[locale] ?? null;
   const { freeFrom } = deliveryPromiseOf(settings);
@@ -112,7 +119,11 @@ export default async function AboutPage({ params }: Props) {
     { icon: Sprout, title: t("value1Title"), text: t("value1Text") },
     { icon: Warehouse, title: t("value2Title"), text: t("value2Text") },
     { icon: BadgeEuro, title: t("value3Title"), text: t("value3Text") },
-    { icon: ShieldCheck, title: t("value4Title"), text: t("value4Text") },
+    {
+      icon: ShieldCheck,
+      title: t("value4Title"),
+      text: methods ? t("value4Text", { methods }) : t("value4TextPlain"),
+    },
   ];
   const delivery = [
     t("deliveryText"),
@@ -162,7 +173,10 @@ export default async function AboutPage({ params }: Props) {
         .filter(Boolean)
         .join(" "),
     },
-    { question: t("q3"), answer: t("a3") },
+    {
+      question: t("q3"),
+      answer: methods ? t("a3", { methods }) : t("a3Plain"),
+    },
     { question: t("q4"), answer: t("a4") },
   ];
   const address =

@@ -14,6 +14,7 @@ import type {
   OrderReturns,
   PaymentBlock,
   PaymentMethod,
+  PaymentWallet,
   ReturnReason,
   ReturnRequest,
   Totals,
@@ -187,6 +188,7 @@ export function paymentBlockOf(order: OrderRecord): PaymentBlock {
     creditedAmount: payment.creditedAmount,
     refundedAmount: payment.refundedAmount,
     method: payment.method,
+    wallet: payment.wallet,
     paidAt: payment.paidAt,
     receiptUrl: payment.receiptUrl,
     invoice:
@@ -257,7 +259,12 @@ export function paymentPage(
  * When an item sold out meanwhile, nothing is charged and the order is
  * cancelled with `sold_out`.
  */
-export function settlePayment(order: OrderRecord, method: PaymentMethod): void {
+export function settlePayment(
+  order: OrderRecord,
+  method: PaymentMethod,
+  /** The wallet a card payment came from: `apple_pay`, `google_pay`. */
+  wallet: PaymentWallet | null = null,
+): void {
   // An order that no longer waits lets the approval go: nothing is charged.
   if (order.status !== "pending_payment") return;
   const customer = db.customers.get(order.customerId);
@@ -291,6 +298,7 @@ export function settlePayment(order: OrderRecord, method: PaymentMethod): void {
     paidAmount: order.payment.amount,
     paidAt: now,
     method,
+    wallet,
     receiptUrl: `https://pay.stripe.com/receipts/mock/${order.orderNumber}`,
     invoiceNumber: invoice.number,
     invoiceIssuedAt: invoice.issuedAt,

@@ -31,7 +31,7 @@ The mock is not the authority: where it and the real API differ, the API is righ
 
 ## 3. Payment
 
-"Buy now" and "Pay now" lead to a page of the mock that stands in for Stripe Checkout (`GET /__mock/stripe/{orderNumber}`): card pays at once, PayPal a few seconds after the return, cancel leads back to the order. Paying takes the stock, issues the invoice and empties the cart; a product that sold out meanwhile cancels the order. Cancelling a paid order issues its cancellation invoice (a credit note with `creditReason: "cancellation"` over what the bill still held, once per invoice) and raises `payment.creditedAmount`; as with the API, the answer of the cancel call is from before that step. The demo order RF-1088 has one. [Payments](../features/payments.md) describes what the shop does on the way back.
+"Buy now" and "Pay now" lead to a page of the mock that stands in for Stripe Checkout (`GET /__mock/stripe/{orderNumber}`): it offers the ways of paying that are switched on (`GET /v1/store/payment-methods`; all five at the start: cards, Apple Pay, PayPal, Klarna, Google Pay). Card, Klarna and the two wallets pay at once (a wallet as a card with `payment.wallet`), PayPal a few seconds after the return, cancel leads back to the order. Paying takes the stock, issues the invoice and empties the cart; a product that sold out meanwhile cancels the order. Cancelling a paid order issues its cancellation invoice (a credit note with `creditReason: "cancellation"` over what the bill still held, once per invoice) and raises `payment.creditedAmount`; as with the API, the answer of the cancel call is from before that step. The demo order RF-1088 has one. [Payments](../features/payments.md) describes what the shop does on the way back.
 
 ## 4. Sample data
 
@@ -78,6 +78,7 @@ Routes under `/__mock/` are not part of the real API. They do what an admin, Str
 | `POST /__mock/order` | Moves an order along: process, dispatch, deliver, refund |
 | `POST /__mock/payment` | What Stripe would report about a payment page: settle, fail, expire |
 | `POST /__mock/stripe` | Online payment configured or not |
+| `POST /__mock/payment-methods` | The ways of paying that are switched on "at Stripe": `{ "methods": ["card", "paypal"] }` is the whole list (cards are always offered, as in the API; the order stays the API's), `{ "answering": false }` makes `GET /v1/store/payment-methods` fail with 503 and `true` lets it answer again. The answer is the state after the change. The shop keeps the list five minutes on its server ([payments](../features/payments.md#the-ways-of-paying)) |
 | `POST /__mock/return` | The admin's decision about a return: approve, reject, complete |
 | `POST /__mock/issue` | The admin's decision on a problem report: review, resolve, reject |
 | `POST /__mock/review` | The admin's decision on an order review |

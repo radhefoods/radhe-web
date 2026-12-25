@@ -1,135 +1,74 @@
+import { paymentMarks } from "@/features/payments/payment-methods";
+import type { Locale } from "@/i18n/routing";
+import type { PaymentWay } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
-// The marks of the payment methods the shop accepts at checkout: Visa,
-// Mastercard and American Express through Stripe's card payment, and
-// PayPal (owner, 2026-10-19: these four, verified). Drawn here as small
-// SVGs in the brands' own colours, so no file of a card scheme has to be
-// hosted; each is an image with the brand's name for screen readers.
-
-const mark = "h-5 w-full";
-const wordmark = {
-  fontFamily: "var(--font-display), 'Segoe UI', system-ui, sans-serif",
-  fontWeight: 800,
-} as const;
-
-function Visa() {
-  return (
-    <svg role="img" aria-label="Visa" viewBox="0 0 40 20" className={mark}>
-      <text
-        x="20"
-        y="15"
-        textAnchor="middle"
-        fontSize="14"
-        fontStyle="italic"
-        letterSpacing="-0.5"
-        fill="#1A1F71"
-        style={wordmark}
-      >
-        VISA
-      </text>
-    </svg>
-  );
-}
-
-function Mastercard() {
-  return (
-    <svg
-      role="img"
-      aria-label="Mastercard"
-      viewBox="0 0 32 20"
-      className={mark}
-    >
-      <circle cx="11" cy="10" r="7" fill="#EB001B" />
-      <circle cx="21" cy="10" r="7" fill="#F79E1B" />
-      {/* Where the two circles overlap. */}
-      <path
-        d="M16 5.101A7 7 0 0 1 16 14.899A7 7 0 0 1 16 5.101Z"
-        fill="#FF5F00"
-      />
-    </svg>
-  );
-}
-
-function AmericanExpress() {
-  return (
-    <svg
-      role="img"
-      aria-label="American Express"
-      viewBox="0 0 40 20"
-      className={mark}
-    >
-      <rect width="40" height="20" rx="3" fill="#006FCF" />
-      <text
-        x="20"
-        y="13.5"
-        textAnchor="middle"
-        fontSize="8.5"
-        letterSpacing="0.3"
-        fill="#ffffff"
-        style={wordmark}
-      >
-        AMEX
-      </text>
-    </svg>
-  );
-}
-
-function PayPal() {
-  return (
-    <svg role="img" aria-label="PayPal" viewBox="0 0 48 20" className={mark}>
-      <text
-        x="24"
-        y="14.5"
-        textAnchor="middle"
-        fontSize="12.5"
-        fontStyle="italic"
-        letterSpacing="-0.3"
-        style={wordmark}
-      >
-        <tspan fill="#003087">Pay</tspan>
-        <tspan fill="#009CDE">Pal</tspan>
-      </text>
-    </svg>
-  );
-}
-
-const MARKS = [
-  { key: "visa", Mark: Visa },
-  { key: "mastercard", Mark: Mastercard },
-  { key: "amex", Mark: AmericanExpress },
-  { key: "paypal", Mark: PayPal },
-] as const;
-
 /**
- * The four marks in a row of small white chips, or of white pills
- * (`pill`: in the delivery and payment card of the product page).
+ * The marks of the ways of paying the payment page offers now, in the
+ * order of the API's answer (`GET /v1/store/payment-methods`, doc 10.6):
+ * for cards the marks of their networks, for every other way its own. A
+ * row of small white chips, or of white pills (`pill`: in the delivery
+ * and payment card of the product page).
+ *
+ * The marks are the official artwork of each brand, files of the
+ * repository that are shown as they are: nothing is drawn or coloured
+ * here, and each stands in its chip with the clear space its brand asks
+ * for (docs/design-system/icons-and-images.md). The text alternative of a
+ * mark is the name the API gives the way of paying, in the language of
+ * the page; for a card network its own name.
+ *
+ * Without a way of paying that has a mark there is no row: the shop shows
+ * no marks of its own when the API could not be asked.
+ *
+ * @param ways  the ways of paying of the answer (`getPaymentWays` on the
+ *              server, `usePaymentWays` in the browser)
+ * @param label the spoken name of the list: "Accepted payment methods"
  */
 export function PaymentMarks({
+  ways,
+  locale,
   label,
   look = "chip",
   className,
 }: {
-  /** The spoken name of the list: "Accepted payment methods". */
+  ways: readonly PaymentWay[];
+  locale: Locale;
   label: string;
   look?: "chip" | "pill";
   className?: string;
 }) {
+  const marks = paymentMarks(ways, locale);
+  if (marks.length === 0) return null;
   return (
     <ul
       aria-label={label}
+      data-payment-marks=""
       className={cn("flex flex-wrap items-center gap-1.5", className)}
     >
-      {MARKS.map(({ key, Mark }) => (
+      {marks.map((mark) => (
         <li
-          key={key}
+          key={mark.key}
           className={cn(
-            "flex items-center justify-center bg-white px-1 ring-1",
+            "flex shrink-0 items-center justify-center overflow-hidden bg-white ring-1",
             look === "pill"
-              ? "ring-ink/9 h-[2.125rem] w-[3.375rem] rounded-full px-2.5 shadow-[0_1px_2px_rgb(23_33_27/0.06)]"
-              : "ring-ink/8 h-8 w-12 rounded-lg shadow-[0_1px_2px_rgb(23_33_27/0.05)]",
+              ? "ring-ink/9 h-[2.125rem] min-w-[3.375rem] rounded-full shadow-[0_1px_2px_rgb(23_33_27/0.06)]"
+              : "ring-ink/8 h-8 min-w-12 rounded-lg shadow-[0_1px_2px_rgb(23_33_27/0.05)]",
+            // A mark whose file holds its clear space fills the chip.
+            !mark.bleed && (look === "pill" ? "px-2.5" : "px-1.5"),
           )}
         >
-          <Mark />
+          {/* A small SVG of the shop's own files: nothing to optimise. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={mark.src}
+            alt={mark.alt}
+            width={mark.width}
+            height={mark.height}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className={cn("block max-w-none select-none", mark.size)}
+          />
         </li>
       ))}
     </ul>

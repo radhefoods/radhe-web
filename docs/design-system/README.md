@@ -108,7 +108,7 @@ The band of colour of the search ([features/search.md](../features/search.md)). 
 | `prism-blue` | `#3f84c8` | The icon of a category entry |
 | `prism-violet` | `#7d6bd6` | The tag of a brand in the dropdown; the outline of a chosen chip |
 
-The brand colours of the payment marks are the only colours outside the tokens, see [icons-and-images.md](icons-and-images.md).
+The colours of the payment marks are those of the brands' own files and the only colours outside the tokens, see [icons-and-images.md](icons-and-images.md).
 
 ## Typography
 

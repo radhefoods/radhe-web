@@ -2,6 +2,8 @@ import { CartProblem } from "@/components/cart/cart-problem";
 import { Header } from "@/components/shell/header";
 import { getCategories, getSettings } from "@/features/catalogue/data";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
+import { getPaymentWays } from "@/features/payments/data";
+import { PaymentWaysProvider } from "@/features/payments/payment-ways";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 
@@ -18,9 +20,10 @@ export default async function CheckoutLayout({
   params,
 }: LayoutProps<"/[locale]">) {
   const locale = await localeOf(params);
-  const [categories, settings] = await Promise.all([
+  const [categories, settings, paymentWays] = await Promise.all([
     getCategories(locale),
     getSettings(),
+    getPaymentWays(),
   ]);
   const promise = deliveryPromiseOf(settings);
   return (
@@ -31,7 +34,11 @@ export default async function CheckoutLayout({
         freeFrom={promise.freeFrom}
       />
       <main id="main" className="flex-1 pb-28 lg:pb-16">
-        <AreaMessages area="checkout">{children}</AreaMessages>
+        {/* The marks under "Buy now" are the ways of paying the API
+            names now (doc 10.6). */}
+        <PaymentWaysProvider ways={paymentWays}>
+          <AreaMessages area="checkout">{children}</AreaMessages>
+        </PaymentWaysProvider>
       </main>
       {/* A change made in the cart of the header that the API refused. */}
       <CartProblem />

@@ -1344,8 +1344,33 @@ export interface GuestOrder {
 
 // --- 10 Payments ------------------------------------------------------------
 
-/** The Stripe payment method, once paid. */
-export type PaymentMethod = "card" | "paypal";
+/**
+ * The way of paying of a paid order, as Stripe names it. The API may name
+ * one the shop does not know yet: it is then shown as it is.
+ */
+export type PaymentMethod = "card" | "paypal" | "klarna" | (string & {});
+
+/** The wallet a card payment came from (10.1, since 2026-12-25). */
+export type PaymentWallet = "apple_pay" | "google_pay" | (string & {});
+
+/**
+ * One way of paying the payment page offers now (10.6). `id` is one of
+ * `card`, `apple_pay`, `paypal`, `klarna`, `google_pay` today; an id the
+ * shop has no mark for is left out of the marks.
+ */
+export interface PaymentWay {
+  id: string;
+  /** For sentences and for the text alternative of a mark. */
+  name: { en: string; de: string };
+  kind: "card" | "wallet" | "redirect" | (string & {});
+  /** Cards only: the networks whose marks stand for cards. */
+  brands?: string[];
+}
+
+/** `GET /v1/store/payment-methods` (10.6): what is offered now, in the order to show it. */
+export interface PaymentWays {
+  methods: PaymentWay[];
+}
 
 /** A payment page: the answer of the checkout and of `POST …/pay`. */
 export interface CheckoutSession {
@@ -1364,6 +1389,11 @@ export interface PaymentBlock {
   /** Sum of the refunds Radhe Foods completed. */
   refundedAmount: Cents;
   method: PaymentMethod | null;
+  /**
+   * Set when a card payment came from a wallet: shown in place of the
+   * method. Missing on an API from before 2026-12-25.
+   */
+  wallet?: PaymentWallet | null;
   paidAt: IsoDateTime | null;
   receiptUrl: string | null;
   /** Once paid. `pdfPath` is relative to the API base URL and needs the session. */

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import type { ShopSettings } from "@/lib/api/types";
+import { paymentList } from "@/features/payments/payment-methods";
+import type { PaymentWay, ShopSettings } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 import { formatWeight } from "@/lib/format/weight";
@@ -47,7 +48,8 @@ function Row({
  * 2026-11-02 one frosted container under the button with the two promises
  * one above the other (owner's brief of that day): free delivery across
  * Germany with the order value it is free from, and the secure payment at
- * checkout with the four accepted methods as marks; the way to the full
+ * checkout with the ways of paying the API names now (doc 10.6), as a
+ * sentence and as marks (none of either when the list is empty); the way to the full
  * page as a row along its foot. Since 2026-11-30 it is the "Shop Card" of
  * the product page design the owner chose: a white glass card with round
  * leaf medallions, the marks as pills, and the link on a tinted foot with
@@ -66,17 +68,21 @@ function Row({
  */
 export async function PurchaseInfo({
   settings,
+  paymentWays,
   locale,
   className,
 }: {
   settings: ShopSettings | null;
+  paymentWays: readonly PaymentWay[];
   locale: Locale;
   className?: string;
 }) {
-  const [t, tHome] = await Promise.all([
+  const [t, tHome, tCommon] = await Promise.all([
     getTranslations("product.info"),
     getTranslations("home"),
+    getTranslations("common"),
   ]);
+  const methods = paymentList(paymentWays, locale, tCommon("listOr"));
   const tiers = settings?.deliveryFee.tiers ?? [];
   // The fee of the lowest tier: what an order pays until a cheaper tier.
   const fee =
@@ -120,9 +126,11 @@ export async function PurchaseInfo({
         <Row
           icon={<ShieldCheck className={icon} />}
           title={tHome("trustPay")}
-          text={t("paymentText")}
+          text={methods ? t("paymentText", { methods }) : t("paymentTextPlain")}
         >
           <PaymentMarks
+            ways={paymentWays}
+            locale={locale}
             label={t("paymentMethods")}
             look="pill"
             className="mt-2.5"

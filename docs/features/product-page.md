@@ -185,7 +185,7 @@ Every number comes from the settings; nothing is promised that the API does not 
 | No free-delivery amount, a fee of 0 | "Free delivery across Germany" | None |
 | The settings cannot be read | "Delivery across Germany" | None |
 
-The second row is always "Secure payment at checkout", "Card or PayPal on the secure page of Stripe" and the four marks (`PaymentMarks` with `look="pill"`). With the mock the first row reads "Free delivery across Germany" and "Free delivery from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
+The second row is always "Secure payment at checkout", with the ways of paying the API names now (`GET /v1/store/payment-methods`, since 2026-12-25): the sentence "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe." and their marks (`PaymentMarks` with `look="pill"`), both in the order of the answer and shorter with fewer ways. While the API names none, the row reads "On the secure page of Stripe" and has no marks. With the mock the first row reads "Free delivery across Germany" and "Free delivery from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
 
 ### The three rows under the product
 
@@ -253,7 +253,7 @@ The page is not built ahead of time: it is rendered at the first visit and kept 
 | `src/features/catalogue/nutrition.ts` | `nutritionTable`: the admin's nutrition text as rows, or `null` |
 | `src/components/ui/disclosure.tsx` | `Disclosure`: one drawer |
 | `src/components/catalogue/purchase-info.tsx` | `PurchaseInfo`: delivery and payment |
-| `src/components/catalogue/payment-marks.tsx` | The four payment marks as drawings, as chips or as pills |
+| `src/components/catalogue/payment-marks.tsx` | The marks of the ways of paying the API names, as chips or as pills: the official files of `public/payment-marks` |
 | `src/components/catalogue/add-to-cart.tsx` | The pill of a size that cannot be ordered; the button with its stepper in the phone bar |
 | `src/components/catalogue/wishlist-button.tsx` | The heart at the end of the buying row (`look="row"`) |
 | `src/components/ui/quantity-stepper.tsx` | The number of the buying row (`size="lg"`, `look="field"`) |

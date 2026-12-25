@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/features/catalogue/data";
+import { getPaymentWays } from "@/features/payments/data";
+import { paymentNames } from "@/features/payments/payment-methods";
 import { Link } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/locale";
 import { formatMoney } from "@/lib/format/money";
@@ -40,10 +42,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function DeliveryPage({ params }: Props) {
   const locale = await localeOf(params);
-  const [t, settings] = await Promise.all([
+  const [t, settings, paymentWays] = await Promise.all([
     getTranslations("help.delivery"),
     getSettings(),
+    getPaymentWays(),
   ]);
+  // The ways of paying the API names now (doc 10.6), each by its name;
+  // without them the section has no list.
+  const payWith = paymentNames(paymentWays, locale);
   const tiers = [...(settings?.deliveryFee.tiers ?? [])].sort(
     (a, b) => a.minOrderValue - b.minOrderValue,
   );
@@ -216,11 +222,18 @@ export default async function DeliveryPage({ params }: Props) {
         <h2 id="delivery-pay" className={title}>
           {t("payTitle")}
         </h2>
-        <p>{t("payText")}</p>
-        <ul className="list-disc space-y-1 pl-6">
-          <li>{t("payCard")}</li>
-          <li>{t("payPaypal")}</li>
-        </ul>
+        {payWith.length > 0 ? (
+          <>
+            <p>{t("payText")}</p>
+            <ul className="list-disc space-y-1 pl-6">
+              {payWith.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>{t("payTextPlain")}</p>
+        )}
         <p>{t("payConfirm")}</p>
       </section>
 

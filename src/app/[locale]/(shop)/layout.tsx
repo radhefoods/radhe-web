@@ -11,6 +11,8 @@ import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { footerContact } from "@/features/footer/contact";
 import { getPublishedLegal } from "@/features/legal/data";
 import { newsletterOffered } from "@/features/newsletter/sign-up";
+import { getPaymentWays } from "@/features/payments/data";
+import { PaymentWaysProvider } from "@/features/payments/payment-ways";
 import { StockAlertsProvider } from "@/features/stock-alerts/stock-alerts";
 import { localeOf } from "@/i18n/locale";
 
@@ -20,40 +22,47 @@ export default async function ShopLayout({
   params,
 }: LayoutProps<"/[locale]">) {
   const locale = await localeOf(params);
-  const [categories, settings, legal] = await Promise.all([
+  const [categories, settings, legal, paymentWays] = await Promise.all([
     getCategories(locale),
     getSettings(),
     getPublishedLegal(),
+    getPaymentWays(),
   ]);
   const promise = deliveryPromiseOf(settings);
 
   return (
-    // "Notify me" (doc 26) is offered while the settings say so; an API
-    // without the switch, and settings that could not be read, mean no.
-    <StockAlertsProvider enabled={settings?.stockAlerts?.enabled === true}>
-      <Header
-        locale={locale}
-        categories={categories}
-        freeFrom={promise.freeFrom}
-      />
-      <InvitationNotice />
-      <main id="main" className="flex-1">
-        {children}
-      </main>
-      {/* The newsletter field (doc 29) is the other way round: it belongs
+    // The ways of paying the API names now (doc 10.6), for the footer and
+    // for the parts of a page that run in the browser.
+    <PaymentWaysProvider ways={paymentWays}>
+      {/* "Notify me" (doc 26) is offered while the settings say so; an API
+        without the switch, and settings that could not be read, mean no. */}
+      <StockAlertsProvider enabled={settings?.stockAlerts?.enabled === true}>
+        <Header
+          locale={locale}
+          categories={categories}
+          freeFrom={promise.freeFrom}
+        />
+        <InvitationNotice />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        {/* The newsletter field (doc 29) is the other way round: it belongs
           to the footer and goes only when the API says it takes no sign-ups.
           The contact details and the profiles are what the settings hold
           (footer.md): none are written into the shop. */}
-      <Footer
-        contact={footerContact(settings, locale)}
-        publishedLegal={legal && legal.map((page) => page.type)}
-        newsletter={newsletterOffered(settings)}
-      />
-      <CartProblem />
-      <WishlistProblem />
-      <StockAlertNotice />
-      <CartSummaryBar />
-      <TabBar />
-    </StockAlertsProvider>
+        <Footer
+          contact={footerContact(settings, locale)}
+          publishedLegal={legal && legal.map((page) => page.type)}
+          newsletter={newsletterOffered(settings)}
+          paymentWays={paymentWays}
+          locale={locale}
+        />
+        <CartProblem />
+        <WishlistProblem />
+        <StockAlertNotice />
+        <CartSummaryBar />
+        <TabBar />
+      </StockAlertsProvider>
+    </PaymentWaysProvider>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { usePaymentList } from "@/features/payments/payment-ways";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -285,6 +286,8 @@ export function CartView({
   const locale = useLocale() as Locale;
   const cart = useCart();
   const { bill, loading, updating, error, refetch } = useBill();
+  // The ways of paying the API names now; without them the note names none.
+  const methods = usePaymentList();
 
   // Before "empty": a stored cart that could not be read has no lines to
   // show, which is not the same as a cart without products.
@@ -426,7 +429,7 @@ export function CartView({
           )}
           <div className="text-ink-muted flex flex-col gap-1.5 text-center text-[0.8125rem] leading-snug">
             {cart.mode === "guest" && bill.canOrder && <p>{t("signInHint")}</p>}
-            <p>{t("payNote")}</p>
+            <p>{methods ? t("payNote", { methods }) : t("payNotePlain")}</p>
           </div>
 
           <Link

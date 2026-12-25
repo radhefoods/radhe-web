@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { RewardsRules } from "@/components/rewards/rewards-rules";
 import { buttonStyles } from "@/components/ui/button";
+import { getPaymentWays } from "@/features/payments/data";
+import { paymentList } from "@/features/payments/payment-methods";
 import { Link } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/locale";
 import { REVALIDATE, serverApi } from "@/lib/api/server";
@@ -44,21 +46,32 @@ async function programOf(): Promise<RewardsProgram | null> {
  * then the questions customers ask.
  */
 export default async function HowItWorksPage({ params }: Props) {
-  await localeOf(params);
-  const [t, tHome, tRewards, program] = await Promise.all([
-    getTranslations("help.howItWorks"),
-    getTranslations("home"),
-    getTranslations("rewards"),
-    programOf(),
-  ]);
+  const locale = await localeOf(params);
+  const [t, tHome, tRewards, tCommon, program, paymentWays] = await Promise.all(
+    [
+      getTranslations("help.howItWorks"),
+      getTranslations("home"),
+      getTranslations("rewards"),
+      getTranslations("common"),
+      programOf(),
+      getPaymentWays(),
+    ],
+  );
+  // The ways of paying the API names now (doc 10.6); without them the
+  // two sentences about paying name none.
+  const methods = paymentList(paymentWays, locale, tCommon("listOr"));
   const steps = [
     { title: tHome("step1Title"), text: tHome("step1Text") },
-    { title: tHome("step2Title"), text: tHome("step2Text") },
+    {
+      title: tHome("step2Title"),
+      text: methods ? tHome("step2Text", { methods }) : tHome("step2TextPlain"),
+    },
     { title: tHome("step3Title"), text: tHome("step3Text") },
   ];
   const faq = QUESTIONS.map((n) => ({
     question: t(`q${n}`),
-    answer: t(`a${n}`),
+    answer:
+      n === 2 ? (methods ? t("a2", { methods }) : t("a2Plain")) : t(`a${n}`),
   }));
 
   return (

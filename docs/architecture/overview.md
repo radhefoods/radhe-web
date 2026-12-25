@@ -78,6 +78,7 @@ Versions are those of `package.json`.
 | `src/features/content` | Server readers of the FAQ and the blog, the state of a blog list |
 | `src/features/legal` | Server readers of the legal pages |
 | `src/features/reviews` | Server reader of the published reviews, query keys, the state of the public list |
+| `src/features/payments` | The ways of paying the API names now: the server reader `getPaymentWays`, the rules that make the marks and the sentences from the list, and the list for the browser (`PaymentWaysProvider`) |
 | `src/features/orders` | Query keys, status tones, the progress line, how an order is reached (account or guest token) |
 | `src/features/issues` | Query keys and rules of problem reports |
 | `src/features/account` | The overview and the coins of a customer as hooks |

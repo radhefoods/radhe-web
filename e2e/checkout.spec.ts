@@ -163,7 +163,7 @@ test.describe("from the cart to the paid order", () => {
     ).toBeVisible();
     const payment = page.getByRole("region", { name: "Payment" });
     await expect(payment).toContainText("Paid on");
-    await expect(payment).toContainText("by card");
+    await expect(payment).toContainText("Card");
     await expect(payment).toContainText("Invoice INV-");
 
     // The payment emptied the cart.

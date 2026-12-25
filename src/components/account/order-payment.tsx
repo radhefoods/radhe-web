@@ -15,6 +15,8 @@ import {
   ordersQueryKey,
 } from "@/features/orders/orders";
 import { isSafePaymentUrl } from "@/features/orders/payment-url";
+import { paidWith } from "@/features/payments/payment-methods";
+import { usePaymentList } from "@/features/payments/payment-ways";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, hasErrorCode } from "@/lib/api/errors";
@@ -184,6 +186,8 @@ function PayNowButton({
 }) {
   const t = useTranslations("payment");
   const locale = useLocale() as Locale;
+  // The ways of paying the API names now; without them the line names none.
+  const methods = usePaymentList();
   if (!state.payment.canPayOnline) {
     return <Alert tone="info">{t("notConfigured")}</Alert>;
   }
@@ -203,7 +207,7 @@ function PayNowButton({
         id={`pay-methods-${orderNumber}`}
         className="text-ink-muted text-center text-sm"
       >
-        {t("payMethods")}
+        {methods ? t("payMethods", { methods }) : t("payMethodsPlain")}
       </p>
       {pay.error !== null && <ErrorAlert error={pay.error} />}
     </>
@@ -351,6 +355,7 @@ export function PaymentPanel({
   const { status, payment } = state;
   const waiting = status === "pending_payment";
   const paid = payment.status === "paid" || payment.status === "refunded";
+  const paidBy = paidWith(payment);
 
   return (
     <Block
@@ -388,8 +393,16 @@ export function PaymentPanel({
           />
           {payment.paidAt &&
             t("paidOn", { date: formatDate(payment.paidAt, locale) })}
-          {payment.method && (
-            <span className="font-normal">{t(`method.${payment.method}`)}</span>
+          {/* The wallet when the card came from one ("Apple Pay"), else
+              the way of paying; one the shop has no word for, as the API
+              wrote it (doc 10.1). */}
+          {paidBy && (
+            <span className="font-normal" data-paid-with="">
+              <span aria-hidden="true" className="text-ink-subtle mr-2">
+                ·
+              </span>
+              {"known" in paidBy ? t(`method.${paidBy.known}`) : paidBy.other}
+            </span>
           )}
         </p>
       )}

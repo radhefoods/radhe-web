@@ -2,6 +2,27 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The ways of paying come from the API (2026-12-25)
+
+The brief of the API's session (`radhe-api/docs/integration/prompts/retail-website-payment-methods.md`): since 2026-12-25 the API offers cards, Apple Pay, Google Pay, PayPal and Klarna on Stripe's payment page, as far as each is switched on in the Stripe account, and tells the shop which are offered now (`GET /v1/store/payment-methods`). "Show the marks and the texts of the ways of paying from that answer, everywhere the shop names them. The checkout flow, the redirect to Stripe and the payment page itself do not change." The feature is described in [features/payments.md](../features/payments.md#the-ways-of-paying), the marks in [design-system/icons-and-images.md](../design-system/icons-and-images.md#payment-marks).
+
+| Decision | Reason |
+| --- | --- |
+| One reader on the server (`getPaymentWays`), handed down by the two layouts; no call from the browser | The brief asks for one place. The answer may be kept five minutes, the same lifetime as the settings, and a mark that appears after the page would shift the footer |
+| A failed or empty answer shows no marks and names no way of paying; no list in the code | The brief: "Never a list of the shop's own" |
+| The marks are the brands' own SVG files, byte for byte, in `public/payment-marks`, with a checksum test; the four marks the shop had drawn itself are deleted | The brief: "Use the official marks of each brand … unchanged in colour and proportion … Do not draw a mark yourself" |
+| Each mark keeps its white chip (footer, checkout) or pill (product page), as before; a chip may now be wider than 48 px | The look the owner knows; the white ground is one every brand allows, and the PayPal and Klarna marks are wider than the old chip |
+| Every sentence that lists ways of paying takes `{methods}` and has a twin without the list | The brief's fourth point; the twin is what a page says while the API names nothing |
+| In English the name of the cards begins small inside a sentence | The brief's own example: "Pay by credit or debit card, Apple Pay, …", while the API's name is "Credit or debit card" |
+| The ticket card of the home page reads "Securely at checkout"; the search-engine description of "Delivery and payment", the sentence after a failed payment and the one while a payment is confirmed name no way of paying | The brief: "A text that cannot be built this way names no way of paying" |
+| "… and nothing is paid later" is gone from two help texts | With Klarna it would be the shop's own sentence about paying later, which the brief forbids, and not a true one |
+| A paid order is named with the shop's own words ("Card", "PayPal", "Klarna", "Apple Pay", "Google Pay"; an unknown value as it is) | The brief's sixth point. They name what was used, also after a way of paying was switched off, so they cannot come from the list of what is offered now |
+| The names of the card networks ("Visa", "Mastercard", "American Express") stand in the code | The answer has `brands` as ids only, and a mark needs a text alternative |
+
+What did not fit the brief, as reported to the owner: the shop's four marks were drawings of its own, not official files, so all seven were fetched from the brands; the FAQ and the legal texts are the admin's, so a text there that still says "card or PayPal" is changed in the admin panel (the mock's samples were reworded); the clear space of American Express, PayPal and Klarna was set by the shop's reading of their general rules, not from a guideline document; seven marks take two lines in the product page's card, in the checkout's summary and on a phone.
+
+Checked: [development/testing.md](../development/testing.md), the run of this day.
+
 ## The product headline smaller; the topics of the FAQ as a list beside the questions (2026-12-25, late night)
 
 The owner's brief, an hour after the FAQ's row of tabs went live: "Reduce the product title font size on all product details pages, as it currently appears too large. Maintain a professional font weight, balanced line height and appropriate spacing." And: "I am not satisfied with the current FAQ category navigation design, including Orders, Payment, Delivery and other categories. Redesign the category navigation using a different, more premium and user-friendly UI." "Only modify UI styling and presentation. Do not change existing functionality, content, APIs or business logic."

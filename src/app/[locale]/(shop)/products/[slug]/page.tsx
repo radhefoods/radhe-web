@@ -24,6 +24,7 @@ import {
 } from "@/components/catalogue/product-purchase";
 import { PurchaseInfo } from "@/components/catalogue/purchase-info";
 import { ProductRow, ProductRowItem } from "@/components/home/product-row";
+import { getPaymentWays } from "@/features/payments/data";
 import {
   getCategories,
   getProduct,
@@ -239,17 +240,27 @@ export default async function ProductPage({ params }: Props) {
     permanentRedirect({ href: productHref(product.slug), locale });
   }
 
-  const [t, tNav, tCommon, tHome, related, popularItems, settings, categories] =
-    await Promise.all([
-      getTranslations("product"),
-      getTranslations("nav"),
-      getTranslations("common"),
-      getTranslations("home"),
-      relatedProducts(product, locale),
-      popular(product, locale),
-      getSettings(),
-      getCategories(locale),
-    ]);
+  const [
+    t,
+    tNav,
+    tCommon,
+    tHome,
+    related,
+    popularItems,
+    settings,
+    categories,
+    paymentWays,
+  ] = await Promise.all([
+    getTranslations("product"),
+    getTranslations("nav"),
+    getTranslations("common"),
+    getTranslations("home"),
+    relatedProducts(product, locale),
+    popular(product, locale),
+    getSettings(),
+    getCategories(locale),
+    getPaymentWays(),
+  ]);
   const brand = brandOf(product.brand);
   const shopCategories = categories.filter(
     (category) => category.productCount > 0,
@@ -393,7 +404,11 @@ export default async function ProductPage({ params }: Props) {
 
             <ProductPurchase />
 
-            <PurchaseInfo settings={settings} locale={locale} />
+            <PurchaseInfo
+              settings={settings}
+              paymentWays={paymentWays}
+              locale={locale}
+            />
 
             <ProductInformation label={t("tabs")} sections={sections} />
           </div>

@@ -26,6 +26,7 @@ The same file holds the lifetimes and the tags:
 | `legal` | 300 | `legal` | Legal texts |
 | `content` | 300 | `content` | FAQ and blog |
 | `reviews` | 300 | `reviews` | Published reviews |
+| `payments` | 300 | `payments` | The ways of paying the payment page offers now |
 
 Pages do not call `serverApi` themselves (two exceptions below); they call a reader of a feature. Readers are of two kinds: the frame's readers never take a page down and answer `null` or an empty list on failure; a page's content throws, so the error page with "try again" shows.
 
@@ -33,6 +34,7 @@ Pages do not call `serverApi` themselves (two exceptions below); they call a rea
 | --- | --- | --- | --- | --- |
 | `getSettings` | `src/features/catalogue/data.ts` | 300 s | `settings` | `null` |
 | `getCategories` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | `[]` |
+| `getPaymentWays` | `src/features/payments/data.ts` | 300 s | `payments` | `[]`: no marks, and no way of paying is named |
 | `loadCategories` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | Throws |
 | `getCategory`, `getProduct` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | `null` for "not found"; else throws |
 | `listProducts`, `getProductFacets` | `src/features/catalogue/data.ts` | 300 s | `catalogue` | Throws; the rows of the home page and of the product page catch it and leave the row out |

@@ -221,7 +221,7 @@ test.describe("the shop at a glance", () => {
     await expect(card).toContainText("€4.99");
     await expect(card).toContainText("€50.00");
     await expect(card).toContainText("14");
-    await expect(card).toContainText("Card or PayPal, at checkout");
+    await expect(card).toContainText("Securely at checkout");
     await expect(card).toContainText("Secure checkout");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "From our shelf to your door",
@@ -1823,14 +1823,24 @@ test.describe("the cart of a visitor", () => {
     await expect(info).toContainText("Free delivery from €50.00");
     await expect(info).not.toContainText("per order");
     await expect(info).toContainText("Secure payment at checkout");
+    // The sentence and the marks are made from the API's answer (doc
+    // 10.6); the mock answers all five ways of paying.
     await expect(info).toContainText(
-      "Card or PayPal on the secure page of Stripe",
+      "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe.",
     );
     await expect(info).not.toContainText("days to return");
     const methods = info.getByRole("list", {
       name: "Accepted payment methods",
     });
-    for (const name of ["Visa", "Mastercard", "American Express", "PayPal"]) {
+    for (const name of [
+      "Visa",
+      "Mastercard",
+      "American Express",
+      "Apple Pay",
+      "PayPal",
+      "Klarna",
+      "Google Pay",
+    ]) {
       await expect(methods.getByRole("img", { name })).toBeVisible();
     }
 

@@ -46,7 +46,7 @@ The frame around the page (announcement band, header, footer, tab bar) is descri
 | Tile "Free from" | The amount | `deliveryFee.freeFrom` | `null` |
 | Tile "{days} to return" | The number of days | `returns.windowDays` | `0` or missing |
 | Line "Per box of up to {weight}" | The weight of a box | `shipping.boxCapacity` while `shipping.boxBased` | Flat delivery fee, or both delivery tiles missing |
-| Facts | "Payment: Card or PayPal, at checkout", "Delivery area: All of Germany" | Fixed | Never |
+| Facts | "Payment: Securely at checkout" (it names no way of paying since 2026-12-25: those come from the API, and five names do not fit a fact), "Delivery area: All of Germany" | Fixed | Never |
 | Seal | "Secure checkout" | Fixed | Never |
 
 With the mock API the ticket reads "2 to 4 working days to your door.", €4.99, €50.00 and 14.

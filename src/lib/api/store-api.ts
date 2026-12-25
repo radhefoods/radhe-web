@@ -56,6 +56,7 @@ import type {
   OrderSummary,
   OwnStockAlert,
   Page,
+  PaymentWays,
   ProductDetail,
   ProductFacets,
   ProductList,
@@ -492,6 +493,12 @@ export function createStoreApi(request: Requester) {
       ),
 
     // --- 10 Payments --------------------------------------------------------
+    /**
+     * The ways of paying the payment page offers now, in the order to show
+     * them (10.6). Public; the API lets the answer be kept for five minutes.
+     */
+    listPaymentMethods: (o?: CallOptions) =>
+      request<PaymentWays>("/v1/store/payment-methods", o),
     /**
      * The payment block and the documents of an order. Also the call after
      * the return from Stripe: the API asks Stripe about an open page first,

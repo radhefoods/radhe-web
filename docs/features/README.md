@@ -35,7 +35,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | [Shipping](shipping.md): the flat fee | Implemented | 2026-10 | What the live shop charges while delivery by the box is off |
 | [Shipping](shipping.md): delivery by the box | Implemented, switched off in the live API | 2026-11-20 | The boxes as pills inside the summaries of cart and checkout since 2026-11-30. `GET /v1/store/settings` answered `shipping.boxBased: false` on 2026-11-25. Switched on in the admin panel (Settings → Shipping) |
 | [Discount codes](discount-codes.md) | Implemented | 2026-10-27 | At the checkout only; codes for some categories or brands say what they are for since 2026-12-15 |
-| [Payments](payments.md) | Implemented | 2026-10-16 | Stripe Checkout by a redirect; the shop holds no card data and loads no script of Stripe |
+| [Payments](payments.md) | Implemented | 2026-10-16 | Stripe Checkout by a redirect; the shop holds no card data and loads no script of Stripe. Since 2026-12-25 the marks and the names of the ways of paying come from the API (`GET /v1/store/payment-methods`), with no list of the shop's own |
 
 ### The customer's account
 

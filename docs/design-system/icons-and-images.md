@@ -96,7 +96,33 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 
 ## Payment marks
 
-`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows Visa, Mastercard, American Express and PayPal as small inline SVGs in the brands' own colours, so no file of a card scheme is hosted. Each mark is a `role="img"` with the brand's name; the list takes a spoken name (`label`). Each sits in a white chip of 48 by 32 px (`h-8 w-12`, `rounded-lg`, a hairline ring), or with `look="pill"` in a white pill of 54 by 34 px (`h-[2.125rem] w-[3.375rem]`, `rounded-full`). These brand colours are the only colours in the shop outside the tokens. Used as pills in "Delivery and payment" on the product page, and as chips in the summary of the checkout and at the foot of the footer; which methods the shop accepts is in [features/payments.md](../features/payments.md).
+`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows the marks of the ways of paying the API names now, in the order of its answer (`GET /v1/store/payment-methods`; [features/payments.md](../features/payments.md#the-ways-of-paying)). **The shop draws no mark.** Each is the official artwork of its brand, kept in `public/payment-marks` as the brand hands it out, byte for byte (`.gitattributes` keeps git from changing line endings, and `src/components/catalogue/payment-marks.test.tsx` holds the checksum of every file). They were fetched on 2026-12-25:
+
+| File | For | Artwork | From |
+| --- | --- | --- | --- |
+| `visa.svg` | The network `visa` | The Visa Brand Mark in Visa Blue | Visa Brand Center, the public part (`brand.visa.com/public`, "Assets", "Download main logo pack": `Visa Brand Mark Blue.svg`) |
+| `mastercard.svg` | The network `mastercard` | The Mastercard Symbol | Mastercard Brand Center, "Download artwork" (`mc_symbol_SVG.zip`: `ma_symbol.svg`) |
+| `amex.svg` | The network `amex` | The American Express Blue Box logo | American Express's own design assets (`aexp-static.com`, `axp-static-assets`: `dls-logo-bluebox-solid.svg`) |
+| `apple-pay.svg` | `apple_pay` | The Apple Pay mark | Apple, "Apple Pay Marketing Guidelines" (`Apple-Pay-Mark.zip`: `Apple_Pay_Mark_RGB_041619.svg`) |
+| `paypal.svg` | `paypal` | The PayPal logo in colour | PayPal's own files (`paypalobjects.com/paypal-ui/logos/svg/paypal-color.svg`) |
+| `klarna.svg` | `klarna` | The Klarna payment badge | Klarna's own files (`x.klarnacdn.net/payment-method/assets/badges/generic/klarna.svg`) |
+| `google-pay.svg` | `google_pay` | The Google Pay acceptance mark | Google, "Google Pay brand guidelines" (`Google-Pay-Acceptance.zip`: `google-pay-mark_800.svg`) |
+
+Each mark is a picture (`<img>`) with a text alternative: the name the API gives the way of paying in the language of the page, for a card network its own name ("Visa", "Mastercard", "American Express"). The list takes a spoken name (`label`). A way of paying or a network without a file here is left out; a new mark is a new file from the brand and an entry in `src/features/payments/payment-methods.ts`, never a drawing.
+
+Every mark stands in a white chip 32 px high and at least 48 px wide (`h-8 min-w-12`, `rounded-lg`, a hairline ring), or with `look="pill"` in a white pill 34 px high and at least 54 px wide (`rounded-full`): pills in "Delivery and payment" on the product page, chips in the summary of the checkout and at the foot of the footer. The white ground keeps every mark on the ground its brand allows, also where the footer turns to leaf. The colours of these files are the only colours in the shop outside the tokens. The size of a mark inside its chip leaves the clear space its brand asks for:
+
+| Mark | Stands | Clear space |
+| --- | --- | --- |
+| Visa | 48 px wide, the whole file | In the file (Visa's "uncropped" mark) |
+| Mastercard | 32 px high, the whole file | In the file (the box around the symbol) |
+| American Express | 18 px | 7 px to the rim above and below, more at the sides; a third of the box is 6 px |
+| Apple Pay | 20 px high | 6 px and more; Apple asks for a quarter of the mark's height (5 px), and that the mark does not share its border with another shape |
+| PayPal | 15 px high | 6 px at the sides, 8 px above and below |
+| Klarna | 18 px high | 6 px at the sides, 7 px above and below |
+| Google Pay | The file 40 px high, of which the chip shows the middle 32 px | Google asks for half the height of the "G" (about 3 px here); the file holds 9 px, of which 5 px stay |
+
+The rules of Apple and Google were read on their guideline pages on 2026-12-25; for American Express, PayPal and Klarna the distances above are the shop's reading of their general rules, not checked against a guideline document.
 
 ## Marks of the social networks
 
@@ -162,6 +188,6 @@ Content that is on its way is a `Skeleton` in the shape of what will come: a `cl
 | --- | --- |
 | Product, category, banner and post pictures | WebP, from the API |
 | The logo | WebP (`public/brand`), PNG and SVG sources (`logo/`) |
-| Icons of the interface | Inline SVG from `lucide-react`; the payment marks and the marks of the social networks as inline SVG |
+| Icons of the interface | Inline SVG from `lucide-react`; the marks of the social networks as inline SVG; the payment marks as SVG files of `public/payment-marks` |
 | The brand icon | ICO, SVG and PNG |
 | The social picture | JPEG, 1200 by 630 px |

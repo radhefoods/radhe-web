@@ -9,7 +9,8 @@ import {
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
 import { hasContactRows, type FooterContact } from "@/features/footer/contact";
 import { Link } from "@/i18n/navigation";
-import type { LegalType } from "@/lib/api/types";
+import type { Locale } from "@/i18n/routing";
+import type { LegalType, PaymentWay } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { FOOTER_LEGAL_HREF, footerLegalPages } from "@/lib/legal/pages";
 import { BackToTop } from "./back-to-top";
@@ -190,15 +191,22 @@ function ContactBlock({
  *                       it takes no sign-ups (`newsletter.enabled: false`
  *                       of the settings). Then the footer begins with its
  *                       columns
+ * @param paymentWays    the ways of paying the API names now
+ *                       (`getPaymentWays`): their marks stand in the last
+ *                       row, and none when the list is empty
  */
 export async function Footer({
   contact,
   publishedLegal,
   newsletter,
+  paymentWays,
+  locale,
 }: {
   contact: FooterContact;
   publishedLegal: readonly LegalType[] | null;
   newsletter: boolean;
+  paymentWays: readonly PaymentWay[];
+  locale: Locale;
 }) {
   const [t, tNav, tProduct] = await Promise.all([
     getTranslations("footer"),
@@ -320,7 +328,11 @@ export async function Footer({
             <span>{t("priceNote")}</span>
           </p>
           <span aria-hidden="true" className="flex-1" />
-          <PaymentMarks label={tProduct("info.paymentMethods")} />
+          <PaymentMarks
+            ways={paymentWays}
+            locale={locale}
+            label={tProduct("info.paymentMethods")}
+          />
           <LocaleSwitcher landmark={false} />
           <BackToTop label={t("toTop")} />
         </div>

@@ -1,0 +1,4 @@
+# The official marks of the payment brands are kept byte for byte as the
+# brands hand them out (docs/design-system/icons-and-images.md): no line-ending
+# conversion.
+public/payment-marks/*.svg -text

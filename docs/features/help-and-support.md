@@ -76,7 +76,7 @@ The page states nothing the shop cannot stand behind: no year of founding, no nu
 | "Where we deliver" | Every address in Germany; own driver or a parcel with DHL or Hermes | Fixed text |
 | "Delivery fee" | A table of fee steps by order value; or, where delivery is priced by the box, what a box holds, the value of goods that makes a box free and the fee per paid box | The settings of the API |
 | "Delivery time" | "Paid orders are packed and on their way soon. Delivery time: 2 to 4 working days." and a note that it is an estimate | The settings: the estimate in the language of the page |
-| "Payment at checkout" | Card and PayPal on the payment page of Stripe; when the order is confirmed | Fixed text |
+| "Payment at checkout" | The ways of paying the API names now, one per line, on the payment page of Stripe (no list while it names none); when the order is confirmed | `GET /v1/store/payment-methods` ([payments](payments.md#the-sentences)); the rest is fixed text |
 | "Cancellation" | In the account, until the order is on its way | Fixed text |
 | "Returns" | "Within 14 days after delivery you can ask in your account to send products back. …" and the link "Your right of withdrawal" | The settings: the return window in days |
 
@@ -111,6 +111,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | --- | --- | --- | --- |
 | `GET /v1/store/settings` | The server (`getSettings` in `src/features/catalogue/data.ts`), for "Delivery and payment" | 300 seconds (`REVALIDATE.settings`, tag `settings`) | `null`: the fallback sentences above |
 | `GET /v1/store/rewards/program` | The server, for "How it works" | 300 seconds | No coins section |
+| `GET /v1/store/payment-methods` | The server (`getPaymentWays` in `src/features/payments/data.ts`), for the sentences about paying of the three pages | 300 seconds (`REVALIDATE.payments`, tag `payments`) | An empty list: the sentences name no way of paying |
 
 "Delivery and payment" is rendered at every visit (`revalidate = 0`, since 2026-12-20) from the settings the server keeps for 300 seconds, so a change of the threshold, the fees or the weight of a box in the admin panel shows within five minutes. Until then the page itself was kept for 300 seconds on top of the kept settings and could be two intervals behind, longer on a page nobody visited: the owner saw "up to 25 kg" on it while the panel and the product page said 30. Every figure of the fee section is the API's: the weight of a box (`shipping.boxCapacity`), the amount that frees a box (`shipping.freeThresholdPerBox`), the fee steps with their order values (`shipping.feeTiers`), or under the flat fee `deliveryFee.tiers`; the delivery time is `delivery.estimate` and the days to return `returns.windowDays`. Both pages are in the sitemap. The browser calls nothing.
 

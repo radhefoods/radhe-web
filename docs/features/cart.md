@@ -59,7 +59,7 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | 5 | "Go to checkout" | A link while the bill can be ordered and is up to date; otherwise switched off |
 | 6 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 7 | "Continue to checkout: sign in, create an account, or order as a guest." | For a visitor whose bill can be ordered |
-| 8 | "You pay in the next step, by card or PayPal." | Always |
+| 8 | "You pay in the next step, by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
 | 9 | "Keep shopping", a link to all products | Always |
 
 The discount code and the coins are entered at the checkout, not here. A code or coins a customer applied there stay with the stored cart, so their rows show in this summary too.

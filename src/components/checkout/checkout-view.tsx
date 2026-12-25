@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
 import { BoxShipping } from "@/components/cart/box-shipping";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
+import { usePaymentWays } from "@/features/payments/payment-ways";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -352,6 +353,8 @@ export function CheckoutView({
   const tCart = useTranslations("cart");
   const tShipping = useTranslations("shipping");
   const locale = useLocale() as Locale;
+  // The ways of paying the API names now, for the marks under the button.
+  const paymentWays = usePaymentWays();
   const router = useRouter();
   const client = useQueryClient();
   const session = useSession({ force: true });
@@ -1485,6 +1488,8 @@ export function CheckoutView({
             />
           )}
           <PaymentMarks
+            ways={paymentWays}
+            locale={locale}
             label={tProduct("info.paymentMethods")}
             className="mt-4 justify-center"
           />

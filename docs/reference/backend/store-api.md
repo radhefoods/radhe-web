@@ -2,7 +2,7 @@
 
 For the customer-facing Next.js shop. Generated from the implemented NestJS backend (`radhe-api`) on 2026-10-16; every route, field, status and error below exists in the code as of this date. Admin-only APIs are documented separately in [admin-api.md](admin-api.md).
 
-**What the shop is:** an online shop for Indian groceries in Germany, sold from stock. Customers browse without an account, sign in to order, and **pay at checkout** (card or PayPal through Stripe Checkout). The payment confirms the order; Radhe Foods then prepares, dispatches and delivers it. The invoice is issued the moment the payment is captured and comes with the confirmation email.
+**What the shop is:** an online shop for Indian groceries in Germany, sold from stock. Customers browse without an account, sign in to order, and **pay at checkout** (through Stripe Checkout: cards, Apple Pay, Google Pay, PayPal or Klarna, as far as they are switched on at Stripe; section 10.6). The payment confirms the order; Radhe Foods then prepares, dispatches and delivers it. The invoice is issued the moment the payment is captured and comes with the confirmation email.
 
 A product comes in one or more **pack sizes** (`variants`): the product holds the name, texts, category and VAT rate; each pack size has its own id (`variantId`), article number, URL, price, stock, ordering state and **pictures**. The cart, the orders and the returns name the pack size.
 
@@ -1337,7 +1337,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 
 ### `POST /v1/store/checkout`
 
-**Purpose:** Turn the stored cart into an order that waits for its payment, and get the address of the Stripe payment page (card or PayPal). Redirect the browser to `checkout.url`.
+**Purpose:** Turn the stored cart into an order that waits for its payment, and get the address of the Stripe payment page (which offers the ways of paying of section 10.6). Redirect the browser to `checkout.url`.
 
 **Authentication:** customer session. Rate limit 20 per minute.
 
@@ -1542,9 +1542,9 @@ The order carries `discount { code, type, value, amount, state }` (`state`: `res
 
 ## 10. Payments
 
-The customer pays on Stripe's hosted page (card or PayPal) right after checkout. The bank approves the amount on the page; Stripe tells the API through a webhook; the API takes the stock of every item and only then captures the money, issues the invoice, confirms the order and empties the cart. If a product sold out in the meantime, the approval is let go of, nothing is charged, and the order is cancelled with reason `sold_out` (the customer gets an email). The order page can also ask Stripe itself (`GET …/payment`), so the answer is right the moment the customer comes back.
+The customer pays on Stripe's hosted page right after checkout, with one of the ways of paying of section 10.6. The bank approves the amount on the page; Stripe tells the API through a webhook; the API takes the stock of every item and only then captures the money, issues the invoice, confirms the order and empties the cart. If a product sold out in the meantime, the approval is let go of, nothing is charged, and the order is cancelled with reason `sold_out` (the customer gets an email). The order page can also ask Stripe itself (`GET …/payment`), so the answer is right the moment the customer comes back.
 
-Stripe's page shows the order as it was placed: every product with its picture, name, pack size, brand, price and quantity, the discount of a code and of coins, the delivery (or "Free delivery") and the total, which is the total of the order to the cent. The API sends that to Stripe when it creates the page; the shop sends nothing for it and redirects to `checkout.url` as before. Logo and colours of the page are set in the Stripe account.
+Stripe's page shows the order as it was placed: every product with its picture, name, pack size, brand, price and quantity, the discount of a code and of coins, the delivery (or "Free delivery") and the total, which is the total of the order to the cent. The API sends that to Stripe when it creates the page; the shop sends nothing for it and redirects to `checkout.url` as before. The page carries the name of the shop with its tagline, its logo and its colours, in the language of the order (`language` of the checkout); the API sends that too. The sizes of the text on the page are Stripe's: the amount to pay at its top is larger than the rows under it, and that cannot be changed.
 
 ### 10.1 The payment block
 
@@ -1560,6 +1560,7 @@ While the order waits for its payment:
   "creditedAmount": 0,
   "refundedAmount": 0,
   "method": null,
+  "wallet": null,
   "paidAt": null,
   "receiptUrl": null,
   "invoice": null,
@@ -1579,6 +1580,7 @@ After the payment:
   "creditedAmount": 0,
   "refundedAmount": 0,
   "method": "card",
+  "wallet": "apple_pay",
   "paidAt": "2026-10-16T10:17:30.000Z",
   "receiptUrl": "https://pay.stripe.com/receipts/…",
   "invoice": { "number": "INV-2026-000001", "issuedAt": "2026-10-16T10:17:30.000Z", "pdfPath": "/v1/store/invoices/INV-2026-000001/pdf" },
@@ -1595,7 +1597,8 @@ After the payment:
 | `paidAmount` | int cents | What was captured. |
 | `creditedAmount` | int cents | Sum of the credit notes issued after the invoice (corrections, returns), and since 2026-12-17 of the cancellation invoice of a paid order that was cancelled. |
 | `refundedAmount` | int cents | Sum of the refunds Radhe Foods completed. Partial refunds keep `status: "paid"`. |
-| `method` | `card` \| `paypal` \| `null` | The Stripe payment method, once paid. |
+| `method` | `card` \| `paypal` \| `klarna` \| `null` | The way of paying as Stripe names it, once paid. Show an unknown value as it is. |
+| `wallet` | `apple_pay` \| `google_pay` \| `null` | The wallet a card payment came from (since 2026-12-25). When set, show it in place of "Card": "Apple Pay". |
 | `paidAt` | ISO or `null` | When the money was captured. |
 | `receiptUrl` | string or `null` | Stripe receipt. |
 | `invoice` | object or `null` | `{ number, issuedAt, pdfPath }` once paid. `pdfPath` is relative to the API base URL (needs the customer's cookies). |
@@ -1660,6 +1663,43 @@ After paying, Stripe sends the browser to `<SHOP_URL>/account/orders/<orderNumbe
 - The payment-failed email links to `<SHOP_URL>/account/orders/<orderNumber>?pay=1`: on `?pay=1` the page should open the payment page straight away (`POST …/pay`, then redirect to `url`).
 - Nothing is reserved: the products stay available to every customer until the payment is approved, and `ordering.remaining` in the catalogue can go down meanwhile.
 - The API gives an unpaid order up some time after its last payment page expired (at least ten minutes later, at the next run of the cleanup job): the order becomes `cancelled` with `cancellation.reason` `payment_not_completed` and `by: "system"`; no email is sent. The customer orders again from the cart, which was kept.
+
+### 10.6 The ways of paying
+
+The shop offers five ways of paying: cards (Visa, Mastercard, American Express), Apple Pay, PayPal, Klarna and Google Pay. Which of them a customer can use at this moment is decided in the Stripe account, and the API answers exactly those. **Every mark and every sentence about ways of paying on the website comes from this answer**: the footer, the product page, the cart and the checkout. A way of paying that is not in the answer is not shown and not named.
+
+### `GET /v1/store/payment-methods`
+
+**Purpose:** The ways of paying the payment page offers now, in the order to show them.
+
+**Authentication:** none. Rate limit: the general one. `Cache-Control: public, max-age=300`.
+
+**Success Response (200):**
+
+```json
+{
+  "methods": [
+    { "id": "card", "name": { "en": "Credit or debit card", "de": "Kredit- oder Debitkarte" }, "kind": "card", "brands": ["visa", "mastercard", "amex"] },
+    { "id": "apple_pay", "name": { "en": "Apple Pay", "de": "Apple Pay" }, "kind": "wallet" },
+    { "id": "paypal", "name": { "en": "PayPal", "de": "PayPal" }, "kind": "redirect" },
+    { "id": "klarna", "name": { "en": "Klarna", "de": "Klarna" }, "kind": "redirect" },
+    { "id": "google_pay", "name": { "en": "Google Pay", "de": "Google Pay" }, "kind": "wallet" }
+  ]
+}
+```
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `methods[]` | array | Only what is offered now, in the order to show it. Never empty: cards are always there. |
+| `id` | `card` \| `apple_pay` \| `paypal` \| `klarna` \| `google_pay` | Which mark to show. Ignore an id the website has no mark for. |
+| `name` | `{ en, de }` | The name for sentences and for the text alternative of a mark. |
+| `kind` | `card` \| `wallet` \| `redirect` | `wallet`: a card kept in a phone or browser; whether the payment page shows it depends on the device of the customer as well. `redirect`: the customer confirms at the provider. |
+| `brands` | string[], cards only | The card networks whose marks stand for cards: `visa`, `mastercard`, `amex`. |
+
+- The list follows the Stripe account within about ten minutes (five in the API, five in a cache). While Stripe cannot be asked, it holds cards and PayPal.
+- The order of the list is the order for the shop. On Stripe's page, Stripe arranges the ways of paying itself.
+- Klarna is named and shown like the others. The website writes no sentence of its own about paying later or in instalments: Klarna's rules ask for Klarna's own approved wording for that.
+- Marks: the official ones of each brand, unchanged in colour and proportion, with the clear space the brand asks for.
 
 ---
 
@@ -1920,7 +1960,7 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 
 | Feature | How it shows | What the shop should do |
 | ------- | ------------ | ----------------------- |
-| Online payment (Stripe Checkout: card, PayPal) | Needs the Stripe keys on the server. Without them `POST /v1/store/checkout` answers `503 PAYMENTS_NOT_CONFIGURED`, `payment.canPayOnline` is `false` and `POST …/pay` answers `409 ORDER_NOT_PAYABLE`. There is no other way to pay. | Show "checkout is not available right now" on the 503; show "Pay now" only when `canPayOnline` is `true`. |
+| Online payment (Stripe Checkout; the ways of paying of `GET /v1/store/payment-methods`) | Needs the Stripe keys on the server. Without them `POST /v1/store/checkout` answers `503 PAYMENTS_NOT_CONFIGURED`, `payment.canPayOnline` is `false` and `POST …/pay` answers `409 ORDER_NOT_PAYABLE`. There is no other way to pay. | Show "checkout is not available right now" on the 503; show "Pay now" only when `canPayOnline` is `true`. |
 | Seller details and legal texts | Set by Radhe Foods in the admin panel. Until then checkout answers `409 COMPANY_DETAILS_MISSING` or `409 LEGAL_DOCUMENTS_MISSING`. | Show "ordering is not possible yet". |
 | Emails | Sent by the API through the configured provider (log in development, Amazon SES or SMTP in production). | Nothing to do; email content is the API's. |
 | WhatsApp messages | Only the dispatch message and announcements go by WhatsApp, and only with the WhatsApp Business credentials on the server; without them those messages are recorded as skipped. The preference (`whatsappOptIn`) can be stored in any case. | Offer the WhatsApp opt-in; explain that messages come by WhatsApp "as soon as the service is available", or hide the toggle until Radhe Foods confirms. |

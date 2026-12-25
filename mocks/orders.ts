@@ -1130,6 +1130,7 @@ function placeOrder(
       creditedAmount: 0,
       refundedAmount: 0,
       method: null,
+      wallet: null,
       paidAt: null,
       receiptUrl: null,
       invoiceNumber: null,
