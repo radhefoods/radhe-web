@@ -60,7 +60,7 @@ The section is rendered by the server component of the page: the whole text is i
 | Controls | Wide screens: one pill per filter, the two switches, "N products" and the sorting at the right. Phones: the buttons "Filters" (with the number of applied values) and "Sort", and "N products" |
 | Applied filters | One wheat chip per applied value, each a link that takes that value off, and "Clear all filters" |
 | Grid | Two cards in a row on phones, three from `md`, four from `lg`, five from `xl`; the first four pictures load at once |
-| Pages | Numbers of one size and one shape (44 px, the current page the same shape in leaf) with an arrow at either end, only when there is more than one page |
+| Pages | Numbers of one size (44 px), the current page on a circle of leaf, with an arrow at either end, only when there is more than one page |
 
 ### The page of all categories
 

@@ -6,20 +6,26 @@ import { cn } from "@/lib/cn";
 
 type Href = ComponentProps<typeof Link>["href"];
 
-// One size and one shape for every control of the row: 44 px to tap, the
-// squircle of the shop's glass. Only the current page fills it (owner,
-// 2026-12-25); the others show it as a breath of grey under the pointer.
+// One size for every control of the row: 44 px wide and high, to tap, its
+// content in the middle. Only the current page has a ground (owner,
+// 2026-12-25), and that ground is a circle (owner, the same day, late
+// evening: "a perfect circular button"; the squircle of the shop's glass
+// before, which a browser that draws it shows as a rounded square). The
+// others keep that squircle for the breath of grey under the pointer.
 const pageLink =
-  "grid size-11 place-items-center rounded-full [corner-shape:squircle] transition-[background-color,color,transform,translate,scale] duration-200 ease-[var(--ease-glass)]";
-const quiet = "text-ink hover:bg-ink/7 active:scale-95 active:bg-ink/10";
+  "grid size-11 place-items-center rounded-full transition-[background-color,color,transform,translate,scale] duration-200 ease-[var(--ease-glass)]";
+const quiet =
+  "text-ink hover:bg-ink/7 active:bg-ink/10 [corner-shape:squircle] active:scale-95";
+/** The current page: a full radius on a square of 44 px, so a circle. */
+const current = "leaf-gradient text-white";
 
 /**
  * The pages of a list as plain numbers with an arrow at either end (owner,
  * 2026-12-25; every number and arrow was a tile of glass before): the
  * first, the last and those around the current one, the gaps as dots.
- * Only the current page has a ground, a rounded field of leaf; the other
- * numbers and the arrows stand on the page without a box, an edge or a
- * shadow, and take a breath of grey under the pointer. Every control is 44
+ * Only the current page has a ground, a circle of leaf with its number in
+ * the middle; the other numbers and the arrows stand on the page without
+ * a box, an edge or a shadow, and take a breath of grey under the pointer. Every control is 44
  * px wide and high, and the keyboard's focus shows as the shop's outline.
  * Every number is a link, so the pages work without scripts and can be
  * shared. Rendered only when there is more than one page. The product
@@ -77,7 +83,7 @@ export function Pagination({
             className={cn(
               pageLink,
               "text-[0.9375rem] font-semibold tabular-nums",
-              number === page ? "leaf-gradient text-white" : quiet,
+              number === page ? current : quiet,
             )}
           >
             {number}

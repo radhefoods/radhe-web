@@ -2,6 +2,16 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The current page of a list is a circle (2026-12-25, late evening)
+
+The owner's brief: "Change the **currently selected page number** from a rounded-square button to a **perfect circular button**. Keep the active green highlight style." "Only change the visual shape of the active page indicator. Do not modify pagination functionality or unrelated styles."
+
+The current page of `Pagination` no longer carries `corner-shape: squircle`: on a full radius and a square of 44 px it is a circle in every browser, its number in the middle (a grid that centres its one child). The colour, the size, the spacing and `pageWindow` are unchanged ([components](../design-system/components.md#pagination)). The rounded square was the squircle of the shop's glass, which Chrome draws and other browsers show as a circle, so the shape also differed between browsers until now.
+
+**Left as it was, on the owner's word.** The breath of grey under the pointer on the other numbers and the arrows keeps the squircle. It is a different shape from the current page in a browser that draws it; making it round too is one class, and is the owner's to ask for.
+
+**What was checked.** Types, lint, format, all unit tests, the docs checker; the row measured in a browser from the compiled style sheet ([testing](../development/testing.md)).
+
 ## The drawers of the product page are all shut when the page opens (2026-12-25, late evening)
 
 The owner's brief: "Update the product information drawers in `radhe-web` so that all sections, including 'About this product', are collapsed by default when opening any product details page." "Only modify the default expanded/collapsed state. Do not change any existing design, functionality, APIs or business logic."
