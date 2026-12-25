@@ -213,7 +213,7 @@ async function popular(
  * buying row (the number, the button, the heart); then delivery and
  * payment as one card, and under that card the texts of the product as
  * drawers that fold open, each by itself, all shut when the page opens
- * (owner, 2026-12-25 and 2026-12-26; from 2026-11-30 until then they
+ * (owner, 2026-12-25; from 2026-11-30 until then they
  * were tabs over one large pane under both columns): about the product, ingredients and allergens,
  * nutrition, product details; a drawer without a text is left out. Facts
  * stand as tables whose rows are by turns tinted and plain, the nutrition

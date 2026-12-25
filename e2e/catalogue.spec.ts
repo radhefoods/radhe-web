@@ -1901,7 +1901,7 @@ test.describe("the cart of a visitor", () => {
     ).toHaveText([/^More from /, "Popular items", "Popular categories"]);
 
     // Every drawer is shut when the page opens, "About this product"
-    // too (owner, 2026-12-26). Each opens and shuts by itself: opening
+    // too (owner, 2026-12-25). Each opens and shuts by itself: opening
     // the details leaves "About this product" open, and that one shuts
     // on a tap on its own title.
     await page.goto("/en/products/basmati-rice-1kg");

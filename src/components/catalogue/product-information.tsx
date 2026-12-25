@@ -161,8 +161,8 @@ export function Nutrition({ text, label }: { text: string; label: string }) {
  * payment, in the column of the decision, one drawer for each part, with a
  * small picture and its title. Each opens and shuts by itself, and all
  * are shut when the page opens, "About this product" too (owner,
- * 2026-12-26; the first was open until then). No box, no edge of its own
- * and no shadow: a hairline parts one drawer from the next.
+ * 2026-12-25, late evening; the first was open before). No box, no edge
+ * of its own and no shadow: a hairline parts one drawer from the next.
  *
  * Every drawer is in the HTML the server sends, open or not (a search
  * engine and the browser's search read them all), and each is a native
