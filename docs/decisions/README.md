@@ -18,6 +18,9 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-25 | Afternoon: the newsletter texts. No paragraph of consent under the footer's field (the title, the line, the owner's line and the link to the privacy policy say it); the profile's emails under the title and the line of the band, with the owner's sentence at the checkbox |
+| 2026-12-25 | Night: the line under the newsletter field in the owner's words ("You can unsubscribe anytime, but we think you'll love staying with us!") |
+| 2026-12-25 | Evening: the account in design A01 "Hairline Sidebar", "We'll email you" as plain text on the notifications page |
 | 2026-12-25 | Later: the total of a bill as large as the amounts above it, by one utility for every final amount of the shop; five category cards to a line on a desktop |
 | 2026-12-25 | The long description of a category below its list: the API's cleaned HTML as it is, on the first page only, a table in its own scrolling box, a column of 60 rem, no "Read more" |
 | 2026-12-24 | Late night: who a discount code is for. The API's sentences for a refusal, the way to the sign-in, a guest's confirmation of the email address at the discount field; only a code for some email addresses is priced with the address |

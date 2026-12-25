@@ -27,14 +27,18 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
  * the pill, small, the owner's line that the emails can be stopped at any
- * time (their words, 2026-12-25), and under it what the press agrees to
- * and the privacy policy. The address is subscribed at once
- * (`POST /v1/store/newsletter`): no account, no sign-in, and no email
- * that confirms it, so the answer is said in place and nothing asks to
- * look into an inbox.
+ * time (their words, 2026-12-25) and, at its end, the privacy policy. The
+ * address is subscribed at once (`POST /v1/store/newsletter`): no
+ * account, no sign-in, and no email that confirms it, so the answer is
+ * said in place and nothing asks to look into an inbox.
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
- * nothing else sends it. The same field serves a signed-in customer: with
+ * nothing else sends it. What the yes is given to is said by the band
+ * itself, without a paragraph of its own (owner, 2026-12-25): the title
+ * names the emails, the line under it what they bring, the small print
+ * that they can be stopped. The field is described by that line and by the
+ * small print, so that a screen reader says the same before the address is
+ * sent. The same field serves a signed-in customer: with
  * the address of the account the API switches the news of that account
  * on, and the customer is read again so that the profile shows it. That
  * customer is sent through the call of the account
@@ -105,7 +109,10 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
     <div className="border-ink/9 grid grid-cols-[minmax(0,1fr)] gap-x-11 gap-y-4 border-b pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
       <div>
         <h2 className="font-display text-ink text-2xl">{t("title")}</h2>
-        <p className="text-ink-muted mt-1.5 max-w-[52ch] text-[0.9375rem]">
+        <p
+          id="newsletter-about"
+          className="text-ink-muted mt-1.5 max-w-[52ch] text-[0.9375rem]"
+        >
           {t("text")}
         </p>
       </div>
@@ -142,8 +149,8 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             aria-invalid={invalid || undefined}
             aria-describedby={
               invalid
-                ? "newsletter-consent newsletter-answer"
-                : "newsletter-consent"
+                ? "newsletter-about newsletter-consent newsletter-answer"
+                : "newsletter-about newsletter-consent"
             }
             className="text-ink placeholder:text-ink-subtle h-full min-w-0 flex-1 rounded-full bg-transparent px-2 text-base focus-visible:outline-hidden"
           />
@@ -184,28 +191,26 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             </p>
           )}
         </div>
-        {/* The small print, under one name: the field is described by
-            both of its lines. */}
-        <div
+        {/* The small print: the owner's line and, at its end, the privacy
+            policy. No paragraph about what is agreed to (owner,
+            2026-12-25): the title and the line beside the field say it. */}
+        <p
           id="newsletter-consent"
           className="text-ink-subtle mt-2 px-4 text-xs leading-normal"
         >
-          <p>{t("anytime")}</p>
-          <p className="mt-1">
-            {t("consent")}
-            {privacy && (
-              <>
-                {" "}
-                <Link
-                  href={LEGAL_HREF.privacy}
-                  className="hover:text-ink rounded-xs font-semibold underline underline-offset-[3px] transition-colors duration-200"
-                >
-                  {t("privacy")}
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
+          {t("anytime")}
+          {privacy && (
+            <>
+              {" "}
+              <Link
+                href={LEGAL_HREF.privacy}
+                className="hover:text-ink rounded-xs font-semibold underline underline-offset-[3px] transition-colors duration-200"
+              >
+                {t("privacy")}
+              </Link>
+            </>
+          )}
+        </p>
       </form>
     </div>
   );

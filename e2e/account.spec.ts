@@ -555,7 +555,9 @@ test.describe("documents, addresses, profile", () => {
       page.getByText("Your profile has been saved successfully."),
     ).toBeVisible();
 
-    const news = page.getByRole("checkbox", { name: /send me news/ });
+    const news = page.getByRole("checkbox", {
+      name: /I would like to explore South Asian flavours/,
+    });
     await expect(news).not.toBeChecked();
     await news.check();
     await expect(news).toBeChecked();

@@ -188,9 +188,17 @@ function DetailsForm({ customer }: { customer: Customer }) {
  * How the customer wants to hear from Radhe Foods
  * (`PATCH /v1/store/me/communication`). Each switch is a consent of its own
  * and is stored at once. WhatsApp appears only when the feature is on.
+ *
+ * The emails of the shop carry the words of the footer's band (owner,
+ * 2026-12-25): its title is the headline, its line about leaving stands
+ * under the checkbox, and the checkbox says what the customer would like.
+ * That sentence does not say "email"; the headline does, so the checkbox
+ * is named by both for a screen reader, and the yes is one to emails
+ * wherever it is read. Exported for its test.
  */
-function CommunicationForm({ customer }: { customer: Customer }) {
+export function CommunicationForm({ customer }: { customer: Customer }) {
   const t = useTranslations("profile");
+  const tNews = useTranslations("newsletter");
   const tAddress = useTranslations("address");
   const tCommon = useTranslations("common");
   const { signedIn } = useSessionActions();
@@ -247,7 +255,7 @@ function CommunicationForm({ customer }: { customer: Customer }) {
   return (
     <section aria-labelledby="profile-news" className={part}>
       <h2 id="profile-news" className={sectionTitle}>
-        {t("newsTitle")}
+        {tNews("title")}
       </h2>
       <label className={cn(textRoom, "flex cursor-pointer items-start gap-3")}>
         <input
@@ -255,18 +263,19 @@ function CommunicationForm({ customer }: { customer: Customer }) {
           className={checkbox}
           checked={communication.marketingOptIn}
           disabled={busy}
+          aria-labelledby="profile-news profile-news-label"
           aria-describedby="profile-news-hint"
           onChange={(event) =>
             void update({ marketingOptIn: event.target.checked })
           }
         />
-        <span>{t("newsLabel")}</span>
+        <span id="profile-news-label">{t("newsLabel")}</span>
       </label>
       <p
         id="profile-news-hint"
         className={cn(textRoom, "text-ink-muted text-sm")}
       >
-        {t("newsHint")}
+        {tNews("anytime")}
       </p>
 
       {whatsappEnabled && (
