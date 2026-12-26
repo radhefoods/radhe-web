@@ -111,7 +111,7 @@ test.describe("the ways of paying follow the API", () => {
     });
   }
 
-  test("with every way switched on, the marks and the sentence name all five, in the order of the answer", async ({
+  test("with every way switched on, the marks and the sentence name all six, in the order of the answer", async ({
     page,
   }) => {
     await page.goto("/en/products/basmati-rice-1kg");
@@ -120,9 +120,10 @@ test.describe("the ways of paying follow the API", () => {
       "Mastercard",
       "American Express",
       "Apple Pay",
-      "PayPal",
       "Klarna",
       "Google Pay",
+      "PayPal",
+      "Link",
     ];
     expect(await marksOf(page, "Accepted payment methods", "#main")).toEqual(
       all,
@@ -137,14 +138,14 @@ test.describe("the ways of paying follow the API", () => {
       .evaluateAll((marks) => [
         ...new Set(marks.map((mark) => mark.getAttribute("src") ?? "")),
       ]);
-    expect(files).toHaveLength(7);
+    expect(files).toHaveLength(8);
     for (const file of files) {
       const answer = await page.request.get(file);
       expect(answer.status(), file).toBe(200);
       expect(answer.headers()["content-type"], file).toContain("image/svg+xml");
     }
     await expect(page.locator("#main")).toContainText(
-      "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe.",
+      "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe.",
     );
 
     await page.goto("/de/lieferung-und-zahlung");
@@ -152,9 +153,10 @@ test.describe("the ways of paying follow the API", () => {
     await expect(section.getByRole("listitem")).toHaveText([
       "Kredit- oder Debitkarte",
       "Apple Pay",
-      "PayPal",
       "Klarna",
       "Google Pay",
+      "PayPal",
+      "Link",
     ]);
   });
 

@@ -797,8 +797,22 @@ export interface VatGroup {
 
 export interface Totals {
   currency: "EUR";
-  /** The goods before the discount. */
+  /**
+   * The goods at the prices they are sold at, before the discount code:
+   * `regularSubtotal − productDiscount`.
+   */
   subtotal: Cents;
+  /**
+   * The goods at their regular prices: the first row of the bill (8.1,
+   * 9.2, since 2026-12-26). Absent from an older API.
+   */
+  regularSubtotal?: Cents;
+  /**
+   * What reduced prices (sale prices and automatic discounts) take off
+   * the regular ones; `0` when nothing is reduced. It is in `subtotal`
+   * already. Absent from an older API.
+   */
+  productDiscount?: Cents;
   /** What the discount code takes off the goods; `0` without one (9.6). */
   discount: Cents;
   /**
@@ -1327,6 +1341,8 @@ export interface GuestCheckoutInput {
   consent: { accepted: true; versions: ConsentVersions };
   note?: string;
   language?: Locale;
+  /** The key of the browser's cart, so that its record follows it to the order (34). */
+  cartKey?: string;
 }
 
 /** The order and, once, the token that opens it afterwards. Keep the token. */
@@ -1351,11 +1367,12 @@ export interface GuestOrder {
 export type PaymentMethod = "card" | "paypal" | "klarna" | (string & {});
 
 /** The wallet a card payment came from (10.1, since 2026-12-25). */
-export type PaymentWallet = "apple_pay" | "google_pay" | (string & {});
+export type PaymentWallet = "apple_pay" | "google_pay" | "link" | (string & {});
 
 /**
  * One way of paying the payment page offers now (10.6). `id` is one of
- * `card`, `apple_pay`, `paypal`, `klarna`, `google_pay` today; an id the
+ * `card`, `apple_pay`, `klarna`, `google_pay`, `paypal`, `link` today
+ * (`link` and this order since 2026-12-26); an id the
  * shop has no mark for is left out of the marks.
  */
 export interface PaymentWay {
@@ -2202,4 +2219,79 @@ export interface NewsletterSubscribed {
   subscribed: true;
   /** True: the address was subscribed before this call, and nothing changed. */
   alreadySubscribed: boolean;
+}
+
+// --- 33 Cookie consent ------------------------------------------------------
+
+/** The kinds of cookies a visitor can allow; `required` is never a choice. */
+export type CookieKind = "personalization" | "marketing" | "analytics";
+
+/** A text of the admin: English always, German where it was written. */
+export interface CookieText {
+  en: string;
+  de?: string | null;
+}
+
+/** One kind the banner shows, in the words of the admin. */
+export interface CookieCategory {
+  id: "required" | CookieKind | (string & {});
+  /** `true`: shown as on, without a switch. */
+  required: boolean;
+  title: CookieText;
+  description: CookieText;
+}
+
+/** What the visitor allowed. `required` is always `true`. */
+export type CookieChoices = { required: true } & Record<CookieKind, boolean>;
+
+export type CookieAction = "accept_all" | "decline_all" | "custom";
+export type CookieSource = "banner" | "preferences";
+
+/** A recorded decision, as the API answers it. */
+export interface CookieDecision {
+  consentId: string;
+  version: number;
+  action: CookieAction;
+  choices: CookieChoices;
+  decidedAt: IsoDateTime;
+  expiresAt: IsoDateTime;
+  /** `false`: the choice is old or was made for another version; ask again. */
+  valid: boolean;
+}
+
+/** `GET /v1/store/cookie-consent`: what the banner asks. */
+export interface CookieConsentSettings {
+  /** `false`: no banner, required cookies only. */
+  enabled: boolean;
+  /** A choice kept for another version is asked again. */
+  version: number;
+  /** How long a choice lasts. */
+  renewAfterDays: number;
+  /** What to show, in order. A kind the shop does not use is not in the list. */
+  categories: CookieCategory[];
+  /** With `consentId` in the query: the newest decision under it. */
+  consent: CookieDecision | null;
+}
+
+/** Body of `POST /v1/store/cookie-consent`: one button of the banner. */
+export interface CookieConsentInput {
+  action: CookieAction;
+  /** Read for `custom` only; a kind that is left out is refused. */
+  choices?: Partial<Record<CookieKind, boolean>>;
+  /** Left out the first time; afterwards the id of the first answer. */
+  consentId?: string;
+  source?: CookieSource;
+  locale?: Locale;
+}
+
+// --- 34 Recording the cart of a visitor -------------------------------------
+
+/** Body of `POST /v1/store/cart/track`: the whole cart of a visitor. */
+export interface CartTrackInput {
+  /** Made once by the browser, kept with the cart. */
+  cartKey: string;
+  /** The id of the cookie choice (33). */
+  consentId: string;
+  /** Empty when the cart was emptied. */
+  items: CartItemInput[];
 }

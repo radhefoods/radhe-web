@@ -17,6 +17,7 @@ import { useSession } from "@/features/session/session";
 import { api } from "@/lib/api/browser";
 import { isApiError, type ApiError } from "@/lib/api/errors";
 import type { Bill, CartItemInput, Id } from "@/lib/api/types";
+import { forgetCartKey } from "@/lib/cart/cart-key";
 import {
   GUEST_CART_KEY,
   clearGuestCart,
@@ -25,6 +26,7 @@ import {
   setQuantity as setGuestQuantity,
   totalUnits,
 } from "@/lib/cart/guest-cart";
+import { cartKeyToShare } from "./cart-key-share";
 
 // The cart, wherever it lives. A visitor's cart is a list of pack sizes
 // (`variantId`) and quantities in the browser; a signed-in customer's cart
@@ -94,9 +96,12 @@ function writeGuest(items: readonly CartItemInput[]): void {
 /**
  * Empties the visitor's cart in the browser and tells every open cart
  * about it: after a guest order was paid (doc 20), the cart did its work.
+ * The key under which the cart was recorded goes with it (doc 34): the
+ * next product begins a new cart.
  */
 export function forgetGuestCart(): void {
   clearGuestCart();
+  forgetCartKey();
   window.dispatchEvent(new Event(GUEST_EVENT));
 }
 
@@ -135,22 +140,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
   });
 
   // After sign-in the visitor's cart is handed to the server once (doc 8):
-  // for a pack size in both carts the larger quantity wins.
+  // for a pack size in both carts the larger quantity wins. With it goes
+  // the key under which the visitor's cart was recorded, where there is
+  // one (doc 34): the record becomes the customer's. The key is dropped
+  // after a sign-in either way.
   const merging = useRef(false);
   const [mergeFailed, setMergeFailed] = useState(false);
   useEffect(() => {
     if (!isCustomer || merging.current) return;
     const guest = readGuestSnapshot();
-    if (guest.length === 0) return;
+    if (guest.length === 0) {
+      forgetCartKey();
+      return;
+    }
     merging.current = true;
     api
-      .mergeCart([...guest])
+      .mergeCart([...guest], { cartKey: cartKeyToShare() })
       .then(async (bill) => {
         // A read of the stored cart that is still on its way would bring
         // the cart from before the merge: it must not arrive after this.
         await client.cancelQueries({ queryKey: cartQueryKey(locale) });
         client.setQueryData(cartQueryKey(locale), bill);
         clearGuestCart();
+        forgetCartKey();
         window.dispatchEvent(new Event(GUEST_EVENT));
       })
       .catch((error: unknown) => {

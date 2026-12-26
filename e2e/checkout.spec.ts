@@ -697,7 +697,7 @@ test.describe("discount codes on the checkout page", () => {
 });
 
 test.describe("the summary of the bill", () => {
-  test("names the regular prices, what the sale takes off, the delivery and the total", async ({
+  test("names the regular prices, what reduced prices take off, the delivery and the total", async ({
     page,
   }) => {
     // Basmati 5 kg is reduced from €24.99 to €19.99; the dal is not.
@@ -712,7 +712,7 @@ test.describe("the summary of the bill", () => {
       .getByRole("complementary", { name: "Summary" })
       .locator("dl");
     await expect(rows).toContainText("Subtotal€54.47");
-    await expect(rows).toContainText("Discount−€10.00");
+    await expect(rows).toContainText("Product discount−€10.00");
     await expect(rows).toContainText("Delivery€4.99");
     await expect(rows).toContainText("€49.46");
     await expect(rows).toContainText("Tax included.");

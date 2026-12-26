@@ -100,7 +100,7 @@ These are the only splits made by hand. `next/dynamic` and `React.lazy` are not 
 
 | Measure | Detail | Source |
 | --- | --- | --- |
-| The cookie notice is part of the server's page | A first visit paints it with everything else; for a returning visitor an inline script marks `<html>` before the first paint and a style rule hides it, so nothing appears and disappears | `src/components/shell/cookie-notice.tsx`, `src/app/globals.css` |
+| The cookie banner is part of the server's page | A first visit paints it with everything else; for a visitor whose choice is kept an inline script marks `<html>` before the first paint and a style rule hides it, so nothing appears and disappears | `src/components/shell/cookie-consent.tsx`, `src/app/globals.css` |
 | No state of a customer in the server's page | The session, the cart and the wishlist read as "guest" and "empty" during hydration (`useSyncExternalStore` with a server snapshot), so a prerendered page fits every visitor | `src/features/session/session.ts`, `src/features/cart/cart.tsx`, `src/features/wishlist/wishlist.tsx` |
 | The frame never waits for the API beyond its limit | Settings and categories answer `null` or an empty list on failure; the page still renders | `getSettings` and `getCategories` in `src/features/catalogue/data.ts` |
 

@@ -314,6 +314,7 @@
     "shipping": "Versandinformationen",
     "refund": "Rückerstattung",
     "cookies": "Cookies",
+    "cookieSettings": "Cookie-Einstellungen",
     "accessibility": "Barrierefreiheit",
     "faq": "FAQ",
     "blog": "Blog",
@@ -348,8 +349,9 @@
     },
     "summary": "Übersicht",
     "subtotal": "Zwischensumme",
-    "discount": "Rabatt",
+    "productDiscount": "Produktrabatt",
     "discountCode": "Rabattcode {code}",
+    "discountTag": "Rabattcode",
     "coinsRedeemed": "Eingelöste Coins ({coins})",
     "delivery": "Lieferung",
     "deliveryFree": "Kostenlos",
@@ -950,7 +952,8 @@
       "paypal": "PayPal",
       "klarna": "Klarna",
       "apple_pay": "Apple Pay",
-      "google_pay": "Google Pay"
+      "google_pay": "Google Pay",
+      "link": "Link"
     },
     "receipt": "Beleg",
     "invoice": "Rechnung {number}",
@@ -1521,11 +1524,21 @@
     "templateTitle": "Diese Seite ist noch nicht vollständig",
     "templateText": "Die markierten Stellen sind Platzhalter, die Radhe Foods noch ausfüllen muss."
   },
-  "cookieNotice": {
-    "label": "Cookie-Hinweis",
-    "text": "Dieser Shop verwendet nur die Cookies und den Speicher, die er zum Funktionieren braucht: für die Anmeldung, Ihren Warenkorb und Ihre Sprache. Kein Tracking, keine Werbung.",
+  "cookieConsent": {
+    "label": "Cookie-Einwilligung",
+    "title": "Ihre Cookie-Auswahl",
+    "text": "Wir verwenden die Cookies und Speicher, die der Shop zum Funktionieren braucht. Mit Ihrer Erlaubnis verwenden wir außerdem optionale. Sie entscheiden, welche, und können das jederzeit unter „Cookie-Einstellungen“ am Fuß der Seite ändern.",
     "more": "Details",
-    "ok": "OK"
+    "acceptAll": "Alle akzeptieren",
+    "declineAll": "Alle ablehnen",
+    "manage": "Einstellungen verwalten",
+    "save": "Auswahl speichern",
+    "preferencesTitle": "Cookie-Einstellungen",
+    "preferencesText": "Wählen Sie, welche Arten von Cookies Sie zulassen. Erforderliche Cookies sind immer aktiv: Ohne sie funktioniert der Shop nicht.",
+    "alwaysOn": "Immer aktiv",
+    "consentId": "Ihre Einwilligungs-ID",
+    "consentIdNote": "Nennen Sie diese ID, wenn Sie uns zu Ihrer Cookie-Auswahl fragen.",
+    "close": "Cookie-Einstellungen schließen"
   },
   "invitation": {
     "title": "Sie wurden eingeladen",

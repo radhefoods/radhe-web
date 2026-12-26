@@ -21,6 +21,8 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
+import { cartKeyToShare } from "@/features/cart/cart-key-share";
+import { DiscountTag } from "@/components/cart/discount-tag";
 import { BoxShipping } from "@/components/cart/box-shipping";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
 import { usePaymentWays } from "@/features/payments/payment-ways";
@@ -34,7 +36,6 @@ import { textAction, textActionLabel } from "@/components/ui/text-action";
 import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
 import { checkEmail, normalizeEmail } from "@/features/auth/validation";
 import { cartQueryKey, useCart } from "@/features/cart/cart";
-import { saleSavingsOf } from "@/features/cart/savings";
 import { freeDeliveryCodeOf, lostFreeBoxes } from "@/features/cart/shipping";
 import {
   addressToFormValues,
@@ -102,7 +103,8 @@ function AddressLines({ address }: { address: Address }) {
  * The lines of the order, the way the Shopify checkouts set them (owner,
  * 2026-10-22): each as a small picture with the quantity on its corner,
  * the name, the price per pack (the regular price struck through and the
- * saving when reduced) and the line total; about five lines show at once
+ * saving when reduced), the tag of the discount code where it reaches the
+ * line (`DiscountTag`) and the line total; about five lines show at once
  * and the rest scroll inside the list. While the list holds more than it
  * shows, its lower edge fades out and a quiet line under it says to
  * scroll; both go as soon as the customer scrolls (owner, 2026-10-28).
@@ -204,6 +206,10 @@ function OrderLines({ bill }: { bill: Bill }) {
                         )}
                       </>
                     )}
+                    <DiscountTag
+                      code={bill.discount?.applied ? bill.discount.code : null}
+                      amount={line.discountAmount}
+                    />
                   </span>
                 </span>
                 <span className="shrink-0 self-start pt-0.5 font-semibold tabular-nums">
@@ -663,8 +669,13 @@ export function CheckoutView({
           consent: consentInput,
           language: locale,
         };
+        // The key of the browser's cart, where the visitor allows
+        // analytics: its record follows the cart to the order (doc 34).
+        // It is no part of what is ordered, so the idempotency key is
+        // made from the order without it.
+        const cartKey = cartKeyToShare();
         result = await api.guestCheckout(
-          request,
+          cartKey ? { ...request, cartKey } : request,
           checkoutKey({ request, lines }),
         );
       } else {
@@ -1280,7 +1291,6 @@ export function CheckoutView({
             )}
             <BillTotals
               totals={bill.totals}
-              savings={saleSavingsOf(bill.lines)}
               discountCode={bill.discount?.applied ? bill.discount.code : null}
               coins={bill.rewards?.applied ? bill.rewards.coins : null}
               boxes={shipping}

@@ -1263,6 +1263,12 @@ export function totalsOf(lines: BillLine[], fee?: number): Totals {
   );
   const paid = orderable.reduce((sum, line) => sum + line.lineTotal, 0);
   const subtotal = paid + discount + rewards;
+  // The start of the bill (doc 8.1, since 2026-12-26): the goods at their
+  // regular prices, and what reduced prices take off them.
+  const productDiscount = orderable.reduce((sum, line) => {
+    const regular = line.product?.pricing.regularPrice ?? line.unitPrice;
+    return sum + Math.max(0, regular - line.unitPrice) * line.quantity;
+  }, 0);
   // Nothing to deliver, nothing to charge for delivery.
   const deliveryFee = fee ?? (orderable.length ? deliveryFeeFor(paid) : 0);
 
@@ -1298,6 +1304,8 @@ export function totalsOf(lines: BillLine[], fee?: number): Totals {
   return {
     currency: "EUR",
     subtotal,
+    regularSubtotal: subtotal + productDiscount,
+    productDiscount,
     discount,
     rewards,
     deliveryFee,

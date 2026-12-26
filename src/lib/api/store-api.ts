@@ -16,8 +16,12 @@ import type {
   BlogTag,
   CartItemInput,
   CartPreviewInput,
+  CartTrackInput,
   Category,
   CategoryDetail,
+  CookieConsentInput,
+  CookieConsentSettings,
+  CookieDecision,
   CheckoutInput,
   CheckoutResult,
   CheckoutSession,
@@ -320,11 +324,31 @@ export function createStoreApi(request: Requester) {
       });
     },
     getCart: (o?: CallOptions) => request<Bill>("/v1/store/cart", o),
-    mergeCart: (items: CartItemInput[], o?: CallOptions) =>
-      request<Bill>("/v1/store/cart/merge", {
+    /**
+     * Hands the visitor's cart to the account. With `cartKey` the record
+     * of the visitor's cart becomes the customer's (34).
+     */
+    mergeCart: (
+      items: CartItemInput[],
+      o?: CallOptions & { cartKey?: string },
+    ) => {
+      const { cartKey, ...rest } = o ?? {};
+      return request<Bill>("/v1/store/cart/merge", {
+        ...rest,
+        method: "POST",
+        body: cartKey ? { items, cartKey } : { items },
+      });
+    },
+    /**
+     * The whole cart of a visitor who allows analytics, for the record of
+     * carts (34). `{ tracked: false }` when nothing was recorded. The
+     * answer is of no use to the shop.
+     */
+    trackCart: (input: CartTrackInput, o?: CallOptions) =>
+      request<{ tracked: boolean }>("/v1/store/cart/track", {
         ...o,
         method: "POST",
-        body: { items },
+        body: input,
       }),
     /** `variantId` is `variants[].id` of the chosen pack size (8). */
     setCartItem: (variantId: Id, quantity: number, o?: CallOptions) =>
@@ -491,6 +515,18 @@ export function createStoreApi(request: Requester) {
         `/v1/store/guest/orders/${seg(orderNumber)}/cancel`,
         { ...o, method: "POST", body: input, query: { token } },
       ),
+
+    // --- 33 Cookie consent --------------------------------------------------
+    /** What the cookie banner asks: the kinds, their order and their texts (33). */
+    getCookieConsent: (o?: CallOptions) =>
+      request<CookieConsentSettings>("/v1/store/cookie-consent", o),
+    /** Records the decision of a visitor at the banner or in the preferences (33). */
+    recordCookieConsent: (input: CookieConsentInput, o?: CallOptions) =>
+      request<{ consent: CookieDecision }>("/v1/store/cookie-consent", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
 
     // --- 10 Payments --------------------------------------------------------
     /**

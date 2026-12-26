@@ -878,23 +878,29 @@ test.describe("the blog", () => {
   });
 });
 
-test.describe("the cookie notice", () => {
-  // The other tests start with the notice already read.
+test.describe("the cookie banner", () => {
+  // The other tests start with the choice already made. The banner, the
+  // settings and the record of carts have their own spec
+  // (`cookie-consent.spec.ts`).
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("says once that only necessary storage is used", async ({ page }) => {
+  test("asks once, and leads to the cookie page", async ({ page }) => {
     await page.goto("/en");
-    const notice = page.getByRole("complementary", { name: "Cookie notice" });
-    await expect(notice).toContainText("No tracking, no advertising.");
-    await expect(notice.getByRole("link", { name: "Details" })).toHaveAttribute(
+    const banner = page.getByRole("complementary", { name: "Cookie consent" });
+    await expect(banner.getByRole("button")).toHaveText([
+      "Accept all",
+      "Decline all",
+      "Manage preferences",
+    ]);
+    await expect(banner.getByRole("link", { name: "Details" })).toHaveAttribute(
       "href",
       "/en/legal/cookies",
     );
-    await notice.getByRole("button", { name: "OK" }).click();
-    await expect(notice).toHaveCount(0);
+    await banner.getByRole("button", { name: "Decline all" }).click();
+    await expect(banner).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(notice).toHaveCount(0);
+    await expect(banner).toHaveCount(0);
   });
 });
 

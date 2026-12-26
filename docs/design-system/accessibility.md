@@ -44,7 +44,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | A control a page shows twice | One is the landmark: the language switch of the footer is a `div role="group"` named like the header's `nav` (`landmark={false}`), so a page has one navigation "Switch language" | `src/components/shell/locale-switcher.tsx` |
 | A block inside a landmark that needs no region of its own | No landmark: the band of the newsletter in the footer is a plain block with a heading ("Subscribe to Radhe emails"); it lies in the footer's landmark, and the profile page has a section about the same news | `src/components/shell/newsletter-band.tsx` |
 | Search | `role="search"` with a name, since a page can hold a second search (the blog's) | `src/components/shell/search-form.tsx` |
-| Complementary regions | `aside` with a name: the summary of the cart, the cookie notice, the cart bar of phones | `src/components/cart/cart-view.tsx` |
+| Complementary regions | `aside` with a name: the summary of the cart, the cookie banner, the cart bar of phones | `src/components/cart/cart-view.tsx` |
 | Sections | `aria-labelledby` pointing at their heading, or `aria-label` | `src/components/home/product-row.tsx` |
 
 ## Headings
@@ -184,7 +184,7 @@ The search is a plain form that leads to the list; the filters are a form of nat
 | Group | What is scanned |
 | --- | --- |
 | Public pages | 33 addresses: the home page in both languages; product lists (plain, searched, sorted, filtered, empty); a category; a product in both languages; the empty cart and wishlist; sign-in, sign-up, forgot and reset password; "How it works"; all categories; FAQ; the blog, an article, a blog category and a tag; delivery and payment; legal pages (among them a German text on an English page); a page that does not exist; the styleguide |
-| First visit | The home page with the cookie notice shown |
+| First visit | The home page with the cookie banner shown, and with the cookie settings open |
 | Buying, signed in | A list with a stepper open on a card; the wishlist with a saved product; the cart with a product; the checkout |
 | Account, signed in | Overview, orders, four order pages in different states, the return request, invoices, addresses, profile |
 | Open panels | The brand filter open on a wide screen; the filter sheet open on a phone |

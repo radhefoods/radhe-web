@@ -102,7 +102,7 @@ A folder in round brackets groups pages under one layout and is not part of the 
 
 | Group | Layout | Frame |
 | --- | --- | --- |
-| – | `src/app/[locale]/layout.tsx` | The root layout: `<html lang>`, texts, providers, cookie notice. `generateStaticParams` names `en` and `de` |
+| – | `src/app/[locale]/layout.tsx` | The root layout: `<html lang>`, texts, providers, cookie banner. `generateStaticParams` names `en` and `de` |
 | `(shop)` | `src/app/[locale]/(shop)/layout.tsx` | Header, footer, tab bar, the cart bar of phones; reads categories, settings and the published legal pages |
 | `(shop)/account` | `src/app/[locale]/(shop)/account/layout.tsx` | The account's navigation and its guard, inside the shop frame |
 | `(checkout)` | `src/app/[locale]/(checkout)/layout.tsx` | The header of the shop, without footer, tab bar and cart bar; reads categories and settings for the header |

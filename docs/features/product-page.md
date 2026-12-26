@@ -185,7 +185,7 @@ Every number comes from the settings; nothing is promised that the API does not 
 | No free-delivery amount, a fee of 0 | "Free delivery across Germany" | None |
 | The settings cannot be read | "Delivery across Germany" | None |
 
-The second row is always "Secure payment at checkout", with the ways of paying the API names now (`GET /v1/store/payment-methods`, since 2026-12-25): the sentence "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe." and their marks (`PaymentMarks` with `look="pill"`), both in the order of the answer and shorter with fewer ways. While the API names none, the row reads "On the secure page of Stripe" and has no marks. With the mock the first row reads "Free delivery across Germany" and "Free delivery from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
+The second row is always "Secure payment at checkout", with the ways of paying the API names now (`GET /v1/store/payment-methods`, since 2026-12-25): the sentence "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe." and their marks (`PaymentMarks` with `look="pill"`), both in the order of the answer and shorter with fewer ways. While the API names none, the row reads "On the secure page of Stripe" and has no marks. With the mock the first row reads "Free delivery across Germany" and "Free delivery from €50.00". The delivery rules themselves are in [Shipping](shipping.md), the payment in [Payments](payments.md).
 
 ### The three rows under the product
 

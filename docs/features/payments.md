@@ -1,6 +1,6 @@
 # Payments
 
-An order is paid on Stripe's hosted payment page, with one of the ways of paying that are switched on in the Stripe account: cards, Apple Pay, PayPal, Klarna, Google Pay. Which of them are offered now the API tells the shop, and every mark and every sentence about ways of paying in the shop is made from that answer ([below](#the-ways-of-paying)). The shop creates the order through the API, receives the address of the payment page, sends the browser there, and shows the outcome when the customer comes back to the order page. The shop holds no card data, loads no script of Stripe and has no key of Stripe; the API creates the payment page, hears from Stripe and confirms the order.
+An order is paid on Stripe's hosted payment page, with one of the ways of paying that are switched on in the Stripe account: cards, Apple Pay, Klarna, Google Pay, PayPal, Link. Which of them are offered now the API tells the shop, and every mark and every sentence about ways of paying in the shop is made from that answer ([below](#the-ways-of-paying)). The shop creates the order through the API, receives the address of the payment page, sends the browser there, and shows the outcome when the customer comes back to the order page. The shop holds no card data, loads no script of Stripe and has no key of Stripe; the API creates the payment page, hears from Stripe and confirms the order.
 
 | | |
 | --- | --- |
@@ -51,9 +51,9 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 
 | State | What shows |
 | --- | --- |
-| The order waits for its payment | "Amount" with `payment.amount`, both bold and as large as the text (`bill-total`, since 2026-12-25; the amount stood at 30 px until then); "Your order is placed and waits for the payment. It is confirmed as soon as the payment goes through; nothing is reserved until then." (after a failed attempt the sentence of case 5); "Pay {amount} now" with the line of the ways of paying under it: "By credit or debit card, Apple Pay, PayPal, Klarna or Google Pay, on the secure page of Stripe.", or "On the secure page of Stripe." while the API names none |
+| The order waits for its payment | "Amount" with `payment.amount`, both bold and as large as the text (`bill-total`, since 2026-12-25; the amount stood at 30 px until then); "Your order is placed and waits for the payment. It is confirmed as soon as the payment goes through; nothing is reserved until then." (after a failed attempt the sentence of case 5); "Pay {amount} now" with the line of the ways of paying under it: "By credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link, on the secure page of Stripe.", or "On the secure page of Stripe." while the API names none |
 | Online payment is not available (`payment.canPayOnline` is `false`) | Instead of the button: "Online payment is not available at the moment. Please try again later." |
-| Paid or refunded | A check mark, "Paid on {date}", a dot, and what the order was paid with ([below](#what-an-order-was-paid-with)): "Apple Pay", "Card", "PayPal", "Klarna" |
+| Paid or refunded | A check mark, "Paid on {date}", a dot, and what the order was paid with ([below](#what-an-order-was-paid-with)): "Apple Pay", "Link", "Card", "PayPal", "Klarna" |
 | Cancelled and nothing was paid | "Nothing was charged for this order." |
 | Credit notes, refunds | "Credited: {amount}", "Refunded: {amount}". Since 2026-12-17 the credited amount of a cancelled paid order includes its cancellation invoice ([orders](orders.md#how-a-document-is-named)) |
 | An invoice exists | "Invoice {number}", a link to the documents of the page |
@@ -73,7 +73,7 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 
 ### The ways of paying
 
-Since 2026-12-25 the shop writes no way of paying out by hand. The API answers which of the five ways of the shop are offered at this moment (`GET /v1/store/payment-methods`, section 10.6 of the reference: cards, Apple Pay, PayPal, Klarna, Google Pay, as far as each is switched on in the Stripe account), and the shop shows and names exactly those, in the order of the answer.
+Since 2026-12-25 the shop writes no way of paying out by hand. The API answers which of the six ways of the shop are offered at this moment (`GET /v1/store/payment-methods`, section 10.6 of the reference: cards, Apple Pay, Klarna, Google Pay, PayPal, Link, as far as each is switched on in the Stripe account), and the shop shows and names exactly those, in the order of the answer. Link (`id: "link"`) is the sixth since 2026-12-26; the order of the answer is now card, Apple Pay, Klarna, Google Pay, PayPal, Link.
 
 **One source.** `getPaymentWays` (`src/features/payments/data.ts`) is the only place that makes the call: on the server, at most once per page, kept for the five minutes the API allows. The two layouts read it (`src/app/[locale]/(shop)/layout.tsx`, `src/app/[locale]/(checkout)/layout.tsx`) and hand the list to the footer and, through `PaymentWaysProvider`, to the parts that run in the browser (`usePaymentWays`, `usePaymentList`); the pages that write a sentence on the server read the same reader, which answers the same list within one request. `src/features/payments/payment-methods.ts` makes everything from the list: the marks (`paymentMarks`), the list of a sentence (`paymentList`), the names (`paymentNames`).
 
@@ -95,7 +95,7 @@ A sentence that lists ways of paying takes the list as `{methods}`: the names of
 
 | Where | With the whole answer | Without an answer |
 | --- | --- | --- |
-| The product page, "Secure payment at checkout" (`product.info.paymentText`) | "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, PayPal, Klarna oder Google Pay auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
+| The product page, "Secure payment at checkout" (`product.info.paymentText`) | "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, Klarna, Google Pay, PayPal oder Link auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
 | The cart, under "Go to checkout" (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
 | The order page, under "Pay now" (`payment.payMethods`) | "By credit or debit card, … or Google Pay, on the secure page of Stripe." | "On the secure page of Stripe." |
 | "How it works", step 2 (`home.step2Text`) and the answer to "How do I pay?" (`help.howItWorks.a2`, also in the structured data of the page) | "Pay securely at checkout by credit or debit card, … or Google Pay. …"; "At checkout, by … on the secure page of Stripe. …" | The same sentences without the list |
@@ -108,7 +108,7 @@ Texts that cannot be made this way name no way of paying: the ticket card of the
 
 #### What an order was paid with
 
-`paidWith` reads the payment block of a paid order (section 10.1 of the reference): `payment.wallet` when a card payment came from a wallet ("Apple Pay", "Google Pay"), else `payment.method` ("Card" / "Karte", "PayPal", "Klarna"; the words are `payment.method.*`). A way of paying the shop has no word for is shown as the API wrote it; a wallet it has no word for gives way to the method. These five words are the names of what a past order was paid with, not a list of what is offered now: an order paid with Klarna says so after Klarna was switched off.
+`paidWith` reads the payment block of a paid order (section 10.1 of the reference): `payment.wallet` when a card payment came from a wallet ("Apple Pay", "Google Pay", and since 2026-12-26 "Link" for `link`), else `payment.method` ("Card" / "Karte", "PayPal", "Klarna"; the words are `payment.method.*`). A way of paying the shop has no word for is shown as the API wrote it; a wallet it has no word for gives way to the method. These five words are the names of what a past order was paid with, not a list of what is offered now: an order paid with Klarna says so after Klarna was switched off.
 
 ## Rules
 
@@ -156,16 +156,16 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 
 | What | How |
 | --- | --- |
-| The payment page | `checkout.url` points at the mock's own page, `/__mock/stripe/{orderNumber}`: "Mock payment page", with one link per way of paying that is switched on ("Pay by card", "Pay with Apple Pay", "Pay with PayPal", "Pay with Klarna", "Pay with Google Pay") and "Cancel". Nothing is charged |
+| The payment page | `checkout.url` points at the mock's own page, `/__mock/stripe/{orderNumber}`: "Mock payment page", with one link per way of paying that is switched on ("Pay by card", "Pay with Apple Pay", "Pay with PayPal", "Pay with Klarna", "Pay with Google Pay", "Pay with Link") and "Cancel". Nothing is charged |
 | Card, Klarna | Settles the order at once and returns with `payment=success`; `payment.method` is `card` or `klarna` |
-| Apple Pay, Google Pay | As a card, with `payment.wallet` `apple_pay` or `google_pay` |
+| Apple Pay, Google Pay, Link | As a card, with `payment.wallet` `apple_pay`, `google_pay` or `link` |
 | PayPal | Returns with `payment=success` and settles four seconds later, when the payment is asked for: this plays "We are confirming your payment …" |
 | Cancel, or a page that is no longer open | Returns with `payment=cancelled` |
 | The way back | To `/account/orders/{orderNumber}` or, for a guest order, to `/guest/orders/{orderNumber}` with its token |
 | `MOCK_STRIPE=off` | Set when the mock is started (`MOCK_STRIPE=off npm run dev:mock`): online payment counts as not set up. The checkout answers `503 PAYMENTS_NOT_CONFIGURED`, and an unpaid order has `canPayOnline: false` |
 | `POST /__mock/stripe` | `{ "enabled": true }` or `false` switches the same while the mock runs; `POST /__mock/reset` goes back to what `MOCK_STRIPE` says |
 | `POST /__mock/payment` | Settles, fails or expires the payment of an order, for the tests |
-| `GET /v1/store/payment-methods` | The five ways of the shop, as in section 10.6 of the reference, until they are switched |
+| `GET /v1/store/payment-methods` | The six ways of the shop, as in section 10.6 of the reference, until they are switched |
 | `POST /__mock/payment-methods` | `{ "methods": ["card", "paypal"] }` is the whole list of what is switched on "at Stripe" (cards are always offered, as in the API); `{ "answering": false }` makes the call fail, `true` lets it answer again. `POST /__mock/reset` switches all five on |
 
 ## Behaviour
@@ -185,7 +185,7 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 | A countdown to the end of the payment page | `checkout.expiresAt` is not shown |
 | The reason of a failed payment in words | `payment.lastFailure` is for developers; the shop shows a general sentence |
 | A sentence of the shop's own about paying later, on invoice or in instalments | Klarna is named and shown like the others; Klarna's rules ask for Klarna's own wording for anything more ([payments-and-refunds.md](../reference/backend/payments-and-refunds.md), section 1). `src/features/payments/payment-texts.test.ts` keeps such a sentence out of the texts |
-| A mark for a way of paying or a card network other than the seven files of `public/payment-marks` | An id or a network without a file is left out of the marks; its name still stands in the sentences |
+| A mark for a way of paying or a card network other than the eight files of `public/payment-marks` | An id or a network without a file is left out of the marks; its name still stands in the sentences |
 | The ways of paying asked for by the browser | The server reads them; a page shows what the server knew when it rendered |
 | A webhook endpoint in the shop | Stripe talks to the API |
 

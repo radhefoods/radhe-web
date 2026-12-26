@@ -112,8 +112,8 @@ While the bill on the page is not the bill of the cart on the page (a line more 
 
 | Row | Text | Shown | Amount |
 | --- | --- | --- | --- |
-| Goods | "Subtotal" | Always | `totals.subtotal` plus the saving of the sale prices |
-| Sale prices | "Discount" | While the saving is above 0 | Minus the saving (`saleSavingsOf`) |
+| Goods | "Subtotal" · "Zwischensumme" | Always | `totals.regularSubtotal`: the goods at their regular prices. From an API that does not send the field yet, `totals.subtotal` |
+| Reduced prices | "Product discount" · "Produktrabatt" | While `totals.productDiscount` is above 0 | Minus `totals.productDiscount`: what reduced prices take off |
 | Code | "Discount code {code}" | While `totals.discount` is above 0 | Minus `totals.discount`; the code is `discount.code` of an applied code |
 | Coins | "Coins redeemed ({coins})" | While `totals.rewards` is above 0 | Minus `totals.rewards`; the count is `rewards.coins` |
 | Delivery | "Delivery" | Always | `totals.deliveryFee`, or "Free" in green when it is 0. The line under it and the struck-through fee of a free-delivery code are in [shipping](../features/shipping.md) |
@@ -127,22 +127,15 @@ Nothing in this list reaches the API or changes what is charged.
 
 | What | Where | Formula |
 | --- | --- | --- |
-| The saving of the sale prices | `saleSavingsOf` in `src/features/cart/savings.ts` | The sum over the lines of `max(0, regularPrice − unitPrice) × quantity`; a line whose product is gone counts 0 |
 | The length of the free-delivery bar | `FreeDeliveryProgress` in `src/components/cart/free-delivery-progress.tsx`, on the cart page and in the panel of the header's cart | `min(100, round(value ÷ freeFrom × 100))` percent, with `value = totals.subtotal − totals.discount`; 100 when `missingForFree` is 0 |
 | The length of the meter towards the next free box, under the pills of the boxes | `shippingProgressOf` in `src/features/cart/shipping.ts`, drawn by `src/components/cart/box-shipping.tsx` | `(orderValue mod freeThresholdPerBox) ÷ freeThresholdPerBox`; see [shipping](../features/shipping.md#the-bars-worked). The line along a pill is the API's `utilization`, not worked out |
 | The amount on the button of the product page, before a size is in the cart | `BuyControls` in `src/components/catalogue/product-purchase.tsx` | `pricing.price × number`; see [the product page](../features/product-page.md#the-amount-on-the-button) |
 | Boxes that stopped being free | `lostFreeBoxes` in `src/features/cart/shipping.ts` | `max(0, paidBoxes after − paidBoxes before)` |
 | Counts | `useCart`, `CartCount`, the checkout's head | The number of lines and the sum of the quantities |
 
-**The saving, worked.** A bill with three lines:
+**The rows, worked.** The API's example (section 2 of the backend's `invoices.md`), in cents: `regularSubtotal` `4329`, `productDiscount` `210`, `subtotal` `4119`, `discount` `300` with the code WELCOME3, `deliveryFee` `499`, `total` `4318`. The page prints "Subtotal" 43.29 €, "Product discount" −2.10 €, "Discount code WELCOME3" −3.00 €, "Delivery" 4.99 € and "Total" 43.18 €. `regularSubtotal − productDiscount = subtotal`: `subtotal` holds the reduced prices already, so the product discount is never taken off it a second time, and neither figure is worked out in the shop. Until 2026-12-26 the shop summed the difference between regular and reduced prices over the lines itself (`saleSavingsOf`) and called the row "Discount"; that sum is gone.
 
-| Line | `unitPrice` | `pricing.regularPrice` | `quantity` | Saving |
-| --- | --- | --- | --- | --- |
-| A | `219` | `249` | 1 | `30` |
-| B | `449` | `499` | 6 | `300` |
-| C | `1299` | `1299` | 2 | `0` |
-
-The saving is `330`. The API's `totals.subtotal` is at the prices paid, `5511`. The page prints "Subtotal" 58.41 € (`5511 + 330`) and "Discount" −3.30 €: the saving is added in the first row and taken off in the second, so the rows still lead to the API's total. The total itself is `totals.total`, untouched.
+**The code on a row.** Where a code took something off a product row (`lines[].discountAmount` of a bill, `items[].discountAmount` of an order, above 0), the row carries a small pill with a green tint: the code in bold capitals and beside it what it took off that row (`DiscountTag` in `src/components/cart/discount-tag.tsx`), the same on the cart page, in the summary of the checkout and on an order, as on the invoice and in the emails. The code is `discount.code` of the bill (an applied code) or of the order. A row the code did not reach has no pill.
 
 **The bar, worked.** With a threshold of 50.00 € (`freeFrom` `5000`) and goods of 32.50 € after the code (`3250`): `round(3250 ÷ 5000 × 100)` = 65 percent. The sentence beside it prints the API's `missingForFree` (17.50 €); it is not `5000 − 3250` worked out in the browser.
 
@@ -194,8 +187,8 @@ The customer then presses "Buy now" again with the bill that is on the screen. A
 | `src/lib/cart/guest-cart.test.ts` | Its unit tests |
 | `src/features/cart/cart.tsx` | `CartProvider` and `useCart`: both carts, the hand-over on sign-in, the sending of changes |
 | `src/features/cart/use-bill.ts` | `useBill`: the bill of the cart, `loading`, `updating` |
-| `src/features/cart/savings.ts` | `saleSavingsOf` and, for orders, `orderSavingsOf` |
-| `src/features/cart/savings.test.ts` | Their unit tests |
+| `src/components/cart/discount-tag.tsx` | `DiscountTag`: the code of a product row |
+| `src/components/cart/bill-summary.test.tsx` | The rows of `BillTotals` and the pill, in both languages |
 | `src/components/cart/bill-summary.tsx` | `BillTotals` |
 | `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress` |
 | `src/lib/api/types.ts` | `Bill`, `BillLine`, `Totals`, `CartLineIssue`, `Ordering` |

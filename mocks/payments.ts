@@ -78,6 +78,32 @@ export function rewardOnUnits(
   return Math.round((item.rewardAmount * units) / item.quantity);
 }
 
+/** What one pack of an item was reduced by against its regular price. */
+function reducedBy(item: OrderRecord["items"][number]): number {
+  return Math.max(
+    0,
+    (item.regularUnitPrice ?? item.unitPrice) - item.unitPrice,
+  );
+}
+
+/**
+ * The agreed bill of an order with the start of the bill (doc 9.2, since
+ * 2026-12-26): the goods at their regular prices and what reduced prices
+ * took off, worked out from the prices the order keeps, for an order from
+ * before that day too.
+ */
+export function agreedTotalsOf(order: OrderRecord): Totals {
+  const productDiscount = order.items.reduce(
+    (sum, item) => sum + reducedBy(item) * item.quantity,
+    0,
+  );
+  return {
+    ...order.totals,
+    regularSubtotal: order.totals.subtotal + productDiscount,
+    productDiscount,
+  };
+}
+
 /**
  * The bill after corrections and returns (doc 9.2): kept units at the agreed
  * prices less their part of the discount; the agreed delivery fee stays and
@@ -87,11 +113,13 @@ export function rewardOnUnits(
 export function finalTotalsOf(order: OrderRecord): Totals {
   const goods = new Map<number, number>();
   let subtotal = 0;
+  let productDiscount = 0;
   let discount = 0;
   let rewards = 0;
   order.items.forEach((item, index) => {
     const kept = keptQuantity(order, index);
     const gross = kept * item.unitPrice;
+    productDiscount += reducedBy(item) * kept;
     const share = discountOnUnits(item, kept) + rewardOnUnits(item, kept);
     subtotal += gross;
     discount += discountOnUnits(item, kept);
@@ -121,6 +149,8 @@ export function finalTotalsOf(order: OrderRecord): Totals {
   return {
     currency: "EUR",
     subtotal,
+    regularSubtotal: subtotal + productDiscount,
+    productDiscount,
     discount,
     rewards,
     deliveryFee,
@@ -262,7 +292,7 @@ export function paymentPage(
 export function settlePayment(
   order: OrderRecord,
   method: PaymentMethod,
-  /** The wallet a card payment came from: `apple_pay`, `google_pay`. */
+  /** The wallet a card payment came from: `apple_pay`, `google_pay`, `link`. */
   wallet: PaymentWallet | null = null,
 ): void {
   // An order that no longer waits lets the approval go: nothing is charged.

@@ -22,11 +22,12 @@ The shop keeps no global store. What the API knows is held in TanStack Query's c
 
 ## Providers and contexts
 
-`Providers` in `src/features/providers.tsx` wraps every page, in this order: `QueryClientProvider`, `CartProvider`, `WishlistProvider`. The query client is created once, when `Providers` mounts.
+`Providers` in `src/features/providers.tsx` wraps every page, in this order: `QueryClientProvider`, `ConsentProvider`, `CartProvider` (with `CartTracker` beside the pages, which sends a visitor's cart while analytics are allowed), `WishlistProvider`. The query client is created once, when `Providers` mounts.
 
 | Context | Provider | Read with | Gives |
 | --- | --- | --- | --- |
 | Cart | `CartProvider` in `src/features/cart/cart.tsx` | `useCart` | `ready`, `mode` (`guest` or `customer`), `items`, `units`, `quantityOf`, `setQuantity`, `problem`, `clearProblem` |
+| Cookie choice | `ConsentProvider` in `src/features/consent/consent-provider.tsx` | `useConsent` | `ready`, `settings`, `kept`, `asking`, `allowed`, `decide`, `preferencesOpen`, `setPreferencesOpen` |
 | Wishlist | `WishlistProvider` in `src/features/wishlist/wishlist.tsx` | `useWishlist` | `ready`, `mode`, `entries`, `count`, `has`, `save`, `remove`, `clear`, `problem`, `clearProblem` |
 | "Notify me" | `StockAlertsProvider` in `src/features/stock-alerts/stock-alerts.tsx`, mounted by the layout of the shop frame with `stockAlerts.enabled` of the settings | `useStockAlerts` | `offered`, `switchOff`, `notice`, `announce`, `clearNotice`. Outside the shop frame it reads as not offered |
 | Addresses in the other language | `LocaleAlternatesProvider` in `src/components/shell/locale-switcher.tsx` | `LocaleSwitcher`; set by a page through `LocaleAlternates` | The address of the current page per language, where the slug differs ([routing](routing.md)) |
@@ -123,13 +124,14 @@ Every read and write is wrapped in `try`: with storage blocked the shop works, a
 | `rf.wishlist.v1` | `localStorage` | A visitor's wishlist: products, each with the pack size it was saved from, newest first | `src/lib/wishlist/guest-wishlist.ts` | When the list is emptied or handed over after sign-in |
 | `rf.session.v1` | `localStorage` | `1`: this browser signed in before | `src/features/session/session.ts` | See "The session" |
 | `rf.referral.v1` | `localStorage` | The code of a referral link (`?ref=`) and when it expires, 30 days after the link | `src/lib/referral/referral-code.ts` | After 30 days, or when a sign-up went through |
-| `rf.cookie-notice.v1` | `localStorage` | `1`: the cookie notice was read | `src/components/shell/cookie-notice.tsx` | Never by the shop |
+| `rf.cookie-consent.v1` | `localStorage` | The cookie choice: `consentId`, `version`, `choices`, `expiresAt`, and `unsent` while the API has not recorded the last button | `src/features/consent/store.ts` | Never by the shop; replaced by every new choice |
+| `rf.cart-key.v1` | `localStorage` | The key of the record of the visitor's cart (a UUID) and what was sent last | `src/lib/cart/cart-key.ts` | When analytics are refused, after a sign-in, and with the cart after a paid guest order |
 | `rf.checkout.key.v1` | `sessionStorage` | The idempotency key of the order attempt | `src/lib/checkout/order-attempt.ts` | When an order answered, or with the tab |
 | `rf.checkout.for.v1` | `sessionStorage` | A hash of the order the key was made for; no address and no email | `src/lib/checkout/order-attempt.ts` | With the key |
 | `rf.guest-order.v1:` followed by the order number | `sessionStorage` | The token of a guest order, so its page opens without the query | `src/lib/orders/guest-token.ts` | When the API refuses the token, or with the tab |
 | `rf.referral-notice.v1` | `sessionStorage` | The code whose invitation notice was closed | `src/components/shell/invitation-notice.tsx` | With the tab |
 
-A script in the root layout reads `rf.cookie-notice.v1` before the first paint and marks `<html data-cookie-notice="read">`, so a returning visitor never sees the notice. With storage blocked, the idempotency key lives in the memory of the page.
+A script in the root layout reads `rf.cookie-consent.v1` before the first paint and marks `<html data-cookie-consent="kept">` when the choice is for the version of the banner's settings and has not expired, so a visitor who decided never sees the banner ([cookie consent](../features/cookie-consent.md#behaviour)). The mark `rf.cookie-notice.v1` of the notice the shop showed until 2026-12-26 is removed when a choice is kept. With storage blocked, the idempotency key lives in the memory of the page.
 
 ## Cookies
 

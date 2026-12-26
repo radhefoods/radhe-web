@@ -13,7 +13,7 @@ const ids = async () =>
   (await mock.guestApi().listPaymentMethods()).methods.map(({ id }) => id);
 
 describe("GET /v1/store/payment-methods", () => {
-  it("answers the five ways of the shop, in the order to show them", async () => {
+  it("answers the six ways of the shop, in the order to show them", async () => {
     const { methods } = await mock.guestApi().listPaymentMethods();
     expect(methods).toEqual([
       {
@@ -27,13 +27,14 @@ describe("GET /v1/store/payment-methods", () => {
         name: { en: "Apple Pay", de: "Apple Pay" },
         kind: "wallet",
       },
-      { id: "paypal", name: { en: "PayPal", de: "PayPal" }, kind: "redirect" },
       { id: "klarna", name: { en: "Klarna", de: "Klarna" }, kind: "redirect" },
       {
         id: "google_pay",
         name: { en: "Google Pay", de: "Google Pay" },
         kind: "wallet",
       },
+      { id: "paypal", name: { en: "PayPal", de: "PayPal" }, kind: "redirect" },
+      { id: "link", name: { en: "Link", de: "Link" }, kind: "wallet" },
     ]);
   });
 
@@ -57,7 +58,7 @@ describe("GET /v1/store/payment-methods", () => {
       ApiError,
     );
     await mock.control("payment-methods", { answering: true });
-    expect(await ids()).toHaveLength(5);
+    expect(await ids()).toHaveLength(6);
   });
 
   it("is whole again after a reset", async () => {
@@ -66,7 +67,7 @@ describe("GET /v1/store/payment-methods", () => {
       answering: false,
     });
     await fetch(`${mock.base()}/__mock/reset`, { method: "POST" });
-    expect(await ids()).toHaveLength(5);
+    expect(await ids()).toHaveLength(6);
   });
 });
 

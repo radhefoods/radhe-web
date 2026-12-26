@@ -59,6 +59,13 @@ const METHOD_MARKS: Record<string, MarkFile> = {
     size: "h-10 w-auto",
     bleed: true,
   },
+  // Stripe's wallet (since 2026-12-26): its round symbol.
+  link: {
+    src: file("link"),
+    width: 24,
+    height: 24,
+    size: "h-5 w-auto",
+  },
 };
 
 /**
@@ -197,6 +204,7 @@ export const PAID_WITH = [
   "klarna",
   "apple_pay",
   "google_pay",
+  "link",
 ] as const;
 export type PaidWith = (typeof PAID_WITH)[number];
 

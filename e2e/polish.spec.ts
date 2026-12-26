@@ -58,17 +58,22 @@ test.describe("while the next page is on its way", () => {
   });
 });
 
-test.describe("the cookie notice", () => {
+test.describe("the cookie banner", () => {
   test("is part of the page the server sends, not added by scripts", async ({
     request,
   }) => {
     const html = await (await request.get("/en")).text();
     const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
-    expect(markup).toContain("No tracking, no advertising.");
+    expect(markup).toContain("data-cookie-banner");
+    expect(markup).toContain("Accept all");
+    expect(markup).toContain("Decline all");
+    expect(markup).toContain("Manage preferences");
   });
 
-  test("is never drawn for a visitor who has read it", async ({ page }) => {
-    // The default state of these tests: the notice was read before.
+  test("is never drawn for a visitor whose choice is kept", async ({
+    page,
+  }) => {
+    // The default state of these tests: the choice was made before.
     const seen: boolean[] = [];
     await page.exposeFunction("noticeSeen", (visible: boolean) => {
       seen.push(visible);
@@ -76,7 +81,7 @@ test.describe("the cookie notice", () => {
     await page.addInitScript(() => {
       // Looks at every frame until the page has settled.
       const look = () => {
-        const notice = document.querySelector(".cookie-notice");
+        const notice = document.querySelector(".cookie-consent");
         if (notice && getComputedStyle(notice).display !== "none") {
           void (
             window as unknown as { noticeSeen: (v: boolean) => void }

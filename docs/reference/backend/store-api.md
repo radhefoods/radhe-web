@@ -1079,6 +1079,8 @@ A cart line is a **pack size**: lines are keyed by `variantId` (the `id` of an e
 }
 ```
 
+**The start of the bill (since 2026-12-26).** `totals` carries two more fields, in cents: `regularSubtotal`, the goods at their regular prices, and `productDiscount`, what reduced prices (sale prices and automatic discounts) take off them. `regularSubtotal − productDiscount = subtotal`, always; `productDiscount` is 0 when nothing is reduced. Show the bill in this order, every reduction as a row of its own with a minus sign: **Subtotal** (`regularSubtotal`), **Product discount** (`−productDiscount`, only when above 0), **Discount <code>** (`−discount`), coins (`−rewards`), delivery, total. Do not also take `productDiscount` off `subtotal`: it is in it already. The example above with a ghee reduced from 12.99 to 9.99 has `"regularSubtotal": 2097, "productDiscount": 300`.
+
 A line whose pack size left the shop, and the bill of goods at two VAT rates:
 
 ```json
@@ -1326,6 +1328,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 - Everything the customer saw at checkout is copied into the order: later changes of prices or addresses do not touch it.
 - An item is one pack size: `variantId` names it (the key for returns, section 12), `name` is the product name, `displayName` the name with the size, `packSize` the size as ordered. `adjustments[]` name the item by `productId`, `variantId` and `sku`.
 - `regularUnitPrice` is the crossed-out price or `null`. `finalLineTotal = (deliveredQuantity − returnedQuantity) × unitPrice`. `totals.vat[]` has no `vatPercent` (derive it: `vatRate / 100`).
+- `totals` and `finalTotals` carry `regularSubtotal` and `productDiscount` (since 2026-12-26), worked out from the prices the order keeps, for orders placed before that day too: the goods at their regular prices and what reduced prices took off, with `regularSubtotal − productDiscount = subtotal`. The order page shows Subtotal (`regularSubtotal`), Product discount (`−productDiscount`, only when above 0), Discount with its code (`−discount`), coins, delivery, total: the same rows as the invoice and the emails. In `finalTotals` they count the quantities that were kept.
 - `adjustments[].reason` ∈ `missing`, `damaged`, `wrong_item`, `customer_complaint`, `other` (corrections of delivered quantities made by Radhe Foods). A correction lowers `finalTotals`, produces a credit note (section 11) and the difference is refunded by Radhe Foods.
 - `deliveryAddress`: `company`, `additionalLine`, `phone` are **absent** when they were not set.
 - `billingAddress` (since 2026-12-25) is who the invoice is made out to, and **always an address**: the one the customer typed at the checkout (the fields of `deliveryAddress` without `phone`), or the delivery address itself where there is no other. `billingSameAsDelivery` says which: `true` when the order has one address, as every order from before has. Section 32.
@@ -1544,7 +1547,7 @@ The order carries `discount { code, type, value, amount, state }` (`state`: `res
 
 The customer pays on Stripe's hosted page right after checkout, with one of the ways of paying of section 10.6. The bank approves the amount on the page; Stripe tells the API through a webhook; the API takes the stock of every item and only then captures the money, issues the invoice, confirms the order and empties the cart. If a product sold out in the meantime, the approval is let go of, nothing is charged, and the order is cancelled with reason `sold_out` (the customer gets an email). The order page can also ask Stripe itself (`GET …/payment`), so the answer is right the moment the customer comes back.
 
-Stripe's page shows the order as it was placed: every product with its picture, name, pack size, brand, price and quantity, the discount of a code and of coins, the delivery (or "Free delivery") and the total, which is the total of the order to the cent. The API sends that to Stripe when it creates the page; the shop sends nothing for it and redirects to `checkout.url` as before. The page carries the name of the shop with its tagline, its logo and its colours, in the language of the order (`language` of the checkout); the API sends that too. The sizes of the text on the page are Stripe's: the amount to pay at its top is larger than the rows under it, and that cannot be changed.
+Stripe's page shows the order as it was placed: every product with its picture, name, pack size, brand, price and quantity, the discount of a code and of coins, the delivery ("Standard · 2 to 4 working days", or "Free · …") and the total, which is the total of the order to the cent. The API sends that to Stripe when it creates the page; the shop sends nothing for it and redirects to `checkout.url` as before. The page carries the name of the shop with its tagline, its logo and its colours, in the language of the order (`language` of the checkout); the API sends that too. The sizes of the text on the page are Stripe's: the amount to pay at its top is larger than the rows under it, and that cannot be changed.
 
 ### 10.1 The payment block
 
@@ -1598,7 +1601,7 @@ After the payment:
 | `creditedAmount` | int cents | Sum of the credit notes issued after the invoice (corrections, returns), and since 2026-12-17 of the cancellation invoice of a paid order that was cancelled. |
 | `refundedAmount` | int cents | Sum of the refunds Radhe Foods completed. Partial refunds keep `status: "paid"`. |
 | `method` | `card` \| `paypal` \| `klarna` \| `null` | The way of paying as Stripe names it, once paid. Show an unknown value as it is. |
-| `wallet` | `apple_pay` \| `google_pay` \| `null` | The wallet a card payment came from (since 2026-12-25). When set, show it in place of "Card": "Apple Pay". |
+| `wallet` | `apple_pay` \| `google_pay` \| `link` \| `null` | The wallet a card payment came from (since 2026-12-25). When set, show it in place of "Card": "Apple Pay". |
 | `paidAt` | ISO or `null` | When the money was captured. |
 | `receiptUrl` | string or `null` | Stripe receipt. |
 | `invoice` | object or `null` | `{ number, issuedAt, pdfPath }` once paid. `pdfPath` is relative to the API base URL (needs the customer's cookies). |
@@ -1691,7 +1694,7 @@ The shop offers five ways of paying: cards (Visa, Mastercard, American Express),
 | Field | Type | Description |
 | ----- | ---- | ----------- |
 | `methods[]` | array | Only what is offered now, in the order to show it. Never empty: cards are always there. |
-| `id` | `card` \| `apple_pay` \| `paypal` \| `klarna` \| `google_pay` | Which mark to show. Ignore an id the website has no mark for. |
+| `id` | `card` \| `apple_pay` \| `klarna` \| `google_pay` \| `paypal` \| `link` | In this order (since 2026-12-26; `link` is new). Which mark to show. Ignore an id the website has no mark for. |
 | `name` | `{ en, de }` | The name for sentences and for the text alternative of a mark. |
 | `kind` | `card` \| `wallet` \| `redirect` | `wallet`: a card kept in a phone or browser; whether the payment page shows it depends on the device of the customer as well. `redirect`: the customer confirms at the provider. |
 | `brands` | string[], cards only | The card networks whose marks stand for cards: `visa`, `mastercard`, `amex`. |
@@ -2500,3 +2503,101 @@ Since 2026-12-25 an order has a shipping address and a billing address. Both che
 - Every answer with an order carries `billingAddress` (always an address) and `billingSameAsDelivery` (section 9.2). The invoice is made out to the billing address and names the shipping address beside it (section 11).
 
 The rules and what the website builds: [billing-address.md](../features/billing-address.md), sections 1 and 5.
+
+---
+
+## 33. Cookie consent
+
+Added on 2026-12-26. The banner asks about four kinds of cookies; the API says which and in which words, and keeps every decision. The rules and what the website builds: [cookie-consent.md](../features/cookie-consent.md), sections 1 and 4.
+
+### `GET /v1/store/cookie-consent`
+
+Public. Optional query `consentId` (the id kept in the browser).
+
+```json
+{
+  "enabled": true,
+  "version": 1,
+  "renewAfterDays": 180,
+  "categories": [
+    { "id": "required", "required": true, "title": { "en": "Required", "de": "Erforderlich" }, "description": { "en": "…", "de": "…" } },
+    { "id": "personalization", "required": false, "title": { "en": "Personalization", "de": "Personalisierung" }, "description": { "en": "…", "de": "…" } },
+    { "id": "marketing", "required": false, "title": { "en": "Marketing", "de": "Marketing" }, "description": { "en": "…", "de": "…" } },
+    { "id": "analytics", "required": false, "title": { "en": "Analytics", "de": "Statistik" }, "description": { "en": "…", "de": "…" } }
+  ],
+  "consent": null
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `enabled` | boolean | `false`: show no banner and use required cookies only |
+| `version` | number | A choice kept in the browser for another version is asked again |
+| `renewAfterDays` | number | How long a choice lasts |
+| `categories[]` | array | What to show, in order. `required: true` is shown as on, without a switch. A kind the shop does not use is not in the list. A text without `de` is shown in English |
+| `consent` | object \| null | With `consentId`: the newest decision under it (the shape below), `valid: false` when it must be asked again; `null` when none is known |
+
+### `POST /v1/store/cookie-consent`
+
+Public, 20 calls a minute per IP address. Send it for every button of the banner and of the preferences.
+
+```json
+{ "consentId": "0b7c1c0e-6f5a-4f0e-9d58-1f6d0f0f4a11", "action": "custom", "choices": { "analytics": true }, "source": "preferences", "locale": "de" }
+```
+
+| Field | Type | Required | Validation |
+| --- | --- | --- | --- |
+| `action` | string | yes | `accept_all` (every kind the shop offers), `decline_all` (none; required cookies stay), `custom` ("Save my choice") |
+| `choices` | object | no | Read for `custom` only: `personalization`, `marketing`, `analytics` as booleans. A kind that is left out is refused. Any other key is `400` |
+| `consentId` | UUID | no | Left out the first time; afterwards the id of the first answer |
+| `source` | string | no | `banner` (default) or `preferences` |
+| `locale` | string | no | `en` or `de`; default: the `Accept-Language` header |
+
+`200`:
+
+```json
+{
+  "consent": {
+    "consentId": "0b7c1c0e-6f5a-4f0e-9d58-1f6d0f0f4a11",
+    "version": 1,
+    "action": "custom",
+    "choices": { "required": true, "personalization": false, "marketing": false, "analytics": true },
+    "decidedAt": "2026-12-26T10:15:00.000Z",
+    "expiresAt": "2027-06-24T10:15:00.000Z",
+    "valid": true
+  }
+}
+```
+
+Keep the answer in the browser and apply `choices` at once. **Errors:** `400 VALIDATION_FAILED`; `409 COOKIE_CONSENT_DISABLED` while the banner is switched off.
+
+## 34. Recording the cart of a visitor
+
+Added on 2026-12-26, for the Shopping Carts module of the panel ([shopping-carts.md](../features/shopping-carts.md), sections 1 and 6). The cart of a signed-in customer is recorded by the cart routes themselves: nothing to do. The cart of a visitor is recorded only when the website sends it **and** the visitor allows `analytics`.
+
+### `POST /v1/store/cart/track`
+
+Public, 60 calls a minute per IP address. Send the whole cart after every change, about a second after the last one.
+
+```json
+{
+  "cartKey": "5e0c2a0e-4b6b-4c53-9b0a-7d2f6a1c9e10",
+  "consentId": "0b7c1c0e-6f5a-4f0e-9d58-1f6d0f0f4a11",
+  "items": [ { "variantId": "66f7…", "quantity": 2 } ]
+}
+```
+
+| Field | Type | Required | Validation |
+| --- | --- | --- | --- |
+| `cartKey` | UUID | yes | Made once by the browser (`crypto.randomUUID()`), kept with the cart, dropped after an order or a sign-in |
+| `consentId` | UUID | yes | The id of the cookie choice (section 33) |
+| `items` | array | yes | The whole cart: 0 to 100 lines of `{ variantId, quantity }` (quantity 1 to 10,000), no pack size twice. Empty when the cart was emptied |
+
+`200 { "tracked": true }`, or `{ "tracked": false }` when nothing was recorded: the choice under `consentId` does not allow analytics (or is old, or unknown), or the module is switched off. Ignore the answer; never let this call hold up the cart.
+
+### `cartKey` on two existing calls
+
+- `POST /v1/store/cart/merge` (section 8) takes `cartKey?`: at a sign-in, the record of the visitor's cart becomes the customer's.
+- `POST /v1/store/guest/checkout` (section 20) takes `cartKey?`: the record follows the cart to its order.
+
+Both are optional and change nothing else about the calls.

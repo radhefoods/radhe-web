@@ -40,7 +40,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | | |
 | --- | --- |
 | [Home page](features/home.md) | The banners, the delivery promise, the sections the admin arranges (or the built-in regions: popular products and categories, a row per category), what customers say |
-| [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the announcement band, the header with the panels of account and cart, the category bar with its menus, the menu and tab bar on phones, the footer, the cookie notice |
+| [Header, navigation and footer](features/header-navigation-footer.md) | The frame of every page: the announcement band, the header with the panels of account and cart, the category bar with its menus, the menu and tab bar on phones, the footer, the cookie banner |
 | [Search](features/search.md) | The search field with its live dropdown of products, categories and brands, and the results |
 | [Catalogue](features/catalogue.md) | Product lists, categories, brands, filters, sorting, pages |
 | [Product card](features/product-card.md) | The card of every list, with its round trolley button, its deal badge and the leaves of the tap |
@@ -52,6 +52,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | --- | --- |
 | [Wishlist](features/wishlist.md) | The heart, the wishlist of a visitor and the lists of a customer |
 | [Back-in-stock emails](features/back-in-stock.md) | "Notify me" for a pack size that cannot be ordered, the two pages its emails link to, the list in the account |
+| [Cookie consent](features/cookie-consent.md) | The cookie banner and the cookie settings on the API, and the record of a visitor's cart while analytics are allowed |
 | [Cart](features/cart.md) | The cart page, the summary, the cart of the header with its panel |
 | [Checkout](features/checkout.md) | Ordering as a customer or as a guest, the address, the consent, "Buy now" |
 | [Shipping](features/shipping.md) | The flat delivery fee with its free-delivery hint, and delivery by the box |

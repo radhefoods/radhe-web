@@ -25,6 +25,7 @@ const ALL: PaymentWay[] = [
     name: { en: "Google Pay", de: "Google Pay" },
     kind: "wallet",
   },
+  { id: "link", name: { en: "Link", de: "Link" }, kind: "wallet" },
 ];
 
 const html = (ways: PaymentWay[], look?: "chip" | "pill") =>
@@ -56,6 +57,7 @@ describe("PaymentMarks", () => {
       "PayPal",
       "Klarna",
       "Google Pay",
+      "Link",
     ]);
     expect(
       [...markup.matchAll(/ src="([^"]*)"/g)].map((match) => match[1]),
@@ -67,6 +69,7 @@ describe("PaymentMarks", () => {
       "/payment-marks/paypal.svg",
       "/payment-marks/klarna.svg",
       "/payment-marks/google-pay.svg",
+      "/payment-marks/link.svg",
     ]);
   });
 
@@ -80,7 +83,7 @@ describe("PaymentMarks", () => {
       "American Express",
       "PayPal",
     ]);
-    expect(markup).not.toMatch(/apple|google|klarna/i);
+    expect(markup).not.toMatch(/apple|google|klarna|link\.svg/i);
   });
 
   it("shows nothing at all without an answer", () => {
@@ -97,7 +100,7 @@ describe("PaymentMarks", () => {
     const markup = html(ALL, "pill");
     expect(markup).not.toContain("<svg");
     expect(markup).not.toContain("<text");
-    expect(markup.match(/<img /g)).toHaveLength(7);
+    expect(markup.match(/<img /g)).toHaveLength(8);
     expect(markup).toContain("rounded-full");
   });
 
@@ -124,6 +127,8 @@ describe("PaymentMarks", () => {
         "9ddde73a0e3e8b16e7c518f00380c542c96dbec8b0f80363d5037d905f0bba9d",
       "klarna.svg":
         "9051989102a5cbe0bbd5b951db523fd8c7761a238e4148a9e89b072efdd7bba2",
+      "link.svg":
+        "787703351da7e8b7986b0eb8a421e9389906289dd0a11064261168278d68285b",
       "mastercard.svg":
         "05df092590d7d56dd1531f25c8830ba2507d3d3aa2d19ad1649a59ce5a1a16f8",
       "paypal.svg":

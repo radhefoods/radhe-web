@@ -5,14 +5,19 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 
 /**
- * The bill in numbers (owner, 2026-10-28): the goods at their regular
- * prices, what the sale prices take off ("Discount"), what the discount
+ * The bill in numbers, the same rows as the invoice and the emails (doc
+ * 8.1 and 9.2, since 2026-12-26): the goods at their regular prices
+ * ("Subtotal", `regularSubtotal`), what reduced prices take off ("Product
+ * discount", `productDiscount`, only when above zero), what the discount
  * code takes off (named by the code, doc 9.6), what the redeemed coins
  * take off (named by their count, REWARDS 8), the delivery, and the
- * total with "Tax included." under it; no VAT lines. The total, the
- * delivery, the code's and the coins' amounts are the API's; the saving is the
- * caller's sum of the regular prices over the paid ones (`savings.ts`),
- * added to the subtotal and taken off again, so nothing is counted twice.
+ * total with "Tax included." under it; no VAT lines. Every amount is a
+ * field of the API's `totals`: nothing is worked out here. (From
+ * 2026-10-28 until then the shop summed the saving of the reduced prices
+ * itself.) An API from before 2026-12-26 sends neither of the two new
+ * fields: the bill then begins with its `subtotal`, the goods at the
+ * prices they are sold at, and has no row for the reduced prices; it adds
+ * up all the same.
  * The total and its word are as large as the rows above them and bold
  * (`bill-total`; owner, 2026-12-25: the total was the one big number of
  * the panel from 2026-10-19 until then).
@@ -26,7 +31,6 @@ import { formatMoney } from "@/lib/format/money";
  */
 export function BillTotals({
   totals,
-  savings = 0,
   discountCode = null,
   coins = null,
   boxes = null,
@@ -35,8 +39,6 @@ export function BillTotals({
   className,
 }: {
   totals: Totals;
-  /** What the sale prices save; the subtotal shows the regular prices. */
-  savings?: number;
   /** Names the code's row; the row shows while `totals.discount` is above zero. */
   discountCode?: string | null;
   /** Names the coins' row; the row shows while `totals.rewards` is above zero. */
@@ -57,6 +59,7 @@ export function BillTotals({
   const locale = useLocale() as Locale;
   const row = "flex items-baseline justify-between gap-4";
   const saving = "text-leaf-700 font-semibold";
+  const productDiscount = totals.productDiscount ?? 0;
   // Free with a code: the code is named, and the fee it saves is shown.
   const byCode = freeDeliveryCode !== null && totals.deliveryFee === 0;
   const count = boxes?.requiredBoxes ?? 0;
@@ -83,13 +86,13 @@ export function BillTotals({
       <div className={row}>
         <dt className="text-ink-muted">{t("subtotal")}</dt>
         <dd className="font-semibold">
-          {formatMoney(totals.subtotal + savings, locale)}
+          {formatMoney(totals.regularSubtotal ?? totals.subtotal, locale)}
         </dd>
       </div>
-      {savings > 0 && (
+      {productDiscount > 0 && (
         <div className={row}>
-          <dt className="text-ink-muted">{t("discount")}</dt>
-          <dd className={saving}>−{formatMoney(savings, locale)}</dd>
+          <dt className="text-ink-muted">{t("productDiscount")}</dt>
+          <dd className={saving}>−{formatMoney(productDiscount, locale)}</dd>
         </div>
       )}
       {totals.discount > 0 && (

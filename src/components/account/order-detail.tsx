@@ -5,7 +5,7 @@ import { Check, ExternalLink, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
-import { orderSavingsOf } from "@/features/cart/savings";
+import { DiscountTag } from "@/components/cart/discount-tag";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -628,7 +628,13 @@ export function OrderBody({
                             {formatMoney(item.regularUnitPrice, locale)}
                           </s>
                         </>
-                      )}
+                      )}{" "}
+                      {/* The code of the order where it reached the row,
+                          as on the invoice. */}
+                      <DiscountTag
+                        code={order.discount?.code}
+                        amount={item.discountAmount}
+                      />
                     </p>
                     {delivered && item.deliveredQuantity !== item.quantity && (
                       <p className="text-wheat-800 text-sm font-semibold">
@@ -751,7 +757,6 @@ export function OrderBody({
             )}
             <BillTotals
               totals={changed ? order.finalTotals : order.totals}
-              savings={orderSavingsOf(order.items, changed)}
               discountCode={order.discount?.code ?? null}
               coins={order.rewards?.coins ?? null}
               freeDeliveryCode={freeDeliveryCode}

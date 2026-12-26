@@ -56,6 +56,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | [Blog](blog.md) | Implemented | 2026-10-24 | |
 | [FAQ](faq.md) | Implemented | 2026-10-24 | Since 2026-12-25 as wide as the page; since 2026-12-26 every topic with its questions on the one page, under a row of topics with pictures that stays in view below the header and marks the topic that is being read |
 | [Legal pages](legal-pages.md) | Implemented | 2026-10 | The six pages from the admin panel since 2026-11-11; the cookie page from a file; since 2026-12-24 the legal guarantee and the accessibility statement from files, and "Withdraw from a contract", which prepares an email (a withdrawal sent and confirmed by the shop needs the API) |
+| [Cookie consent and the record of a visitor's cart](cookie-consent.md) | Implemented | 2026-12-26 | The banner ("Accept all", "Decline all", "Manage preferences"), the cookie settings with the kinds of the API, "Cookie settings" in the footer; a visitor's cart goes to the API only while "Analytics" is allowed. A notice with "OK" until then. The texts of the cookie page and of the privacy policy wait for the owner |
 | [Email unsubscribe](email-unsubscribe.md) | Implemented | 2026-10 | |
 | [Error pages](error-pages.md) | Implemented | 2026-10 | The health route since 2026-11-21 |
 

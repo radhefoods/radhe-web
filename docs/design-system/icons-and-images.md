@@ -96,7 +96,7 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 
 ## Payment marks
 
-`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows the marks of the ways of paying the API names now, in the order of its answer (`GET /v1/store/payment-methods`; [features/payments.md](../features/payments.md#the-ways-of-paying)). **The shop draws no mark.** Each is the official artwork of its brand, kept in `public/payment-marks` as the brand hands it out, byte for byte (`.gitattributes` keeps git from changing line endings, and `src/components/catalogue/payment-marks.test.tsx` holds the checksum of every file). They were fetched on 2026-12-25:
+`PaymentMarks` (`src/components/catalogue/payment-marks.tsx`) shows the marks of the ways of paying the API names now, in the order of its answer (`GET /v1/store/payment-methods`; [features/payments.md](../features/payments.md#the-ways-of-paying)). **The shop draws no mark.** Each is the official artwork of its brand, kept in `public/payment-marks` as the brand hands it out, byte for byte (`.gitattributes` keeps git from changing line endings, and `src/components/catalogue/payment-marks.test.tsx` holds the checksum of every file). They were fetched on 2026-12-25, Link's on 2026-12-26:
 
 | File | For | Artwork | From |
 | --- | --- | --- | --- |
@@ -107,6 +107,7 @@ The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_c
 | `paypal.svg` | `paypal` | The PayPal logo in colour | PayPal's own files (`paypalobjects.com/paypal-ui/logos/svg/paypal-color.svg`) |
 | `klarna.svg` | `klarna` | The Klarna payment badge | Klarna's own files (`x.klarnacdn.net/payment-method/assets/badges/generic/klarna.svg`) |
 | `google-pay.svg` | `google_pay` | The Google Pay acceptance mark | Google, "Google Pay brand guidelines" (`Google-Pay-Acceptance.zip`: `google-pay-mark_800.svg`) |
+| `link.svg` | `link` | Link's own mark: the arrow on Link green, in a circle | Link's support site (`support.link.com`), the mark it shows as its own icon (`a300.stripecdn.com/link-support-site-statics-srv/assets/public/favicon-4a0646f85d1f03603024.svg`). No download of logos and no brand guideline for Link was found on Stripe's or Link's pages that day; when Stripe hands out a file for merchants, it replaces this one |
 
 Each mark is a picture (`<img>`) with a text alternative: the name the API gives the way of paying in the language of the page, for a card network its own name ("Visa", "Mastercard", "American Express"). The list takes a spoken name (`label`). A way of paying or a network without a file here is left out; a new mark is a new file from the brand and an entry in `src/features/payments/payment-methods.ts`, never a drawing.
 

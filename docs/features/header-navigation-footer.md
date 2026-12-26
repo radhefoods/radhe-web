@@ -1,6 +1,6 @@
 # Header, navigation and footer
 
-The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie notice). Every visitor sees it. The checkout stands under the same header and leaves out the footer and the tab bar ([Checkout](checkout.md#the-frame)); the pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
+The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie banner). Every visitor sees it. The checkout stands under the same header and leaves out the footer and the tab bar ([Checkout](checkout.md#the-frame)); the pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
 
 | | |
 | --- | --- |
@@ -9,8 +9,8 @@ The frame of every shop page: the band with the promises of the shop, the header
 | **Pages** | Every page under `src/app/[locale]/(shop)`; the header also on `/en/checkout` · `/de/kasse` |
 | **Code** | `src/app/[locale]/layout.tsx`, `src/app/[locale]/(shop)/layout.tsx`, `src/components/shell`, `src/components/catalogue/category-icon.tsx`, `src/components/catalogue/payment-marks.tsx`, `src/features/catalogue/navigation.ts`, `src/features/catalogue/category-icon.ts`, `src/features/footer`, `src/features/newsletter`, `src/features/session/sign-out.ts`, `src/lib/format/initials.ts`, `src/lib/legal/pages.ts`, `src/lib/navigation` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel), [Newsletter and unsubscribe](../api/endpoints.md#newsletter-and-unsubscribe) (the sign-up of the footer) |
-| **State** | `localStorage` `rf.cookie-notice.v1` (cookie notice read); the folded band, the scrolled look, the open menu, panel and group, and the address and the answer of the newsletter field, in component state; the session and the counts of the cart and the wishlist from their stores |
-| **Texts** | `nav`, `common`, `home` (the promises), `product` (the name of the footer's payment marks), `footer`, `newsletter`, `cookieNotice`, `language`, `site` |
+| **State** | `localStorage` `rf.cookie-consent.v1` (the cookie choice, see [cookie consent](cookie-consent.md)); the folded band, the scrolled look, the open menu, panel and group, and the address and the answer of the newsletter field, in component state; the session and the counts of the cart and the wishlist from their stores |
+| **Texts** | `nav`, `common`, `home` (the promises), `product` (the name of the footer's payment marks), `footer`, `newsletter`, `cookieConsent`, `language`, `site` |
 | **Tests** | `e2e/catalogue.spec.ts` ("the category navigation"), `e2e/public.spec.ts` ("every link of the footer leads to a page", "the footer says how to reach Radhe, and copies it", "the footer leads to the profiles of the shop on other sites"), `e2e/footer.spec.ts`, `src/features/footer/contact.test.ts`, `mocks/footer.test.ts`, `e2e/newsletter.spec.ts`, `src/components/shell/newsletter-band.test.tsx`, `src/components/shell/footer-ground.test.ts` (the ground of the footer and the contrast of its texts), `src/features/newsletter/sign-up.test.ts`, `mocks/newsletter.test.ts`, `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/features/catalogue/navigation.test.ts`, `src/features/catalogue/category-icon.test.ts` (the icon of a category), `src/lib/format/initials.test.ts`, `src/features/catalogue/delivery-promise.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 6, 7 and 29), [footer.md](../reference/backend/footer.md), [legal-pages.md](../reference/backend/legal-pages.md) |
 
@@ -31,7 +31,7 @@ From the top of the page to its foot:
 | Messages about a failed change | `CartProblem`, `WishlistProblem` (both use `ProblemToast`) | All; see [Cart](cart.md), [Wishlist](wishlist.md) |
 | Cart bar of phones | `CartSummaryBar` | See [Cart](cart.md) |
 | Tab bar | `TabBar` in `src/components/shell/tab-bar.tsx` | Below `md` |
-| Cookie notice | `CookieNotice` in `src/components/shell/cookie-notice.tsx` | All, until "OK" |
+| Cookie banner | `CookieConsent` in `src/components/shell/cookie-consent.tsx` | All, until a choice is made ([cookie consent](cookie-consent.md)) |
 
 `Header` is one server component for the band, the bar and the category bar. The layout of the shop and the layout of the checkout both render it, with the same categories and the same delivery promise.
 
@@ -205,14 +205,14 @@ The foot:
 
 | Element | Content |
 | --- | --- |
-| Small print | "© {year} Radhe Foods" and "All prices include tax." The copyright line keeps the full name of the business (owner, 2026-12-25: "Radhe" everywhere else, nothing legal changes) |
-| Payment marks | One mark per way of paying the API names now (`GET /v1/store/payment-methods`), in its order: for cards Visa, Mastercard and American Express, then Apple Pay, PayPal, Klarna, Google Pay as far as they are offered. No row when the API could not be asked (`PaymentMarks`, see [Payments](payments.md#the-ways-of-paying)) |
+| Small print | "© {year} Radhe Foods" "All prices include tax." and, while the API offers the cookie banner, "Cookie settings" · "Cookie-Einstellungen", a button that looks like the text beside it and opens the cookie settings ([cookie consent](cookie-consent.md#cookie-settings-in-the-footer)) The copyright line keeps the full name of the business (owner, 2026-12-25: "Radhe" everywhere else, nothing legal changes) |
+| Payment marks | One mark per way of paying the API names now (`GET /v1/store/payment-methods`), in its order: for cards Visa, Mastercard and American Express, then Apple Pay, Klarna, Google Pay, PayPal, Link as far as they are offered. No row when the API could not be asked (`PaymentMarks`, see [Payments](payments.md#the-ways-of-paying)) |
 | Language | `LocaleSwitcher` as a segmented control: EN and DE on a frosted track, the current one on a white thumb |
 | Back to the top | A round button with an arrow, "Back to the top" (`BackToTop` in `src/components/shell/back-to-top.tsx`) |
 
-### Cookie notice, skip link, loading line
+### Cookie banner, skip link, loading line
 
-- **Cookie notice.** A small panel (bottom left from `sm`, above the tab bar on phones) with the text `cookieNotice.text`, the button "OK" and the link "Details" to `/en/legal/cookies` · `/de/rechtliches/cookies`. It is a notice, not a consent banner: the shop uses no analytics.
+- **Cookie banner.** A small panel (bottom left from `sm`, above the tab bar on phones) that asks which kinds of cookies the visitor allows: "Accept all", "Decline all" and "Manage preferences", with the link "Details" to `/en/legal/cookies` · `/de/rechtliches/cookies`. Since 2026-12-26 it is a consent banner on the API; what it asks, records and switches is in [cookie consent](cookie-consent.md).
 - **Skip link.** The first focusable element of every page; it jumps to `#main`.
 - **Loading line.** A 3 px leaf line at the top of the window after a click on a link of the shop, until the address has changed.
 
@@ -252,7 +252,7 @@ The foot:
 | The figures of the account's panel | `counts.openOrders` and `rewards` of the overview, as answered; the count of the wishlist's store | The API; the browser prints |
 | Legal links of the footer | The pages the API lists as published, plus the pages that are the shop's own and so always there: the right of withdrawal and the legal notice (a file of the shop stands in while the panel has no text), "Withdraw from a contract", "Legal Guarantee", "Cookies" and "Accessibility". The order is fixed (`FOOTER_ORDER`, `footerLegalPages` in `src/lib/legal/pages.ts`): terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, refund, privacy, cookies, accessibility, legal notice. When the API did not answer: terms and privacy with the shop's own. "Withdraw from a contract" · "Vertrag widerrufen" leads to a page of its own (`/en/withdraw-from-contract` · `/de/vertrag-widerrufen`), apart from the text of the right of withdrawal | The API publishes, the shop orders; see [Legal pages](legal-pages.md) |
 | Language switch on a product or category page | Uses the address of the other language the page hands over (`LocaleAlternates`); elsewhere the same address pattern | The browser |
-| Cookie notice read before | Never drawn: a script in the page marks `html` before the first paint and a style rule hides the notice | The browser |
+| Cookie choice kept | Never drawn: a script in the page marks `html` before the first paint and a style rule hides the banner | The browser |
 | Storage blocked | The notice is not shown at all | The browser |
 | Loading line | Starts only for a plain left click on a same-origin link to another path or query; appears after 150 ms; gives up after 10 s | The browser |
 
@@ -333,14 +333,13 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 - The free-delivery promise at the right end of the category bar (removed on 2026-12-07, when the bar moved to the middle; the band above says it).
 - A panel that opens under a resting pointer: the account opens on a press; only the menus of the category bar open on hover.
 - A memory of the folded band: a page loaded anew shows it again.
-- A choice in the cookie notice: nothing needs consent.
 - Groups or icons set by the admin: the grouping and the icons are the shop's files.
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/layout.tsx` | The document: skip link, cookie script, `NavigationProgress`, `ReferralCapture`, providers, `CookieNotice` |
+| `src/app/[locale]/layout.tsx` | The document: skip link, cookie script, `NavigationProgress`, `ReferralCapture`, providers, `CookieConsent` |
 | `src/app/[locale]/(shop)/layout.tsx` | The frame of a shop page: header, invitation line, `main`, footer, messages, bars |
 | `src/components/shell/header.tsx` | `Header`: the promises of the band, the first row, the category bar with the promise at its end |
 | `src/components/shell/announcement-bar.tsx` | `AnnouncementBar`: the band and its fold |
@@ -369,7 +368,8 @@ Every category link of the bar is in the HTML the server sends, in menus that ar
 | `src/components/shell/back-to-top.tsx` | `BackToTop`: the way back to the top of the page |
 | `src/components/catalogue/payment-marks.tsx` | `PaymentMarks`: the marks of the ways of paying at the foot of the footer, from the list the layout reads (`getPaymentWays`) |
 | `src/lib/legal/pages.ts` | `footerLegalPages`: which legal pages get a link. `FOOTER_LEGAL_HREF`: where each leads (`SHOP_LEGAL_HREF` for the shop's own pages) |
-| `src/components/shell/cookie-notice.tsx` | The notice and the script that hides it before the first paint |
+| `src/components/shell/cookie-consent.tsx` | The cookie banner and the cookie settings |
+| `src/components/shell/cookie-settings-link.tsx` | "Cookie settings" in the footer's small print: opens the cookie settings |
 | `src/components/shell/navigation-progress.tsx` | The loading line |
 | `src/components/shell/invitation-notice.tsx` | The line about a kept referral code |
 | `src/components/shell/referral-capture.tsx` | Reads `?ref=` from any address |

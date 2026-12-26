@@ -174,7 +174,7 @@ An order is made once: the idempotency key of a checkout is kept in `sessionStor
 | The address of a picture is escaped for the sitemap | `src/lib/seo/sitemap.ts` |
 | `?email=` of the sign-in page is used only when it looks like an address of 254 characters at most | `src/app/[locale]/(shop)/sign-in/page.tsx` |
 
-## Cookies, storage and the cookie notice
+## Cookies, storage and the cookie banner
 
 | Name | Kind | Holds |
 | --- | --- | --- |
@@ -184,12 +184,13 @@ An order is made once: the idempotency key of a checkout is kept in `sessionStor
 | `rf.cart.v2` | `localStorage` | The visitor's cart |
 | `rf.wishlist.v1` | `localStorage` | The visitor's wishlist |
 | `rf.referral.v1` | `localStorage` | The code of a referral link, for 30 days |
-| `rf.cookie-notice.v1` | `localStorage` | That the notice was read |
+| `rf.cookie-consent.v1` | `localStorage` | The cookie choice: the consent ID, the version it was made for, the kinds allowed, when it expires |
+| `rf.cart-key.v1` | `localStorage` | The key of the record of the visitor's cart, only while analytics are allowed |
 | `rf.checkout.key.v1`, `rf.checkout.for.v1` | `sessionStorage` | The idempotency key and its fingerprint |
 | `rf.guest-order.v1:<order number>` | `sessionStorage` | The token of a guest order |
 | `rf.referral-notice.v1` | `sessionStorage` | That the note about a referral code was hidden |
 
-Everything here is needed for the shop to work, so `CookieNotice` in `src/components/shell/cookie-notice.tsx` is a notice and not a consent banner: one sentence, a link to `/en/legal/cookies` · `/de/rechtliches/cookies`, and "OK". `COOKIE_NOTICE_SCRIPT`, an inline script at the head of the body, marks `<html>` with `data-cookie-notice="read"` before the first paint, and a rule of `src/app/globals.css` hides the notice for a returning visitor. With storage blocked the notice is not shown at all. The table customers read is written by hand in `content/legal/cookies.en.md` and `content/legal/cookies.de.md` and has to be kept in step with the list above.
+Everything in this table is needed for the shop to work, except `rf.cart-key.v1`: it exists only while the visitor allows the kind "Analytics", and is removed when that is refused. The visitor chooses in the cookie banner and the cookie settings (`CookieConsent` in `src/components/shell/cookie-consent.tsx`), whose kinds are the API's and whose every button the API records; until a choice is made, and while the API offers no banner, nothing optional is set ([cookie consent](../features/cookie-consent.md)). The shop loads no script of a third party. `consentScript` (`src/features/consent/store.ts`), an inline script at the head of the body, marks `<html>` with `data-cookie-consent="kept"` before the first paint for a visitor whose choice is kept, and a rule of `src/app/globals.css` hides the banner. With storage blocked the banner is not shown at all, and nothing optional is on. The code of a referral link (`rf.referral.v1`) is kept without asking, as before the banner; whether it belongs to a kind is the owner's to decide. The table customers read is written by hand in `content/legal/cookies.en.md` and `content/legal/cookies.de.md` and has to be kept in step with the list above; on 2026-12-26 it does not name the cookie choice or the key of the cart ([legal pages](../features/legal-pages.md#the-cookie-page-and-the-cookie-banner)).
 
 ## Private pages and search engines
 

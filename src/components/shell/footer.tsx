@@ -13,6 +13,7 @@ import type { Locale } from "@/i18n/routing";
 import type { LegalType, PaymentWay } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { FOOTER_LEGAL_HREF, footerLegalPages } from "@/lib/legal/pages";
+import { CookieSettingsLink } from "./cookie-settings-link";
 import { BackToTop } from "./back-to-top";
 import { CopyButton } from "./copy-button";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -168,8 +169,9 @@ function ContactBlock({
  * 2026-12-24, evening). The opening hours as a row of their own and the
  * postal address left the footer that day; the address is on the page
  * "About us" and in the legal notice. At its foot, over the one hairline
- * of the footer, the small print, the payment methods, the language and
- * the way back to the top.
+ * of the footer, the small print with "Cookie settings" (it opens the
+ * preferences of the cookie banner; doc 33, since 2026-12-26), the payment
+ * methods, the language and the way back to the top.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
@@ -326,6 +328,9 @@ export async function Footer({
               {t("rights", { year: new Date().getFullYear() })}
             </span>
             <span>{t("priceNote")}</span>
+            {/* Opens the cookie settings (doc 33); none while the banner
+                is switched off. */}
+            <CookieSettingsLink label={t("cookieSettings")} />
           </p>
           <span aria-hidden="true" className="flex-1" />
           <PaymentMarks

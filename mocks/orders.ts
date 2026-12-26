@@ -46,6 +46,7 @@ import {
   type OrderRecord,
 } from "./state.ts";
 import {
+  agreedTotalsOf,
   finalTotalsOf,
   issueCancellationInvoice,
   paymentBlockOf,
@@ -61,6 +62,7 @@ import {
   rewards as rewardRules,
 } from "./rewards.ts";
 import { billOf, findVariant, packSizeOf, variantImageUrl } from "./views.ts";
+import { linkCartToOrder, optionalCartKey } from "./cookie-consent.ts";
 
 const ADDRESS_LIMIT = 10;
 
@@ -520,7 +522,7 @@ export function orderDetail(order: OrderRecord, locale: Locale): OrderDetail {
         weightEstimated: item.weightEstimated ?? false,
       };
     }),
-    totals: order.totals,
+    totals: agreedTotalsOf(order),
     finalTotals: finalTotalsOf(order),
     discount: order.discount,
     rewards: order.rewards,
@@ -764,7 +766,10 @@ export function guestCheckout(
     "consent",
     "note",
     "language",
+    "cartKey",
   ]);
+  // The record of the browser's cart follows it to the order (doc 34).
+  const cartKey = optionalCartKey(body.cartKey);
   const email = emailOf(body.email);
   const items = cartItems(body.items, 1);
   const addressFieldsOf = addressFields(
@@ -846,6 +851,7 @@ export function guestCheckout(
     mockBase,
   );
   const order = db.orders.get(result.body.order.orderNumber)!;
+  linkCartToOrder(cartKey, order.orderNumber);
   return {
     status: result.status,
     body: { ...result.body, token: order.guestToken! },

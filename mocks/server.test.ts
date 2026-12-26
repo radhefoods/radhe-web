@@ -718,6 +718,10 @@ describe("the bill", () => {
     expect(bill.canOrder).toBe(true);
     expect(bill.totals).toEqual({
       currency: "EUR",
+      // Nothing is reduced: the goods at their regular prices are the
+      // subtotal (doc 8.1).
+      regularSubtotal: 2598,
+      productDiscount: 0,
       subtotal: 2598,
       discount: 0,
       rewards: 0,

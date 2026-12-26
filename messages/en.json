@@ -314,6 +314,7 @@
     "shipping": "Shipping information",
     "refund": "Refund policy",
     "cookies": "Cookies",
+    "cookieSettings": "Cookie settings",
     "accessibility": "Accessibility",
     "faq": "FAQ",
     "blog": "Blog",
@@ -348,8 +349,9 @@
     },
     "summary": "Summary",
     "subtotal": "Subtotal",
-    "discount": "Discount",
+    "productDiscount": "Product discount",
     "discountCode": "Discount code {code}",
+    "discountTag": "Discount code",
     "coinsRedeemed": "Coins redeemed ({coins})",
     "delivery": "Delivery",
     "deliveryFree": "Free",
@@ -950,7 +952,8 @@
       "paypal": "PayPal",
       "klarna": "Klarna",
       "apple_pay": "Apple Pay",
-      "google_pay": "Google Pay"
+      "google_pay": "Google Pay",
+      "link": "Link"
     },
     "receipt": "Receipt",
     "invoice": "Invoice {number}",
@@ -1521,11 +1524,21 @@
     "templateTitle": "This page is not complete yet",
     "templateText": "The marked parts are placeholders that Radhe Foods still has to fill in."
   },
-  "cookieNotice": {
-    "label": "Cookie notice",
-    "text": "This shop uses only the cookies and storage it needs to work: for signing in, your cart and your language. No tracking, no advertising.",
+  "cookieConsent": {
+    "label": "Cookie consent",
+    "title": "Your cookie choice",
+    "text": "We use the cookies and storage the shop needs to work. With your permission we also use optional ones. You decide which, and can change that at any time under “Cookie settings” at the foot of the page.",
     "more": "Details",
-    "ok": "OK"
+    "acceptAll": "Accept all",
+    "declineAll": "Decline all",
+    "manage": "Manage preferences",
+    "save": "Save my choice",
+    "preferencesTitle": "Cookie settings",
+    "preferencesText": "Choose which kinds of cookies you allow. Required cookies are always on: the shop cannot work without them.",
+    "alwaysOn": "Always on",
+    "consentId": "Your consent ID",
+    "consentIdNote": "Name this ID when you ask us about your cookie choices.",
+    "close": "Close the cookie settings"
   },
   "invitation": {
     "title": "You have been invited",

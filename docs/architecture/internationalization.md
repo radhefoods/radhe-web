@@ -130,7 +130,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
 | `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), the owner's line about unsubscribing (`anytime`), what "Subscribe" agrees to and the name of the link to the privacy policy (`consent`, `privacy`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
 | `staticLegal` | The titles of the legal pages read from `content/legal` and the note on an unfinished template |
-| `cookieNotice`, `invitation` | The cookie notice; the note about a referral code |
+| `cookieConsent`, `invitation` | The cookie banner and the cookie settings; the note about a referral code |
 | `notFound` | The 404 page |
 | `errors` | One sentence per error code of the API, plus `NETWORK_ERROR` and `UNEXPECTED_RESPONSE` |
 
@@ -142,7 +142,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 
 | Part | Namespaces | Provided by |
 | --- | --- | --- |
-| Base, with every page | `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieNotice`, `invitation`, `stockAlerts`, `newsletter` | `NextIntlClientProvider` of `src/app/[locale]/layout.tsx` with `clientMessages(messages)` |
+| Base, with every page | `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieConsent`, `invitation`, `stockAlerts`, `newsletter` | `NextIntlClientProvider` of `src/app/[locale]/layout.tsx` with `clientMessages(messages)` |
 | `catalogue` | `filters` | `AreaMessages` in `src/components/catalogue/product-listing.tsx` |
 | `signIn` | `auth` | The sign-in, sign-up, forgot-password and reset-password pages |
 | `cart` | `shipping` | The cart page |

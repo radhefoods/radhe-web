@@ -2,6 +2,53 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The bill begins at the regular prices; the cookie banner asks; a visitor's cart is recorded with a yes to analytics; Link (2026-12-26)
+
+The brief of the backend (`docs/integration/prompts/retail-website-bill-consent-carts-payments.md` of the API's repository), five points, with the rule to change no calculation and no legal text and to invent no call or field. The backend's documents are copied into `docs/reference/backend/` (`cookie-consent.md`, `shopping-carts.md`, the changed sections of `store-api.md`, `invoices.md`, `payments-and-refunds.md`).
+
+### The bill
+
+| Decision | Reason |
+| --- | --- |
+| "Subtotal" is `totals.regularSubtotal`, "Product discount" is `totals.productDiscount`; the shop's own sum over the lines (`saleSavingsOf`, `orderSavingsOf`) is deleted | The brief: "never work it out in the website: read both fields". The API sends both on every bill and every order now |
+| From an API that does not send the fields yet, the first row is `totals.subtotal` and there is no row for reduced products | The shop and the API are deployed apart. The other choice was to keep the old sum for that case, which is the working-out the brief forbids. The rows still lead to the total; they begin at the reduced prices until the API is deployed |
+| The row is called "Product discount" · "Produktrabatt" | The brief's words. The words "included in prices" it asks to remove did not stand in the shop |
+| The code on a product row is one component, `DiscountTag`: a pill on `leaf-50` with the code in bold capitals and the amount of `discountAmount` | "The same on every page", as on the invoice and in the emails. The colours are the theme's leaf, no new colour |
+| The pill stands after the price of a pack on the cart page, with the price in the summary of the checkout, and after size and quantity on an order | Those are the places where each page says what a row costs; the row's own total was taken off the cart page on 2026-12-25 |
+
+### The cookie banner
+
+| Decision | Reason |
+| --- | --- |
+| The notice with "OK" became the banner; there is no second one | The brief: "Extend the existing banner; do not build a second one." The component keeps its place, its glass and its position |
+| "Accept all" and "Decline all" are the same primary button, side by side and as large; "Manage preferences" is an outline button under them, as wide as both | "All three equally easy to reach". Two answers that look alike leave no easier one; the third leads on and decides nothing |
+| The banner does not hold the page | As the notice before it. Nothing optional is on until a button is pressed, so there is nothing to wait for; a page that cannot be used until a choice is made pushes towards the quickest button |
+| The cookie settings are a `Sheet`, the switches Radix `Switch` | Both are in the shop already (`radix-ui`); no new package |
+| Nothing is ticked beforehand, and closing the sheet decides nothing | The brief, and the law it follows |
+| "Cookie settings" stands in the footer's small print, beside "All prices include tax." | The footer's columns are the owner's lists of 2026-12-24, with their links in a fixed order. The small print is the one place that takes a control without changing them |
+| The choice is applied at once and recorded afterwards; a failed call is sent again at the next page load | The brief, point 2: "keep the choice in the browser and behave as chosen; send it again at the next page load" |
+| The shop compares `version` and `expiresAt` itself and does not send `consentId` with the read | Section 4 of the backend's document allows both ways. Without the id the read is the same for everybody, so the server can keep it and the page stays cacheable |
+| The settings are read on the server and again in the browser at every page load | The server's copy lets a first visit paint the banner with the page; the browser's copy is the current one, because a prerendered page can be older than a new version |
+| While the API does not answer, there is no banner and nothing optional | The banner's kinds and texts are the API's; the shop has none of its own to show. The live API answered `404` on the morning of 2026-12-26 and the settings that afternoon, before the shop was released |
+| The cookie page and the privacy policy were not changed | "Change no legal text." They still describe a shop without optional storage; said to the owner, and written down in [legal pages](../features/legal-pages.md#the-cookie-page-and-the-cookie-banner) |
+
+### The record of a visitor's cart
+
+| Decision | Reason |
+| --- | --- |
+| The key is made only when a cart is first sent, and removed when analytics are refused | "What it had set is removed when the kind is refused." A key that exists before a yes would be optional storage without consent |
+| A cart that was filled before the yes is sent once, when analytics become allowed | The brief sends the cart "after every change"; the yes is the moment from which the visitor's cart may be seen, and waiting for the next change would lose carts that are left as they are. Not confirmed by the owner |
+| What was sent last is kept beside the key | A new page or a reload is no change of the cart; without it every page load would send the cart again |
+| The key is not part of the fingerprint of the checkout's idempotency key | The fingerprint says whether the order is the same order. A key that appears or goes with the cookie choice must not make a second order of it |
+| The answer and every failure are ignored | The brief: "the call must never slow down or break the cart" |
+
+### Link, and the homepage
+
+| Decision | Reason |
+| --- | --- |
+| Link's mark is the file Link shows as its own icon on its support site, unchanged | The rule of 2026-12-25: a mark is a file from the brand, never a drawing. No logo download and no brand guideline for Link was found; `link.com` draws its logo inline and colours it by its style sheet, which cannot be taken as it is |
+| The homepage sections were left as built on 2026-12-19 and 2026-12-20 | They follow section 30 already: the order of the answer, `displayLayout`, titles, items and limits from the API, and the built-in page while `enabled` is false |
+
 ## The carousel goes on and never shows empty ground; the FAQ's topics as a row that stays in view; the hand over what can be pressed; no line around the search panel (2026-12-26)
 
 The owner's brief, four points with a screenshot each (the screenshots were not in `reference-images/`, so the work went by the words). "Automatic rotation stops after manually navigating between banners. After manually switching banners two or three times, the carousel sometimes displays a blank area. Investigate and fix the root cause." "Replace the vertical topic sidebar with a horizontal navigation row above the FAQs. Display each topic with an appropriate icon and text. Display all FAQ categories and their questions below the navigation row on a single page. Make the topic navigation row sticky directly below the website header while scrolling. Automatically highlight the corresponding topic when the customer scrolls through its FAQ section. When a customer manually selects a topic, smoothly scroll to its corresponding FAQ section. Keep all individual questions collapsed by default. … without unnecessary boxes, borders or shadows." "Several clickable elements throughout the webshop do not display a pointer cursor when hovered over. … Do not apply the pointer cursor to disabled controls, non-clickable elements or text input fields. Use centralized styling wherever possible." "Completely remove the unwanted coloured outline border surrounding the search results dropdown. Remove any decorative outline, gradient border or duplicated border effect."

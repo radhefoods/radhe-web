@@ -50,7 +50,7 @@ Versions are those of `package.json`.
 | Folder | Holds |
 | --- | --- |
 | `src/components/ui` | Base components that know nothing of the shop's data: button, chip, alert, field, the boxes of an emailed code, stepper, sheet, disclosure, pagination, skeleton, tooltip |
-| `src/components/shell` | The frame: announcement band, header, category bar, search, language switch, the panels of account and cart, footer with its way back to the top, tab bar, phone menu, cookie notice, invitation notice, toasts, the line of a page on its way, the error page |
+| `src/components/shell` | The frame: announcement band, header, category bar, search, language switch, the panels of account and cart, footer with its way back to the top, tab bar, phone menu, cookie banner, invitation notice, toasts, the line of a page on its way, the error page |
 | `src/components/home` | Hero carousel, product rows, the row of a category, the delivery promise, customer reviews |
 | `src/components/catalogue` | Product card, picture, price, add to cart, wishlist heart, the product page's parts, category cards, the icon of a category, the product list with `src/components/catalogue/filters` |
 | `src/components/cart` | The cart page, the bill, the bar towards free delivery, the boxes of an order, the cart bar of phones |
@@ -69,7 +69,8 @@ Versions are those of `package.json`.
 | Folder | Holds |
 | --- | --- |
 | `src/features/session` | Who is signed in: `useSession`, the hint, the session's query key; signing out (`useSignOut`) |
-| `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the savings and the boxes of a bill, the leaves of the add button (`leaf-burst.ts`) |
+| `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the boxes of a bill, the record of a visitor's cart (`cart-tracker.tsx`), the leaves of the add button (`leaf-burst.ts`) |
+| `src/features/consent` | `ConsentProvider`, `useConsent`, the rules of the cookie choice, the choice in the browser, the banner's settings on the server |
 | `src/features/wishlist` | `WishlistProvider`, `useWishlist`, the named lists of a customer |
 | `src/features/stock-alerts` | "Notify me": `StockAlertsProvider`, `useNotifyMe`, what a refusal of the API means |
 | `src/features/footer` | What the footer says about the company, from the settings: `footerContact` (the contact rows and the profiles), `dialNumber` |
@@ -112,7 +113,7 @@ Versions are those of `package.json`.
 | What the server reads from the API | `data.ts` of a feature (`src/features/catalogue/data.ts`, `src/features/content/data.ts`, `src/features/legal/data.ts`, `src/features/reviews/data.ts`) | Wrapped in React's `cache`, with the lifetime and tag of `src/lib/api/server.ts` |
 | State in the browser and its hooks | `src/features` | `src/features/cart/cart.tsx`, `src/features/wishlist/wishlist.tsx`, `src/features/session/session.ts` |
 | Query keys | The feature that owns the data | `src/features/orders/orders.ts`, `src/features/issues/issues.ts`, `src/features/reviews/reviews.ts`; a few keys used by one component sit in that component |
-| A rule of one feature, as a pure function | `src/features` | `src/features/catalogue/listing-state.ts`, `src/features/cart/savings.ts`, `src/features/cart/shipping.ts` |
+| A rule of one feature, as a pure function | `src/features` | `src/features/catalogue/listing-state.ts`, `src/features/consent/consent.ts`, `src/features/cart/shipping.ts` |
 | A helper without a feature, or storage in the browser | `src/lib` | Nothing in `src/lib` imports from `src/features` or `src/components` |
 | A test | Beside the file, as `*.test.ts` | `src/lib/cart/guest-cart.test.ts` |
 
@@ -129,7 +130,7 @@ GET /de/warenkorb
   │                      localised address → the page: /de/warenkorb → [locale]/(shop)/cart
   ▼
 src/app/[locale]/layout.tsx          localeOf(params): the language or "not found"
-  │                                  <html lang>, base texts, Providers, cookie notice
+  │                                  <html lang>, base texts, Providers, cookie banner
   ▼
 src/app/[locale]/(shop)/layout.tsx   categories, settings, published legal pages
   │                                  (serverApi, kept 300 s) → Header, Footer, TabBar
@@ -154,12 +155,12 @@ The server never sees a session: the refresh cookie travels to the API's own aut
 
 | Layer | File | What it gives |
 | --- | --- | --- |
-| Document | `src/app/[locale]/layout.tsx` | `<html lang>`, the font variable of Inter, the skip link, the script that hides a cookie notice already read, `preconnect` to the API, the default metadata |
-| `NextIntlClientProvider` | `src/app/[locale]/layout.tsx` | The base texts for client components: `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieNotice`, `invitation` (`src/i18n/client-messages.ts`) |
+| Document | `src/app/[locale]/layout.tsx` | `<html lang>`, the font variable of Inter, the skip link, the script that hides the cookie banner for a visitor whose choice is kept, the banner's settings for `Providers`, `preconnect` to the API, the default metadata |
+| `NextIntlClientProvider` | `src/app/[locale]/layout.tsx` | The base texts for client components: `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieConsent`, `invitation` (`src/i18n/client-messages.ts`) |
 | `NavigationProgress`, `ReferralCapture` | `src/components/shell/navigation-progress.tsx`, `src/components/shell/referral-capture.tsx` | The line while the next page loads; keeps `?ref=` of any address. Inside `Suspense`, because they read the query of the address |
-| `Providers` | `src/features/providers.tsx` | `QueryClientProvider`, then `CartProvider`, then `WishlistProvider`; ends the session in memory when the refresh is refused |
+| `Providers` | `src/features/providers.tsx` | `QueryClientProvider`, then `ConsentProvider`, then `CartProvider` (with `CartTracker`), then `WishlistProvider`; ends the session in memory when the refresh is refused |
 | `LocaleAlternatesProvider` | `src/components/shell/locale-switcher.tsx` | Lets a page tell the language switch its address in the other language |
-| `CookieNotice` | `src/components/shell/cookie-notice.tsx` | The notice, drawn with the page until it was read |
+| `CookieConsent` | `src/components/shell/cookie-consent.tsx` | The cookie banner, drawn with the page until a choice is kept, and the cookie settings |
 | Shop frame | `src/app/[locale]/(shop)/layout.tsx` | `StockAlertsProvider` (whether "Notify me" is offered, from the settings) around `Header`, `InvitationNotice`, `<main id="main">`, `Footer`, `CartProblem`, `WishlistProblem`, `StockAlertNotice`, `CartSummaryBar`, `TabBar` |
 | Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the frame `AccountFrame` with the navigation and "Sign out", and the way to sign-in for a visitor), `noindex`. The wishlist page of the shop frame draws `AccountFrame` around a customer's lists itself |
 | Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | The `Header` of the shop, `<main id="main">` with the texts of the checkout, `CartProblem`; no footer and no tab bar |

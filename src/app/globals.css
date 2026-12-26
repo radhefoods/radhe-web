@@ -565,10 +565,10 @@
   }
 }
 
-/* The cookie notice was read before: never drawn again (see the component).
+/* The cookie choice is kept: the banner is never drawn (see the component).
    Outside the layers on purpose: a rule in a layer would lose against the
-   utility class that lays the notice out. */
-[data-cookie-notice="read"] .cookie-notice {
+   utility class that lays the banner out. */
+[data-cookie-consent="kept"] .cookie-consent {
   display: none;
 }
 

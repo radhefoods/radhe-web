@@ -107,10 +107,18 @@ test.describe("public pages have no barriers axe can find", () => {
   test.describe("on a first visit", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
-    test("with the cookie notice", async ({ page }) => {
+    test("with the cookie banner, and with the cookie settings open", async ({
+      page,
+    }) => {
       await open(page, "/en");
+      const banner = page.getByRole("complementary", {
+        name: "Cookie consent",
+      });
+      await expect(banner).toBeVisible();
+      await expectNoBarriers(page);
+      await banner.getByRole("button", { name: "Manage preferences" }).click();
       await expect(
-        page.getByRole("complementary", { name: "Cookie notice" }),
+        page.getByRole("dialog", { name: "Cookie settings" }),
       ).toBeVisible();
       await expectNoBarriers(page);
     });

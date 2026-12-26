@@ -11,7 +11,7 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | **API** | [Cart](../api/endpoints.md#cart) |
 | **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider` |
 | **Texts** | `cart`, `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart) |
-| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/features/cart/savings.test.ts`, `src/features/cart/shipping.test.ts`. No test opens the panel of the header's cart |
+| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/lib/cart/cart-key.test.ts`, `src/features/cart/shipping.test.ts`. No test opens the panel of the header's cart |
 | **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 8 |
 
 The rules of the cart and of the bill (storage, limits, how changes are sent, every row of the totals, line issues) are in [business-logic/cart-and-bill.md](../business-logic/cart-and-bill.md). This document says what the customer sees.
@@ -39,7 +39,7 @@ Below `lg` the order is list, summary. The page suggests no other products.
 | Picture | The picture of the pack size on white; dimmed when the line has an issue | `line.product.image` |
 | Brand | Small capitals over the name; left out when the admin gave none or a placeholder such as "N/A" | `brandOf` in `src/lib/format/product-name.ts` |
 | Name | The name as a link to the product page of that size, the size after it in brackets: "Guava / Jamfal (500g)" | `formatProductName`, `formatPackSize` |
-| Price per pack | `line.unitPrice`. When it is below the regular price: in red, the regular price struck through beside it, and the reduction as a small red badge ("−20%") | `line.unitPrice`, `product.pricing.regularPrice`, `product.pricing.discountPercent` |
+| Price per pack | `line.unitPrice`. When it is below the regular price: in red, the regular price struck through beside it, and the reduction as a small red badge ("−20%"). After it, where an applied code took something off the line, the pill of the code with that amount ([the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) | `line.unitPrice`, `product.pricing.regularPrice`, `product.pricing.discountPercent`, `line.discountAmount`, `bill.discount.code` |
 | Stepper | Minus, the number, plus, as a pill of clear glass. Minus stops at 1, plus at the most that can be ordered | `ordering.maxQuantity` |
 | Bin | "Remove {name} from the cart": sets the quantity to 0 | – |
 | Issue | A red note across the row with the API's reason and, where one tap settles it, "Set to {count}" | `line.issue` |
@@ -54,12 +54,12 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | --- | --- | --- |
 | 1 | "Summary" | Always |
 | 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free delivery from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
-| 3 | The totals: Subtotal, Discount, Discount code, Coins redeemed, Delivery, Total with "Tax included." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
+| 3 | The totals: Subtotal, Product discount, Discount code, Coins redeemed, Delivery, Total with "Tax included." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
 | 4 | "Please sort out the marked products first." | While a line has an issue |
 | 5 | "Go to checkout" | A link while the bill can be ordered and is up to date; otherwise switched off |
 | 6 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 7 | "Continue to checkout: sign in, create an account, or order as a guest." | For a visitor whose bill can be ordered |
-| 8 | "You pay in the next step, by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
+| 8 | "You pay in the next step, by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
 | 9 | "Keep shopping", a link to all products | Always |
 
 The discount code and the coins are entered at the checkout, not here. A code or coins a customer applied there stay with the stored cart, so their rows show in this summary too.
@@ -99,7 +99,7 @@ The boxes take the place of the free-delivery hint; the two never show together.
 | The total in the bar on phones | Shown only while the bill is up to date; otherwise the count alone | The browser |
 | Guest or customer | A visitor's cart lives in the browser and is priced by the preview; a customer's is stored and answered by the API; on sign-in the first is handed to the second | [cart-and-bill.md](../business-logic/cart-and-bill.md#signing-in-and-signing-out) |
 
-The browser computes three things on the cart page: the saving of the sale prices for the rows "Subtotal" and "Discount", the length of the free-delivery bar, and the counts beside the title. The formulas and worked examples are in [cart-and-bill.md](../business-logic/cart-and-bill.md#what-the-browser-computes).
+The browser computes two things on the cart page: the length of the free-delivery bar, and the counts beside the title. The formulas and worked examples are in [cart-and-bill.md](../business-logic/cart-and-bill.md#what-the-browser-computes).
 
 ## Data and API
 
@@ -149,7 +149,8 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/components/cart/cart-problem.tsx` | The toast for a change that failed |
 | `src/features/cart/cart.tsx` | `CartProvider`, `useCart`, the hand-over on sign-in, `forgetGuestCart` |
 | `src/features/cart/use-bill.ts` | `useBill`: the bill, `loading`, `updating` |
-| `src/features/cart/savings.ts` | The saving of the sale prices |
+| `src/components/cart/discount-tag.tsx` | The pill of a discount code on a line |
+| `src/features/cart/cart-tracker.tsx`, `src/lib/cart/cart-key.ts` | The record of a visitor's cart while analytics are allowed ([cookie consent](cookie-consent.md#the-record-of-a-visitors-cart)) |
 | `src/features/cart/shipping.ts` | The case of a bill priced by the box and the length of the meter towards the next free box |
 | `src/features/cart/leaf-burst.ts` | The leaves that burst from an add button, and the bob of the cart icon ([Product card](product-card.md)) |
 | `src/lib/cart/guest-cart.ts` | The visitor's cart in `localStorage` |

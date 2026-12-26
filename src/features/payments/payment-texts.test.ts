@@ -130,7 +130,14 @@ describe.each(["en", "de"] as const)("the texts in %s", (locale) => {
   });
 
   it("has a word for every way a paid order can name", () => {
-    for (const key of ["card", "paypal", "klarna", "apple_pay", "google_pay"]) {
+    for (const key of [
+      "card",
+      "paypal",
+      "klarna",
+      "apple_pay",
+      "google_pay",
+      "link",
+    ]) {
       expect(texts.get(`payment.method.${key}`), key).toBeTruthy();
     }
   });

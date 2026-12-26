@@ -103,7 +103,7 @@ No rewrites, no `basePath`, no `i18n` key (the languages are next-intl's, [inter
 | `postcss.config.mjs` | One plugin, `@tailwindcss/postcss`: Tailwind CSS v4, configured in `src/app/globals.css` and not in a JavaScript file |
 | `eslint.config.mjs` | The rule sets `core-web-vitals` and `typescript` of `eslint-config-next`, with its default ignores |
 | `vitest.config.mts` | Tests are `src/**/*.test.ts`, `src/**/*.test.tsx` and `mocks/**/*.test.ts`, in the `node` environment, with the alias `@`; next-intl is processed by Vite |
-| `playwright.config.ts` | Tests of `e2e`, one worker, a desktop (1280 × 800) and a phone (Pixel 7) project, the shop on `http://localhost:3001`, the cookie notice stored as read; starts `npm run dev:mock` and `npm run build && npm run start` unless they run already |
+| `playwright.config.ts` | Tests of `e2e`, one worker, a desktop (1280 × 800) and a phone (Pixel 7) project, the shop on `http://localhost:3001`, the cookie choice stored as made (everything optional declined); starts `npm run dev:mock` and `npm run build && npm run start` unless they run already |
 | `.prettierrc.json` | One plugin, `prettier-plugin-tailwindcss`, which sorts class names |
 | `.prettierignore` | Keeps Prettier off `docs`, `public`, `logo`, the lock file and generated files |
 | `.nvmrc` and `engines` of `package.json` | Node.js 24 |

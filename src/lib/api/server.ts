@@ -35,6 +35,8 @@ export const REVALIDATE = {
   reviews: 300,
   /** The ways of paying: the API allows five minutes (doc 10.6). */
   payments: 300,
+  /** What the cookie banner asks: "a few minutes" (cookie-consent.md 4). */
+  consent: 300,
 } as const;
 
 /** Tags for on-demand revalidation, should the API notify the shop one day. */
@@ -45,6 +47,7 @@ export const TAGS = {
   content: "content",
   reviews: "reviews",
   payments: "payments",
+  consent: "consent",
 } as const;
 
 /**

@@ -16,7 +16,7 @@ const BASE = [
   "nav",
   "product",
   "cart",
-  "cookieNotice",
+  "cookieConsent",
   "invitation",
   // "Notify me" stands on every product card that cannot be ordered.
   "stockAlerts",

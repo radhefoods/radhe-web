@@ -9,9 +9,9 @@ The pages of legal text every visitor can reach from the footer: terms, privacy 
 | **Pages** | See the table of addresses below |
 | **Code** | `src/app/[locale]/(shop)/legal`, `src/app/[locale]/(shop)/withdraw-from-contract`, `src/components/legal`, `src/features/legal`, `src/lib/legal`, `content/legal`, `scripts/check-content.mjs` |
 | **API** | [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
-| **State** | None for the pages. The cookie notice remembers "read" in `localStorage` `rf.cookie-notice.v1` |
-| **Texts** | `legal`, `staticLegal`, `withdraw`, `cookieNotice`, the legal labels of `footer` |
-| **Tests** | `e2e/public.spec.ts` ("help and legal pages", "the cookie notice", "the pages the footer got on 2026-12-24"), `e2e/footer.spec.ts`, `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/lib/legal/pages.test.ts`, `src/features/legal/contact-tokens.test.ts`, `src/lib/seo/sitemap.test.ts`, `mocks/legal.test.ts` |
+| **State** | None for the pages. The cookie choice is kept in `localStorage` `rf.cookie-consent.v1` ([cookie consent](cookie-consent.md)) |
+| **Texts** | `legal`, `staticLegal`, `withdraw`, `cookieConsent`, the legal labels of `footer` |
+| **Tests** | `e2e/public.spec.ts` ("help and legal pages", "the cookie banner", "the pages the footer got on 2026-12-24"), `e2e/footer.spec.ts`, `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/lib/legal/pages.test.ts`, `src/features/legal/contact-tokens.test.ts`, `src/lib/seo/sitemap.test.ts`, `mocks/legal.test.ts` |
 | **Backend reference** | [reference/backend/legal-pages.md](../reference/backend/legal-pages.md), section 6 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 ## The addresses
@@ -152,7 +152,7 @@ A page of the API is linked only when it is published, so the footer never leads
 | The consent above the order button (`src/components/checkout/checkout-view.tsx`) | Terms and privacy, each in a new tab | "I have read and accept the Terms and Conditions, and I have read the Privacy Policy." The versions accepted travel with the order; a version republished meanwhile unticks the box. See [Checkout](checkout.md) |
 | The sign-up form (`src/components/auth/sign-up-form.tsx`) | Privacy | "How we handle your data is explained in our privacy policy." Linked whether or not the page is published |
 | "Delivery and payment" | Right of withdrawal | See [Help and support](help-and-support.md) |
-| The cookie notice | Cookie page | "Details" |
+| The cookie banner | Cookie page | "Details" |
 | "About us" | Legal guarantee | The card "If something is not right" |
 | The legal guarantee | Right of withdrawal, "Withdraw from a contract", legal notice | In its text |
 | "Withdraw from a contract" | Right of withdrawal, legal notice, the orders of the account | See above |
@@ -167,20 +167,15 @@ A page of the API is linked only when it is published, so the footer never leads
 
 A page from the API also carries Open Graph data and a `WebPage` block of structured data with the language of the text and the publication date of the version as `dateModified`. Every page names its address in both languages. The sitemap lists a page of the API when it is published, with that date; the cookie page, the legal guarantee, the accessibility statement and "Withdraw from a contract" always, without a date; the imprint and the right of withdrawal not while they show the file.
 
-## The cookie page and the cookie notice
+## The cookie page and the cookie banner
 
-The cookie notice (`CookieNotice` in `src/components/shell/cookie-notice.tsx`) is part of every page, the checkout and the unsubscribe page included. It is a notice, not a consent banner: "This shop uses only the cookies and storage it needs to work: for signing in, your cart and your language. No tracking, no advertising." It offers "OK" and "Details", which leads to the cookie page. There is nothing to accept or refuse, because the shop has no analytics, no advertising and no tracking.
+The cookie banner (`CookieConsent` in `src/components/shell/cookie-consent.tsx`) is part of every page, the checkout and the unsubscribe page included. Since 2026-12-26 it is a consent banner: it asks which kinds of cookies the visitor allows ("Accept all", "Decline all", "Manage preferences"), and "Details" leads to the cookie page. What it asks, what each button records and what a choice switches is in [cookie consent](cookie-consent.md). Until that day it was a notice with "OK", because the shop stored only what it needs to work.
 
-| Case | What happens |
-| --- | --- |
-| First visit | The notice is in the HTML the server sends and is painted with the page |
-| "OK" | `localStorage` `rf.cookie-notice.v1` is set to `1`; the notice goes |
-| A later visit | A short script before the first paint marks `<html data-cookie-notice="read">`; the style sheet hides the notice at once and React removes it |
-| The browser blocks storage | The notice counts as read and is not shown |
-
-The cookie page is the detail behind the notice: a table of what is stored (name, kind, purpose, duration), the note that Stripe's own cookies apply on its payment page, and how to clear the storage. It has no placeholders.
+The cookie page is the detail behind the banner: a table of what is stored (name, kind, purpose, duration), the note that Stripe's own cookies apply on its payment page, and how to clear the storage. It has no placeholders.
 
 The table of the file lists `rf_customer_access`, `rf_customer_refresh`, `NEXT_LOCALE`, `rf.cart.v2`, `rf.session.v1`, `rf.checkout.key.v1` and `rf.cookie-notice.v1`. The code also writes `rf.wishlist.v1` and `rf.referral.v1` to `localStorage`, and `rf.checkout.for.v1` and `rf.referral-notice.v1` to `sessionStorage`; the file does not name these four. The file says of itself that it must follow the code.
+
+**The file is behind the code since 2026-12-26, and the owner has to change it.** It is a legal text, so the change of that day left it as it was. It says that the shop stores only what it needs, with "no tracking"; it names `rf.cookie-notice.v1`, which the shop no longer writes; and it does not name the cookie choice (`rf.cookie-consent.v1`), the key of the cart's record (`rf.cart-key.v1`, only with a yes to "Analytics"), the kinds a visitor can choose, or that a visitor's cart is recorded while analytics are allowed. The privacy policy (the admin's text) needs the same look. The live API offers the banner since 2026-12-26, so the difference shows from the release of that day.
 
 ## The content check
 
@@ -224,6 +219,6 @@ The six pages of the API export `revalidate = 300`, so a newly published version
 | `src/features/legal/data.ts` | `getLegalDocument`, `getPublishedLegal` |
 | `src/lib/legal/pages.ts` | `LEGAL_HREF`, `SHOP_LEGAL_HREF`, `FOOTER_LEGAL_HREF`, `FILE_UNTIL_PUBLISHED`, `footerLegalPages`, `legalTitle` |
 | `src/components/shell/footer.tsx` | The legal column |
-| `src/components/shell/cookie-notice.tsx` | The notice and the script that hides it before the first paint |
+| `src/components/shell/cookie-consent.tsx` | The cookie banner and the cookie settings ([cookie consent](cookie-consent.md)) |
 | `content/legal` | Ten Markdown files: imprint, withdrawal, cookies, guarantee and accessibility, in English and German |
 | `scripts/check-content.mjs` | Lists the open placeholders |

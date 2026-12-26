@@ -4,7 +4,7 @@ import type { PaymentWay, PaymentWays } from "../src/lib/api/types.ts";
 // the real API the list follows the Stripe account; here the "account" is
 // a set of ids that `POST /__mock/payment-methods` switches.
 
-/** The five ways of the shop, in the order the API shows them. */
+/** The six ways of the shop, in the order the API shows them (since 2026-12-26). */
 const SHOP_PAYMENT_METHODS: readonly PaymentWay[] = [
   {
     id: "card",
@@ -17,13 +17,15 @@ const SHOP_PAYMENT_METHODS: readonly PaymentWay[] = [
     name: { en: "Apple Pay", de: "Apple Pay" },
     kind: "wallet",
   },
-  { id: "paypal", name: { en: "PayPal", de: "PayPal" }, kind: "redirect" },
   { id: "klarna", name: { en: "Klarna", de: "Klarna" }, kind: "redirect" },
   {
     id: "google_pay",
     name: { en: "Google Pay", de: "Google Pay" },
     kind: "wallet",
   },
+  { id: "paypal", name: { en: "PayPal", de: "PayPal" }, kind: "redirect" },
+  // Stripe's own wallet (since 2026-12-26).
+  { id: "link", name: { en: "Link", de: "Link" }, kind: "wallet" },
 ];
 
 export const PAYMENT_METHOD_IDS = SHOP_PAYMENT_METHODS.map(({ id }) => id);

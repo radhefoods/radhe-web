@@ -18,7 +18,7 @@ The page behind the unsubscribe link of a news email. One tap switches off the n
 
 The emails are written and sent by the API. Their link is `/unsubscribe/<token>` on the address of the shop, without a language.
 
-The page stands in its own frame, the `(plain)` layout (`src/app/[locale]/(plain)/layout.tsx`): a header with nothing but the logo, which leads to the home page, and the page. No navigation, no search, no cart, no language switch and no footer. The cookie notice of the shop still appears on a first visit.
+The page stands in its own frame, the `(plain)` layout (`src/app/[locale]/(plain)/layout.tsx`): a header with nothing but the logo, which leads to the home page, and the page. No navigation, no search, no cart, no language switch and no footer. The cookie banner of the shop still appears on a first visit.
 
 | State | What shows |
 | --- | --- |

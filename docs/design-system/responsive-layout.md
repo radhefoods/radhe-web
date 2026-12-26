@@ -7,7 +7,7 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | Prefix | From | What changes there |
 | --- | --- | --- |
 | (none) | 0 | Phones: one column, the tab bar, floating bars, sheets from the bottom |
-| `sm` | 40 rem | The gutter grows to 1.5 rem; sheets come from the right; toasts and the cookie notice move to a corner; the cart list becomes a grid with aligned columns; rows show three cards; the hero is a rounded tile inside the page |
+| `sm` | 40 rem | The gutter grows to 1.5 rem; sheets come from the right; toasts and the cookie banner move to a corner; the cart list becomes a grid with aligned columns; rows show three cards; the hero is a rounded tile inside the page |
 | `md` | 48 rem | The header sticks to the top; account and cart appear in the header, each with its panel, and the tab bar goes; the phone bars of cart and product page go; filters are a row of pills instead of a sheet; rows get their arrows; the product page has two columns, and the box of its pictures stays in view |
 | `lg` | 64 rem | The gutter grows to 2 rem; the announcement band and the category bar appear and the menu button goes; the search stands in the first row of the header, which draws together once the page is scrolled; the search dropdown has two columns and shows its key hints; cart and checkout have two columns with a summary that stays in view; the checkout's floating pill goes; the navigation of the account is a sidebar that stays in view; the sign-in pages show the form and the cover side by side; the footer has five columns; on the product page the thumbnails stand at the left of the picture, and the bar of the tabs stays in view and shows its icons |
 | `xl` | 80 rem | Rows and wide lists show five cards; every group of the category bar has its own item (below, the last ones share "More"); the overview of the account has two columns under its greeting, and its four figures stand in one row |
@@ -101,7 +101,7 @@ Below `md` the header is not sticky: it scrolls away with the page. The logo, th
 | Cart pill: total and "Checkout" | Below `md`, on the cart page | `inset-x-2.5`, `bottom: calc(4.25rem + env(safe-area-inset-bottom))` | `src/components/cart/cart-view.tsx` |
 | Product bar: name, price, add to cart | Below `md`, on the product page | Full width, `rounded-t-2xl`, `bottom: calc(3.75rem + env(safe-area-inset-bottom))` | `src/components/catalogue/product-purchase.tsx` |
 | Checkout pill: total and "Buy now" | Below `lg`, on the checkout | `inset-x-2.5`, `bottom: calc(0.75rem + env(safe-area-inset-bottom))` (no tab bar there) | `src/components/checkout/checkout-view.tsx` |
-| Cookie notice | Until read | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most `max-w-sm` | `src/components/shell/cookie-notice.tsx` |
+| Cookie banner | Until a choice is kept | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most `max-w-md` | `src/components/shell/cookie-consent.tsx` |
 
 Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-7`), and its ground of leaf runs under them to the foot of the page, the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
 
@@ -130,7 +130,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | --- | --- | --- |
 | The line of `NavigationProgress` | Fixed, top of the window, 3 px | `z-[60]` |
 | The skip link, when focused | Fixed, `top-3 left-3` | `z-50` |
-| `Sheet` and its dim; `Tooltip`; toasts; the cookie notice | Fixed (toasts: `top-3`) | `z-50` |
+| `Sheet` and its dim; `Tooltip`; toasts; the cookie banner | Fixed (toasts: `top-3`) | `z-50` |
 | The search form and its dropdown | The form is `relative z-50`, so it stays above its own dim | `z-50` |
 | A menu of the category bar | Absolute, flush under the bar, as wide as the header | `z-50` |
 | The panels of the account and of the cart | Absolute, 12 px under their tool, flush with its right edge; never wider than the window less 2 rem | `z-50` |
@@ -156,7 +156,7 @@ An element with `backdrop-filter` holds its fixed children; what must be fixed t
 | Rule | Where |
 | --- | --- |
 | `viewportFit: "cover"`, `width: "device-width"`, `initialScale: 1` | The `viewport` of `src/app/[locale]/layout.tsx` |
-| `env(safe-area-inset-bottom)` added to the padding or the offset | The tab bar, the four phone bars, the cookie notice, the body and the footer of a `Sheet` |
+| `env(safe-area-inset-bottom)` added to the padding or the offset | The tab bar, the four phone bars, the cookie banner, the body and the footer of a `Sheet` |
 | Heights in `dvh`, so the browser's own bars are counted | `min-h-dvh` on the body, `max-h-[88dvh]` on a sheet, the search dropdown (measured in pixels by `useRoomBelow`; until then `min(100dvh - 8.25rem - 1rem, 46rem)`), a menu of the category bar (`calc(100dvh - 12rem)`), the lines in the panel of the header's cart (`min(19rem, 40dvh)`), the sidebar of the account (`calc(100dvh - 9.5rem)`) |
 | 16 px text in every field | `controlStyles`: iOS does not zoom into the field |
 | `-webkit-text-size-adjust: 100%` | `html` |

@@ -2,11 +2,12 @@ import type { Locale } from "@/i18n/routing";
 import type { BasePriceUnit, Cents } from "@/lib/api/types";
 
 // Money is integer cents everywhere. Nothing in the shop adds or rounds
-// prices: the API gives every total, and every amount that is charged. Two
-// figures are worked out for display only: what a customer saves against
-// the regular prices (`features/cart/savings.ts`), and the amount on the
-// product page's button before the size is in the cart (the price times
-// the chosen number). This module only prints.
+// prices: the API gives every total, and every amount that is charged,
+// the goods at their regular prices and what reduced prices take off among
+// them (`regularSubtotal`, `productDiscount`). One figure is worked out
+// for display only: the amount on the product page's button before the
+// size is in the cart (the price times the chosen number). This module
+// only prints.
 
 const INTL_LOCALE: Record<Locale, string> = {
   // English for customers in Germany: "€19.99", dates day first.

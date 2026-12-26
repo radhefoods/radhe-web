@@ -18,14 +18,29 @@ export default defineConfig({
     baseURL: "http://localhost:3001",
     locale: "en-GB",
     trace: "retain-on-failure",
-    // The cookie notice has been read: it would lie over the bottom of the
-    // page on phones. Its own test starts without this.
+    // The cookie choice is made (everything optional declined): the banner
+    // would lie over the bottom of the page on phones. Its own tests start
+    // without this.
     storageState: {
       cookies: [],
       origins: [
         {
           origin: "http://localhost:3001",
-          localStorage: [{ name: "rf.cookie-notice.v1", value: "1" }],
+          localStorage: [
+            {
+              name: "rf.cookie-consent.v1",
+              value: JSON.stringify({
+                consentId: null,
+                version: 1,
+                choices: {
+                  personalization: false,
+                  marketing: false,
+                  analytics: false,
+                },
+                expiresAt: "2099-01-01T00:00:00.000Z",
+              }),
+            },
+          ],
         },
       ],
     },

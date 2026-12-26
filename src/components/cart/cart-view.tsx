@@ -10,7 +10,6 @@ import { ErrorAlert } from "@/components/ui/error-alert";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/features/cart/cart";
-import { saleSavingsOf } from "@/features/cart/savings";
 import { freeDeliveryCodeOf } from "@/features/cart/shipping";
 import { useBill } from "@/features/cart/use-bill";
 import { Link } from "@/i18n/navigation";
@@ -19,6 +18,7 @@ import type { BillLine } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDiscount, formatMoney } from "@/lib/format/money";
 import { BillTotals } from "./bill-summary";
+import { DiscountTag } from "./discount-tag";
 import { FreeDeliveryProgress } from "./free-delivery-progress";
 import { BoxShipping } from "./box-shipping";
 import {
@@ -47,7 +47,16 @@ import {
  * at either end. A line the API objects to carries its message and a
  * one-tap fix.
  */
-function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
+function CartLine({
+  line,
+  updating,
+  discountCode,
+}: {
+  line: BillLine;
+  updating: boolean;
+  /** The applied code of the bill, for the tag of a row it reaches. */
+  discountCode: string | null;
+}) {
   const t = useTranslations("cart");
   const tProduct = useTranslations("product");
   const locale = useLocale() as Locale;
@@ -136,6 +145,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
                 )}
               </>
             )}
+            <DiscountTag code={discountCode} amount={line.discountAmount} />
           </p>
         )}
       </div>
@@ -345,7 +355,12 @@ export function CartView({
           className="glass animate-rise divide-y divide-white/70 rounded-2xl px-3.5 py-1 sm:grid sm:grid-cols-[4.75rem_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-[1.375rem] sm:py-2"
         >
           {lines.map((line) => (
-            <CartLine key={line.variantId} line={line} updating={updating} />
+            <CartLine
+              key={line.variantId}
+              line={line}
+              updating={updating}
+              discountCode={bill.discount?.applied ? bill.discount.code : null}
+            />
           ))}
         </ul>
       </div>
@@ -373,7 +388,6 @@ export function CartView({
           >
             <BillTotals
               totals={bill.totals}
-              savings={saleSavingsOf(bill.lines)}
               discountCode={bill.discount?.applied ? bill.discount.code : null}
               coins={bill.rewards?.applied ? bill.rewards.coins : null}
               boxes={shipping}

@@ -191,6 +191,16 @@ import {
   paymentMethodsView,
   resetPaymentMethods,
 } from "./payment-methods.ts";
+import {
+  consentRecords,
+  controlCookieConsent,
+  cookieConsentView,
+  linkCartToCustomer,
+  optionalCartKey,
+  recordCookieConsent,
+  resetCookieConsent,
+  trackCart,
+} from "./cookie-consent.ts";
 
 const ACCESS_COOKIE = "rf_customer_access";
 const REFRESH_COOKIE = "rf_customer_refresh";
@@ -1065,6 +1075,16 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
   return { body: { communication: { ...communication } } };
 });
 
+// --- 33 Cookie consent ------------------------------------------------------
+
+route("GET", "/v1/store/cookie-consent", (ctx) => ({
+  body: cookieConsentView(ctx.url.searchParams.get("consentId")),
+}));
+
+route("POST", "/v1/store/cookie-consent", (ctx) => ({
+  body: recordCookieConsent(ctx.body, ctx.locale),
+}));
+
 // --- 6 Settings and legal texts ---------------------------------------------
 
 route("GET", "/v1/store/settings", () => ({ body: settingsView() }));
@@ -1349,7 +1369,9 @@ route("GET", "/v1/store/cart", (ctx) => {
 
 route("POST", "/v1/store/cart/merge", (ctx) => {
   const customer = requireCustomer(ctx);
-  const body = objectBody(ctx.body, ["items"]);
+  const body = objectBody(ctx.body, ["items", "cartKey"]);
+  // The record of the visitor's cart becomes the customer's (doc 34).
+  linkCartToCustomer(optionalCartKey(body.cartKey), customer.id);
   for (const item of cartItems(body.items, 1)) {
     // Unknown or disabled pack sizes are dropped silently; the larger
     // quantity wins.
@@ -1362,6 +1384,10 @@ route("POST", "/v1/store/cart/merge", (ctx) => {
   }
   return { body: billOf(customer.cart, ctx.locale, customer) };
 });
+
+// The cart of a visitor who allows analytics (doc 34). Never an error of
+// the cart: `{ tracked: false }` when nothing was recorded.
+route("POST", "/v1/store/cart/track", (ctx) => ({ body: trackCart(ctx.body) }));
 
 function variantIdParam(ctx: Context): string {
   if (!OBJECT_ID.test(ctx.params.variantId)) {
@@ -2405,6 +2431,7 @@ route("GET", "/__mock/stripe/:orderNumber", (ctx) => {
     ["paypal", "type=paypal", "Pay with PayPal"],
     ["klarna", "type=klarna", "Pay with Klarna"],
     ["google_pay", "type=card&wallet=google_pay", "Pay with Google Pay"],
+    ["link", "type=card&wallet=link", "Pay with Link"],
   ]
     .filter(([id]) => paymentMethodOffered(id))
     .map(
@@ -2439,7 +2466,9 @@ route("GET", "/__mock/stripe/:orderNumber/pay", (ctx) => {
     settlePayment(
       order,
       "card",
-      wallet === "apple_pay" || wallet === "google_pay" ? wallet : null,
+      wallet === "apple_pay" || wallet === "google_pay" || wallet === "link"
+        ? wallet
+        : null,
     );
   }
   return backToOrder(order, "success");
@@ -3504,6 +3533,21 @@ route("POST", "/__mock/payment", (ctx) => {
   return { status: 204 };
 });
 
+// Not part of the real API: the switches of the cookie banner (doc 33) and
+// of the record of carts (doc 34). `enabled: false` switches the banner
+// off; `kinds` is the whole list of the kinds that are offered (a kind
+// that is switched on raises the version); `askAgain: true` raises the
+// version; `answering: false` makes every call fail; `recording: false`
+// makes only the recording of a decision fail; `tracking: false` switches
+// the record of carts off.
+route("POST", "/__mock/cookie-consent", (ctx) => {
+  controlCookieConsent(ctx.body);
+  return { status: 204 };
+});
+
+// Not part of the real API: the decisions and the carts the mock recorded.
+route("GET", "/__mock/consent", () => ({ body: consentRecords() }));
+
 // Not part of the real API: the ways of paying that are switched on in the
 // Stripe account (doc 10.6). `methods` is the whole list of ids that are on
 // (`card`, `apple_pay`, `paypal`, `klarna`, `google_pay`); cards are always
@@ -3563,6 +3607,7 @@ route("POST", "/__mock/reset", () => {
   resetFixtures();
   resetRewards();
   resetPaymentMethods();
+  resetCookieConsent();
   stripe.enabled = process.env.MOCK_STRIPE !== "off";
   return { status: 204 };
 });
