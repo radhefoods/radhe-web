@@ -249,11 +249,10 @@ test.describe("a discount code for one category", () => {
     await expect(summary).toContainText("Valid for: Rice");
     // 25.98 + 5.99 − 0.60 + 4.99.
     await expect(summary).toContainText("€36.36");
-    // The row of the rice carries the code and what it took off that row
-    // (doc 8.1); the row of the atta, which the code does not reach, none.
-    await expect(summary.locator("[data-discount-tag]")).toHaveText([
-      /RICE10.*−€0\.60/,
-    ]);
+    // No line of the checkout names the code (owner, 2026-12-26): it
+    // stands once, with its amount, in the rows of the bill.
+    await expect(summary.locator("[data-discount-tag]")).toHaveCount(0);
+    await expect(summary).toContainText(/Discount code\s*RICE10\s*−€0\.60/);
 
     // A code for a brand within a category: both must match.
     await summary

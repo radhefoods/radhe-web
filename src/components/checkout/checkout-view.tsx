@@ -22,7 +22,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
 import { cartKeyToShare } from "@/features/cart/cart-key-share";
-import { DiscountTag } from "@/components/cart/discount-tag";
 import { BoxShipping } from "@/components/cart/box-shipping";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
 import { usePaymentWays } from "@/features/payments/payment-ways";
@@ -103,9 +102,10 @@ function AddressLines({ address }: { address: Address }) {
  * The lines of the order, the way the Shopify checkouts set them (owner,
  * 2026-10-22): each as a small picture with the quantity on its corner,
  * the name, the price per pack (the regular price struck through and the
- * saving when reduced), the tag of the discount code where it reaches the
- * line (`DiscountTag`) and the line total; about five lines show at once
- * and the rest scroll inside the list. While the list holds more than it
+ * saving when reduced) and the line total; about five lines show at once
+ * and the rest scroll inside the list. A discount code is not named on the
+ * lines here (owner, 2026-12-26): it stands once, with its amount, in the
+ * rows of the bill below. While the list holds more than it
  * shows, its lower edge fades out and a quiet line under it says to
  * scroll; both go as soon as the customer scrolls (owner, 2026-10-28).
  */
@@ -206,10 +206,6 @@ function OrderLines({ bill }: { bill: Bill }) {
                         )}
                       </>
                     )}
-                    <DiscountTag
-                      code={bill.discount?.applied ? bill.discount.code : null}
-                      amount={line.discountAmount}
-                    />
                   </span>
                 </span>
                 <span className="shrink-0 self-start pt-0.5 font-semibold tabular-nums">

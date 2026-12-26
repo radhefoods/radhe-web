@@ -110,7 +110,7 @@ The sentence after "Send code" is the same whether the code is for the address o
 | Takes something off the goods | "Discount code {code}" with minus `totals.discount`, between the goods and the delivery; the total is the API's |
 | Frees the delivery | No row of its own. The row "Delivery" reads "Free", with "with code {code}" under it (or "{count} boxes, free with code {code}"), and under the box rules the regular fee struck through before it |
 
-The row shows wherever the bill is printed: at the checkout, on the cart page of a customer (the code stays with the stored cart), and on the order ([orders](orders.md)). The lines keep their prices per pack; the API's line totals carry each line's share of the discount, and since 2026-12-26 a line the code reached shows that share in a pill with the code (`DiscountTag`, [the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)), on the cart page, at the checkout and on the order.
+The row shows wherever the bill is printed: at the checkout, on the cart page of a customer (the code stays with the stored cart), and on the order ([orders](orders.md)). The lines keep their prices per pack; the API's line totals carry each line's share of the discount, and since 2026-12-26 a line the code reached shows that share in a pill with the code (`DiscountTag`, [the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)), on the cart page and on the order. The lines of the checkout's summary carry no pill (owner, 2026-12-26, evening): the code and what it takes off stand in the box of the applied code and in the row "Discount code".
 
 ### When the order is placed
 

@@ -65,7 +65,7 @@ Under the delivery address, in the same section, stands the choice of [the billi
 
 | Order | Part | Content |
 | --- | --- | --- |
-| 1 | The lines | Per pack size: the picture with the quantity on its corner, the name with the size, the price per pack (a reduced one with the regular price struck through and the percent), the pill of an applied code with what it took off the line ([the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)), the line total. About five lines show; more scroll inside, with "Scroll to see more items" under the list until the customer scrolls |
+| 1 | The lines | Per pack size: the picture with the quantity on its corner, the name with the size, the price per pack (a reduced one with the regular price struck through and the percent), the line total. A line names no discount code (owner, 2026-12-26; [the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)): the code stands in rows 3 and 6. About five lines show; more scroll inside, with "Scroll to see more items" under the list until the customer scrolls |
 | 2 | Delivery estimate | "Delivery: …" with `delivery.estimate` of the settings; left out when there is none |
 | 3 | Discount code | "Add a discount code" opens the field ([discount codes](discount-codes.md)). A guest's code that is for some email addresses shows the step "Confirm your email address" here ([who a code is for](discount-codes.md#who-a-code-is-for)) |
 | 4 | Coins | For customers ([rewards](rewards.md)) |

@@ -8,7 +8,9 @@ import { formatMoney } from "@/lib/format/money";
  * The discount code on a product row, as the invoice and the emails draw
  * it (invoices.md 2, since 2026-12-26): a small pill with a green tint,
  * the code in bold capitals and beside it what it took off that row. The
- * same on the cart, the checkout and the page of an order.
+ * same on the cart and on the page of an order; the summary of the
+ * checkout shows none (owner, 2026-12-26): there the code stands once,
+ * in the rows of the bill.
  *
  * The amount is the row's share as the API states it
  * (`lines[].discountAmount`, `items[].discountAmount`): it is said here

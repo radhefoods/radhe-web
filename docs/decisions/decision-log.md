@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## No pill of a discount code on the lines of the checkout (2026-12-26, evening)
+
+The owner, with a screenshot of the checkout: "Remove the highlighted coupon code badges and individual coupon discount amounts displayed below each product in the checkout order summary." Only the checkout; "Do not remove these badges from invoices, emails or customer order details."
+
+| Decision | Reason |
+| --- | --- |
+| The lines of the checkout's summary show no `DiscountTag` | The owner's word. The code and its amount stay in the box of the applied code and in the row "Discount code" of the bill |
+| The cart page and the page of an order keep the pill | "Apply this change only to the checkout page"; the order's details are named as to stay |
+| Nothing else of a line changed: the price of a pack, the regular price struck through, the percent and the line total | "Preserve the original and discounted product prices"; no calculation, call or field changed. The line total is the API's `lineTotal`, which carries the line's share of the code |
+| No spacing was added | The pill stood in the wrapping row of the price; without it the line is name and price again, as before the same day's afternoon |
+
 ## The bill begins at the regular prices; the cookie banner asks; a visitor's cart is recorded with a yes to analytics; Link (2026-12-26)
 
 The brief of the backend (`docs/integration/prompts/retail-website-bill-consent-carts-payments.md` of the API's repository), five points, with the rule to change no calculation and no legal text and to invent no call or field. The backend's documents are copied into `docs/reference/backend/` (`cookie-consent.md`, `shopping-carts.md`, the changed sections of `store-api.md`, `invoices.md`, `payments-and-refunds.md`).
@@ -14,7 +25,7 @@ The brief of the backend (`docs/integration/prompts/retail-website-bill-consent-
 | From an API that does not send the fields yet, the first row is `totals.subtotal` and there is no row for reduced products | The shop and the API are deployed apart. The other choice was to keep the old sum for that case, which is the working-out the brief forbids. The rows still lead to the total; they begin at the reduced prices until the API is deployed |
 | The row is called "Product discount" · "Produktrabatt" | The brief's words. The words "included in prices" it asks to remove did not stand in the shop |
 | The code on a product row is one component, `DiscountTag`: a pill on `leaf-50` with the code in bold capitals and the amount of `discountAmount` | "The same on every page", as on the invoice and in the emails. The colours are the theme's leaf, no new colour |
-| The pill stands after the price of a pack on the cart page, with the price in the summary of the checkout, and after size and quantity on an order | Those are the places where each page says what a row costs; the row's own total was taken off the cart page on 2026-12-25 |
+| The pill stands after the price of a pack on the cart page, with the price in the summary of the checkout (taken out there the same evening, see above), and after size and quantity on an order | Those are the places where each page says what a row costs; the row's own total was taken off the cart page on 2026-12-25 |
 
 ### The cookie banner
 
