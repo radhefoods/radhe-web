@@ -32,6 +32,9 @@ export function HeaderBar({ children }: { children: ReactNode }) {
 
   return (
     <header
+      // The mark by which a row that stays in view under the header (the
+      // topics of the FAQ) finds it and measures its height.
+      data-shop-header=""
       data-scrolled={scrolled ? "" : undefined}
       className="group/header relative isolate z-40 md:sticky md:top-0"
     >

@@ -11,7 +11,7 @@ The first page of the shop for every visitor: the banners of the admin (or, whil
 | **API** | [Catalogue](../api/endpoints.md#catalogue), [Homepage sections](../api/endpoints.md#homepage-sections), [Banners](../api/endpoints.md#banners), [Settings](../api/endpoints.md#settings-and-legal-texts), [Order reviews](../api/endpoints.md#order-reviews) |
 | **State** | None of its own: the API, read on the server; the further cards of a row are kept in the row's component |
 | **Texts** | `home`, `reviews`, `product`, `site` |
-| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `e2e/homepage-sections.spec.ts`, `src/features/catalogue/home.test.ts`, `src/features/catalogue/homepage.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts`, `mocks/homepage.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `e2e/homepage-sections.spec.ts`, `src/features/catalogue/home.test.ts`, `src/features/catalogue/carousel-track.test.ts`, `src/features/catalogue/homepage.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts`, `mocks/homepage.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 7, 17 and 30), [homepage.md](../reference/backend/homepage.md), [banners.md](../reference/backend/banners.md), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
@@ -198,16 +198,18 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 
 **The carousel.**
 
+The fault of 2026-12-26 ("After manually switching banners two or three times, the carousel sometimes displays a blank area"): the jump from a copy back to its slide waited for the end of the glide, and a glide that a press cut short has no end. The track stayed on the copy, and the next swipe or the next step of the slideshow moved it one further, onto the empty ground behind the last picture, where it stayed. Now a track that is taken is first brought back among the slides, and no step can leave them.
+
 | What | How |
 | --- | --- |
 | Autoplay | Every 6 s; the dot of the shown slide fills meanwhile |
 | Autoplay waits | While the keyboard's focus is in it, a drag is under way or the tab is hidden. Not under a pointer that rests on it (owner, 2026-12-25: \"Hovering does not pause or reset the existing autoplay timer\"; it waited there until then), and not after a click with the mouse |
-| Autoplay stops for good | After the visitor swiped or pressed a dot (a way to stop moving content, WCAG 2.2.2) |
+| After a swipe or a dot | The slideshow goes on, and the six seconds begin anew, so the slide the visitor chose is not taken away a moment later (owner, 2026-12-26: \"Automatic rotation stops after manually navigating between banners\"; until then a swipe or a dot stopped it for good, as the way to stop moving content) |
 | Reduced motion | No autoplay; every change jumps |
-| Drag | The track follows the finger or the mouse; a drag of a fifth of the width or a quick flick turns the slide; a vertical movement scrolls the page instead; a drag never opens the banner's link |
-| Loop | Seamless: after the last slide the first follows, and the other way round |
+| Drag | The track follows the finger or the mouse; a drag of a fifth of the width or a quick flick turns the slide; a vertical movement scrolls the page instead; a drag never opens the banner's link. The track can be taken at any moment, in the middle of a glide too: it is read where it stands and carried on from there, and it comes to rest at most one slide from where it was taken |
+| Loop | Seamless: after the last slide the first follows, and the other way round. A copy of the last slide stands before the first and a copy of the first after the last; on a copy the track jumps, unseen, to the slide itself, when the glide ends or, should that end not be told, 780 ms after it began. Nothing moves the track past a copy (`src/features/catalogue/carousel-track.ts`) |
 | Screen reader | A region named "Offers and news", each slide a group "Slide 1 of 3", the dots buttons "Go to slide 1"; slides that are not shown cannot be reached |
-| Pictures | The first loads at once with high priority, the others lazily; the browser picks one of the API's three widths |
+| Pictures | The first loads at once with high priority. Once the page has loaded, the pictures of the shown slide's two neighbours are fetched ahead, so a slide never glides in without its picture; with more than three banners the others wait until the slideshow comes near them. The browser picks one of the API's three widths |
 
 **The rows.** Two cards and a sliver on phones, three from `sm`, four from `lg`, five from `xl`. A row snaps card by card, scrolls smoothly, follows a finger and bleeds into the page gutter. From `md` two round arrows ("Scroll back", "Scroll forward") move it by one card per press, so the number of cards in view stays as it is. They are hidden while everything fits and no further page exists, and each is dimmed at its end of the row. A turn asked for at the end while a page loads goes on when the cards arrive.
 
@@ -221,7 +223,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 - A logo per brand: the API has no brands as records, so a brand's tile shows a product of the brand. The tile shows no number of products.
 - A note that an external "See all" opens a new tab, and a different home page per customer, per device or per language beyond the titles.
 - An offers section, "How it works" steps or a newsletter band on the home page ("How it works" is a page of its own, see [Help and support](help-and-support.md); the news of the shop have a band in the footer of every page, with a field that takes an email address, see [Header, navigation and footer](header-navigation-footer.md#footer)).
-- Arrows or a pause button on the carousel: dots and swipe only.
+- Arrows or a pause button on the carousel: dots and swipe only. Since 2026-12-26 a swipe or a dot no longer stops the slideshow, so a visitor with a pointer has no way to stop it; it waits for the keyboard's focus and stands still for a visitor who asked for less motion.
 - Personal recommendations or "recently viewed": "Popular right now" is the same for everyone.
 - A popularity ranking of categories: the order is the admin's; the API knows none.
 
@@ -231,6 +233,7 @@ The page carries two blocks of structured data, `Organization` and `WebSite` wit
 | --- | --- |
 | `src/app/[locale]/(shop)/page.tsx` | The page: reads everything, decides hero and regions, metadata and structured data |
 | `src/components/home/hero-carousel.tsx` | The banner carousel: track, drag, dots, autoplay |
+| `src/features/catalogue/carousel-track.ts` | Where the track of the carousel stands and where it goes next: the step of the slideshow, the jump from a copy to its slide, taking the track in the middle of a glide, where it rests when let go, which pictures are fetched ahead |
 | `src/components/home/delivery-promise-card.tsx` | The ticket of the hero band |
 | `src/components/home/homepage-sections.tsx` | `HomepageSections`: one region per section of the admin, by its type and its layout |
 | `src/components/home/product-row.tsx` | `ProductRow` and `ProductRowItem`: the scrolling row with its arrows, shared with the product page and the cart. An arrow moves it by one card (`rowTurn`) |

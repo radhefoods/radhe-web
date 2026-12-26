@@ -101,9 +101,8 @@ The band of colour of the search ([features/search.md](../features/search.md)). 
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `prism-mint` | `#7ed6c4` | The rim of the dropdown (`prism-edge`); the start of the wash under a chosen entry |
-| `prism-sky` | `#8cc8ec` | The two rims |
-| `prism-lilac` | `#b0baf4` | The rim of the field; the mark under the letters typed (60 %); the end of the wash under a chosen entry; the circle behind the sign of "nothing found" |
+| `prism-mint` | `#7ed6c4` | The start of the wash under a chosen entry |
+| `prism-lilac` | `#b0baf4` | The mark under the letters typed (60 %); the end of the wash under a chosen entry; the circle behind the sign of "nothing found" |
 | `prism-teal` | `#1f9a80` | The magnifier of a search term |
 | `prism-blue` | `#3f84c8` | The icon of a category entry |
 | `prism-violet` | `#7d6bd6` | The tag of a brand in the dropdown; the outline of a chosen chip |
@@ -201,10 +200,11 @@ Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md)
 | Tailwind CSS v4 utilities in `className` | Loaded by `@import "tailwindcss"` in `src/app/globals.css` through `@tailwindcss/postcss`; there is no Tailwind config file, the theme is the `@theme` block |
 | One style sheet | `src/app/globals.css` is the only CSS file: no CSS modules, no styled components |
 | `cn` for conditions | `src/lib/cn.ts`: `clsx` joined by `tailwind-merge`, so a later class wins over an earlier one of the same kind; every component takes a `className` and passes it last |
-| Custom `@utility` classes for what repeats | The glass surfaces, the two rims of the search, `font-display`, `container-page`, `leaf-gradient`, `leaf-cover`, `hero-band`, `footer-horizon` (the ground of the footer), the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
+| Custom `@utility` classes for what repeats | The glass surfaces, `font-display`, `container-page`, `leaf-gradient`, `leaf-cover`, `hero-band`, `footer-horizon` (the ground of the footer), the scrollbars and the animated helpers; they take variants like any utility (`lg:glass`, `group-hover:leaf-gradient`) |
 | Class strings as constants | Where links or other elements share a look: `buttonStyles`, `controlStyles`, `fieldIcon`, `iconControl`, `countBadge`, `pill` / `pillIdle` / `pillActive`, `authLink` |
 | Inline `style` | Only for values computed at run time: the transform of the carousel, the width of a bar, an animation delay, the beat `--i` of a search entry, the place of the light on the search dropdown (`--lx`, `--ly`) |
 | Plain classes outside the layers | Two: `.headline-no-hyphens`, and the rule that hides `.cookie-notice` once it was read |
+| The hand over what can be pressed | One rule in the base layer of `src/app/globals.css`, not a class on every control (owner, 2026-12-26): `cursor: pointer` for links, buttons, the heads of folding sections (`summary`), selects, tick boxes and radio buttons with the labels around them, the buttons among the `input` types, and whatever plays such a part by its `role` (`button`, `link`, `tab`, `menuitem`, `option`, `switch`, `checkbox`, `radio`). A control that is switched off (`:disabled`, `aria-disabled="true"`) keeps the arrow, a field that takes text the text cursor. The rules are wrapped in `:where()`, so a class still wins: `cursor-not-allowed` on a dead filter, `cursor-grab` on the carousel, `cursor-text` on the code field. A new control needs no cursor class |
 | Class order | Sorted by `prettier-plugin-tailwindcss` |
 
 ## The styleguide page

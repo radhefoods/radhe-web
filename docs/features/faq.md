@@ -1,17 +1,17 @@
 # FAQ
 
-The questions customers ask most, with the answers of Radhe Foods, on one page for every visitor. The admin writes the questions, groups them and sets their order in the admin panel; the shop lists them, one topic at a time, and hands them all to search engines.
+The questions customers ask most, with the answers of Radhe Foods, on one page for every visitor. The admin writes the questions, groups them and sets their order in the admin panel; the shop lists them all on the one page, topic by topic under a row of topics that stays in view, and hands them all to search engines.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
 | **Since** | 2026-10-24 |
 | **Pages** | `/en/faq` · `/de/faq` |
-| **Code** | `src/app/[locale]/(shop)/faq/page.tsx`, `src/components/faq/faq-tabs.tsx`, `src/features/content/faq-tabs.ts`, `src/features/content/data.ts`, `src/components/legal/legal-text.tsx`, `src/components/ui/disclosure.tsx` |
+| **Code** | `src/app/[locale]/(shop)/faq/page.tsx`, `src/components/faq/faq-nav.tsx`, `src/components/faq/topic-icon.tsx`, `src/features/content/faq-nav.ts`, `src/features/content/data.ts`, `src/components/legal/legal-text.tsx`, `src/components/ui/disclosure.tsx` |
 | **API** | [FAQ](../api/endpoints.md#faq) |
-| **State** | The chosen topic, in the page alone (`FaqTabs`): the first when the page opens, not kept and not written into the address. Which answers are open is the browser's own state of the `details` elements |
+| **State** | The topic that is being read, in the page alone (`FaqNav`): worked out from where the page stands, not kept and not written into the address. Which answers are open is the browser's own state of the `details` elements |
 | **Texts** | `faq`; the name of a table's scroll box from `legal` |
-| **Tests** | `src/features/content/faq-tabs.test.ts` (which topic shows), `src/components/faq/faq-tabs.test.tsx` (the list of topics as the server sends it), `e2e/public.spec.ts` ("questions and answers"), `e2e/accessibility.spec.ts`, `src/lib/format/markdown.test.ts` |
+| **Tests** | `src/features/content/faq-nav.test.ts` (the picture of a topic, which topic is being read), `src/components/faq/faq-nav.test.tsx` (the row of topics as the server sends it), `e2e/public.spec.ts` ("questions and answers"), `e2e/accessibility.spec.ts`, `src/lib/format/markdown.test.ts` |
 | **Backend reference** | [reference/backend/faq.md](../reference/backend/faq.md), section 18 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 ## What the customer sees
@@ -19,12 +19,34 @@ The questions customers ask most, with the answers of Radhe Foods, on one page f
 The page is reached from the footer ("FAQ"). It is as wide as the content of every other page (`container-page`, which is nine tenths of a laptop screen) and set from its left edge, in line with the logo of the header (owner, 2026-12-25: the column of `max-w-3xl` it had left empty room on both sides):
 
 1. The heading "Questions and answers" and the intro "The questions we hear most, with our answers."
-2. The topics as a list under the small label "Topics": the admin's groups by their names, in the admin's order, the questions without a group last as "Other questions". A topic is its name on a hairline at its left and nothing around it; the piece of that line beside the chosen one is leaf and 2 px wide and its name is leaf, the others are `ink-muted` and show a grey piece under the pointer. From `lg` the list is a rail at the left of the page, 15 rem wide (16.5 rem from `xl`), one topic under the other; it stays in view under the header while the questions move. Below `lg` it lies over the questions in two columns, three from `sm`, so every topic is in sight and nothing moves sideways; a long name takes two lines.
-3. The questions of the chosen topic alone, as rows between hairlines: beside the rail under the name of the topic (24 px, `font-display`), on a narrower screen under the list. Each row is a question (`h2`) with a chevron; a tap folds the answer open. An answer is at most 60 rem wide.
+2. The topics as one row: the admin's groups by their names, in the admin's order, the questions without a group last as "Other questions". A topic is a small picture and its name (15 px, semibold, `ink-muted`, `ink` under the pointer) and nothing around it: no ground, no rim, no shadow. The topic that is being read has its picture and its name in leaf and a line of leaf of 2 px under it, which grows out of its middle. A row that is wider than the screen (a phone, a narrow laptop) moves sideways, by a finger or by itself, so that the marked topic stands in its middle; the page never moves sideways.
+3. Every topic with its questions, one topic under the other: the name of the topic (`h2`, 24 px, `font-display`) with its picture in leaf before it, then its questions as rows between hairlines. Each row is a question (`h3`) with a chevron; a tap folds the answer open. An answer is at most 60 rem wide.
 
-The owner had asked for a row of underlined tabs across the page on 2026-12-25 and did not like it when it was live ("I am not satisfied with the current FAQ category navigation design"); the list beside the questions took its place the same night.
+The row stays in view while the page moves: directly under the header where the header stays too (from `md`), at the top of the window on a phone, where the header leaves with the page. At rest it stands on the page; while it holds its place it stands on a pane of frosted white as wide as the window with a hairline at its foot, because the questions pass behind it. That pane is the only ground the row ever has.
 
-The first topic is chosen when the page opens, and every answer is closed. A topic that is chosen rises into its place (`animate-rise`). Questions that have no group at all (the API sends one group without a name) need no list of topics: they are listed under the intro. An answer is Markdown and is rendered by `LegalText` like a blog post: no HTML, headings stepped down one level, wide tables in their own scroll box (see [Blog](blog.md), "How the text is rendered and kept safe").
+A press on a topic glides the page to its questions, the name of the topic 20 px under the row, and marks the topic at once; the topics the page passes on its way are not marked one after the other. When the customer scrolls, the mark follows the reading: the topic whose section has last come up to the row.
+
+**The pictures.** The API sends a topic as a name and nothing else, so the picture comes from the name (`topicIcon`): the first of the shop's words that is found in it, in English or German, decides.
+
+| Picture | Words in the name |
+| --- | --- |
+| A bag | order, bestell, checkout, kasse, warenkorb |
+| A card | pay, invoice, billing, zahl, rechnung |
+| A van | deliver, shipping, shipment, liefer, versand, zustell |
+| An arrow that turns back | return, refund, complaint, withdraw, rückgabe, rücksend, retoure, reklamation, erstattung, widerruf, umtausch |
+| A box | product, produkt, availab, verfügbar, sortiment, assortment, quality, qualität |
+| A person | account, konto, login, password, passwort, anmeld, profil |
+| A headset | contact, kontakt, support, help, hilfe, service |
+| A gift | reward, coin, voucher, discount, coupon, gutschein, rabatt, prämie, treue, referral, empfehl |
+| An envelope | newsletter, email |
+| A shield | privacy, data protection, datenschutz, sicherheit |
+| A question mark | A name with none of these words, and "Other questions" |
+
+The seven topics of the live shop on 2026-12-26 (Orders, Payment, Delivery, Returns and complaints, Products and availability, Customer account, Contact; and their German names) each get a picture of their own. The pictures are from the icon set of the whole shop (`lucide-react`).
+
+**How it came to this.** The owner asked for a row of underlined tabs on 2026-12-25 and did not like it when it was live ("I am not satisfied with the current FAQ category navigation design"); a list at the left of the questions took its place the same night, one topic showing at a time. On 2026-12-26 the owner asked for the row again, in another form: "Replace the vertical topic sidebar with a horizontal navigation row above the FAQs. Display each topic with an appropriate icon and text. Display all FAQ categories and their questions below the navigation row on a single page. Make the topic navigation row sticky directly below the website header while scrolling. Automatically highlight the corresponding topic when the customer scrolls through its FAQ section." "Without unnecessary boxes, borders or shadows."
+
+Every answer is closed when the page opens. Questions that have no group at all (the API sends one group without a name) need no row of topics: they are listed under the intro, each an `h2`. An answer is Markdown and is rendered by `LegalText` like a blog post: no HTML, headings stepped down one level, wide tables in their own scroll box (see [Blog](blog.md), "How the text is rendered and kept safe").
 
 | State | What shows |
 | --- | --- |
@@ -39,11 +61,12 @@ There is no loading state: the page arrives complete from the server.
 | Case | What happens | Decided by |
 | --- | --- | --- |
 | Which groups and questions show, hidden groups, drafts, the order, the language fallback | Shown as sent | The API |
-| The topics | One tab per group the API sends, in its order; nothing is written into the code | The API |
-| The tab of the questions without a group | "Other questions": the group whose `name` is `null` | `src/app/[locale]/(shop)/faq/page.tsx` |
-| Which topic shows | The one the customer chose; else the one the address points into; else the first. A new address counts for more than an older choice | `selectedTab` in `src/features/content/faq-tabs.ts` |
+| The topics | One per group the API sends, in its order, by its name; no topic is written into the code | The API |
+| The topic of the questions without a group | "Other questions": the group whose `name` is `null` | `src/app/[locale]/(shop)/faq/page.tsx` |
+| The picture of a topic | From its name, see the table above | `topicIcon` in `src/features/content/faq-nav.ts` |
+| Which topic is marked | The last one whose section has come up to a line 32 px under the row; above the first section the first. At the foot of the page the last topic that is in the window at all, since a short last topic on a tall screen never comes up to the line. After a press the pressed topic, until the page is moved again | `topicInView` in `src/features/content/faq-nav.ts`, `FaqNav` |
 | The anchor of a question | `#faq-<id>` with the id of the API, so a link can point at one question | The page |
-| The anchor of a topic | `faq-group-<id>`, `faq-group-other` for the questions without a group: the id of its panel, as it was the id of its heading before the tabs. Its tab is `faq-tab-<id>` | `panelId`, `tabId` |
+| The anchor of a topic | `faq-group-<id>`, `faq-group-other` for the questions without a group: the id of its section, as it always was. Its heading is `faq-topic-<id>` | `topicId`, `topicTitleId` |
 | Search engines | `noindex, follow` while no question is published; the sitemap leaves the page out for the same case | The page, `src/app/sitemap.ts` |
 
 ### Structured data
@@ -61,7 +84,7 @@ Plain:      Yes, until we start preparing it. Open the order in your account and
             withdrawal instead.
 ```
 
-A folded answer is still in the HTML the server sends, and so are the questions and answers of the topics that are not chosen, so search engines read them all on the page as well.
+A folded answer is still in the HTML the server sends, so search engines read them all on the page as well.
 
 A link inside an answer is rendered with the address the admin typed. An address of the shop without a language (`/legal/withdrawal`) is sent to the visitor's language by the proxy (`src/proxy.ts`).
 
@@ -77,18 +100,22 @@ The page exports `revalidate = 300`: a change in the admin panel shows within fi
 
 ## Behaviour
 
-- The list of topics is `FaqTabs`, a component of the browser, with the roles of tabs: a `tablist` named by its label "Topics" and marked as vertical, each `tab` joined to its `tabpanel`. To the keyboard the list is one stop: Down and Right move to the next topic, Up and Left to the one before, around the ends, and choose as they go; Home and End reach the first and the last, Tab goes on to the questions. A tab is at least 44 px high and as wide as its column.
-- A topic that is not chosen is hidden by a class, not removed: its answers stay as they were left, open or shut, and are there again when the customer comes back to it.
+- The row of topics is `FaqNav`, a component of the browser: a navigation named "Topics" with one link per topic to its section (`#faq-group-<id>`); the topic that is being read carries `aria-current="location"`. Each link is at least 44 px high. To the keyboard the links are stops like any other; Enter on one moves the page to the topic and puts the focus on its name (which shows no outline, being nothing to press), so the next Tab goes into its questions.
+- Where the row holds its place is measured, not written down: the height of the header at that moment, as long as the header stays in view (`[data-shop-header]`, sticky from `md`); it follows the header when that draws together on a scrolled page. Until the script has measured, the row uses 114 px from `md`, the bar of wide screens on a scrolled page.
+- The mark is worked out from where the sections stand, once per frame while the page moves. During the glide after a press it waits on the pressed topic; a wheel or a finger on the page ends that wait.
+- With less motion asked for, a press jumps instead of gliding and the row moves sideways without gliding.
 - The accordion is the shared `Disclosure` with `look="row"`: a native `details`, so it opens without scripts and the summary is a button to assistive technology.
 - Several answers can be open at once; opening one does not close another.
 - The answer glides open where the browser can animate `details`; elsewhere it appears at once. See [Motion](../design-system/motion.md).
-- An address with `#faq-<id>` or `#faq-group-<id>` brings its topic to the front and scrolls to the question or the topic; the page does not open the question by itself. The browser reads the address only after the page has loaded, so for a moment the first topic shows.
-- With scripts switched off no tab can be chosen. A style inside a `noscript` then takes the list of topics away and shows every topic, each under its name, one below the other across the page.
+- An address with `#faq-<id>` or `#faq-group-<id>` is scrolled to by the browser itself, and stops clear of the row (`scroll-mt-20` on the sections and the questions); the page does not open the question by itself.
+- With scripts switched off the row is a list of links that jump to the topics; it still stays in view, without the mark that follows the reading.
 
 ## Not built
 
 - A search within the questions.
-- The chosen topic in the address: a click on a tab changes no address, so a reload shows the first topic again and a topic is shared by the anchor of the topic or of one of its questions.
+- The topic in the address: a press on a topic changes no address, so a topic is shared by its anchor (`#faq-group-<id>`) or by that of one of its questions.
+- A picture the admin chooses for a topic: the API sends a name only, so the picture follows the name.
+- A sign at the edge of a row that is wider than the screen (a fade, an arrow): the topic that is cut at the edge is the sign.
 - "Was this answer helpful?" and any other feedback on an answer.
 - A form to ask a new question. The ways to reach Radhe Foods are in [Help and support](help-and-support.md).
 - Opening the question an address points at.
@@ -98,9 +125,11 @@ The page exports `revalidate = 300`: a change in the admin panel shows within fi
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(shop)/faq/page.tsx` | The page: metadata, structured data, the groups as the tabs of `FaqTabs` with their questions rendered on the server |
-| `src/components/faq/faq-tabs.tsx` | `FaqTabs`: the list of topics and the panels, the keyboard, the address, the style for a browser without scripts |
-| `src/features/content/faq-tabs.ts` | Which topic shows (`selectedTab`, `tabOfHash`), the key the keyboard moves to (`tabAfterKey`), the ids (`panelId`, `tabId`) |
+| `src/app/[locale]/(shop)/faq/page.tsx` | The page: metadata, structured data, the row of topics and every group as a section with its questions, all rendered on the server |
+| `src/components/faq/faq-nav.tsx` | `FaqNav`: the row of topics, its place under the header, the mark that follows the reading, the glide after a press |
+| `src/components/faq/topic-icon.tsx` | `TopicIcon`: the drawing of each picture |
+| `src/features/content/faq-nav.ts` | The picture of a topic (`topicIcon`), which topic is being read (`topicInView`), the ids (`topicId`, `topicTitleId`) |
+| `src/components/shell/header-bar.tsx` | The header, which carries the mark the row measures (`data-shop-header`) |
 | `src/features/content/data.ts` | `getFaqs`: the read of the API with its caching |
 | `src/components/ui/disclosure.tsx` | The folding row |
 | `src/components/legal/legal-text.tsx` | The Markdown renderer of the answers |

@@ -365,6 +365,40 @@ test.describe("the shop at a glance", () => {
         carousel.getByRole("button", { name: "Go to slide 2" }),
       ).toHaveAttribute("aria-current", "true");
       await expect(page).toHaveURL(/\/en$/);
+      // After a dot and a swipe the slideshow goes on by itself (owner,
+      // 2026-12-26: it stopped for good until then).
+      const dot = () =>
+        carousel
+          .locator('button[aria-current="true"]')
+          .getAttribute("aria-label");
+      const chosen = await dot();
+      await expect.poll(dot, { timeout: 15_000 }).not.toBe(chosen);
+      // Swipes in quick succession, each cutting the glide of the one
+      // before short, across the end of the slides and on: the track
+      // never leaves its pictures (owner, 2026-12-26: after two or three
+      // of them the carousel showed an empty area).
+      const covered = () =>
+        carousel.evaluate((region) => {
+          const viewport = region.firstElementChild!;
+          const slides = [...viewport.firstElementChild!.children];
+          const window = viewport.getBoundingClientRect();
+          const left = slides[0].getBoundingClientRect().left;
+          const right = slides.at(-1)!.getBoundingClientRect().right;
+          return left <= window.left + 0.5 && right >= window.right - 0.5;
+        });
+      for (let turn = 0; turn < 7; turn += 1) {
+        await page.mouse.move(box.x + box.width * 0.7, y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * 0.5, y, { steps: 3 });
+        await page.mouse.move(box.x + box.width * 0.3, y, { steps: 3 });
+        await page.mouse.up();
+        expect(await covered(), `swipe ${turn + 1}`).toBe(true);
+      }
+      await expect(carousel.locator('button[aria-current="true"]')).toHaveCount(
+        1,
+      );
+      await expect.poll(covered).toBe(true);
+      await expect(page).toHaveURL(/\/en$/);
     }
   });
 

@@ -11,7 +11,17 @@ import {
   type FocusEvent,
   type MouseEvent,
   type PointerEvent,
+  type TransitionEvent,
 } from "react";
+import {
+  advanced,
+  grabbed,
+  nearShown,
+  released,
+  settled,
+  slideOf,
+  type Track,
+} from "@/features/catalogue/carousel-track";
 import { Link } from "@/i18n/navigation";
 import type { Banner } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
@@ -50,6 +60,11 @@ function subscribeVisibility(onChange: () => void): () => void {
   return () => document.removeEventListener("visibilitychange", onChange);
 }
 
+function subscribeLoaded(onChange: () => void): () => void {
+  window.addEventListener("load", onChange);
+  return () => window.removeEventListener("load", onChange);
+}
+
 /** How wide the carousel is shown: the whole width of the window. */
 const SIZES = "100vw";
 
@@ -62,10 +77,13 @@ const SIZES = "100vw";
 function Slide({
   banner,
   first,
+  ahead,
   label,
 }: {
   banner: Banner;
   first: boolean;
+  /** Fetch the picture now, before the slide is on its way into view. */
+  ahead: boolean;
   /** The name of the link when the picture has no words of its own. */
   label: string;
 }) {
@@ -85,9 +103,11 @@ function Slide({
         width={image.width}
         height={image.height}
         alt={image.alt ?? ""}
-        loading={first ? "eager" : "lazy"}
+        // A picture that waited for the slide to come into view was not
+        // there yet when it did: the slide glided in as empty ground.
+        loading={first || ahead ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
-        decoding="async"
+        decoding={first ? "async" : undefined}
         draggable={false}
         className="block size-full object-contain"
       />
@@ -130,14 +150,6 @@ function Slide({
   );
 }
 
-/** Where the track stands: at a slide, gliding or not, with the hand's offset. */
-interface Track {
-  /** -1 is the copy of the last slide before the first, `count` the copy of the first after the last. */
-  position: number;
-  /** Whether a change of position glides (transition) or jumps (none). */
-  glide: boolean;
-}
-
 /**
  * The hero of the home page (doc 17; owner, 2026-10-19: in the place of
  * the woven band): one slide per live banner, in the admin's order, each
@@ -149,16 +161,24 @@ interface Track {
  * a drag never counts as a click on the banner's link. The track loops
  * without a seam: a copy of the last slide stands before the first and
  * one of the first after the last, and the moment the track reaches a
- * copy it jumps, unseen, to the real slide. The dots turn it; the dot of
- * the shown slide fills up while the next one is on its way. It moves on
- * by itself every six seconds, also under a pointer that rests on it
- * (owner, 2026-12-25: it waited there before, and began its six seconds
- * anew when the pointer left), except while a drag is under way, while
- * something in it has the keyboard's focus, while the tab is hidden, or
- * when the visitor asked for less motion (then every change jumps). A
- * swipe or a dot stops it for good: that is the way to stop it. With one
- * slide there is nothing to turn. Not rendered at all when there is no
- * banner (the page decides).
+ * copy it jumps, unseen, to the real slide (`carousel-track.ts`). The
+ * dots turn it; the dot of the shown slide fills up while the next one is
+ * on its way. It moves on by itself every six seconds, also under a
+ * pointer that rests on it (owner, 2026-12-25: it waited there before,
+ * and began its six seconds anew when the pointer left) and after a swipe
+ * or a dot (owner, 2026-12-26: it stopped for good then), which begin the
+ * six seconds anew. It waits while a drag is under way, while something
+ * in it has the keyboard's focus, while the tab is hidden, or when the
+ * visitor asked for less motion (then every change jumps). With one slide
+ * there is nothing to turn. Not rendered at all when there is no banner
+ * (the page decides).
+ *
+ * The track can be taken at any moment, in the middle of a glide too: it
+ * is read where it stands, wrapped back among the real slides and carried
+ * on from there, and it settles at most one slide from where it was
+ * taken. Until 2026-12-26 a glide that was cut short by a press left the
+ * track on a copy, and the next step went past it, onto the empty ground
+ * behind the last picture.
  */
 export function HeroCarousel({
   banners,
@@ -171,6 +191,7 @@ export function HeroCarousel({
 }) {
   const count = banners.length;
   const viewport = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const [track, setTrack] = useState<Track>({ position: 0, glide: true });
   /** The hand's offset while dragging, in pixels. */
   const [dragPx, setDragPx] = useState(0);
@@ -179,15 +200,18 @@ export function HeroCarousel({
   // does not leave while the keyboard is on its link. A pointer that rests
   // on it is no reason to wait (owner, 2026-12-25).
   const [focused, setFocused] = useState(false);
-  // The visitor took the slides into their own hands (a swipe, a dot):
-  // from then on they stay where they were put (WCAG 2.2.2, a way to stop
-  // content that moves by itself).
-  const [stopped, setStopped] = useState(false);
+  // Counts the dots that were pressed: each one begins the six seconds
+  // anew, so a slide the visitor chose is not taken away a moment later.
+  const [restarts, setRestarts] = useState(0);
   const drag = useRef<{
     pointerId: number;
     startX: number;
     startY: number;
     startedAt: number;
+    /** The slide the hand took, and how far the track stood from it (px). */
+    position: number;
+    base: number;
+    width: number;
     moved: boolean;
     gaveUp: boolean;
   } | null>(null);
@@ -201,9 +225,18 @@ export function HeroCarousel({
     () => document.visibilityState === "visible",
     () => true,
   );
+  // The page has loaded: the pictures of the neighbouring slides may be
+  // fetched now, without standing in the way of the first one.
+  const loaded = useSyncExternalStore(
+    subscribeLoaded,
+    () => document.readyState === "complete",
+    () => false,
+  );
 
   /** The slide the dots name: the position brought back into the range. */
-  const index = count ? ((track.position % count) + count) % count : 0;
+  const index = slideOf(track.position, count);
+  /** The copies that make the loop seamless, only when there is a loop. */
+  const looped = count > 1;
 
   const glideTo = useCallback((position: number) => {
     setTrack({ position, glide: true });
@@ -211,13 +244,24 @@ export function HeroCarousel({
 
   // At a copy, jump to the real slide without anyone seeing it; the next
   // change glides again.
-  const settle = () => {
-    setTrack((current) => {
-      if (current.position === count) return { position: 0, glide: false };
-      if (current.position === -1) return { position: count - 1, glide: false };
-      return current;
-    });
+  const settle = useCallback(() => {
+    setTrack((current) => settled(current, count));
+  }, [count]);
+  const onGlideEnd = (event: TransitionEvent<HTMLDivElement>) => {
+    // The track's own glide, not a transition of something inside a slide.
+    if (event.target !== event.currentTarget) return;
+    if (event.propertyName !== "transform") return;
+    settle();
   };
+  // The end of a glide is not always told (a glide that was cut short, a
+  // tab that went to the background): a track left on a copy is brought
+  // back after the time a glide takes, whatever was told.
+  const onCopy = looped && (track.position < 0 || track.position >= count);
+  useEffect(() => {
+    if (!onCopy || dragging) return;
+    const timer = window.setTimeout(settle, GLIDE_MS + 80);
+    return () => window.clearTimeout(timer);
+  }, [onCopy, dragging, settle]);
   useEffect(() => {
     if (track.glide) return;
     const frame = window.requestAnimationFrame(() =>
@@ -226,20 +270,16 @@ export function HeroCarousel({
     return () => window.cancelAnimationFrame(frame);
   }, [track.glide]);
 
-  const playing =
-    count > 1 && !stopped && !focused && !dragging && !reducedMotion && visible;
+  const playing = looped && !focused && !dragging && !reducedMotion && visible;
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(
-      () =>
-        setTrack((current) => ({
-          position: current.position + 1,
-          glide: true,
-        })),
+      () => setTrack((current) => advanced(current, count)),
       AUTOPLAY_MS,
     );
     return () => window.clearInterval(timer);
-  }, [playing]);
+    // `restarts`: a dot that was pressed begins the six seconds anew.
+  }, [playing, count, restarts]);
 
   // --- The hand drags the track ------------------------------------------
 
@@ -247,18 +287,36 @@ export function HeroCarousel({
     if (count < 2 || (event.pointerType === "mouse" && event.button !== 0)) {
       return;
     }
+    // Wherever the track is on its way, it now follows the hand from
+    // there: read where it stands (at rest or in the middle of a glide),
+    // take the slide nearest to that place, and keep the distance to it.
+    const width = event.currentTarget.getBoundingClientRect().width;
+    const element = rail.current;
+    let taken = { position: index, offset: 0 };
+    if (element && width > 0) {
+      const { transform } = window.getComputedStyle(element);
+      const x =
+        transform && transform !== "none"
+          ? new DOMMatrixReadOnly(transform).m41
+          : -(track.position + 1) * width;
+      taken = grabbed(-x / width - 1, count);
+    }
+    const base = -taken.offset * width;
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startedAt: event.timeStamp,
+      position: taken.position,
+      base,
+      width,
       moved: false,
       gaveUp: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
-    // Wherever the track is on its way, it now follows the hand from here.
-    setTrack((current) => ({ ...current, glide: false }));
+    setDragPx(base);
+    setTrack({ position: taken.position, glide: false });
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -273,12 +331,16 @@ export function HeroCarousel({
         state.gaveUp = true;
         event.currentTarget.releasePointerCapture(event.pointerId);
         setDragging(false);
+        setDragPx(0);
         setTrack((current) => ({ ...current, glide: true }));
         return;
       }
       state.moved = true;
     }
-    setDragPx(dx);
+    // Never further than one slide to either side: beyond the copies
+    // there is no picture.
+    const reach = state.width || 1;
+    setDragPx(Math.max(-reach, Math.min(reach, state.base + dx)));
   };
 
   const endDrag = (event: PointerEvent<HTMLDivElement>) => {
@@ -290,23 +352,28 @@ export function HeroCarousel({
       element.releasePointerCapture(event.pointerId);
     }
     if (state.gaveUp) return;
-    const width = element.clientWidth || 1;
+    const width = state.width || 1;
     const dx = event.clientX - state.startX;
     const elapsed = Math.max(1, event.timeStamp - state.startedAt);
-    let step = 0;
+    let turn: -1 | 0 | 1 = 0;
     if (
       state.moved &&
       (Math.abs(dx) > width * TURN_SHARE ||
         Math.abs(dx) / elapsed > FLICK_PX_PER_MS)
     ) {
-      step = dx < 0 ? 1 : -1;
+      turn = dx < 0 ? 1 : -1;
     }
+    const offset = Math.max(-width, Math.min(width, state.base + dx));
+    const target = released(
+      state.position - offset / width,
+      state.position,
+      turn,
+    );
     setDragPx(0);
     setDragging(false);
-    setTrack((current) => ({ position: current.position + step, glide: true }));
+    setTrack({ position: target, glide: true });
     // A click that was really a drag must not open the banner's link.
     if (state.moved) {
-      setStopped(true);
       element.dataset.dragged = "";
       window.setTimeout(() => delete element.dataset.dragged, 0);
     }
@@ -330,8 +397,6 @@ export function HeroCarousel({
     }
   };
 
-  // The copies that make the loop seamless, only when there is a loop.
-  const looped = count > 1;
   const trackStyle: CSSProperties = {
     transform: `translate3d(calc(${-(track.position + (looped ? 1 : 0)) * 100}% + ${dragPx}px), 0, 0)`,
     transition:
@@ -356,6 +421,7 @@ export function HeroCarousel({
       <Slide
         banner={banner}
         first={!copy && position === 0}
+        ahead={loaded && nearShown(position, index, count)}
         label={labels.slides[position]}
       />
     </div>
@@ -384,7 +450,8 @@ export function HeroCarousel({
         )}
       >
         <div
-          onTransitionEnd={settle}
+          ref={rail}
+          onTransitionEnd={onGlideEnd}
           style={trackStyle}
           className="flex items-center will-change-transform"
         >
@@ -407,7 +474,7 @@ export function HeroCarousel({
                   aria-label={labels.goTo[position]}
                   aria-current={current ? "true" : undefined}
                   onClick={() => {
-                    setStopped(true);
+                    setRestarts((before) => before + 1);
                     glideTo(position);
                   }}
                   className="grid h-6 min-w-6 place-items-center px-0.5"
@@ -424,7 +491,9 @@ export function HeroCarousel({
                     {/* Fills up while the next slide is on its way. */}
                     {current && playing && (
                       <span
-                        key={track.position}
+                        // Anew for every slide and every dot pressed, not
+                        // for the unseen jump from a copy to its slide.
+                        key={`${index}:${restarts}`}
                         className="animate-dot-fill absolute inset-0 origin-left rounded-full bg-white"
                         style={{ animationDuration: `${AUTOPLAY_MS}ms` }}
                       />

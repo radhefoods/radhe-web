@@ -82,7 +82,9 @@ Only transforms and opacity move, so the leaves cost no layout. The cart control
 | 6 px | `DRAG_PX` | A pointer that moved this far is dragging, not clicking |
 | a fifth of the width, or 0.5 px per ms | `TURN_SHARE`, `FLICK_PX_PER_MS` | A drag this long or this quick turns the slide |
 
-Autoplay waits while the keyboard's focus is in the carousel (`:focus-visible`), during a drag and while the tab is hidden. A pointer that rests on it does not make it wait, and neither does the focus a click leaves behind (owner, 2026-12-25; until then it waited under the pointer, so a banner under a resting mouse never moved on). The timer is not started afresh when the pointer comes or goes. Once the visitor turned a slide themselves (a swipe or a dot) it stops for good. With reduced motion there is no autoplay and every change jumps.
+Autoplay waits while the keyboard's focus is in the carousel (`:focus-visible`), during a drag and while the tab is hidden. A pointer that rests on it does not make it wait, and neither does the focus a click leaves behind (owner, 2026-12-25; until then it waited under the pointer, so a banner under a resting mouse never moved on). The timer is not started afresh when the pointer comes or goes. After the visitor turned a slide themselves (a swipe or a dot) it goes on, with six seconds that begin anew (owner, 2026-12-26; until then it stopped for good). With reduced motion there is no autoplay and every change jumps.
+
+A glide can be cut short at any moment by a hand that takes the track: the track is read where it stands (the transform it has at that instant), brought back among the slides and carried on from there, so it never jumps under the hand and never leaves its pictures (`src/features/catalogue/carousel-track.ts`).
 
 ## Other timed behaviour
 

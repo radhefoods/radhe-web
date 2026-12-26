@@ -37,16 +37,16 @@ Three more are the glass of the header and of what hangs out of it. They are whi
 | `glass-bar` | `rgb(255 255 255 / 0.6)`, with a 300 ms transition of the background | `blur(26px) saturate(1.5)` | `--shadow-header` | `rgb(255 255 255 / 0.96)` |
 | `glass-menu` | `rgb(255 255 255 / 0.93)` | `blur(30px) saturate(1.6)` | `--shadow-menu` | `rgb(255 255 255 / 0.98)` |
 | `glass-pop` | `rgb(255 255 255 / 0.9)` | `blur(28px) saturate(1.6)` | `--shadow-pop` | `rgb(255 255 255 / 0.98)` |
+| `glass-pop-plain` | The same | The same | The fall alone, `0 32px 60px -24px rgb(23 33 27 / 0.5)`: no hairline around the pane, white or coloured (owner, 2026-12-26) | The same |
 
-Of the three only `glass-pop` sets `corner-shape: squircle`. Four utilities add light to a pane without being a surface themselves; each draws on a pseudo-element that takes no click:
+Of the four only `glass-pop` and `glass-pop-plain` set `corner-shape: squircle`. Two utilities add light to a pane without being a surface themselves; each draws on a pseudo-element that takes no click:
 
 | Utility | What it draws | For |
 | --- | --- | --- |
 | `glass-sheen` | A reflection across the pane: white at 60 % from the upper left, clear in the middle, a return of 24 % at the lower right (`::before`, under the content) | The head of the page "About us", the card of the "not found" page (until 2026-12-25 also the pane of the footer) |
 | `glass-light` | A round light of 340 px that follows the pointer: the pane sets `--lx` and `--ly` in pixels from its top left corner; until then the light rests near the upper left (`::before`, under the content) | The dropdown of the search |
-| `prism-edge` | A quieter rim of 1.5 px that catches two of the colours: white, mint, sky, white (`::after`, over the content). The rim takes the corners of its pane whole, the radius and the shape (`border-radius: inherit`, `corner-shape: inherit`): a pane of glass has squircle corners where the browser draws them, and a rim with round corners inside it showed as a second border at the corners (owner, 2026-12-20) | The dropdown of the search |
 
-The prism colours are in [README.md](README.md#prism-the-search-only).
+The dropdown of the search carried a third, `prism-edge`, a rim of 1.5 px in white, mint and sky, until 2026-12-26, when the owner had every line around that pane removed. The prism colours that are left are in [README.md](README.md#prism-the-search-only).
 
 The footer is not glass. Since 2026-12-25 it has no pane: it stands on a ground of leaf as wide as the window (`footer-horizon`: `linear-gradient(180deg, …)` from `leaf-50` without its strength at the footer's upper edge to `leaf-50` after `--horizon` (150 px; the footer sets 104 px below `md`) to `rgb(214 235 221)` at the foot of the page), so the canvas runs into it without an edge. Its round controls are clear white with a hairline of ink (`0 0 0 1px rgb(23 33 27 / 0.06)`), since a rim of white does not show on leaf. It is design F01 of the Footer lab, "Soft Horizon" ([Header, navigation and footer](../features/header-navigation-footer.md#footer)).
 
@@ -61,7 +61,8 @@ The footer is not glass. Since 2026-12-25 it has no pane: it stands on a ground 
 | `glass-leaf` | A leaf tint: a reached goal, a chosen tile | The styleguide only; no page of the shop uses it |
 | `glass-bar` | The bar of a header | The plate behind the header of the shop (`HeaderBar` in `src/components/shell/header-bar.tsx`), which turns to `bg-white/82` once the page is scrolled; the header of the plain frame (`src/app/[locale]/(plain)/layout.tsx`) |
 | `glass-menu` | What opens over the page and is full of links | The menus of the category bar (`src/components/shell/category-nav.tsx`) |
-| `glass-pop` | A panel that hangs from one control | The panel of the account (`src/components/shell/account-menu.tsx`), the dropdown of the search (`src/components/shell/search-form.tsx`) |
+| `glass-pop` | A panel that hangs from one control | The panel of the account (`src/components/shell/account-menu.tsx`) |
+| `glass-pop-plain` | The same without a line around it | The dropdown of the search (`src/components/shell/search-form.tsx`) |
 
 ### Glass written without the utilities
 

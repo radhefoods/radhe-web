@@ -2,6 +2,54 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The carousel goes on and never shows empty ground; the FAQ's topics as a row that stays in view; the hand over what can be pressed; no line around the search panel (2026-12-26)
+
+The owner's brief, four points with a screenshot each (the screenshots were not in `reference-images/`, so the work went by the words). "Automatic rotation stops after manually navigating between banners. After manually switching banners two or three times, the carousel sometimes displays a blank area. Investigate and fix the root cause." "Replace the vertical topic sidebar with a horizontal navigation row above the FAQs. Display each topic with an appropriate icon and text. Display all FAQ categories and their questions below the navigation row on a single page. Make the topic navigation row sticky directly below the website header while scrolling. Automatically highlight the corresponding topic when the customer scrolls through its FAQ section. When a customer manually selects a topic, smoothly scroll to its corresponding FAQ section. Keep all individual questions collapsed by default. … without unnecessary boxes, borders or shadows." "Several clickable elements throughout the webshop do not display a pointer cursor when hovered over. … Do not apply the pointer cursor to disabled controls, non-clickable elements or text input fields. Use centralized styling wherever possible." "Completely remove the unwanted coloured outline border surrounding the search results dropdown. Remove any decorative outline, gradient border or duplicated border effect."
+
+### The carousel
+
+| Decision | Reason |
+| --- | --- |
+| A swipe or a dot no longer stops the slideshow; it begins its six seconds anew | The owner's first point. The stop was there on purpose until now, as the way to stop content that moves by itself (WCAG 2.2.2), and reads as a fault to someone who expects a slideshow to go on. What is left of that: it waits while the keyboard's focus is in it and stands still under reduced motion. A visitor with a pointer has no way to stop it now, which is said in [features/home.md](../features/home.md) under "Not built" |
+| The cause of the empty area, and its cure | The jump from a copy of a slide back to the slide waited for the end of the glide (`transitionend`), and a glide that a press cuts short never ends. The track stayed on the copy; the next swipe or step moved it one further, where there is no picture, and it stayed there. Measured in a browser with the code of the day before: after the fourth quick swipe the carousel showed its empty ground and kept it. Now a track that is taken is read where it stands and brought back among the slides first (`grabbed`), a drag cannot go further than one slide (`released`, and the hand's offset is held to one width), a step from a copy goes back first (`advanced`), and a copy is left after the time of a glide whether its end was told or not |
+| The rules of the track are a module of their own with tests (`src/features/catalogue/carousel-track.ts`) | The fault was one of positions, which can be tested without a browser; the component keeps the pointer, the timers and the drawing |
+| The pictures of the two neighbours of the shown slide are fetched once the page has loaded; the others stay lazy | "Image loading" was named in the brief. A lazy picture inside a box that cuts what leaves it is fetched only when its slide comes into view, so a slide could glide in as empty ground on a slow connection. Not before the page has loaded, so the first banner is not slowed |
+| The glide's end is taken from the track alone | `transitionend` rises from the links inside the slides too; such an event in the middle of a glide onto a copy made the jump early |
+
+### The topics of the FAQ
+
+| Decision | Reason |
+| --- | --- |
+| A navigation of links, not tabs: every topic and its questions on the page, the row over them | The owner's second point. With every topic in sight there is nothing a tab would switch, and links to sections work without scripts |
+| A topic is a picture and its name, with nothing around it; the one that is being read is leaf with a line of leaf of 2 px under it | "Without unnecessary boxes, borders or shadows", and the owner's rule of 2026-12-25 that the chosen topic is marked by a green line, never by a box. The row of 2026-12-25 that did not please was a row of tabs on a hairline across the page that showed one topic; this one has no hairline at rest, pictures, and the whole FAQ under it. Whether the line under the topic is wanted is the owner's to say |
+| The pictures come from the names of the topics, by words in English and German, with a question mark for a name that tells nothing | "An appropriate icon", "retrieve all categories … dynamically from the existing API": the API sends a name and nothing else, and no topic may be written into the code. A picture the admin chooses would need a field of the API |
+| While it holds its place the row stands on a pane of frosted white as wide as the window, with one hairline at its foot; at rest there is no pane | The questions pass behind it, so it needs a ground then; the pane is the one box that is necessary |
+| Where it holds its place is the measured height of the header | "Directly below the website header": the header is 115 px on a scrolled wide screen, higher at its top and on a tablet, and gone on a phone, where the row holds the top of the window |
+| After a press the pressed topic stays marked until the page is moved again; at the foot of the page the last topic in the window is marked | A short last topic ("Contact", one question) cannot come up to the row on a tall screen, and would otherwise lose its mark the moment the glide ends, or never get one |
+| A press moves the focus to the name of the topic | The glide takes the place of the browser's jump, which would have moved the place the keyboard goes on from; the heading shows no outline, being nothing to press |
+| The address is not changed by a press | As before. A topic is shared by its anchor, which the browser scrolls to by itself |
+
+### The hand
+
+| Decision | Reason |
+| --- | --- |
+| One rule in the base layer of the style sheet, by element and by role, in `:where()` | "Use centralized styling wherever possible." A browser gives the hand to links alone; the shop's buttons, folding heads, selects and tick boxes had the arrow unless a class said otherwise (18 `cursor-pointer` classes were spread over the components, and many controls had none). `:where()` keeps the rule lighter than any class, so `cursor-not-allowed`, `cursor-grab` and `cursor-text` still win |
+| The label around a tick box or a radio button has the hand; the label of a text field has not | The first is the control's own surface. The second leads to a field that takes text, which the brief keeps out |
+| A switched-off control keeps the arrow | The brief. The buttons of `Button` go on to say `cursor-not-allowed` by their own class |
+| The `cursor-pointer` classes that were there stay | They say the same as the rule and do no harm; taking them out would have touched eighteen lines of components for no change on the screen |
+
+### The search panel
+
+| Decision | Reason |
+| --- | --- |
+| The rim of mint and sky (`prism-edge`) is gone, the utility and the token `prism-sky` with it | The owner's fourth point. It was the "Prism Edge" of the design the owner chose on 2026-11-30, made quieter on 2026-12-07 and fitted to the corners on 2026-12-20 |
+| The white hairline around the panel is gone too (`glass-pop-plain` in the place of `glass-pop`) | "Any decorative outline, gradient border or duplicated border effect": on the dimmed page the white line of `--shadow-pop` showed as an edge of its own. The panel of the account keeps `glass-pop` |
+| The leaf line of the focused search field stays | It is the focus of the field, set by the owner on 2026-12-24, and not around the dropdown |
+
+What did not fit the brief: "light and dark modes" (the shop has one look, light); the screenshots were not there to be read.
+
+Checked: [development/testing.md](../development/testing.md), the run of this day.
+
 ## The ways of paying come from the API (2026-12-25)
 
 The brief of the API's session (`radhe-api/docs/integration/prompts/retail-website-payment-methods.md`): since 2026-12-25 the API offers cards, Apple Pay, Google Pay, PayPal and Klarna on Stripe's payment page, as far as each is switched on in the Stripe account, and tells the shop which are offered now (`GET /v1/store/payment-methods`). "Show the marks and the texts of the ways of paying from that answer, everywhere the shop names them. The checkout flow, the redirect to Stripe and the payment page itself do not change." The feature is described in [features/payments.md](../features/payments.md#the-ways-of-paying), the marks in [design-system/icons-and-images.md](../design-system/icons-and-images.md#payment-marks).

@@ -590,41 +590,50 @@ test.describe("all categories", () => {
 });
 
 test.describe("questions and answers", () => {
-  test("lists the topics as tabs and the questions of the chosen one, with the answers folded", async ({
+  test("lists every topic with its questions under a row of topics, with the answers folded", async ({
     page,
   }) => {
     await page.goto("/en/faq");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Questions and answers",
     );
-    // The visible groups in the admin's order as a list of tabs beside
-    // the questions, the questions without a group last; the hidden
-    // "Wholesale" group and the draft stay out. The first topic is chosen
-    // (owner, 2026-12-25).
+    // The visible groups in the admin's order as a row of links over the
+    // questions, each with a picture, the questions without a group last;
+    // the hidden "Wholesale" group and the draft stay out. The first
+    // topic is marked while the page stands at its top (owner,
+    // 2026-12-26).
     const main = page.getByRole("main");
-    const tabs = main.getByRole("tablist", { name: "Topics" }).getByRole("tab");
-    await expect(tabs).toHaveText([
+    const row = main.getByRole("navigation", { name: "Topics" });
+    const topics = row.getByRole("link");
+    await expect(topics).toHaveText([
       "Orders",
       "Delivery",
       "Returns",
       "Other questions",
     ]);
-    await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
-    await expect(
-      main.locator('[role="tab"][aria-selected="true"]'),
-    ).toHaveCount(1);
-    // Every question is in the page; those of the chosen topic show, each
-    // folded, as a heading under the page's title.
+    await expect(row.locator("a svg")).toHaveCount(4);
+    await expect(topics.nth(0)).toHaveAttribute("aria-current", "location");
+    await expect(row.locator("a[aria-current]")).toHaveCount(1);
+    // Every topic stands on the page under its name, with its questions
+    // folded: a question is a heading under the name of its topic.
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+      "Orders",
+      "Delivery",
+      "Returns",
+      "Other questions",
+    ]);
     await expect(main.locator("details")).toHaveCount(7);
     await expect(main.locator("details[open]")).toHaveCount(0);
-    const panel = main.getByRole("tabpanel");
-    await expect(panel).toHaveCount(1);
-    await expect(panel).toHaveAccessibleName("Orders");
-    await expect(panel.getByRole("heading", { level: 2 })).toHaveText([
+    const orders = main.getByRole("region", { name: "Orders" });
+    await expect(orders.getByRole("heading", { level: 3 })).toHaveText([
       "Can I cancel my order?",
       "Can I track my order?",
     ]);
-    await expect(page.getByText("How long does delivery take?")).toBeHidden();
+    const delivery = main.getByRole("region", { name: "Delivery" });
+    await expect(delivery.getByRole("heading", { level: 3 })).toHaveText([
+      "How long does delivery take?",
+      "Do you deliver outside Germany?",
+    ]);
     await expect(page.getByText("Do you sell to restaurants?")).toHaveCount(0);
     await expect(page.getByText("Do you offer a subscription?")).toHaveCount(0);
     // The answer is Markdown, folded under its question with an anchor.
@@ -636,17 +645,15 @@ test.describe("questions and answers", () => {
     ).toHaveAttribute("href", "/legal/withdrawal");
     await expect(question.getByRole("emphasis")).toHaveText("Cancel order");
 
-    // Another topic: its questions alone, folded. Nothing scrolls the
-    // page sideways.
-    await tabs.nth(1).click();
-    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    await expect(panel).toHaveAccessibleName("Delivery");
-    await expect(panel.getByRole("heading", { level: 2 })).toHaveText([
-      "How long does delivery take?",
-      "Do you deliver outside Germany?",
-    ]);
-    await expect(panel.locator("details[open]")).toHaveCount(0);
-    await expect(question).toBeHidden();
+    // A press on a topic: the page moves to its questions, the topic is
+    // the one marked, and the keyboard goes on from its name. Nothing
+    // scrolls the page sideways.
+    await topics.nth(2).click();
+    await expect(topics.nth(2)).toHaveAttribute("aria-current", "location");
+    await expect(row.locator("a[aria-current]")).toHaveCount(1);
+    const returns = main.getByRole("region", { name: "Returns" });
+    await expect(returns.getByRole("heading", { level: 2 })).toBeFocused();
+    await expect(returns.getByRole("heading", { level: 2 })).toBeInViewport();
     expect(
       await page.evaluate(
         () =>
@@ -654,30 +661,20 @@ test.describe("questions and answers", () => {
           document.documentElement.clientWidth,
       ),
     ).toBe(0);
-    // The list is one stop of the keyboard: the arrows move along it and
-    // choose, End reaches the last topic, Tab goes on to the questions.
-    await tabs.nth(1).focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(tabs.nth(2)).toBeFocused();
-    await expect(panel).toHaveAccessibleName("Returns");
-    await page.keyboard.press("ArrowUp");
-    await expect(panel).toHaveAccessibleName("Delivery");
-    await page.keyboard.press("End");
-    await expect(panel).toHaveAccessibleName("Other questions");
-    await page.keyboard.press("ArrowRight");
-    await expect(tabs.nth(0)).toBeFocused();
-    await expect(panel).toHaveAccessibleName("Orders");
     await page.keyboard.press("Tab");
-    await expect(
-      panel.locator("summary").filter({ hasText: "Can I cancel my order?" }),
-    ).toBeFocused();
-    // The topic left with an open answer still has it open.
+    await expect(returns.locator("summary").first()).toBeFocused();
+    // The answer that was opened is still open; no other one is.
     await expect(question).toHaveAttribute("open", "");
+    await expect(main.locator("details[open]")).toHaveCount(1);
+    // The row stays in view while the page moves, and the mark follows
+    // the reading: back at the top it is the first topic again.
+    await expect(row).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(topics.nth(0)).toHaveAttribute("aria-current", "location");
 
-    // An address that points at a question brings its topic to the front.
+    // An address that points at a question brings it into view.
     await page.goto("/en/faq#faq-66f500000000000000000a07");
-    await expect(panel).toHaveAccessibleName("Returns");
-    await expect(page.getByText("Can I return food?")).toBeVisible();
+    await expect(page.getByText("Can I return food?")).toBeInViewport();
 
     // The structured data carries the answers of every topic as plain
     // words.
@@ -694,8 +691,8 @@ test.describe("questions and answers", () => {
     // German, with English where the German is missing.
     await page.goto("/de/faq");
     const themen = main
-      .getByRole("tablist", { name: "Themen" })
-      .getByRole("tab");
+      .getByRole("navigation", { name: "Themen" })
+      .getByRole("link");
     await expect(themen).toHaveText([
       "Bestellungen",
       "Lieferung",
@@ -703,9 +700,10 @@ test.describe("questions and answers", () => {
       "Weitere Fragen",
     ]);
     await themen.nth(3).click();
+    await expect(themen.nth(3)).toHaveAttribute("aria-current", "location");
     await expect(
       page.getByText("Do you have a shop in Frankfurt?"),
-    ).toBeVisible();
+    ).toBeInViewport();
   });
 });
 

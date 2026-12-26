@@ -114,7 +114,7 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | Element | On phones | Wider |
 | --- | --- | --- |
 | `Sheet` | From the bottom, at most `88dvh` high, with a grab handle | From the right, 26 rem wide, from `sm` |
-| The topics of the FAQ (`FaqTabs`) | Over the questions in two columns, a long name on two lines | Three columns from `sm`; from `lg` a rail of 15 rem at the left of the questions (16.5 rem from `xl`) that stays 24 px under the header, and the name of the chosen topic over its questions |
+| The topics of the FAQ (`FaqNav`) | One row that moves sideways, 28 px between two topics; it stays at the top of the window while the page moves, the header having left | From `md` it stays directly under the header; from `lg` 36 px between two topics. The seven topics of the live shop fit without moving from about 1280 px |
 | Filters | Two buttons ("Filters", "Sort") that open one sheet | A row of pills with panels, from `md` |
 | Cart line | Picture and texts in the first row; stepper, total and the two buttons share the second | One row, every column aligned across lines (`grid-cols-subgrid`), from `sm` |
 | Account navigation | A strip of words from edge to edge that scrolls sideways, "Sign out" at its end; it stays at the top of a phone's screen | A sidebar of 13.5 rem without a box, a hairline at its edge, with the customer's name, three groups and "Sign out", from `lg` |

@@ -54,7 +54,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | Feature | Status | Since | Note |
 | --- | --- | --- | --- |
 | [Blog](blog.md) | Implemented | 2026-10-24 | |
-| [FAQ](faq.md) | Implemented | 2026-10-24 | Since 2026-12-25 as wide as the page, the admin's groups as a list of topics (a rail beside the questions on a wide screen) and the questions of the chosen one |
+| [FAQ](faq.md) | Implemented | 2026-10-24 | Since 2026-12-25 as wide as the page; since 2026-12-26 every topic with its questions on the one page, under a row of topics with pictures that stays in view below the header and marks the topic that is being read |
 | [Legal pages](legal-pages.md) | Implemented | 2026-10 | The six pages from the admin panel since 2026-11-11; the cookie page from a file; since 2026-12-24 the legal guarantee and the accessibility statement from files, and "Withdraw from a contract", which prepares an email (a withdrawal sent and confirmed by the shop needs the API) |
 | [Email unsubscribe](email-unsubscribe.md) | Implemented | 2026-10 | |
 | [Error pages](error-pages.md) | Implemented | 2026-10 | The health route since 2026-11-21 |

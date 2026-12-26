@@ -1651,7 +1651,7 @@ export function SearchForm({
           onPointerDown={(event) => event.preventDefault()}
           onPointerMove={onPanelPointerMove}
           style={{ height: entered ? height : 0 }}
-          className="glass-pop glass-light prism-edge ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform,translate,scale] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 motion-reduce:transition-none"
+          className="glass-pop-plain glass-light ease-glass absolute inset-x-0 top-full z-50 mt-3 -translate-y-2 scale-[0.985] overflow-hidden rounded-3xl text-left opacity-0 transition-[height,opacity,transform,translate,scale] duration-[320ms] data-[state=open]:translate-y-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 motion-reduce:transition-none"
         >
           <div
             ref={measure}
