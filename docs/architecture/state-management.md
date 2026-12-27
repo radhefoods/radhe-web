@@ -88,6 +88,7 @@ A key carries the language where the answer holds translated text.
 | `["order-payment", NUMBER]`, `["guest-order-payment", NUMBER]` | The payment of an order; asked again every few seconds while a payment completes | At once | `src/features/orders/orders.ts` |
 | `["order-documents", NUMBER]`, `["guest-order-documents", NUMBER]` | The invoice and credit notes of an order; read again after a paid order is cancelled | 30 s | `src/features/orders/orders.ts` |
 | `["order-returns", NUMBER, locale]` | The returns of an order | 30 s; at once on the return page | `src/features/orders/orders.ts` |
+| `["order-withdrawals", NUMBER]` | The withdrawal period of an order and its declarations; replaced by the answer of a declaration | 30 s | `src/features/orders/orders.ts`, `src/components/account/order-withdrawal.tsx` |
 | `["issues", locale]`, `["issue", NUMBER, locale]`, `["order-issues", NUMBER, locale]` | Problem reports: all, one, those of an order | At once (those of an order: 30 s on the order page) | `src/features/issues/issues.ts` |
 | `["addresses"]` | The address book | 30 s | `src/features/orders/orders.ts` |
 | `["invoices"]` | The invoices, page by page | At once | `src/features/orders/orders.ts` |

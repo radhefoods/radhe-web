@@ -73,6 +73,7 @@ Under the delivery address, in the same section, stands the choice of [the billi
 | 6 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0 |
 | 7 | Alerts | Whatever stops or changed the order (the tables below) |
 | 8 | Consent | A checkbox: "I have read and accept the Terms and Conditions, and I have read the Privacy Policy.", the two names as links that open in a new tab |
+| 8a | News by email | Under the consent, parted from it by a hairline, and above "Buy now": the box for news (`MarketingConsentBox`, `id="checkout-news"`) with the admin's sentence, `marketingConsent.text` of the settings. Never ticked by default, never required: the order goes through with or without it. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
 | 9 | "Buy now" | With a lock; below `lg` it is in the pill at the foot of the screen instead |
 | 10 | The boxes of the order | For a bill priced by the box: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 11 | Payment marks | Visa, Mastercard, American Express, PayPal ([payments](payments.md)) |
@@ -134,9 +135,10 @@ The button itself is switched off while `bill.canOrder` is `false`, while the bi
 | `expectedTotal` | `totals.total` of the bill on the screen | The same, of the preview on the screen |
 | `consent` | `{ accepted: true, versions }` | The same |
 | `language` | The language of the page | The same |
+| `marketingOptIn` | `true`, only when the box for news is shown and ticked; left out otherwise | The same |
 | Header | `Idempotency-Key` | The same |
 
-`versions` are the versions of the legal texts the API marks with `requiresConsent` (the terms and the privacy policy), read from `GET /v1/store/legal` when the page opened (`consentVersions` in `src/lib/checkout/order-attempt.ts`). The API's optional `note` is never sent.
+`versions` are the versions of the legal texts the API marks with `requiresConsent` (the terms and the privacy policy), read from `GET /v1/store/legal` when the page opened (`consentVersions` in `src/lib/checkout/order-attempt.ts`). The API's optional `note` is never sent. `marketingOptIn` is added to the body that is sent and is no part of what the idempotency key is made of (`checkoutKey`), so ticking or unticking the box between two presses never makes a second order.
 
 Whether the total, the stock, the address, the code, the coins and the versions still hold is decided by the API ([store-api.md](../reference/backend/store-api.md), section 9).
 
@@ -185,13 +187,15 @@ the API answers { created, order, checkout: { url, expiresAt } }   (a guest also
   →  window.location.assign(checkout.url)
 ```
 
+When the answer says `newsletter.confirmationRequired: true` (a guest who ticked the box for news, on the call that created the order), the page remembers the order number for the tab (`rememberNewsletterConfirmation`, `sessionStorage`) before it leaves for the payment page. The guest order page then shows the notice "We sent you an email to confirm your newsletter subscription." · "Wir haben Ihnen eine E-Mail geschickt, mit der Sie Ihre Newsletter-Anmeldung bestätigen." A customer's yes counts at once and shows in the profile; nothing is said for it after the order.
+
 From there on: [payments.md](payments.md).
 
 ## Data and API
 
 | When | Call | Notes |
 | --- | --- | --- |
-| The page is rendered | `GET /v1/store/settings` on the server | The delivery estimate; the size of the placeholder; the delivery promise of the header |
+| The page is rendered | `GET /v1/store/settings` on the server | The delivery estimate; the size of the placeholder; the delivery promise of the header; the sentence of the box for news (`marketingConsent.text`) and whether the newsletter is offered |
 | The page is rendered | `GET /v1/store/categories` on the server | For the header: its category bar, its phone menu and the categories its search suggests |
 | The page opens | `GET /v1/store/me` | Who is here |
 | A customer | `GET /v1/store/cart`, `GET /v1/store/me/addresses`, `GET /v1/store/legal` | The bill and the legal versions are always asked afresh |
@@ -210,7 +214,7 @@ The emails about a guest order and the way back from the payment page lead to `/
 | The order is gone | "This order no longer exists.": "An order that was not paid is removed once it is given up." |
 | Another error | The error's text with a retry; the network, `429` and `502` to `504` are tried twice more first |
 
-The order itself is the page of an account's order (`OrderBody`, see [orders](orders.md)) without returns, problem reports and the review, and with a card "All your orders in one place" that leads to the sign-up. Opened with `?payment=success` for a paid order, the page empties the browser's cart.
+The order itself is the page of an account's order (`OrderBody`, see [orders](orders.md)) without returns, problem reports, the withdrawal button and the review, and with a card "All your orders in one place" that leads to the sign-up. Opened with `?payment=success` for a paid order, the page empties the browser's cart. After a checkout whose box for news was ticked it shows the notice about the confirmation email (above). A guest withdraws from the contract by the form of the footer ([legal pages](legal-pages.md#withdraw-from-a-contract)): the button on an order needs the session of an account.
 
 ## Behaviour
 

@@ -53,7 +53,7 @@ export async function PostCard({
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         {post.category && (
-          <p className="text-leaf-700 text-[0.6875rem] leading-4 font-bold tracking-[0.1em] uppercase">
+          <p className="text-leaf-700 text-[0.75rem] leading-4 font-bold tracking-[0.1em] uppercase">
             {post.category.name}
           </p>
         )}

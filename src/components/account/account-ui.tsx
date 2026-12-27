@@ -35,7 +35,7 @@ export const textLink =
 
 /** A small label in tracked capitals: "HOME", "YOUR CODE". */
 export const smallCaps =
-  "text-ink-subtle text-[0.6875rem] font-bold tracking-[0.08em] uppercase";
+  "text-ink-subtle text-[0.75rem] font-bold tracking-[0.08em] uppercase";
 
 /** A row that is one link: it lights up as a whole, a little past its text. */
 export const rowLink =

@@ -2,97 +2,145 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Announced } from "@/components/ui/announced";
 import { Button } from "@/components/ui/button";
 import { TextField, controlStyles } from "@/components/ui/field";
 import { checkEmail } from "@/features/auth/validation";
+import type { Locale } from "@/i18n/routing";
+import { api } from "@/lib/api/browser";
+import { useErrorText } from "@/lib/api/error-text";
+import { fieldProblems, isApiError, isUnexpectedError } from "@/lib/api/errors";
+import type { IsoDateTime } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/format/dates";
 
-interface Problems {
-  name?: string;
-  orderNumber?: string;
-  email?: string;
-}
+/** The fields of the form, by the names the API knows them by. */
+const FIELDS = ["name", "orderNumber", "email", "items"] as const;
+type Field = (typeof FIELDS)[number];
+type Problems = Partial<Record<Field, string>>;
+
+/** The lengths the API takes (doc 31). */
+const MAX = { name: 120, orderNumber: 40, email: 254, items: 2000 } as const;
 
 /**
- * The declaration of a withdrawal, written out from four fields and handed
- * to the customer's own email program, addressed to the shop
- * (owner, 2026-12-24). The shop's API has no route that takes a
- * withdrawal, so nothing is sent from this page: the email the customer
- * sends is the declaration, and the page says so before the button is
- * pressed. Where no email program opens, the text stands on the page for
- * the customer to send from their mailbox (the button that copied it left
- * with the owner's brief of 2026-12-24, evening).
+ * The declaration of a withdrawal from a contract (doc 31,
+ * `docs/reference/backend/withdrawals.md`): name, order number, email
+ * address and, if the customer likes, which goods. The button sends it to
+ * the API, which keeps it with the time of its arrival and confirms the
+ * receipt by email at once. There is no field for a reason, and none may
+ * be asked for.
  *
- * @param to the shop's address, from the settings of the admin panel
+ * A `201` says the same whether or not an order was found, so the page
+ * says the same every time: received at this moment, and a confirmation
+ * with a link to the status is on its way. Any failure says plainly that
+ * the declaration was **not** received, and the form keeps every word
+ * that was typed: the fields are the browser's own and are never reset.
+ *
+ * Until 2026-12-26 the form opened the customer's email program instead;
+ * the API had no route for it then.
  */
-export function WithdrawForm({ to }: { to: string }) {
+export function WithdrawForm() {
   const t = useTranslations("withdraw");
-  const locale = useLocale();
+  const tErrors = useTranslations("errors");
+  const errorText = useErrorText();
+  const locale = useLocale() as Locale;
   const form = useRef<HTMLFormElement>(null);
   const [problems, setProblems] = useState<Problems>({});
-  /** The text that was handed to the email program, once it was. */
-  const [sent, setSent] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  /** The moment the API received the declaration, once it has. */
+  const [receivedAt, setReceivedAt] = useState<IsoDateTime | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
 
-  /** The fields as they stand, or `null` and the problems are shown. */
-  function read() {
-    if (!form.current) return null;
+  /** Shows the problems and puts the cursor into the first field with one. */
+  function show(found: Problems): boolean {
+    setProblems(found);
+    const first = FIELDS.find((field) => found[field]);
+    if (!first) return false;
+    form.current
+      ?.querySelector<HTMLElement>(
+        `[name="${first === "items" ? "goods" : first}"]`,
+      )
+      ?.focus();
+    return true;
+  }
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    if (!form.current || busy) return;
     const data = new FormData(form.current);
     const value = (name: string) => String(data.get(name) ?? "").trim();
     const name = value("name");
     const orderNumber = value("orderNumber");
     const email = value("email");
-    const found: Problems = {
-      ...(name === "" && { name: t("nameMissing") }),
-      ...(orderNumber === "" && { orderNumber: t("orderNumberMissing") }),
-      ...(checkEmail(email) !== null && { email: t("emailInvalid") }),
-    };
-    setProblems(found);
-    const first = (["name", "orderNumber", "email"] as const).find(
-      (field) => found[field],
-    );
-    if (first) {
-      form.current
-        .querySelector<HTMLInputElement>(`[name="${first}"]`)
-        ?.focus();
-      return null;
+    const items = value("goods");
+    setFailure(null);
+    if (
+      show({
+        ...(name === "" && { name: t("nameMissing") }),
+        ...(orderNumber === "" && { orderNumber: t("orderNumberMissing") }),
+        ...(checkEmail(email) !== null && { email: t("emailInvalid") }),
+      })
+    ) {
+      return;
     }
-    const today = new Intl.DateTimeFormat(locale, {
-      dateStyle: "long",
-    }).format(new Date());
-    const text = [
-      t("statement"),
-      "",
-      t("lineOrder", { value: orderNumber }),
-      t("lineGoods", { value: value("goods") || t("wholeOrder") }),
-      t("lineName", { value: name }),
-      t("lineEmail", { value: email }),
-      t("lineDate", { value: today }),
-    ].join("\n");
-    return { subject: t("subject", { orderNumber }), text };
+    setBusy(true);
+    try {
+      const answer = await api.declareWithdrawal({
+        name,
+        orderNumber,
+        email,
+        ...(items !== "" && { items }),
+        locale,
+      });
+      setReceivedAt(answer.receivedAt);
+    } catch (caught) {
+      setFailure(caught);
+      // A field the API refused is marked where it stands, and takes the
+      // cursor; the message above the button says what happened.
+      const refused = fieldProblems(caught);
+      show({
+        ...(refused.name && { name: t("nameTooLong") }),
+        ...(refused.orderNumber && { orderNumber: t("orderNumberTooLong") }),
+        ...(refused.email && { email: t("emailInvalid") }),
+        ...(refused.items && { items: t("goodsTooLong") }),
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function send(event: FormEvent) {
-    event.preventDefault();
-    const withdrawal = read();
-    if (!withdrawal) return;
-    setSent(withdrawal.text);
-    // In this tab: the email program takes the address, the page stays.
-    window.open(
-      `mailto:${to}?subject=${encodeURIComponent(
-        withdrawal.subject,
-      )}&body=${encodeURIComponent(withdrawal.text)}`,
-      "_self",
+  if (receivedAt !== null) {
+    return (
+      // Takes the focus, so the receipt is read and the keyboard goes on
+      // from it: the form it answers is gone.
+      <Announced>
+        <Alert tone="good">
+          <p data-withdrawal-received>
+            {t("received", { date: formatDateTime(receivedAt, locale) })}
+          </p>
+        </Alert>
+      </Announced>
     );
   }
+
+  const requestId = isApiError(failure) ? failure.requestId : null;
 
   return (
-    <form ref={form} noValidate onSubmit={send} className="grid gap-5">
+    <form
+      ref={form}
+      method="post"
+      noValidate
+      onSubmit={send}
+      className="grid gap-5"
+    >
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           id="withdraw-name"
           name="name"
           label={t("name")}
           autoComplete="name"
-          maxLength={120}
+          maxLength={MAX.name}
           error={problems.name}
         />
         <TextField
@@ -102,7 +150,7 @@ export function WithdrawForm({ to }: { to: string }) {
           hint={t("orderNumberHint")}
           autoComplete="off"
           autoCapitalize="characters"
-          maxLength={40}
+          maxLength={MAX.orderNumber}
           error={problems.orderNumber}
         />
       </div>
@@ -113,7 +161,7 @@ export function WithdrawForm({ to }: { to: string }) {
         label={t("email")}
         autoComplete="email"
         inputMode="email"
-        maxLength={254}
+        maxLength={MAX.email}
         error={problems.email}
       />
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -124,46 +172,59 @@ export function WithdrawForm({ to }: { to: string }) {
           id="withdraw-goods"
           name="goods"
           rows={3}
-          maxLength={1000}
-          aria-describedby="withdraw-goods-hint"
+          maxLength={MAX.items}
+          aria-invalid={problems.items ? true : undefined}
+          aria-describedby={cn(
+            "withdraw-goods-hint",
+            problems.items && "withdraw-goods-error",
+          )}
           className={`${controlStyles} py-3`}
         />
         <p id="withdraw-goods-hint" className="text-ink-muted text-sm">
           {t("goodsHint")}
         </p>
+        {problems.items && (
+          <p
+            id="withdraw-goods-error"
+            role="alert"
+            className="text-sm font-semibold text-red-800"
+          >
+            {problems.items}
+          </p>
+        )}
+      </div>
+
+      {/* Always in the tree, so that its text is read when it comes. A
+          failure is said at once, and in words: not received. */}
+      <div role="alert" className="empty:hidden">
+        {failure !== null && (
+          // The look of a bad `Alert`, without a second live region.
+          <div
+            data-withdrawal-failed
+            className="space-y-1 rounded-lg bg-red-50/90 px-4 py-3.5 text-[0.9375rem] text-red-800 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] ring-1 ring-red-600/20"
+          >
+            <p className="font-bold">{t("notReceivedTitle")}</p>
+            <p>{t("notReceivedText")}</p>
+            <p>{errorText(failure)}</p>
+            {requestId && isUnexpectedError(failure) && (
+              <p className="text-sm break-all">
+                {tErrors("reference", { requestId })}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-3">
         <Button
           type="submit"
           size="lg"
+          loading={busy}
           className="w-full sm:w-auto sm:justify-self-start"
         >
           {t("submit")}
         </Button>
-        <p className="text-ink-muted text-sm">{t("mailNote", { email: to })}</p>
-      </div>
-
-      {/* Always in the tree, so that its text is announced when it comes. */}
-      <div role="status" aria-live="polite" className="grid gap-3 empty:hidden">
-        {sent !== null && (
-          <>
-            {/* The look of a good `Alert`, without a second live region. */}
-            <p className="bg-leaf-50/85 text-leaf-700 ring-leaf-600/15 rounded-lg px-4 py-3.5 text-[0.9375rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] ring-1">
-              {t("opened", { email: to })}
-            </p>
-            <div className="grid gap-1.5">
-              <p className="text-sm font-semibold">{t("textTitle")}</p>
-              <p
-                id="withdraw-text"
-                // One tap marks the whole text, for a copy by hand.
-                className="text-ink ring-ink/8 rounded-lg bg-white/70 px-4 py-3.5 text-[0.9375rem] whitespace-pre-line ring-1 select-all"
-              >
-                {sent}
-              </p>
-            </div>
-          </>
-        )}
+        <p className="text-ink-muted text-sm">{t("sendNote")}</p>
       </div>
     </form>
   );

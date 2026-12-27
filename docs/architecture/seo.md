@@ -68,7 +68,7 @@ Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the pro
 | FAQ | `src/app/[locale]/(shop)/faq/page.tsx` | `faq.title` | `faq.metaDescription` | – |
 | Reviews | `src/app/[locale]/(shop)/reviews/page.tsx` | `reviews.publicTitle` | `reviews.metaDescription` | – |
 | How it works; Delivery and payment | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | `help.howItWorks.title`; `help.delivery.title` | Their `metaDescription` | – |
-| The six legal pages of the API | `legalMetadata` in `src/components/legal/legal-document-page.tsx` | The admin's `seo.title`, else the title of the text | The admin's `seo.description`, else `legal.descriptions` by type | Title, description, `og:url` |
+| The eight legal pages of the API | `legalMetadata` in `src/components/legal/legal-document-page.tsx` | The admin's `seo.title`, else the title of the text | The admin's `seo.description`, else `legal.descriptions` by type | Title, description, `og:url`. An earlier version (`?version=N`, `isCurrent: false`) says `noindex` and keeps the canonical address of the page |
 | Cookie page, and the legal notice and right of withdrawal while unpublished | `staticLegalMetadata` in `src/components/legal/static-legal-page.tsx` | `staticLegal` by name | The layout's | – |
 | Legal guarantee; accessibility statement | `staticLegalMetadata` | `staticLegal` by name | `staticLegal.descriptions` by name | – |
 | About us | `src/app/[locale]/(shop)/about-us/page.tsx` | `about.title` | `about.metaDescription` | – |

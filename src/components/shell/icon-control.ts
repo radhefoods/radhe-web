@@ -12,4 +12,4 @@ export const iconControl =
  * the icon by a ring of white.
  */
 export const countBadge =
-  "bg-leaf-600 pointer-events-none absolute top-px right-0 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-[0.3125rem] text-[0.6875rem] leading-none font-bold text-white tabular-nums shadow-[0_0_0_2px_rgb(255_255_255/0.92)]";
+  "bg-leaf-600 pointer-events-none absolute top-px right-0 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-[0.3125rem] text-[0.75rem] leading-none font-bold text-white tabular-nums shadow-[0_0_0_2px_rgb(255_255_255/0.92)]";

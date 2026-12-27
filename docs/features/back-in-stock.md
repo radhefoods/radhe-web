@@ -29,8 +29,7 @@ Under the buying row, where the pill of the reason stands in the place of the nu
 | Nothing asked | The button "Notify me" with a bell, full width, in the secondary look; under it "Email me when this product is back in stock." |
 | A visitor tapped it | In the button's place: "Email me when this product is back in stock.", the field "Email address" (it has the focus), the box "I agree to receive one email when this product is available again.", the button "Notify me" and "Not now", which closes the form |
 | The form is sent without a valid address, or without the tick | "Please enter a valid email address." under the field, or "Please tick the box, so that we may email you." under the box; the focus goes to the first of them. Nothing is sent |
-| The visitor's request was taken, and the shop asks for a confirmation | A green message "Almost done": "Please confirm your address with the link we emailed you." |
-| The visitor's request was taken, and the shop asks for none | A green message "We will email you when it is back." |
+| The visitor's request was taken | A green message "Almost done": "Please check your inbox and confirm your address." · "Bitte sehen Sie in Ihr Postfach und bestätigen Sie Ihre Adresse." A visitor always confirms by the link of an email (since 2026-12-26; the admin's switch `guestConfirmation` is no longer read, and the shop has no branch any more that says a visitor is registered at once) |
 | A signed-in customer tapped it, or waits already | A green pill "We will notify you" with a ringing bell and "Cancel"; under it "We will email you at anna@example.com when it is back." No form |
 | The customer cancelled | The button "Notify me" again; under it "You will not be notified about this product." |
 | A call is on its way | The button shows that it is busy and keeps its size |
@@ -79,8 +78,9 @@ Measured in the browser on 2026-11-30: the English pill is 108 px wide, the Germ
 | Confirmed, also when the link was used before | The green message "Confirmed": "We will email you at gi\*\*\*@example.com when it is back." (the API hides most of the address), the button "Continue shopping" (to all products) and "Cancel this notification" |
 | "Cancel this notification" was pressed | As after the unsubscribe link, below |
 | The email about the pack size went out before the link was used | "Already sent": "We have already emailed you about this product. Please look in your inbox." |
-| The request was cancelled or has lapsed | "This notification has ended": "It was cancelled or has lapsed. You can ask again on the page of the product." |
-| The link is not genuine, its request is gone, or the address has no token | "This link is no longer valid." with "It may have expired, or it was not copied in full. You can ask again on the page of the product." and "Continue shopping" |
+| The request was cancelled or has lapsed (an answer of an API of before 2026-12-26) | "This notification has ended": "It was cancelled or has lapsed. You can ask again on the page of the product." |
+| `404 STOCK_ALERT_TOKEN_INVALID`: the link is not genuine, or its request is gone (answered, taken back, never confirmed within 7 days, or deleted after twelve months) | A notice, not an error: "This request no longer exists." with "It was answered already, cancelled, or it has lapsed. You can ask again on the page of the product." and "Continue shopping" |
+| The address has no token, or the token is cut short (`400`) | "This link is no longer valid." with "It was not copied in full. Please open the link from our email again." and "Continue shopping" |
 | Any other failure | The error's sentence with "Try again" |
 
 ### The page of the unsubscribe link
@@ -93,7 +93,7 @@ Measured in the browser on 2026-11-30: the English pill is 108 px wide, the Germ
 | The button was pressed | The green message "Cancelled": "You will not be notified about this product." and "Continue shopping" |
 | The address still waits for other pack sizes | Also "You are still waiting for 2 other products." and the button "Cancel all my notifications (2)" |
 | "Cancel all" was pressed | "All your notifications are cancelled." |
-| The link is not genuine, or the address has no token | "This link is no longer valid.", as above |
+| `404 STOCK_ALERT_TOKEN_INVALID`; no token or a token cut short | "This request no longer exists."; "This link is no longer valid.", both as above. The link of the email "back in stock" and the one the confirmation page keeps carry their request, so they still answer after the request is deleted |
 
 Neither page names the product: the API tells the pages its id only ([Not built](#not-built)).
 
@@ -114,7 +114,7 @@ An entry "Notifications" in the group "Your details" of the account's navigation
 
 While the shop does not offer the emails, the page is the shop's "not found" page, with that title. Like every page of the account it is put on the screen by the browser once the account's frame knows who is here: the address answers `200` with `noindex`, a visitor is sent to the sign-in first, and a signed-in customer reads "Page not found".
 
-A request ends by itself when its email went out, so the list holds what is still open. Cancelling removes the card at once, by "Cancel" or by the pill of the card.
+A request is deleted when its email went out, when it is taken back and after twelve months (since 2026-12-26), so the list holds what is still open. Cancelling removes the card at once, by "Cancel" or by the pill of the card: the API answers the request once more with `status: "cancelled"`, a repeated cancel answers `404 STOCK_ALERT_NOT_FOUND`, and the shop treats both as cancelled and reads the list again (`forgetStockAlert` in `src/features/stock-alerts/list-cache.ts` takes the request out of the cached list and invalidates it). A pack size that is no longer in the list simply shows "Notify me" again.
 
 ## Rules
 
@@ -150,8 +150,9 @@ A request ends by itself when its email went out, so the list holds what is stil
 | `409 STOCK_ALERT_LIMIT_REACHED` without it | "You are waiting for the maximum number of products." |
 | `403 CUSTOMER_BLOCKED` | "This account is blocked. Please contact Radhe." |
 | `429`, no connection, anything else | The sentence of the error; the control stays, so the tap can be repeated |
-| `404 STOCK_ALERT_TOKEN_INVALID` on a link page, and `400 VALIDATION_FAILED` there (a token cut short) | "This link is no longer valid." |
-| `404 STOCK_ALERT_NOT_FOUND` on cancelling | Treated as cancelled: the request is gone either way |
+| `404 STOCK_ALERT_TOKEN_INVALID` on a link page | "This request no longer exists.", as a notice |
+| `400 VALIDATION_FAILED` on a link page (a token cut short) | "This link is no longer valid." |
+| `404 STOCK_ALERT_NOT_FOUND` on cancelling | Treated as cancelled: the request is gone either way. The list is read again |
 
 ## Data and API
 

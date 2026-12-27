@@ -96,7 +96,7 @@ export default async function BlogCategoryPage({
     <div className="container-page space-y-5 py-6 sm:py-8">
       <LocaleAlternates hrefs={hrefsOf(category.alternates)} />
       <header className="space-y-1.5">
-        <p className="text-leaf-700 text-[0.6875rem] font-bold tracking-[0.1em] uppercase">
+        <p className="text-leaf-700 text-[0.75rem] font-bold tracking-[0.1em] uppercase">
           {t("title")}
         </p>
         <h1 className="font-display text-ink text-3xl sm:text-4xl">

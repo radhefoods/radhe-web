@@ -13,10 +13,10 @@ import { alternates, sameHref } from "@/lib/seo/alternates";
 import { legalCard, legalPage } from "./legal-frame";
 import { LegalText, PLACEHOLDER } from "./legal-text";
 
-// Legal texts of the shop's own files: the cookie page, the legal
-// guarantee and the accessibility statement, and the legal notice
-// (Impressum) and the right of withdrawal for as long as the admin has
-// published no text for them in the panel (`LegalDocumentPage`). They
+// Legal texts of the shop's own files: the cookie page, and the legal
+// notice (Impressum), the right of withdrawal, the legal guarantee and
+// the accessibility statement for as long as the admin has published no
+// text for them in the panel (`LegalDocumentPage`). They
 // live as Markdown files in `content/legal/<name>.<language>.md`. Parts
 // still to be filled in are written as `[[placeholder]]` and shown marked.
 // A text may name the ways to reach the shop as `{{email}}`, `{{phone}}`,
@@ -98,7 +98,9 @@ export async function StaticLegalPage({
             {t("templateText")}
           </Alert>
         )}
-        <LegalText tableLabel={tLegal("table")}>{text}</LegalText>
+        <LegalText tableLabel={tLegal("table")} noFirstLevel>
+          {text}
+        </LegalText>
       </div>
     </article>
   );

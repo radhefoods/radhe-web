@@ -154,6 +154,7 @@ import {
   type ReviewRecord,
   type SessionRecord,
   type WishlistListRecord,
+  type WithdrawalRecord,
 } from "./state.ts";
 import {
   bannerSvg,
@@ -551,7 +552,18 @@ route("POST", "/v1/store/auth/signup", (ctx) => {
     "password",
     "locale",
     "referralCode",
+    "marketingOptIn",
   ]);
+  // The optional box "news and offers by email" (doc 29).
+  if (
+    body.marketingOptIn !== undefined &&
+    typeof body.marketingOptIn !== "boolean"
+  ) {
+    throw validationFailed(
+      "marketingOptIn",
+      "marketingOptIn must be a boolean value",
+    );
+  }
   const firstName = nameOf(body, "firstName");
   const lastName = nameOf(body, "lastName");
   const email = emailOf(body.email);
@@ -586,6 +598,7 @@ route("POST", "/v1/store/auth/signup", (ctx) => {
     locale,
     passwordHash: hashPassword(password),
     referralCode: (body.referralCode as string | undefined) ?? null,
+    marketingOptIn: body.marketingOptIn === true,
     code,
     expiresAt: now + SIGNUP_CODE_TTL_MS,
     attemptsLeft: SIGNUP_ATTEMPTS,
@@ -626,6 +639,18 @@ route("POST", "/v1/store/auth/signup/verify", (ctx) => {
   }
   db.pendingSignups.delete(email);
   const customer = completeSignUp(pending, mockBaseOf(ctx));
+  // The yes of the sign-up counts with the account: the code proved the
+  // address, so no confirmation email follows (doc 29).
+  if (pending.marketingOptIn && !customer.communication.marketingOptIn) {
+    customer.communication.marketingOptIn = true;
+    customer.communication.marketingOptInAt = new Date().toISOString();
+    customer.marketingConsent = { source: "registration", signedIn: true };
+  }
+  // A request of the address that waited for its link is the account's
+  // own box now.
+  if (db.newsletter.get(email)?.status === "pending") {
+    db.newsletter.delete(email);
+  }
   const referral = applyReferral(customer, pending.referralCode);
   // The welcome coins, once per address (REWARDS 2).
   const welcomeCoins = grantWelcome(customer);
@@ -1110,7 +1135,16 @@ route("GET", "/v1/store/legal", (ctx) => ({ body: legalList(ctx.locale) }));
 // names no page answers 404 like a page without a published version (until
 // 2026-11-11 an unknown type answered 400).
 route("GET", "/v1/store/legal/:key", (ctx) => {
-  const document = legalDocument(ctx.params.key, ctx.locale);
+  // `?version=N` (since 2026-12-26): an earlier published version.
+  const raw = ctx.url.searchParams.get("version");
+  if (raw !== null && !/^[1-9]\d*$/.test(raw)) {
+    throw validationFailed("version", "version must not be less than 1");
+  }
+  const document = legalDocument(
+    ctx.params.key,
+    ctx.locale,
+    raw === null ? undefined : Number(raw),
+  );
   if (!document) {
     throw new HttpError(
       404,
@@ -2339,15 +2373,27 @@ route("POST", "/__mock/rewards", (ctx) => {
 
 // --- 9 Orders and checkout --------------------------------------------------
 
+/** Whether the body of a checkout carries the ticked box (doc 29). */
+const wantsNews = (body: unknown): boolean =>
+  (body as { marketingOptIn?: unknown } | null)?.marketingOptIn === true;
+
 route("POST", "/v1/store/checkout", (ctx) => {
   const key = ctx.headers["idempotency-key"];
-  return checkout(
-    requireCustomer(ctx),
+  const customer = requireCustomer(ctx);
+  const result = checkout(
+    customer,
     typeof key === "string" ? key : undefined,
     ctx.body,
     ctx.locale,
     mockBaseOf(ctx),
   );
+  // The box is read only when this call created the order; for the
+  // account it counts at once.
+  const newsletter =
+    result.status === 201 && wantsNews(ctx.body) && settings.newsletter.enabled
+      ? subscribeAccount(customer, true, "checkout").body
+      : null;
+  return { ...result, body: { ...result.body, newsletter } };
 });
 
 route("GET", "/v1/store/orders", (ctx) => ({
@@ -2482,12 +2528,26 @@ route("GET", "/__mock/stripe/:orderNumber/cancel", (ctx) =>
 
 route("POST", "/v1/store/guest/checkout", (ctx) => {
   const key = ctx.headers["idempotency-key"];
-  return guestCheckout(
+  const result = guestCheckout(
     typeof key === "string" ? key : undefined,
     ctx.body,
     ctx.locale,
     mockBaseOf(ctx),
   );
+  // A guest's yes counts after the link of the confirmation email.
+  let newsletter: NewsletterAnswer | null = null;
+  if (
+    result.status === 201 &&
+    wantsNews(ctx.body) &&
+    settings.newsletter.enabled
+  ) {
+    const email = String((ctx.body as { email: string }).email)
+      .trim()
+      .toLowerCase();
+    requestNewsletter(email, ctx.locale);
+    newsletter = CONFIRMATION_ASKED;
+  }
+  return { ...result, body: { ...result.body, newsletter } };
 });
 
 /** The token of a guest order: `?token=` or the `X-Order-Token` header (doc 20). */
@@ -2578,8 +2638,11 @@ route("POST", "/v1/unsubscribe/:token", (ctx) => {
   const address = newsletterAddressOf(ctx.params.token);
   const subscriber = address === null ? undefined : db.newsletter.get(address);
   const owner = address === null ? undefined : customerByEmail(address);
-  if (subscriber && !owner) {
-    subscriber.status = "unsubscribed";
+  // A request that still waits for its link is deleted by a no.
+  if (address !== null) db.newsletterAccountRequests.delete(address);
+  if (subscriber && owner?.kind !== "registered") {
+    if (subscriber.status === "pending") db.newsletter.delete(subscriber.email);
+    else subscriber.status = "unsubscribed";
     return { body: { email: subscriber.email, marketingOptIn: false } };
   }
   const customer =
@@ -2602,8 +2665,9 @@ route("POST", "/v1/unsubscribe/:token", (ctx) => {
 
 /** The token of a link: 20 to 200 characters, as the API validates it. */
 function linkTokenOf(value: unknown): string {
-  if (typeof value !== "string" || value.length < 20 || value.length > 200) {
-    throw validationFailed("token", "token must be 20 to 200 characters");
+  // 800 since 2026-12-26: the link that takes a request back carries it.
+  if (typeof value !== "string" || value.length < 20 || value.length > 800) {
+    throw validationFailed("token", "token must be 20 to 800 characters");
   }
   return value;
 }
@@ -2737,7 +2801,9 @@ route("POST", "/__mock/stock-alerts", (ctx) => {
     if (typeof body[key] !== "boolean") {
       throw validationFailed(key, `${key} must be true or false`);
     }
-    settings.stockAlerts[key] = body[key];
+    // Always `true` since 2026-12-26, whatever is sent: a visitor
+    // confirms the address by a link first.
+    if (key === "enabled") settings.stockAlerts.enabled = body[key] === true;
   }
   return { body: { ...settings.stockAlerts } };
 });
@@ -2786,15 +2852,82 @@ function requireNewsletter(): void {
  * in the profile does. `signedIn` is kept with a yes that switches them
  * on; one in force keeps its first record.
  */
-function subscribeAccount(customer: CustomerRecord, signedIn: boolean): Result {
+function subscribeAccount(
+  customer: CustomerRecord,
+  signedIn: boolean,
+  source: "footer" | "checkout" = "footer",
+): { body: NewsletterAnswer } {
   db.newsletter.delete(customer.email);
+  db.newsletterAccountRequests.delete(customer.email);
   const alreadySubscribed = customer.communication.marketingOptIn;
   if (!alreadySubscribed) {
     customer.communication.marketingOptIn = true;
     customer.communication.marketingOptInAt = new Date().toISOString();
-    customer.marketingConsent = { source: "footer", signedIn };
+    customer.marketingConsent = { source, signedIn };
   }
-  return { body: { subscribed: true, alreadySubscribed } };
+  return {
+    body: { subscribed: true, alreadySubscribed, confirmationRequired: false },
+  };
+}
+
+/** The answer of the newsletter calls and of a checkout with the box (doc 29). */
+interface NewsletterAnswer {
+  subscribed: boolean;
+  alreadySubscribed: boolean;
+  confirmationRequired: boolean;
+}
+
+/**
+ * What every visitor is answered, whether the address is new, waits
+ * already, is subscribed already or belongs to an account: nobody finds
+ * out by typing an address whether it gets the news.
+ */
+const CONFIRMATION_ASKED: NewsletterAnswer = {
+  subscribed: false,
+  alreadySubscribed: false,
+  confirmationRequired: true,
+};
+
+/**
+ * The token of the link in the confirmation email: it carries the
+ * address, as the API's does (encrypted there, only unreadable at a
+ * glance here).
+ */
+function newsletterConfirmTokenOf(email: string): string {
+  const address = Buffer.from(email).toString("base64url");
+  return `c.${address}.${"mock-signature-".repeat(3)}${address.length}`;
+}
+
+function newsletterConfirmAddressOf(token: string): string | null {
+  const [mark, address] = token.split(".");
+  if (mark !== "c" || !address) return null;
+  const email = Buffer.from(address, "base64url").toString();
+  return newsletterConfirmTokenOf(email) === token ? email : null;
+}
+
+/**
+ * A yes that counts after the link of an email (since 2026-12-26: every
+ * visitor, and a guest at the checkout). An address that is subscribed
+ * already gets no email and stays as it is; the address of an account
+ * waits beside the account, and the link switches the account on.
+ */
+function requestNewsletter(email: string, locale: Locale): void {
+  const account = customerByEmail(email);
+  if (account?.kind === "registered") {
+    if (account.communication.marketingOptIn) return;
+    db.newsletterAccountRequests.add(email);
+  } else {
+    if (db.newsletter.get(email)?.status === "subscribed") return;
+    db.newsletter.set(email, {
+      email,
+      locale,
+      status: "pending",
+      subscribedAt: new Date().toISOString(),
+    });
+  }
+  console.log(
+    `[mock] newsletter confirmation email (${locale}) to ${email}: /newsletter/confirm?token=${newsletterConfirmTokenOf(email)}`,
+  );
 }
 
 /**
@@ -2845,28 +2978,55 @@ route("POST", "/v1/store/newsletter", (ctx) => {
     );
   }
   requireNewsletter();
-  const now = new Date().toISOString();
-  // The address of an account gets no record: the sign-up switches the
-  // news of that account on, as the switch in the profile does. The yes
-  // counts as given signed in only when the call carries a live session
-  // of that very account; this route cannot renew one that ran out.
+  // Signed in to the account of the address: the one case without an
+  // email, the code of the sign-up proved the address and the session
+  // shows who asks. This route cannot renew a session that ran out.
   const customer = customerByEmail(email);
-  if (customer) {
-    return subscribeAccount(customer, sessionCustomer(ctx)?.id === customer.id);
+  if (customer && sessionCustomer(ctx)?.id === customer.id) {
+    return subscribeAccount(customer, true);
   }
-  const known = db.newsletter.get(email);
-  const alreadySubscribed = known?.status === "subscribed";
-  // An address that unsubscribed is subscribed again, in the language of
-  // this call; one that is subscribed stays as it is.
-  if (!alreadySubscribed) {
-    db.newsletter.set(email, {
-      email,
-      locale: optionalLocale(body.locale, ctx.locale),
-      status: "subscribed",
-      subscribedAt: now,
-    });
+  // Everybody else confirms by the link of an email (since 2026-12-26),
+  // whoever the address belongs to, and is answered the same.
+  requestNewsletter(email, optionalLocale(body.locale, ctx.locale));
+  return { body: CONFIRMATION_ASKED };
+});
+
+// The page behind the link of the confirmation email (since 2026-12-26):
+// the address is subscribed from this moment. Using the link twice says
+// the same; a link that is not genuine, whose request is gone or whose
+// address unsubscribed meanwhile answers 404.
+route("POST", "/v1/store/newsletter/confirm", (ctx) => {
+  const body = objectBody(ctx.body, ["token"]);
+  if (
+    typeof body.token !== "string" ||
+    body.token.length < 20 ||
+    body.token.length > 800
+  ) {
+    throw validationFailed("token", "token must be 20 to 800 characters");
   }
-  return { body: { subscribed: true, alreadySubscribed } };
+  const invalid = () =>
+    new HttpError(
+      404,
+      "NEWSLETTER_TOKEN_INVALID",
+      "This link is not valid any more.",
+    );
+  const email = newsletterConfirmAddressOf(body.token);
+  if (email === null) throw invalid();
+  const account = customerByEmail(email);
+  if (account?.kind === "registered") {
+    if (
+      !db.newsletterAccountRequests.has(email) &&
+      !account.communication.marketingOptIn
+    ) {
+      throw invalid();
+    }
+    subscribeAccount(account, false);
+    return { body: { subscribed: true, email: maskEmail(email) } };
+  }
+  const record = db.newsletter.get(email);
+  if (!record || record.status === "unsubscribed") throw invalid();
+  record.status = "subscribed";
+  return { body: { subscribed: true, email: maskEmail(email) } };
 });
 
 // The signed-in customer, with the address of the account (2026-12-20).
@@ -3012,6 +3172,10 @@ route("GET", "/__mock/newsletter", (ctx) => {
           }
         : null,
       unsubscribeToken: newsletterTokenOf(email),
+      // The token the confirmation email of the address carries.
+      confirmToken: newsletterConfirmTokenOf(email),
+      // The address of an account waits for its link.
+      accountRequest: db.newsletterAccountRequests.has(email),
     },
   };
 });
@@ -3593,6 +3757,327 @@ route("POST", "/__mock/return", (ctx) => {
   }
   decideReturn(request, body.action);
   return { status: 204 };
+});
+
+// --- 31 Withdrawal from the contract (doc 31) -------------------------------
+
+/** A declaration as the status page and the order page are told. */
+function withdrawalView(record: WithdrawalRecord) {
+  const settledByReturn = record.settlement === "return";
+  const accepted =
+    record.status === "accepted" || record.status === "completed";
+  // 14 days from the declaration, as days of the shop's calendar.
+  const due = new Date(Date.parse(record.receivedAt) + 14 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return {
+    name: record.name,
+    orderNumber: record.orderNumber,
+    items: record.items,
+    receivedAt: record.receivedAt,
+    status: record.status,
+    decidedAt: record.decidedAt,
+    reason: record.reason,
+    note: record.note,
+    settlement: record.settlement,
+    // The mock opens no return for an accepted withdrawal.
+    return: null,
+    returnDueOn: accepted && settledByReturn ? due : null,
+    refundDueOn: accepted ? due : null,
+    completedAt: record.completedAt,
+  };
+}
+
+/** The token of the status link: the id of the declaration and a signature. */
+function withdrawalTokenOf(record: WithdrawalRecord): string {
+  return `${record.id}.${"mock-withdrawal-".repeat(2)}`;
+}
+
+/** The same declaration, word for word, within ten minutes: the first one. */
+function sameDeclaration(
+  input: Pick<WithdrawalRecord, "name" | "orderNumber" | "email" | "items">,
+): WithdrawalRecord | undefined {
+  const since = Date.now() - 10 * 60_000;
+  return db.withdrawals.find(
+    (record) =>
+      Date.parse(record.receivedAt) >= since &&
+      record.name === input.name &&
+      record.orderNumber === input.orderNumber &&
+      record.email === input.email &&
+      record.items === input.items,
+  );
+}
+
+function recordWithdrawal(
+  input: Pick<
+    WithdrawalRecord,
+    "name" | "orderNumber" | "email" | "items" | "customerId"
+  >,
+  locale: Locale,
+): WithdrawalRecord {
+  const known = sameDeclaration(input);
+  if (known) return known;
+  const record: WithdrawalRecord = {
+    ...input,
+    id: `66b2${(db.withdrawals.length + 1).toString(16).padStart(20, "0")}`,
+    receivedAt: new Date().toISOString(),
+    status: "received",
+    decidedAt: null,
+    reason: null,
+    note: null,
+    settlement: null,
+    completedAt: null,
+  };
+  db.withdrawals.push(record);
+  console.log(
+    `[mock] confirmation of receipt (${locale}) to ${record.email}: /withdrawal/status?token=${withdrawalTokenOf(record)}`,
+  );
+  return record;
+}
+
+// The public form: the answer is the same whether or not an order was
+// found, and there is no field for a reason.
+route("POST", "/v1/store/withdrawals", (ctx) => {
+  const body = objectBody(ctx.body, [
+    "name",
+    "orderNumber",
+    "email",
+    "items",
+    "locale",
+  ]);
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.trim() : "";
+  const problems: { field: string; problems: string[] }[] = [];
+  const name = text(body.name);
+  if (name.length < 1 || name.length > 120) {
+    problems.push({
+      field: "name",
+      problems: ["name must be 1 to 120 characters"],
+    });
+  }
+  const orderNumber = text(body.orderNumber);
+  if (orderNumber.length < 1 || orderNumber.length > 40) {
+    problems.push({
+      field: "orderNumber",
+      problems: ["orderNumber must be 1 to 40 characters"],
+    });
+  }
+  const email = text(body.email).toLowerCase();
+  if (!EMAIL.test(email) || email.length > 254) {
+    problems.push({ field: "email", problems: ["email must be an email"] });
+  }
+  if (
+    body.items !== undefined &&
+    (typeof body.items !== "string" || body.items.length > 2000)
+  ) {
+    problems.push({
+      field: "items",
+      problems: ["items must be shorter than or equal to 2000 characters"],
+    });
+  }
+  if (
+    body.locale !== undefined &&
+    body.locale !== "en" &&
+    body.locale !== "de"
+  ) {
+    problems.push({
+      field: "locale",
+      problems: ["locale must be one of the following values: en, de"],
+    });
+  }
+  if (problems.length > 0) {
+    throw new HttpError(
+      400,
+      "VALIDATION_FAILED",
+      "The request contains invalid data.",
+      problems,
+    );
+  }
+  // Linked to its order when the number and the address fit one.
+  const order = db.orders.get(orderNumber.toUpperCase());
+  const owner = order ? db.customers.get(order.customerId) : undefined;
+  const linked = order && owner?.email === email ? order : undefined;
+  const record = recordWithdrawal(
+    {
+      name,
+      orderNumber: linked?.orderNumber ?? orderNumber,
+      email,
+      items: text(body.items) || null,
+      customerId: linked && owner?.kind === "registered" ? owner.id : null,
+    },
+    optionalLocale(body.locale, ctx.locale),
+  );
+  return {
+    status: 201,
+    body: { received: true, receivedAt: record.receivedAt },
+  };
+});
+
+route("GET", "/v1/store/withdrawals/status", (ctx) => {
+  const token = ctx.url.searchParams.get("token") ?? "";
+  if (token.length < 30 || token.length > 200) {
+    throw validationFailed(
+      "token",
+      "token must be longer than or equal to 30 characters",
+    );
+  }
+  const record = db.withdrawals.find(
+    (candidate) => withdrawalTokenOf(candidate) === token,
+  );
+  if (!record) {
+    throw new HttpError(
+      404,
+      "WITHDRAWAL_TOKEN_INVALID",
+      "This link is not valid.",
+    );
+  }
+  return { body: { withdrawal: withdrawalView(record) } };
+});
+
+/** An own order of the signed-in customer, or `404 ORDER_NOT_FOUND`. */
+function ownOrderOf(ctx: Context) {
+  const customer = requireCustomer(ctx);
+  const order = db.orders.get(ctx.params.orderNumber.toUpperCase());
+  if (!order || order.customerId !== customer.id) {
+    throw new HttpError(404, "ORDER_NOT_FOUND", "This order does not exist.");
+  }
+  return { customer, order };
+}
+
+/**
+ * The withdrawal period of an order and its declarations, newest first.
+ * The period is a help for the page: a declaration can be sent in any
+ * case, and the shop decides whether it holds.
+ */
+function orderWithdrawals(order: {
+  orderNumber: string;
+  status: string;
+  delivery: { deliveredAt: string | null };
+}) {
+  const delivered = order.delivery.deliveredAt;
+  let endsOn: string | null = null;
+  if (delivered) {
+    const end = new Date(Date.parse(delivered) + 14 * 86_400_000);
+    // A Saturday or Sunday moves to the next working day.
+    while (end.getUTCDay() === 6 || end.getUTCDay() === 0) {
+      end.setUTCDate(end.getUTCDate() + 1);
+    }
+    endsOn = end.toISOString().slice(0, 10);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    period: {
+      deliveredOn: delivered ? delivered.slice(0, 10) : null,
+      endsOn,
+      running:
+        order.status !== "cancelled" && (endsOn === null || today <= endsOn),
+    },
+    items: db.withdrawals
+      .filter(
+        (record) =>
+          record.customerId !== null &&
+          record.orderNumber === order.orderNumber,
+      )
+      .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
+      .map(withdrawalView),
+  };
+}
+
+route("GET", "/v1/store/orders/:orderNumber/withdrawals", (ctx) => ({
+  body: orderWithdrawals(ownOrderOf(ctx).order),
+}));
+
+// The button of the order page: the same declaration as the public form,
+// with the name and the address of the account.
+route("POST", "/v1/store/orders/:orderNumber/withdrawals", (ctx) => {
+  const { customer, order } = ownOrderOf(ctx);
+  const body = objectBody(ctx.body, ["confirm", "items", "locale"]);
+  if (body.confirm !== true) {
+    throw validationFailed("confirm", "confirm must be true");
+  }
+  if (
+    body.items !== undefined &&
+    (typeof body.items !== "string" || body.items.length > 2000)
+  ) {
+    throw validationFailed(
+      "items",
+      "items must be shorter than or equal to 2000 characters",
+    );
+  }
+  const record = recordWithdrawal(
+    {
+      name: `${customer.firstName} ${customer.lastName}`.trim(),
+      orderNumber: order.orderNumber,
+      email: customer.email,
+      items: (body.items as string | undefined)?.trim() || null,
+      customerId: customer.id,
+    },
+    optionalLocale(body.locale, ctx.locale),
+  );
+  return {
+    status: 201,
+    body: {
+      received: true,
+      receivedAt: record.receivedAt,
+      ...orderWithdrawals(order),
+    },
+  };
+});
+
+// Not part of the real API: the declarations of an address with the
+// tokens of their status links, for tests.
+route("GET", "/__mock/withdrawals", (ctx) => {
+  const email = (ctx.url.searchParams.get("email") ?? "").toLowerCase();
+  return {
+    body: {
+      items: db.withdrawals
+        .filter((record) => record.email === email)
+        .map((record) => ({
+          id: record.id,
+          token: withdrawalTokenOf(record),
+          ...withdrawalView(record),
+        })),
+    },
+  };
+});
+
+// Not part of the real API: the shop decides about a declaration.
+route("POST", "/__mock/withdrawal", (ctx) => {
+  const body = objectBody(ctx.body, [
+    "id",
+    "action",
+    "settlement",
+    "reason",
+    "note",
+  ]);
+  const record = db.withdrawals.find((candidate) => candidate.id === body.id);
+  if (!record) throw validationFailed("id", "unknown declaration");
+  const now = new Date().toISOString();
+  if (body.action === "accept") {
+    record.status = "accepted";
+    record.decidedAt = now;
+    record.settlement =
+      body.settlement === "order_cancelled" || body.settlement === "manual"
+        ? body.settlement
+        : "return";
+  } else if (body.action === "reject") {
+    record.status = "rejected";
+    record.decidedAt = now;
+    record.reason =
+      body.reason === "excluded_goods" ||
+      body.reason === "order_not_found" ||
+      body.reason === "not_a_consumer_contract" ||
+      body.reason === "other"
+        ? body.reason
+        : "period_expired";
+  } else if (body.action === "complete") {
+    record.status = "completed";
+    record.completedAt = now;
+  } else {
+    throw validationFailed("action", "unknown action");
+  }
+  if (typeof body.note === "string") record.note = body.note.trim() || null;
+  return { body: withdrawalView(record) };
 });
 
 // Not part of the real API: online payment configured or not.

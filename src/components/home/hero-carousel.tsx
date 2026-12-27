@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import NextLink from "next/link";
 import {
   useCallback,
@@ -43,8 +44,11 @@ export interface CarouselLabels {
   region: string;
   /** "Slide 1 of 3", one per banner. */
   slides: string[];
-  /** "Go to slide 1", one per banner. */
+  /** "Go to slide 1 of 3", one per banner. */
   goTo: string[];
+  /** The button that stops the slideshow, and the one that starts it again. */
+  pause: string;
+  play: string;
 }
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -173,6 +177,14 @@ function Slide({
  * there is nothing to turn. Not rendered at all when there is no banner
  * (the page decides).
  *
+ * A button before the dots stops it and starts it again (accessibility
+ * audit of 2026-12-26, WCAG 2.2.2): "Pause" holds the slides until
+ * "Play" is pressed, whatever else happens; the dots and the hand still
+ * turn them. Each dot says which slide of how many it leads to, the
+ * shown one is marked, and while nothing moves by itself a screen reader
+ * is told the slide that came ("Slide 2 of 3"). A copy of a slide for
+ * the loop is hidden from it and cannot be reached.
+ *
  * The track can be taken at any moment, in the middle of a glide too: it
  * is read where it stands, wrapped back among the real slides and carried
  * on from there, and it settles at most one slide from where it was
@@ -203,6 +215,9 @@ export function HeroCarousel({
   // Counts the dots that were pressed: each one begins the six seconds
   // anew, so a slide the visitor chose is not taken away a moment later.
   const [restarts, setRestarts] = useState(0);
+  // The visitor stopped the slideshow with its button: it stays stopped
+  // until the button is pressed again.
+  const [paused, setPaused] = useState(false);
   const drag = useRef<{
     pointerId: number;
     startX: number;
@@ -270,7 +285,9 @@ export function HeroCarousel({
     return () => window.cancelAnimationFrame(frame);
   }, [track.glide]);
 
-  const playing = looped && !focused && !dragging && !reducedMotion && visible;
+  /** Whether the slides would move by themselves at all. */
+  const autoplays = looped && !reducedMotion;
+  const playing = autoplays && !paused && !focused && !dragging && visible;
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(
@@ -461,52 +478,85 @@ export function HeroCarousel({
         </div>
       </div>
 
+      {/* Which slide is shown, for a screen reader: said when the visitor
+          turned the slides, not each time they turn by themselves. */}
       {looped && (
-        /* The dots on a dark glass pill over the foot of the picture, where
-           the admin keeps no text (doc 17). */
-        <ul className="glass-dark absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full px-1.5 py-1 sm:bottom-4">
-          {banners.map((banner, position) => {
-            const current = position === index;
-            return (
-              <li key={banner.id}>
-                <button
-                  type="button"
-                  aria-label={labels.goTo[position]}
-                  aria-current={current ? "true" : undefined}
-                  onClick={() => {
-                    setRestarts((before) => before + 1);
-                    glideTo(position);
-                  }}
-                  className="grid h-6 min-w-6 place-items-center px-0.5"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "relative block h-2 overflow-hidden rounded-full transition-[width,background-color] duration-300",
-                      current
-                        ? "w-7 bg-white/35"
-                        : "w-2 bg-white/60 hover:bg-white",
-                    )}
+        <p aria-live={playing ? "off" : "polite"} className="sr-only">
+          {labels.slides[index]}
+        </p>
+      )}
+
+      {looped && (
+        /* The controls on a dark glass pill over the foot of the picture,
+           where the admin keeps no text (doc 17): the button that stops
+           and starts the slideshow, then the dots. */
+        <div className="glass-dark absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full px-1.5 py-1 sm:bottom-4">
+          {/* Nothing to stop where nothing moves by itself. */}
+          {autoplays && (
+            <button
+              type="button"
+              // The name says what a press does; it changes with the state.
+              aria-label={paused ? labels.play : labels.pause}
+              title={paused ? labels.play : labels.pause}
+              data-carousel-toggle={paused ? "paused" : "playing"}
+              onClick={() => {
+                // "Play" begins the six seconds anew.
+                setRestarts((before) => before + 1);
+                setPaused((before) => !before);
+              }}
+              className="grid size-6 place-items-center rounded-full text-white hover:bg-white/20"
+            >
+              {paused ? (
+                <Play aria-hidden="true" className="size-3 fill-current" />
+              ) : (
+                <Pause aria-hidden="true" className="size-3 fill-current" />
+              )}
+            </button>
+          )}
+          <ul className="flex items-center">
+            {banners.map((banner, position) => {
+              const current = position === index;
+              return (
+                <li key={banner.id}>
+                  <button
+                    type="button"
+                    aria-label={labels.goTo[position]}
+                    aria-current={current ? "true" : undefined}
+                    onClick={() => {
+                      setRestarts((before) => before + 1);
+                      glideTo(position);
+                    }}
+                    className="grid h-6 min-w-6 place-items-center px-0.5"
                   >
-                    {/* Fills up while the next slide is on its way. */}
-                    {current && playing && (
-                      <span
-                        // Anew for every slide and every dot pressed, not
-                        // for the unseen jump from a copy to its slide.
-                        key={`${index}:${restarts}`}
-                        className="animate-dot-fill absolute inset-0 origin-left rounded-full bg-white"
-                        style={{ animationDuration: `${AUTOPLAY_MS}ms` }}
-                      />
-                    )}
-                    {current && !playing && (
-                      <span className="absolute inset-0 rounded-full bg-white" />
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "relative block h-2 overflow-hidden rounded-full transition-[width,background-color] duration-300",
+                        current
+                          ? "w-7 bg-white/35"
+                          : "w-2 bg-white/60 hover:bg-white",
+                      )}
+                    >
+                      {/* Fills up while the next slide is on its way. */}
+                      {current && playing && (
+                        <span
+                          // Anew for every slide and every dot pressed, not
+                          // for the unseen jump from a copy to its slide.
+                          key={`${index}:${restarts}`}
+                          className="animate-dot-fill absolute inset-0 origin-left rounded-full bg-white"
+                          style={{ animationDuration: `${AUTOPLAY_MS}ms` }}
+                        />
+                      )}
+                      {current && !playing && (
+                        <span className="absolute inset-0 rounded-full bg-white" />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </section>
   );

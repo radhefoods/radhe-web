@@ -31,8 +31,17 @@ export async function rememberStockAlert(
 }
 
 /**
- * Takes a request off the list once the API took it back. A read that is
- * still on its way is stopped first, for the same reason.
+ * Takes a request off the list once the API took it back, and reads the
+ * list again. A read that is still on its way is stopped first, for the
+ * same reason as above.
+ *
+ * Since 2026-12-26 the API deletes a request that is taken back (and one
+ * whose email went out, and any after twelve months): the answer to
+ * "Cancel" is the request with `status: "cancelled"`, a second "Cancel"
+ * is `404 STOCK_ALERT_NOT_FOUND`, and both mean the same, cancelled. What
+ * still waits is what `GET /v1/store/me/stock-alerts` lists, so the list
+ * is asked for afterwards: a pack size that is not in it shows "Notify
+ * me" again.
  */
 export async function forgetStockAlert(
   client: QueryClient,
@@ -44,4 +53,5 @@ export async function forgetStockAlert(
   client.setQueryData<OwnStockAlert[]>(key, (known) =>
     known?.filter((entry) => entry.id !== id),
   );
+  void client.invalidateQueries({ queryKey: key });
 }

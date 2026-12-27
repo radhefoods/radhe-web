@@ -28,10 +28,12 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * one pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
  * the pill, small, the owner's line that the emails can be stopped at any
- * time (their words, 2026-12-25) and, at its end, the privacy policy. The
- * address is subscribed at once (`POST /v1/store/newsletter`): no
- * account, no sign-in, and no email that confirms it, so the answer is
- * said in place and nothing asks to look into an inbox.
+ * time (their words, 2026-12-25) and, at its end, the privacy policy. A
+ * visitor's address is not subscribed by the press (since 2026-12-26):
+ * the API sends one email with a link, and the answer, said in place,
+ * asks to confirm the address with it (`POST /v1/store/newsletter`). The
+ * answer is the same whatever the address, so nobody learns here whether
+ * an address gets the news.
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
  * nothing else sends it. What the yes is given to is said by the band
@@ -41,7 +43,8 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * small print, so that a screen reader says the same before the address is
  * sent. The same field serves a signed-in customer: with
  * the address of the account the API switches the news of that account
- * on, and the customer is read again so that the profile shows it. That
+ * on at once, without an email, and the customer is read again so that
+ * the profile shows it. That
  * customer is sent through the call of the account
  * (`POST /v1/store/me/newsletter`), which renews a session that ran out:
  * only so the API surely records the yes as given signed in.
@@ -86,7 +89,9 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
     );
     setBusy(false);
     setOutcome(result);
-    if (result.kind === "subscribed" || result.kind === "already") {
+    if (result.kind === "confirm") {
+      setEmail("");
+    } else if (result.kind === "subscribed" || result.kind === "already") {
       setEmail("");
       // The address of an account switched the news of that account on.
       void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
@@ -95,7 +100,10 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
     }
   }
 
-  const good = outcome?.kind === "subscribed" || outcome?.kind === "already";
+  const good =
+    outcome?.kind === "confirm" ||
+    outcome?.kind === "subscribed" ||
+    outcome?.kind === "already";
   const invalid = outcome?.kind === "invalid";
   const message =
     outcome === null

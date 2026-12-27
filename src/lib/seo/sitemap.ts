@@ -199,8 +199,15 @@ export function buildSitemap(
         }),
     ),
     ...legal
-      // A type this shop has no page for is not an address of it.
-      .filter(({ type }) => type in LEGAL_HREF)
+      // A type this shop has no page for is not an address of it. A page
+      // that always shows a text (the legal guarantee, the accessibility
+      // statement: the API's text, else the shop's file) is listed with
+      // the static pages already, and not twice.
+      .filter(
+        ({ type }) =>
+          type in LEGAL_HREF &&
+          !STATIC_PAGES.some(({ href }) => href === LEGAL_HREF[type]),
+      )
       .flatMap(({ type, publishedAt }) =>
         localized(() => LEGAL_HREF[type], {
           priority: 0.2,

@@ -1,16 +1,16 @@
 # Legal pages
 
-The pages of legal text every visitor can reach from the footer: terms, privacy policy, shipping information, refund policy, right of withdrawal, legal notice (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Six are written, versioned and published by Radhe Foods in the admin panel and come from the API. The cookie page, the legal guarantee and the accessibility statement are files of the shop, and "Withdraw from a contract" is a page of the shop with a form.
+The pages of legal text every visitor can reach from the footer: terms, privacy policy, shipping information, refund policy, right of withdrawal, legal notice (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Eight are written, versioned and published by Radhe Foods in the admin panel and come from the API (the legal guarantee and the accessibility statement since 2026-12-26; both show a file of the shop until they are published). The cookie page is a file of the shop, and "Withdraw from a contract" is a page of the shop with a form that the API receives. An order links to each text in the version it was placed under.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10 (terms and privacy from the API, three pages from files); all six from the API since 2026-11-11; the legal guarantee, the accessibility statement and "Withdraw from a contract" since 2026-12-24 |
+| **Since** | 2026-10 (terms and privacy from the API, three pages from files); six from the API since 2026-11-11; the legal guarantee, the accessibility statement and "Withdraw from a contract" since 2026-12-24; since 2026-12-27 eight from the API, earlier versions by `?version=N`, the withdrawal sent to the API and the page of its status |
 | **Pages** | See the table of addresses below |
 | **Code** | `src/app/[locale]/(shop)/legal`, `src/app/[locale]/(shop)/withdraw-from-contract`, `src/components/legal`, `src/features/legal`, `src/lib/legal`, `content/legal`, `scripts/check-content.mjs` |
 | **API** | [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
 | **State** | None for the pages. The cookie choice is kept in `localStorage` `rf.cookie-consent.v1` ([cookie consent](cookie-consent.md)) |
-| **Texts** | `legal`, `staticLegal`, `withdraw`, `cookieConsent`, the legal labels of `footer` |
+| **Texts** | `legal`, `staticLegal`, `withdraw`, `withdrawalStatus`, `cookieConsent`, the legal labels of `footer` |
 | **Tests** | `e2e/public.spec.ts` ("help and legal pages", "the cookie banner", "the pages the footer got on 2026-12-24"), `e2e/footer.spec.ts`, `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts`, `src/lib/legal/pages.test.ts`, `src/features/legal/contact-tokens.test.ts`, `src/lib/seo/sitemap.test.ts`, `mocks/legal.test.ts` |
 | **Backend reference** | [reference/backend/legal-pages.md](../reference/backend/legal-pages.md), section 6 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
@@ -25,11 +25,11 @@ The pages of legal text every visitor can reach from the footer: terms, privacy 
 | Legal notice | `/en/legal/imprint` · `/de/rechtliches/impressum` | `imprint` | The API; until a text is published, `content/legal/imprint.en.md` or `content/legal/imprint.de.md` | The file |
 | Right of withdrawal | `/en/legal/withdrawal` · `/de/rechtliches/widerruf` | `withdrawal` | The API; until a text is published, `content/legal/withdrawal.en.md` or `content/legal/withdrawal.de.md` | The file |
 | Cookies and storage | `/en/legal/cookies` · `/de/rechtliches/cookies` | – | Always `content/legal/cookies.en.md` or `content/legal/cookies.de.md` | – |
-| Legal Guarantee | `/en/legal/guarantee` · `/de/rechtliches/gewaehrleistung` | – | Always `content/legal/guarantee.en.md` or `content/legal/guarantee.de.md` | – |
-| Accessibility statement | `/en/legal/accessibility` · `/de/rechtliches/barrierefreiheit` | – | Always `content/legal/accessibility.en.md` or `content/legal/accessibility.de.md` | – |
+| Legal Guarantee | `/en/legal/guarantee` · `/de/rechtliches/gewaehrleistung` | `guarantee` | `content/legal/guarantee.en.md` or `content/legal/guarantee.de.md` | Since 2026-12-26; the file until it is published |
+| Accessibility statement | `/en/legal/accessibility` · `/de/rechtliches/barrierefreiheit` | `accessibility` | `content/legal/accessibility.en.md` or `content/legal/accessibility.de.md` | Since 2026-12-26; the file until it is published (a draft in the panel on 2026-12-27: the API answered `404 LEGAL_DOCUMENT_NOT_FOUND`) |
 | Withdraw from a contract | `/en/withdraw-from-contract` · `/de/vertrag-widerrufen` | – | The page itself (`withdraw` of the texts) | – |
 
-The API knows six types of legal text. The legal guarantee and the accessibility statement are none of them, so the admin panel cannot hold them: they are files of the shop, like the cookie page, and a change to them is a change to the shop.
+The API knows eight types of legal text (the legal guarantee and the accessibility statement since 2026-12-26). The cookie page is none of them: it is a file of the shop, and a change to it is a change to the shop. For the two new types the API's default addresses are `garantie` and `barrierefreiheit`; the shop keeps its own addresses of 2026-12-24 for them, which the footer has linked since.
 
 The addresses are fixed in `src/i18n/routing.ts` and are the API's default ones. The admin can change an address in the panel; the shop asks the API by type (`LEGAL_HREF` in `src/lib/legal/pages.ts`), so its pages keep answering under the addresses above and do not follow a changed one.
 
@@ -41,9 +41,12 @@ Three old addresses redirect permanently (`next.config.ts`): `/legal/preorder-te
 
 `LegalDocumentPage` in `src/components/legal/legal-document-page.tsx`, one glass panel as wide as the content of every other page (`container-page`, at most 84 rem; see "The width of a legal page" below):
 
-1. The title the admin gave the text (the `h1`).
+1. The title (the `h1`): the title the admin gave the text. A text that begins with a title of its own (`# Terms and Conditions`) brings it: that line is the `h1` and is taken out of the text, so the page has one first-level heading (`ownTitle` in `src/lib/legal/pages.ts`; accessibility audit of 2026-12-26: the terms and the privacy policy had two).
 2. The line "Version 2, published on 11 November 2026".
-3. The text.
+3. For an earlier version only (`?version=N`, `isCurrent: false`), a notice: "Version 2, valid from 11 November 2026 to 3 December 2026. This is not the current version." and the link "Read the current version". Without a `validUntil`: "Version 2, valid from … . This is not the current version."
+4. The text.
+
+**Earlier versions.** `/en/legal/terms?version=2` shows the terms as they were in version 2: the page passes the number to `GET /v1/store/legal/{type}?version=N` (`legalVersionOf` takes whole numbers from 1 only; anything else shows the current text). The page of an order links there for every text of the order ([orders](orders.md#the-legal-texts-of-an-order)). Such a page says `noindex` (`follow` stays), and its canonical address is the page without the query. A number that was never published answers 404, also on a page with a file of the shop: the file stands in for the current text only.
 
 A text that exists in one language only is shown on the page of the other language as well. The API says which language it is (`contentLanguage`); the text then carries that `lang`, and there is no visible note.
 
@@ -59,14 +62,14 @@ A file page has no version line. The comment at the head of a file is a note for
 
 ### The legal guarantee and the accessibility statement
 
-Two files of the shop, written on 2026-12-24 when the owner asked for the two links in the footer. The German text is the binding one; the English one says at its head that it is a translation. Both are drafts of the shop and should be read by a lawyer before they are relied on.
+Two texts of the admin panel since 2026-12-26 (`LegalDocumentPage` with the types `guarantee` and `accessibility`), at the shop's own addresses. Until the owner publishes one, the API answers `404 LEGAL_DOCUMENT_NOT_FOUND` and the page shows the file of the shop (`FILE_UNTIL_PUBLISHED`), written on 2026-12-24 when the owner asked for the two links in the footer; the footer links both pages in either case. In the files the German text is the binding one; the English one says at its head that it is a translation. Both files are drafts of the shop and should be read by a lawyer before they are relied on.
 
 | Page | What it says |
 | --- | --- |
 | Legal Guarantee · Gesetzliche Gewährleistung | The statutory rights for defective goods: what counts as a defect (for food also goods that arrive spoiled or past their date, and what is not a defect), the remedies in their order, the two years and the presumption of the first year, how to report a defect (in the account by "Report a problem", by email, by phone, by letter), damage in transit, guarantees of manufacturers, and that these rights stand beside the right of withdrawal |
 | Accessibility statement · Erklärung zur Barrierefreiheit | What the statement covers, the standard the shop works to (BFSG, EN 301 549, WCAG level AA), what the shop does, how it is checked, where it is not yet fully accessible (product pictures and manufacturers' texts, the payment page of Stripe, PDF documents, texts of customers), how to report a barrier, the market surveillance authority (MLBF, with its postal address and website), and the month the statement was written |
 
-The accessibility statement says only what [the design system's accessibility page](../design-system/accessibility.md) and the tests bear out: it names that enlarging to 200 % and changed text spacing have not been tested, and that no independent body has examined the shop. It has to follow the shop: a change that affects what it says changes the two files.
+The file of the accessibility statement says only what [the design system's accessibility page](../design-system/accessibility.md) and the tests bear out: it names that enlarging to 200 % and changed text spacing have not been tested, and that no independent body has examined the shop. The statement the owner publishes in the panel lists the open points and is the owner's to keep; what the shop's own checks found is in [accessibility](../design-system/accessibility.md#the-audit-of-2026-12-26).
 
 **The ways to reach the shop in a file.** A file can name them as `{{email}}`, `{{phone}}`, `{{hours}}` and `{{address}}`. `StaticLegalPage` fills them in from the settings of the admin panel, the same ones the footer shows (`fillContact` in `src/features/legal/contact-tokens.ts`, on `footerContact`), so no detail is written into a file and a change in the panel shows here too.
 
@@ -84,18 +87,37 @@ The accessibility statement says only what [the design system's accessibility pa
 | Part | Content |
 | --- | --- |
 | Head | The `h1` "Withdraw from a contract" · "Vertrag widerrufen", that no reason is needed, and a link to the right of withdrawal for the period, the exceptions and the refund |
-| "Your withdrawal" (`WithdrawForm`, a client component), on a card of strong glass | Four fields: full name and order number side by side from `sm` (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: "the whole order"). The button "Confirm withdrawal" · "Widerruf bestätigen" (as wide as the form on a phone), and under it, before anything is pressed: "This opens your email program with your withdrawal written out and addressed to {email}. Your withdrawal is declared once you send that email." |
+| "Your withdrawal" (`WithdrawForm`, a client component), on a card of strong glass | Four fields: full name and order number side by side from `sm` (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: the whole order; at most 2,000 characters). No field for a reason. The button "Confirm withdrawal" · "Widerruf bestätigen" (as wide as the form on a phone), and under it one line that says what the button does (`withdraw.sendNote`) |
 | Under the card | One line: "A letter is a valid withdrawal too. Our postal address is in the legal notice.", with the link to the legal notice |
 
 | Case | What happens |
 | --- | --- |
-| A field is missing or the email address is not one | Nothing is written out. Each such field turns red and says what it misses; the first of them gets the focus |
-| "Confirm withdrawal" with valid fields | The declaration is written out (the sentence of the model withdrawal form, then the order number, the goods, the name, the email address and the day's date in the page's language) and handed to the device's email program as a `mailto:` link to the email address of the settings, with the subject "Withdrawal from contract, order {number}". The page says "Your email program should open now with the text below. If it does not, send this text to {email} from your mailbox. Your withdrawal is declared once that email is sent." and shows the text; one tap marks the whole of it |
-| The settings state no email address | No form: "We cannot show our email address right now. You find our contact details in the legal notice." |
+| A field is missing or the email address is not one | Nothing is sent. Each such field turns red and says what it misses (`aria-invalid`, the sentence tied to the field); the first of them gets the focus |
+| "Confirm withdrawal" with valid fields | `POST /v1/store/withdrawals` with the name, the order number, the email address, the goods when given, and the language of the page. While the answer is on its way the button is busy |
+| `201` | The form gives way to a green message that takes the focus and is announced: "We received your withdrawal on 24 Dec 2026, 14:05. A confirmation with a link to its status is on its way to your email address." The moment is `receivedAt` of the answer. The answer is the same whether or not an order was found, so the page says the same every time |
+| Any failure (`400`, `429`, no connection, the API is away) | A red message above the button, announced at once: "Your withdrawal was not received." (`notReceivedTitle`, `notReceivedText`) and the sentence of the error. Every field keeps what was typed. A field the API names (`400 VALIDATION_FAILED`) is marked and takes the focus |
+| The settings state no email address | The form is there all the same: since 2026-12-27 it does not need the shop's address |
 
-Until the evening of 2026-12-24 a column "Other ways to withdraw" stood beside the form, with three cards (the return request of the account, the letter, what happens next), and a quiet button "Copy the text instead" beside the button. The owner had both removed and the form set in the middle. The letter kept its line, since it is a way to withdraw that needs no email program, and the text shown after the button was pressed says what to do where no email program opens.
+Until the evening of 2026-12-24 a column "Other ways to withdraw" stood beside the form, with three cards (the return request of the account, the letter, what happens next), and a quiet button "Copy the text instead" beside the button. The owner had both removed and the form set in the middle. The letter kept its line.
 
-The shop sends nothing itself. The API has no route that takes a withdrawal, and none is invented here: the email the customer sends is the declaration, and the page says so. That is short of the electronic withdrawal function German law asks of online shops since 19 June 2026 (§ 356a BGB), which needs the declaration to arrive at the shop from the page itself and an immediate confirmation of receipt on a durable medium, usually an automatic email with the day and the time. Both are the API's to do; see "Not built".
+Until 2026-12-27 the form wrote the declaration out and handed it to the customer's email program (a `mailto:` link): the API had no route for it. Since then the declaration arrives at the shop from the page itself and the API confirms its receipt at once by an email with the day and the time, which is what the electronic withdrawal function of German law asks for (§ 356a BGB, since 19 June 2026). A signed-in customer can also withdraw with one button on the page of the order ([orders](orders.md#withdrawing-from-the-contract)).
+
+### The status of a withdrawal
+
+`/withdrawal/status?token=…` (`src/app/[locale]/(plain)/withdrawal/status/page.tsx`, `WithdrawalStatusView`), in the plain frame of the pages behind email links. The confirmation of receipt and the email about the decision link to it; the path is the same in both languages. No sign-in: the signed token is the key. The page says `noindex`, sends no referrer and is closed to crawlers in `robots.txt`. Reading changes nothing, so the page asks `GET /v1/store/withdrawals/status` as it opens.
+
+| State | What shows |
+| --- | --- |
+| Loading | Grey lines, named for a screen reader |
+| `received` | The status in words, "We are checking your withdrawal", the moment it was received, and the declaration: the name, the order number and the goods (the whole order when none were named) |
+| `accepted` | "Your withdrawal is accepted", when it was decided, and what happens next by `settlement`: `order_cancelled` the order was cancelled; `return` please send the goods back by `returnDueOn`, with the return number when the API names a return; `manual` we will write to you; then "Refund by" `refundDueOn` |
+| `rejected` | "Your withdrawal was rejected" and the reason in words (`period_expired`, `excluded_goods`, `order_not_found`, `not_a_consumer_contract`, `other`) |
+| `completed` | "Your withdrawal is completed", when, and what followed the acceptance |
+| The shop wrote a note | The `note`, under the status |
+| `404 WITHDRAWAL_TOKEN_INVALID`, a token cut short (`400`), or no token | "This link is not valid." and a link to the home page |
+| Any other failure | The error's sentence with "Try again" |
+
+Every date, number and note is the API's; the page adds no deadline of its own. A status is always said in words: the colour of its chip only goes with them. The same display (`WithdrawalDetails`) shows the declarations of an order on its page.
 
 ### States
 
@@ -107,7 +129,7 @@ The shop sends nothing itself. The API has no route that takes a withdrawal, and
 
 ### How a text is rendered
 
-Both kinds go through `LegalText` in `src/components/legal/legal-text.tsx`: Markdown with tables (`react-markdown`, `remark-gfm`), never HTML (`skipHtml`), so nothing pasted into a text can run in a customer's browser. Plain text is valid Markdown and renders as paragraphs. Headings keep the level the text gives them (`demoteHeadings` is not set here): the files of the shop start at `##`, under the `h1` of the page, and a `#` in a text of the admin would be a second `h1`. A wide table scrolls inside its own box, which takes keyboard focus and is named "Table".
+Both kinds go through `LegalText` in `src/components/legal/legal-text.tsx`: Markdown with tables (`react-markdown`, `remark-gfm`), never HTML (`skipHtml`), so nothing pasted into a text can run in a customer's browser. Plain text is valid Markdown and renders as paragraphs. Headings keep the level the text gives them, with one exception (`noFirstLevel`): a `#` inside a legal text renders as an `h2`, because the page has its `h1` already; the title a text begins with becomes that `h1` (see above). The files of the shop start at `##`. A wide table scrolls inside its own box, which takes keyboard focus and is named "Table".
 
 ### The width of a legal page
 
@@ -138,7 +160,7 @@ The legal column is built by `footerLegalPages` from the list of published pages
 
 | The API answers | Links shown |
 | --- | --- |
-| All six published | All ten |
+| All eight published | All ten |
 | `shipping`, `terms`, `privacy` | Terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, privacy, cookies, accessibility, legal notice |
 | Nothing published | Right of withdrawal, withdraw from a contract, legal guarantee, cookies, accessibility, legal notice |
 | No answer at all | Terms and privacy with those six |
@@ -185,39 +207,41 @@ The table of the file lists `rf_customer_access`, `rf_customer_refresh`, `NEXT_L
 
 | Call | Made by | Kept | When it fails |
 | --- | --- | --- | --- |
-| `GET /v1/store/legal/{type}` | The server, for a page and its metadata (`getLegalDocument`) | 300 seconds (`REVALIDATE.legal`, tag `legal`) | Not published: 404 or the file. Anything else: the error page; during a build the page is left to its first visit |
+| `GET /v1/store/legal/{type}` | The server, for a page and its metadata (`getLegalDocument`), with `?version=N` for an earlier version | 300 seconds (`REVALIDATE.legal`, tag `legal`) | Not published: 404 or the file. A version that does not exist: 404. Anything else: the error page; during a build the page is left to its first visit |
 | `GET /v1/store/legal` | The server, once per request for the footer (`getPublishedLegal`), asked in English for both languages | 300 seconds | `null`: the footer of the last row above |
 | `GET /v1/store/legal` | The browser, at the checkout, fresh | Not kept | See [Checkout](checkout.md) |
 | `GET /v1/store/legal` | The sitemap | An hour | The sitemap fails as a whole |
 
-The six pages of the API export `revalidate = 300`, so a newly published version shows within five minutes. The files are read from the disk of the server; `next.config.ts` adds `content/legal` to what a host deploys (`outputFileTracingIncludes`).
+The eight pages of the API read `?version=` from their address and are therefore rendered for each request; the answers of the API are kept for 300 seconds (`REVALIDATE.legal`), so a newly published version shows within five minutes. Until 2026-12-27 the pages themselves were kept for that time (`revalidate = 300`). The files are read from the disk of the server; `next.config.ts` adds `content/legal` to what a host deploys (`outputFileTracingIncludes`).
 
 ## Not built
 
 - Following an address the admin changed in the panel.
 - A visible note that a text is shown in the other language.
-- Earlier versions of a text, or a comparison of versions: the shop shows the version that applies.
+- A list of the earlier versions of a text, or a comparison of versions: an earlier version is reached by the link of an order only.
 - A PDF or print version of a text, and the model withdrawal form as a file to download.
-- A withdrawal that the shop itself sends to Radhe Foods and confirms: the page "Withdraw from a contract" prepares an email in the customer's own program. A declaration that arrives from the page, is stored with the order and is confirmed at once by an automatic email needs a route of the API, which has none.
-- The legal guarantee and the accessibility statement as texts of the admin panel: the API has no type for them.
+- A withdrawal by a guest from the page of a guest order: the API's button needs the session of an account; a guest uses the form of the footer. Taking a declaration back, and uploading a document with it.
+- The admin's own addresses of the legal guarantee and the accessibility statement (`garantie`, `barrierefreiheit` by default): the shop keeps its addresses of 2026-12-24.
 - An accessibility statement that follows the shop by itself, a form for reporting a barrier, and an examination by an independent body.
 - Cookie settings or a consent choice: there is nothing optional to choose.
-- A legal page of the API with a type other than the six: the footer and the sitemap ignore it.
+- A legal page of the API with a type other than the eight: the footer and the sitemap ignore it.
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(shop)/legal` | Nine pages; six call `LegalDocumentPage` with their type, the cookie page, the legal guarantee and the accessibility statement call `StaticLegalPage` |
+| `src/app/[locale]/(shop)/legal` | Nine pages; eight call `LegalDocumentPage` with their type and the `?version=` of the address, the cookie page calls `StaticLegalPage` |
 | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | "Withdraw from a contract": the head, the form on its card, the line about the letter |
-| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the text of the declaration and the `mailto:` |
+| `src/app/[locale]/(plain)/withdrawal/status/page.tsx`, `src/components/public/withdrawal-status-view.tsx` | The page behind the status link of the emails about a withdrawal |
+| `src/components/public/withdrawal-details.tsx` | `WithdrawalDetails`: one declaration with its status in words, shared with the page of an order |
+| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the call, the receipt and the message of a failure |
 | `src/features/legal/contact-tokens.ts` | `fillContact`: the contact details of the settings inside a file |
-| `src/components/legal/legal-document-page.tsx` | A page of the API, its metadata and structured data, the fall-back to a file |
+| `src/components/legal/legal-document-page.tsx` | A page of the API, its metadata and structured data, an earlier version with its notice, the fall-back to a file |
 | `src/components/legal/legal-frame.ts` | `legalPage` and `legalCard`: the width, the padding and the size of the text of every legal page |
 | `src/components/legal/static-legal-page.tsx` | A page from a file, its metadata, the contact details filled in, the warning about placeholders |
 | `src/components/legal/legal-text.tsx` | The Markdown renderer, shared with the FAQ and the blog; `PLACEHOLDER` |
 | `src/features/legal/data.ts` | `getLegalDocument`, `getPublishedLegal` |
-| `src/lib/legal/pages.ts` | `LEGAL_HREF`, `SHOP_LEGAL_HREF`, `FOOTER_LEGAL_HREF`, `FILE_UNTIL_PUBLISHED`, `footerLegalPages`, `legalTitle` |
+| `src/lib/legal/pages.ts` | `LEGAL_HREF`, `SHOP_LEGAL_HREF`, `FOOTER_LEGAL_HREF`, `FILE_UNTIL_PUBLISHED`, `footerLegalPages`, `legalTitle`, `legalVersionOf`, `ownTitle` |
 | `src/components/shell/footer.tsx` | The legal column |
 | `src/components/shell/cookie-consent.tsx` | The cookie banner and the cookie settings ([cookie consent](cookie-consent.md)) |
 | `content/legal` | Ten Markdown files: imprint, withdrawal, cookies, guarantee and accessibility, in English and German |

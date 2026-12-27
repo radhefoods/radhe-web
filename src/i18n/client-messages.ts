@@ -45,8 +45,15 @@ const AREAS = {
     "reviews",
     "rewards",
     "shipping",
+    // The declarations of a withdrawal on the page of an order.
+    "withdrawalStatus",
   ],
-  emailLinks: ["unsubscribe", "stockAlertLinks"],
+  emailLinks: [
+    "unsubscribe",
+    "stockAlertLinks",
+    "newsletterConfirm",
+    "withdrawalStatus",
+  ],
   // `account`: a customer's lists stand in the frame of the account.
   wishlist: ["wishlist", "account"],
   // The form of the page "Withdraw from a contract".

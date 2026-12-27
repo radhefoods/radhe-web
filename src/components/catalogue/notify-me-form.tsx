@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, MailCheck } from "lucide-react";
+import { Bell, MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -8,30 +8,27 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField } from "@/components/ui/field";
 import { checkEmail, normalizeEmail } from "@/features/auth/validation";
-import type { StockAlertAsked } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import type { NotifyControl } from "./notify-me";
 
 // The form of a visitor for "Notify me" (doc 26) and what follows it, for
 // the block of the product page and for the panel of a card.
 
-/** What a visitor is told after the form: confirm the address, or wait. */
-export function NotifyMeAsked({ answer }: { answer: StockAlertAsked }) {
+/**
+ * What a visitor is told after the form (`202`): to confirm the address.
+ * Since 2026-12-26 the API registers no visitor at once, whatever its
+ * settings say: the request counts when the link of its email is used,
+ * so the page never says that the visitor is on the list already.
+ */
+export function NotifyMeAsked() {
   const t = useTranslations("stockAlerts");
-  return answer.confirmationRequired ? (
+  return (
     <Alert
       tone="good"
       title={t("confirmTitle")}
       icon={<MailCheck aria-hidden="true" className="size-5" />}
     >
       <p>{t("confirmText")}</p>
-    </Alert>
-  ) : (
-    <Alert
-      tone="good"
-      icon={<BellRing aria-hidden="true" className="size-5" />}
-    >
-      <p>{t("guestDone")}</p>
     </Alert>
   );
 }

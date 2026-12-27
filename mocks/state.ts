@@ -108,7 +108,7 @@ export const settings = {
    * "Notify me" (doc 26): off until a test or a developer switches it on
    * with `POST /__mock/stock-alerts`, like the API is off until the admin
    * switches it on. `guestConfirmation`: a visitor confirms the address by
-   * a link first.
+   * a link first; always `true` since 2026-12-26, and no longer read.
    */
   stockAlerts: { ...STOCK_ALERT_DEFAULTS },
   /**
@@ -116,6 +116,18 @@ export const settings = {
    * the API; `POST /__mock/newsletter` switches it.
    */
   newsletter: { enabled: true },
+  /**
+   * The words beside the box "news and offers by email" (doc 29), the
+   * same at the sign-up, at the checkout, in the account and at the
+   * newsletter field.
+   */
+  marketingConsent: {
+    version: 1,
+    text: {
+      en: "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
+      de: "Ich möchte Neuigkeiten und Angebote von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.",
+    },
+  },
   /**
    * What the footer says about the company (footer.md): the contact
    * details, the opening times and the social media links.
@@ -138,7 +150,7 @@ export const shippingMarks = new Map<
 
 // --- Legal pages (doc 6, `doc/LEGAL_PAGES.md`) --------------------------------
 
-/** The six legal pages, in the order the API answers them. */
+/** The eight legal pages, in the order the API answers them. */
 export const LEGAL_TYPES = [
   "imprint",
   "shipping",
@@ -146,6 +158,9 @@ export const LEGAL_TYPES = [
   "terms",
   "privacy",
   "withdrawal",
+  // Since 2026-12-24.
+  "guarantee",
+  "accessibility",
 ] as const;
 export type LegalType = (typeof LEGAL_TYPES)[number];
 
@@ -160,6 +175,8 @@ export const LEGAL_SLUGS: Record<LegalType, Translated> = {
   terms: { en: "terms", de: "agb" },
   privacy: { en: "privacy", de: "datenschutz" },
   withdrawal: { en: "withdrawal", de: "widerruf" },
+  guarantee: { en: "guarantee", de: "garantie" },
+  accessibility: { en: "accessibility", de: "barrierefreiheit" },
 };
 
 /** A text in one or both languages, as the admin may leave one out. */
@@ -267,6 +284,33 @@ export const legalDocuments: LegalRecord[] = [
     publishedAt: "2026-11-11T08:30:00.000Z",
     published: true,
   },
+  // Drafts until the owner publishes them, as in the API: the shop shows
+  // its own file for both until then.
+  {
+    type: "guarantee",
+    version: 1,
+    title: { en: "Legal guarantee", de: "Gewährleistung" },
+    content: {
+      en: `${SAMPLE_NOTE.en}\n\n## Your rights\n\nThe statutory rights for defects apply.`,
+      de: `${SAMPLE_NOTE.de}\n\n## Ihre Rechte\n\nEs gelten die gesetzlichen Mängelrechte.`,
+    },
+    publishedAt: "2026-12-26T08:00:00.000Z",
+    published: false,
+  },
+  {
+    type: "accessibility",
+    version: 1,
+    title: {
+      en: "Accessibility statement",
+      de: "Erklärung zur Barrierefreiheit",
+    },
+    content: {
+      en: `# Accessibility statement\n\n${SAMPLE_NOTE.en}\n\n## Open points\n\nThe statement lists what is not accessible yet.`,
+      de: `# Erklärung zur Barrierefreiheit\n\n${SAMPLE_NOTE.de}\n\n## Offene Punkte\n\nDie Erklärung nennt, was noch nicht barrierefrei ist.`,
+    },
+    publishedAt: "2026-12-26T08:00:00.000Z",
+    published: false,
+  },
 ];
 
 // --- Customers, sessions, carts (doc 1, 2, 8) --------------------------------
@@ -300,6 +344,8 @@ export interface PendingSignupRecord {
   locale: Locale;
   passwordHash: string;
   referralCode: string | null;
+  /** The box "news and offers by email" was ticked (doc 29). */
+  marketingOptIn: boolean;
   code: string;
   expiresAt: number;
   attemptsLeft: number;
@@ -416,7 +462,7 @@ export interface CustomerRecord {
    * route of the shop answers it; `GET /__mock/newsletter` does, for tests.
    */
   marketingConsent: {
-    source: "footer" | "profile";
+    source: "footer" | "profile" | "registration" | "checkout";
     signedIn: boolean;
   } | null;
   createdAt: string;
@@ -440,9 +486,38 @@ export interface NewsletterRecord {
   email: string;
   /** The language of the emails. */
   locale: Locale;
-  status: "subscribed" | "unsubscribed";
-  /** The sign-up in force. */
+  /**
+   * `pending`: asked for, and waiting for the link of the confirmation
+   * email (since 2026-12-26 every visitor confirms). Nothing is sent to it.
+   */
+  status: "pending" | "subscribed" | "unsubscribed";
+  /** The sign-up in force, or the request that waits. */
   subscribedAt: string;
+}
+
+/** A declaration of a withdrawal from a contract (doc 31). */
+export interface WithdrawalRecord {
+  id: string;
+  name: string;
+  /** As the customer wrote it, or the number of the linked order. */
+  orderNumber: string;
+  email: string;
+  items: string | null;
+  /** The account the linked order belongs to, or `null`. */
+  customerId: string | null;
+  receivedAt: string;
+  status: "received" | "accepted" | "rejected" | "completed";
+  decidedAt: string | null;
+  reason:
+    | "period_expired"
+    | "excluded_goods"
+    | "order_not_found"
+    | "not_a_consumer_contract"
+    | "other"
+    | null;
+  note: string | null;
+  settlement: "order_cancelled" | "return" | "manual" | null;
+  completedAt: string | null;
 }
 
 export interface StockAlertRecord {
@@ -551,6 +626,8 @@ export interface OrderRecord {
   consent: {
     at: string;
     documents: { type: LegalType; version: number }[];
+    /** The other published pages in the versions in force at that moment. */
+    applicable: { type: LegalType; version: number }[];
   };
   cancellation: OrderCancellation | null;
   delivery: {
@@ -660,6 +737,13 @@ export const db = {
   stockAlertSequence: 0,
   /** Newsletter addresses without an account, by address (doc 29). */
   newsletter: new Map<string, NewsletterRecord>(),
+  /**
+   * Addresses of accounts that asked for the news without their session
+   * and wait for the link (doc 29): the link switches the account on.
+   */
+  newsletterAccountRequests: new Set<string>(),
+  /** Declarations of a withdrawal from a contract, oldest first (doc 31). */
+  withdrawals: [] as WithdrawalRecord[],
 };
 
 /** Signing in with this address answers `CUSTOMER_BLOCKED`. */
@@ -798,6 +882,8 @@ export function resetState(): void {
   db.stockAlertSequence = 0;
   settings.stockAlerts = { ...STOCK_ALERT_DEFAULTS };
   db.newsletter.clear();
+  db.newsletterAccountRequests.clear();
+  db.withdrawals = [];
   settings.newsletter = { enabled: true };
   settings.footer = structuredClone(FOOTER_DEFAULTS);
   customerSequence = 0;

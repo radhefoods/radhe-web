@@ -38,7 +38,45 @@ export function stockAlertToken(
   purpose: TokenPurpose,
   alert: StockAlertRecord,
 ): string {
+  if (purpose === "unsubscribe") return sealedTokenOf(alert);
   return `${alert.id}.${signatureOf(purpose, alert.id)}`;
+}
+
+/**
+ * The token that takes a request back, as the API hands it out since
+ * 2026-12-26: it carries its request (encrypted there, only unreadable at
+ * a glance here), because the request is deleted once it is answered.
+ * The link keeps answering then, and with `all` it still takes back the
+ * other requests of the address.
+ */
+function sealedTokenOf(alert: StockAlertRecord): string {
+  // What does not change while the request waits, so that the token of
+  // the confirmation answer and the one of the email are the same.
+  const { id, email, variantId, productId, requestedAt, locale } = alert;
+  const payload = Buffer.from(
+    JSON.stringify({ id, email, variantId, productId, requestedAt, locale }),
+  ).toString("base64url");
+  return `s.${payload}.${signatureOf("unsubscribe", payload)}`;
+}
+
+/** The request a sealed token carries, or `null` for any other token. */
+function readSealedToken(token: string): StockAlertRecord | null {
+  const [mark, payload, signature, ...rest] = token.split(".");
+  if (
+    mark !== "s" ||
+    !payload ||
+    rest.length > 0 ||
+    signature !== signatureOf("unsubscribe", payload)
+  ) {
+    return null;
+  }
+  const carried = JSON.parse(
+    Buffer.from(payload, "base64url").toString(),
+  ) as Pick<
+    StockAlertRecord,
+    "id" | "email" | "variantId" | "productId" | "requestedAt" | "locale"
+  >;
+  return { ...carried, customerId: null, status: "cancelled", cycle: 1 };
 }
 
 /** The request of a token, or `404 STOCK_ALERT_TOKEN_INVALID`. */
@@ -49,7 +87,8 @@ function byToken(purpose: TokenPurpose, token: string): StockAlertRecord {
       ? db.stockAlerts.get(id)
       : undefined;
   if (!alert) {
-    // Not genuine, or a request that was never confirmed and is gone.
+    // Not genuine, or a request that is gone: never confirmed, answered,
+    // taken back or deleted after twelve months.
     throw new HttpError(
       404,
       "STOCK_ALERT_TOKEN_INVALID",
@@ -190,11 +229,9 @@ export function askAsGuest(input: {
   locale: Locale;
 }) {
   assertEnabled();
-  const { alert } = open({
-    ...input,
-    confirmed: !settings.stockAlerts.guestConfirmation,
-    customerId: null,
-  });
+  // Since 2026-12-26 a visitor always confirms the address by the link
+  // of an email, whatever the admin's switch says (doc 26, 1).
+  const { alert } = open({ ...input, confirmed: false, customerId: null });
   if (alert.status === "unconfirmed") {
     console.log(
       `[mock] confirmation email (${alert.locale}) to ${alert.email}: /stock-alerts/confirm?token=${stockAlertToken("confirm", alert)}`,
@@ -203,7 +240,7 @@ export function askAsGuest(input: {
   return {
     variantId: alert.variantId,
     productId: alert.productId,
-    confirmationRequired: settings.stockAlerts.guestConfirmation,
+    confirmationRequired: true,
   };
 }
 
@@ -244,20 +281,24 @@ export function confirmAlert(token: string): StockAlertRecord {
  * back, and with `all` every request of the same address that waits.
  */
 export function unsubscribeAlert(token: string, all: boolean) {
-  const alert = byToken("unsubscribe", token);
-  const sameAddress = [...db.stockAlerts.values()].filter(
-    (other) => other.email === alert.email,
-  );
+  // The link carries its request; the older kind names a record and is
+  // refused once the record is gone.
+  const sealed = readSealedToken(token);
+  const alert = sealed ?? byToken("unsubscribe", token);
+  const sameAddress = () =>
+    [...db.stockAlerts.values()].filter((other) => other.email === alert.email);
   let cancelled = 0;
-  for (const other of all ? sameAddress : [alert]) {
-    if (!isWaiting(other)) continue;
-    other.status = "cancelled";
+  for (const other of sameAddress()) {
+    if (!isWaiting(other) || (!all && other.id !== alert.id)) continue;
+    // A request that is taken back is deleted (since 2026-12-26).
+    db.stockAlerts.delete(other.id);
     cancelled += 1;
   }
   return {
-    alert,
+    // Nothing of the request is kept: the answer says what was taken back.
+    alert: { ...alert, status: "cancelled" as const },
     cancelled,
-    waiting: sameAddress.filter(isWaiting).length,
+    waiting: sameAddress().filter(isWaiting).length,
   };
 }
 
@@ -273,7 +314,11 @@ export function alertsOf(customer: CustomerRecord): StockAlertRecord[] {
     );
 }
 
-/** A customer takes a request back. Taking it back twice changes nothing. */
+/**
+ * A customer takes a request back: it is answered once more, as
+ * `cancelled`, and deleted (since 2026-12-26), so taking it back twice
+ * answers `404 STOCK_ALERT_NOT_FOUND`.
+ */
 export function cancelOwn(
   customer: CustomerRecord,
   alertId: string,
@@ -286,7 +331,8 @@ export function cancelOwn(
       "This notification does not exist.",
     );
   }
-  if (isWaiting(alert)) alert.status = "cancelled";
+  alert.status = "cancelled";
+  db.stockAlerts.delete(alert.id);
   return alert;
 }
 
@@ -354,6 +400,7 @@ export function runStockAlerts(): { queued: number; removed: number } {
     const found = findVariant(alert.variantId);
     if (!found || !found.variant.isEnabled) {
       alert.status = "cancelled";
+      db.stockAlerts.delete(alert.id);
       removed += 1;
     } else if (
       alert.status === "active" &&
@@ -364,6 +411,8 @@ export function runStockAlerts(): { queued: number; removed: number } {
       console.log(
         `[mock] back-in-stock email (${alert.locale}) to ${alert.email}: /stock-alerts/unsubscribe?token=${stockAlertToken("unsubscribe", alert)}`,
       );
+      // The request is deleted once its email went out (since 2026-12-26).
+      db.stockAlerts.delete(alert.id);
     }
   }
   return { queued, removed };

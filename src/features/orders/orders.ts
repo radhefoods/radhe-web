@@ -45,6 +45,11 @@ export const orderDocumentsQueryKey = (
     scope === "guest" ? "guest-order-documents" : "order-documents",
     orderNumber.toUpperCase(),
   ] as const;
+
+/** The withdrawal period and the declarations of an order (doc 31). */
+export const orderWithdrawalsQueryKey = (orderNumber: string) =>
+  ["order-withdrawals", orderNumber.toUpperCase()] as const;
+
 export const ADDRESSES_QUERY_KEY = ["addresses"] as const;
 export const INVOICES_QUERY_KEY = ["invoices"] as const;
 

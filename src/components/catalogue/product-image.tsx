@@ -72,7 +72,7 @@ export function ProductImage({
           className="w-[52%] max-w-40 opacity-30"
         />
         {fallbackLabel && (
-          <span className="text-ink-subtle px-2 text-center text-[0.6875rem] font-bold tracking-wider uppercase">
+          <span className="text-ink-subtle px-2 text-center text-[0.75rem] font-bold tracking-wider uppercase">
             {fallbackLabel}
           </span>
         )}

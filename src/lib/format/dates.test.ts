@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatMonthYear } from "./dates";
+import {
+  formatDate,
+  formatDateTime,
+  formatDay,
+  formatMonthYear,
+} from "./dates";
 
 describe("date-times in German time", () => {
   it("puts a late-evening UTC time on the right German day", () => {
@@ -25,6 +30,22 @@ describe("date-times in German time", () => {
     );
     expect(formatDateTime("2026-09-28T10:15:00.000Z", "de")).toBe(
       "28. Sept. 2026, 12:15 Uhr",
+    );
+  });
+
+  it("prints a day of the calendar as it is written, without a time zone", () => {
+    expect(formatDay("2027-01-08", "en")).toBe("8 January 2027");
+    expect(formatDay("2027-01-08", "de")).toBe("8. Januar 2027");
+    // The first and the last day of a year stay where they are.
+    expect(formatDay("2026-12-31", "en")).toBe("31 December 2026");
+    expect(formatDay("2027-01-01", "de")).toBe("1. Januar 2027");
+  });
+
+  it("returns what is no day as it came, so that a page never fails over a date", () => {
+    expect(formatDay("soon", "en")).toBe("soon");
+    expect(formatDay("2027-13-08", "en")).toBe("2027-13-08");
+    expect(formatDay("2027-01-08T10:00:00.000Z", "en")).toBe(
+      "2027-01-08T10:00:00.000Z",
     );
   });
 

@@ -43,6 +43,7 @@ import { OrderAddresses } from "./order-addresses";
 import { DocumentRow, OrderStatusChips } from "./order-bits";
 import { OrderIssues } from "./order-issues";
 import { OrderReview } from "./order-review";
+import { OrderLegalTexts, OrderWithdrawal } from "./order-withdrawal";
 import {
   formatPackSize,
   formatProductName,
@@ -320,6 +321,9 @@ function ReturnEntry({
           {t(`status.${request.status}`)}
         </Chip>
       </div>
+      {/* Opened by the shop for an accepted withdrawal from the contract
+          (doc 31), not asked for by the customer. */}
+      {request.fromWithdrawal && <p>{t("forWithdrawal")}</p>}
       <p className="text-ink-muted text-sm">
         {t("requestedOn", { date: formatDate(request.requestedAt, locale) })}
       </p>
@@ -357,7 +361,9 @@ function ReturnEntry({
           {t("credit", { amount: formatMoney(request.creditAmount, locale) })}
         </p>
       )}
-      {request.canCancel && (
+      {/* A return for a withdrawal has no "Withdraw the request": that
+          would read as taking the withdrawal back (doc 12). */}
+      {request.canCancel && !request.fromWithdrawal && (
         <Button
           variant="quiet"
           size="sm"
@@ -697,6 +703,7 @@ export function OrderBody({
                 date: formatDate(order.acceptedTerms.at, locale),
               })}
             </p>
+            <OrderLegalTexts order={order} />
           </div>
 
           {!guest && (order.returns.possible || returns.length > 0) && (
@@ -736,6 +743,15 @@ export function OrderBody({
                 </div>
               )}
             </Block>
+          )}
+
+          {/* Withdrawing from the contract is asked for with the session
+              (doc 31); a guest declares it on the page of the footer. */}
+          {!guest && (
+            <OrderWithdrawal
+              order={order}
+              cancelled={paymentState.status === "cancelled"}
+            />
           )}
 
           {!guest && delivered && <OrderIssues order={order} />}

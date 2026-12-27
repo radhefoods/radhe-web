@@ -127,13 +127,26 @@ describe("a visitor", () => {
       cancelled: 1,
       waiting: 0,
     });
-    // Twice changes nothing either.
+    // The request is deleted (since 2026-12-26). The link that took it
+    // back carries its request and answers all the same; the link of the
+    // confirmation email names a record that is gone.
+    expect(await requestsOf("gita@example.com")).toEqual([]);
     await expect(
       api.unsubscribeStockAlert(confirmed.unsubscribeToken),
-    ).resolves.toMatchObject({ cancelled: 0, waiting: 0 });
+    ).resolves.toMatchObject({
+      alert: { status: "cancelled" },
+      cancelled: 0,
+      waiting: 0,
+    });
+    const gone = await api
+      .confirmStockAlert(request.confirmToken)
+      .catch((e) => e);
+    expect(hasErrorCode(gone, "STOCK_ALERT_TOKEN_INVALID")).toBe(true);
+    expect(gone.status).toBe(404);
   });
 
-  it("counts at once when the admin switched the confirmation off", async () => {
+  it("confirms by the link whatever the admin's old switch says", async () => {
+    // `guestConfirmation` is still answered and no longer read (2026-12-26).
     await switchOn({ guestConfirmation: false });
     const { variantId } = await variantOf(MANGO);
     const asked = await mock.guestApi().askStockAlert({
@@ -141,8 +154,10 @@ describe("a visitor", () => {
       email: "gita@example.com",
       consent: true,
     });
-    expect(asked.confirmationRequired).toBe(false);
-    expect((await requestsOf("gita@example.com"))[0].status).toBe("active");
+    expect(asked.confirmationRequired).toBe(true);
+    expect((await requestsOf("gita@example.com"))[0].status).toBe(
+      "unconfirmed",
+    );
   });
 
   it("must agree and give a real address: both fields are named at once", async () => {
@@ -240,7 +255,7 @@ describe("a visitor", () => {
   });
 
   it("takes back one request, or all of the address, with the link of an email", async () => {
-    await switchOn({ guestConfirmation: false });
+    await switchOn();
     const api = mock.guestApi();
     const { items } = await api.listProducts({ limit: 12 });
     const sizes = items.slice(0, 3).map((product) => product.variantId);
@@ -252,6 +267,9 @@ describe("a visitor", () => {
         consent: true,
       });
     }
+    for (const request of await requestsOf("gita@example.com")) {
+      await api.confirmStockAlert(request.confirmToken);
+    }
     const [first] = await requestsOf("gita@example.com");
 
     await expect(
@@ -260,9 +278,8 @@ describe("a visitor", () => {
     await expect(
       api.unsubscribeStockAlert(first.unsubscribeToken, true),
     ).resolves.toMatchObject({ cancelled: 2, waiting: 0 });
-    expect(
-      (await requestsOf("gita@example.com")).map((entry) => entry.status),
-    ).toEqual(["cancelled", "cancelled", "cancelled"]);
+    // Nothing of a request that was taken back is kept.
+    expect(await requestsOf("gita@example.com")).toEqual([]);
   });
 
   it("gets nowhere with a link that is not genuine", async () => {
@@ -330,10 +347,12 @@ describe("a signed-in customer", () => {
     const cancelled = await api.cancelMyStockAlert(first.alert.id);
     expect(cancelled.alert.status).toBe("cancelled");
     expect((await api.listMyStockAlerts()).items).toEqual([]);
-    // Taking it back twice changes nothing.
-    await expect(api.cancelMyStockAlert(first.alert.id)).resolves.toMatchObject(
-      { alert: { status: "cancelled" } },
-    );
+    // The request is deleted: taking it back twice finds nothing, which
+    // the shop treats as taken back.
+    const twice = await api.cancelMyStockAlert(first.alert.id).catch((e) => e);
+    expect(hasErrorCode(twice, "STOCK_ALERT_NOT_FOUND")).toBe(true);
+    expect(twice.status).toBe(404);
+    expect(await requestsOf("anna@example.com")).toEqual([]);
   });
 
   it("does not see or cancel the requests of others", async () => {
@@ -396,24 +415,23 @@ describe("a signed-in customer", () => {
     await mock.control("stock", { variantId, quantity: 6 });
     expect((await run()).queued).toBe(1);
     expect((await run()).queued).toBe(0);
-    // The request ended with its email: the list holds what is still open.
+    // The request is deleted once its email went out (since 2026-12-26).
     expect((await api.listMyStockAlerts()).items).toEqual([]);
-    expect((await requestsOf("anna@example.com"))[0]).toMatchObject({
-      status: "notified",
-      cycle: 1,
-    });
+    expect(await requestsOf("anna@example.com")).toEqual([]);
 
     // In stock: nothing to wait for.
     const needless = await api.askMyStockAlert(variantId).catch((e) => e);
     expect(hasErrorCode(needless, "STOCK_ALERT_NOT_NEEDED")).toBe(true);
 
     await mock.control("stock", { variantId, quantity: 0 });
+    // A pack size that is gone from the list can simply be asked for again:
+    // that is a new request.
     const next = await api.askMyStockAlert(variantId);
     expect(next.created).toBe(true);
-    expect(next.alert.id).toBe(alert.id);
+    expect(next.alert.id).not.toBe(alert.id);
     expect((await requestsOf("anna@example.com"))[0]).toMatchObject({
       status: "active",
-      cycle: 2,
+      cycle: 1,
     });
   });
 

@@ -1123,7 +1123,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     expect(missing).toEqual([]);
   });
 
-  test("Withdraw from a contract writes the withdrawal out and hands it to the email program", async ({
+  test("Withdraw from a contract sends the declaration to the shop and says when it arrived", async ({
     page,
   }) => {
     const missing = missingTexts(page);
@@ -1164,32 +1164,36 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     if (!card) throw new Error("the form has no box");
     expect(Math.abs(card.x + card.width / 2 - width / 2)).toBeLessThan(8);
     expect(card.width).toBeLessThanOrEqual(640);
-    // Said before the button is pressed: the email is the declaration.
+    // Said before the button is pressed: the button is the declaration.
     await expect(
       main.getByText(
-        "This opens your email program with your withdrawal written out and addressed to info@radhefoods.de. Your withdrawal is declared once you send that email.",
+        "With this button you declare your withdrawal. We confirm by email at once that it has arrived.",
       ),
     ).toBeVisible();
+    // No field for a reason, and no link that opens an email program.
+    await expect(main.getByRole("textbox")).toHaveCount(4);
+    await expect(main.locator('a[href^="mailto:"]')).toHaveCount(0);
 
-    // The email program is not the test's to open: the address the page
-    // hands over is kept instead.
-    await page.evaluate(() => {
-      const kept = window as unknown as { handed: string[] };
-      kept.handed = [];
-      window.open = (url) => {
-        kept.handed.push(String(url));
-        return null;
-      };
-    });
     const confirm = main.getByRole("button", { name: "Confirm withdrawal" });
     const name = main.getByRole("textbox", { name: "Full name" });
     const order = main.getByRole("textbox", { name: "Order number" });
     const email = main.getByRole("textbox", {
       name: "Email address of the order",
     });
+    const goods = main.getByRole("textbox", {
+      name: "Goods you withdraw from (optional)",
+    });
+    const declarations = async () =>
+      (
+        (await (
+          await page.request.get(
+            `${MOCK}/__mock/withdrawals?email=gita@example.com`,
+          )
+        ).json()) as { items: { name: string; items: string | null }[] }
+      ).items;
 
-    // Nothing is written out of an empty form: each field says what it
-    // misses, and the first of them has the focus.
+    // Nothing is sent of an empty form: each field says what it misses,
+    // and the first of them has the focus.
     await confirm.click();
     await expect(main.getByText("Please enter your name.")).toBeVisible();
     await expect(
@@ -1200,69 +1204,42 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     ).toBeVisible();
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute("aria-invalid", "true");
-    await expect(main.getByText("The text of your withdrawal")).toHaveCount(0);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { handed: string[] }).handed,
-      ),
-    ).toEqual([]);
+    expect(await declarations()).toEqual([]);
 
+    // A failure says plainly that nothing was received, and keeps every
+    // word that was typed.
     await name.fill("Gita Patel");
     await order.fill("RF-1085");
     await email.fill("gita@example.com");
+    await goods.fill("1 x Basmati Rice (5kg)");
+    await page.route("**/v1/store/withdrawals", (route) => route.abort());
     await confirm.click();
-    await expect(main.getByText("Please enter your name.")).toHaveCount(0);
-    // Said once the email program was handed the text: what to do where
-    // none opens. The text stands on the page for that.
-    await expect(
-      main.getByText(
-        "Your email program should open now with the text below. If it does not, send this text to info@radhefoods.de from your mailbox. Your withdrawal is declared once that email is sent.",
-      ),
-    ).toBeVisible();
-    const first = new URL(
-      (
-        await page.evaluate(
-          () => (window as unknown as { handed: string[] }).handed,
-        )
-      )[0],
-    );
-    const text = first.searchParams.get("body") ?? "";
-    expect(text.split("\n").slice(0, 6)).toEqual([
-      "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
-      "",
-      "Order number: RF-1085",
-      "Goods: the whole order",
-      "Name: Gita Patel",
-      "Email address of the order: gita@example.com",
-    ]);
-    expect(text.split("\n")[6]).toMatch(/^Date: \w+ \d{1,2}, \d{4}$/);
-    // The same text stands on the page.
-    await expect(main.locator("#withdraw-text")).toHaveText(text);
+    // Said in a live region that was in the page before the failure.
+    const failed = main.locator('[role="alert"] [data-withdrawal-failed]');
+    await expect(failed).toContainText("Your withdrawal was not received.");
+    await expect(name).toHaveValue("Gita Patel");
+    await expect(order).toHaveValue("RF-1085");
+    await expect(email).toHaveValue("gita@example.com");
+    await expect(goods).toHaveValue("1 x Basmati Rice (5kg)");
+    expect(await declarations()).toEqual([]);
 
-    // Named goods take the place of "the whole order", and the button
-    // hands the text to the email program: one `mailto:` to the shop's
-    // address of the settings, with the order in its subject.
-    await main
-      .getByRole("textbox", { name: "Goods you withdraw from (optional)" })
-      .fill("1 x Basmati Rice (5kg)");
+    // Sent again, it arrives: the page names the moment the API received
+    // it, the message has the focus, and the form is gone.
+    await page.unroute("**/v1/store/withdrawals");
     await confirm.click();
-    const handed = await page.evaluate(
-      () => (window as unknown as { handed: string[] }).handed,
+    const received = main.locator("[data-withdrawal-received]");
+    await expect(received).toContainText(/^We received your withdrawal on /);
+    await expect(received).toContainText(
+      "A confirmation with a link to its status is on its way to your email address.",
     );
-    expect(handed).toHaveLength(2);
-    const mail = new URL(handed[1]);
-    expect(mail.protocol).toBe("mailto:");
-    expect(mail.pathname).toBe("info@radhefoods.de");
-    expect(mail.searchParams.get("subject")).toBe(
-      "Withdrawal from contract, order RF-1085",
+    await expect(main.locator(":focus")).toContainText(
+      "We received your withdrawal on ",
     );
-    expect(mail.searchParams.get("body")).toContain(
-      "Goods: 1 x Basmati Rice (5kg)",
-    );
-    expect(mail.searchParams.get("body")).toContain("Name: Gita Patel");
-    await expect(main.locator("#withdraw-text")).toContainText(
-      "Goods: 1 x Basmati Rice (5kg)",
-    );
+    await expect(main.getByRole("status")).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    expect(await declarations()).toMatchObject([
+      { name: "Gita Patel", items: "1 x Basmati Rice (5kg)" },
+    ]);
 
     await page.goto("/de/vertrag-widerrufen");
     await expect(
@@ -1271,6 +1248,116 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await expect(
       page.getByRole("button", { name: "Widerruf bestätigen" }),
     ).toBeVisible();
+    expect(missing).toEqual([]);
+  });
+
+  test("the link of the confirmation email shows the status of a withdrawal, and what follows a decision", async ({
+    page,
+    request,
+  }) => {
+    const missing = missingTexts(page);
+    await request.post(`${MOCK}/v1/store/withdrawals`, {
+      data: {
+        name: "Gita Patel",
+        orderNumber: "RF-1085",
+        email: "gita@example.com",
+        locale: "en",
+      },
+    });
+    const [declared] = (
+      (await (
+        await request.get(`${MOCK}/__mock/withdrawals?email=gita@example.com`)
+      ).json()) as { items: { id: string; token: string }[] }
+    ).items;
+
+    // The link of the email has no language; the token arrives unchanged.
+    await page.goto(
+      `/withdrawal/status?token=${encodeURIComponent(declared.token)}`,
+    );
+    await expect(page).toHaveURL(/\/en\/withdrawal\/status\?token=/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Status of your withdrawal",
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const main = page.getByRole("main");
+    await expect(main).toContainText("We are checking your withdrawal");
+    await expect(main).toContainText("Gita Patel");
+    await expect(main).toContainText("RF-1085");
+    await expect(main).toContainText("The whole order");
+    await expect(main.getByText(/^Received on /)).toBeVisible();
+    // Not for search engines, and the token goes to no other site.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+      "content",
+      "no-referrer",
+    );
+
+    // The shop rejects it: the reason and its message stand on the page.
+    await request.post(`${MOCK}/__mock/withdrawal`, {
+      data: {
+        id: declared.id,
+        action: "reject",
+        reason: "period_expired",
+        note: "The goods arrived on 1 December.",
+      },
+    });
+    await page.reload();
+    await expect(main).toContainText("Your withdrawal was rejected");
+    await expect(main).toContainText("The withdrawal period had ended.");
+    await expect(main).toContainText("The goods arrived on 1 December.");
+    expect(missing).toEqual([]);
+
+    // A link that is not genuine, in German, and one without a token.
+    await page.goto(
+      "/de/withdrawal/status?token=w.not-a-token-of-the-shop-at-all",
+    );
+    await expect(page.getByText("Dieser Link ist nicht gültig.")).toBeVisible();
+    await page.goto("/en/withdrawal/status");
+    await expect(page.getByText("This link is not valid.")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "To the homepage" }),
+    ).toBeVisible();
+  });
+
+  test("an earlier version of a legal page says that it is not the current one", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    // The terms of the mock stand at version 3.
+    await page.goto("/en/legal/terms?version=2");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const main = page.getByRole("main");
+    await expect(
+      main.getByText(
+        /^Version 2, valid from .+ to .+\. This is not the current version\.$/,
+      ),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "Read the current version" }),
+    ).toHaveAttribute("href", "/en/legal/terms");
+    // An earlier version is not for search engines.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+
+    // The current page says nothing of the kind, with or without its number.
+    for (const path of ["/en/legal/terms", "/en/legal/terms?version=3"]) {
+      await page.goto(path);
+      await expect(
+        main.getByText("This is not the current version."),
+      ).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    }
+    // A number that was never published does not exist.
+    const response = await page.goto("/de/rechtliches/agb?version=9");
+    expect(response?.status()).toBe(404);
     expect(missing).toEqual([]);
   });
 

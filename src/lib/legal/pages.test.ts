@@ -4,6 +4,8 @@ import {
   LEGAL_NAME,
   footerLegalPages,
   legalTitle,
+  legalVersionOf,
+  ownTitle,
 } from "./pages";
 
 describe("the legal pages of the footer", () => {
@@ -123,5 +125,51 @@ describe("the title of a legal page", () => {
       absolute: "Impressum | Radhe Foods",
     });
     expect(LEGAL_NAME).toBe("Radhe Foods");
+  });
+});
+
+describe("the version in the address of a legal page", () => {
+  it("is a whole number from 1", () => {
+    expect(legalVersionOf("1")).toBe(1);
+    expect(legalVersionOf("12")).toBe(12);
+  });
+
+  it("is none for anything else: the page then shows the current text", () => {
+    for (const value of [undefined, "", "0", "-1", "1.5", "2a", " 2", "02"]) {
+      expect(legalVersionOf(value), String(value)).toBeNull();
+    }
+    // The same parameter twice arrives as a list.
+    expect(legalVersionOf(["1", "2"])).toBeNull();
+    expect(legalVersionOf("1234567")).toBeNull();
+  });
+});
+
+describe("a legal text that begins with its own title", () => {
+  it("gives the page that title and goes on without it", () => {
+    expect(
+      ownTitle("# Terms and Conditions\n\n## 1. Scope\n\nThese terms …"),
+    ).toEqual({
+      title: "Terms and Conditions",
+      rest: "\n## 1. Scope\n\nThese terms …",
+    });
+    // Blank lines before it, a closing row of hashes and emphasis.
+    expect(ownTitle("\n\n# **Datenschutzerklärung** #\nText")).toEqual({
+      title: "Datenschutzerklärung",
+      rest: "Text",
+    });
+    expect(ownTitle("# Imprint")).toEqual({ title: "Imprint", rest: "" });
+  });
+
+  it("is none when the text begins with anything else", () => {
+    expect(ownTitle("## 1. Scope\n\n# Later")).toBeNull();
+    expect(ownTitle("These terms …\n\n# Later")).toBeNull();
+    expect(ownTitle("#NoSpace")).toBeNull();
+    expect(ownTitle("")).toBeNull();
+  });
+
+  it("is none when the first heading is more than plain words", () => {
+    expect(ownTitle("# [Terms](https://example.com)\n\nText")).toBeNull();
+    expect(ownTitle("# ![logo](logo.png)\n\nText")).toBeNull();
+    expect(ownTitle("# <b>Terms</b>\n\nText")).toBeNull();
   });
 });

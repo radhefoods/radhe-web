@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AuthPage } from "@/components/auth/auth-page";
 import { SignUpForm } from "@/components/auth/sign-up-form";
+import { getSettings } from "@/features/catalogue/data";
+import { marketingConsentText } from "@/features/newsletter/marketing-consent";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 import {
@@ -22,8 +24,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SignUpPage({ params, searchParams }: Props) {
-  await localeOf(params);
-  const t = await getTranslations("auth");
+  const locale = await localeOf(params);
+  const [t, settings] = await Promise.all([
+    getTranslations("auth"),
+    getSettings(),
+  ]);
   const query = await searchParams;
   // The same way back as the sign-in page: the checkout, an order, the account.
   const returnTo = parseReturnTo(query.returnTo);
@@ -45,7 +50,11 @@ export default async function SignUpPage({ params, searchParams }: Props) {
       }
     >
       <AreaMessages area="signIn">
-        <SignUpForm returnTo={returnTo} linkCode={linkCode} />
+        <SignUpForm
+          returnTo={returnTo}
+          linkCode={linkCode}
+          newsText={marketingConsentText(settings, locale)}
+        />
       </AreaMessages>
     </AuthPage>
   );

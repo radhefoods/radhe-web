@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { CheckoutView } from "@/components/checkout/checkout-view";
 import { textAction, textActionLabel } from "@/components/ui/text-action";
 import { getSettings } from "@/features/catalogue/data";
+import { marketingConsentText } from "@/features/newsletter/marketing-consent";
 import { localeOf } from "@/i18n/locale";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
@@ -51,6 +52,11 @@ export default async function CheckoutPage({ params }: Props) {
       <CheckoutView
         deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
         boxBased={settings?.shipping?.boxBased ?? false}
+        // The optional box "news and offers by email" (doc 29): its words
+        // are the API's, and it is not shown while the shop takes no
+        // sign-ups.
+        newsText={marketingConsentText(settings, locale)}
+        newsOffered={settings?.newsletter?.enabled !== false}
       />
     </div>
   );

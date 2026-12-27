@@ -96,12 +96,38 @@ describe("signing up for the newsletter", () => {
     }
   });
 
-  it("thanks an address that is subscribed from now on", async () => {
+  it("asks a visitor to confirm the address by the link of the email", async () => {
+    // The answer of the API for every visitor, whatever the address.
+    const send = vi.fn<
+      (input: NewsletterInput) => Promise<NewsletterSubscribed>
+    >(async () => ({
+      subscribed: false,
+      alreadySubscribed: false,
+      confirmationRequired: true,
+    }));
+    const outcome = await signUp("gita@example.com", "en", send);
+    expect(outcome).toEqual({ kind: "confirm" });
+    expect(said(outcome)).toEqual({
+      en: "Almost done. We sent you an email: please confirm your address with the link in it.",
+      de: "Fast geschafft. Wir haben Ihnen eine E-Mail geschickt: Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
+    });
+  });
+
+  it("never says subscribed to an answer that is not", async () => {
+    const send = vi.fn<
+      (input: NewsletterInput) => Promise<NewsletterSubscribed>
+    >(async () => ({ subscribed: false, alreadySubscribed: false }));
+    expect(await signUp("gita@example.com", "en", send)).toEqual({
+      kind: "confirm",
+    });
+  });
+
+  it("tells a customer whose news are on from now on", async () => {
     const outcome = await signUp("gita@example.com", "en", answers(false));
     expect(outcome).toEqual({ kind: "subscribed" });
     expect(said(outcome)).toEqual({
-      en: "Thank you, you are subscribed.",
-      de: "Vielen Dank, Sie sind angemeldet.",
+      en: "You are subscribed.",
+      de: "Sie sind angemeldet.",
     });
   });
 

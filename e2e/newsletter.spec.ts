@@ -52,8 +52,19 @@ async function recordOf(request: APIRequestContext, email: string) {
       consent: { source: string; signedIn: boolean } | null;
     } | null;
     unsubscribeToken: string;
+    /** The token of the link in the confirmation email of the address. */
+    confirmToken: string;
+    /** The address of an account waits for its link. */
+    accountRequest: boolean;
   };
 }
+
+/**
+ * What every visitor is told since 2026-12-26: nothing is subscribed
+ * before the link of the email is used.
+ */
+const ALMOST =
+  "Almost done. We sent you an email: please confirm your address with the link in it.";
 
 /** The sign-up calls the page sends from now on: which, and with what. */
 function signUpCalls(page: Page) {
@@ -130,7 +141,7 @@ const refuse = (page: Page, status: number, code: string, call = CALL) =>
     }),
   );
 
-test("a visitor subscribes in the footer, and is told when the address was subscribed already", async ({
+test("a visitor signs up in the footer and is asked to confirm by email, whatever the address", async ({
   page,
   request,
 }) => {
@@ -180,21 +191,26 @@ test("a visitor subscribes in the footer, and is told when the address was subsc
 
   await field.fill("Gita@Example.com");
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText(ALMOST);
   await expect(field).toHaveValue("");
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
   expect(sent.map((body) => JSON.parse(body) as unknown)).toEqual([
     { email: "gita@example.com", consent: true, locale: "en" },
   ]);
+  // Nothing is subscribed yet: the address waits for its link.
   expect(
     (await recordOf(request, "gita@example.com")).subscriber,
-  ).toMatchObject({ locale: "en", status: "subscribed" });
+  ).toMatchObject({ locale: "en", status: "pending" });
+  await expect(footer.getByText("Thank you, you are subscribed.")).toHaveCount(
+    0,
+  );
 
+  // The same address again is told the same: nobody finds out by typing
+  // an address whether it gets the news.
   await field.fill("gita@example.com");
   await button.click();
-  await expect(answer).toHaveText("You are already subscribed.");
-  // No email follows a sign-up: nothing sends the visitor to an inbox.
-  await expect(footer.getByText(/inbox|confirm/i)).toHaveCount(0);
+  await expect(answer).toHaveText(ALMOST);
+  await expect(footer.getByText("You are already subscribed.")).toHaveCount(0);
 
   await page.goto("/de");
   const german = band(page, "de");
@@ -206,13 +222,12 @@ test("a visitor subscribes in the footer, and is told when the address was subsc
   );
   await german.field.fill("lena@example.com");
   await german.button.click();
-  await expect(german.answer).toHaveText("Vielen Dank, Sie sind angemeldet.");
+  await expect(german.answer).toHaveText(
+    "Fast geschafft. Wir haben Ihnen eine E-Mail geschickt: Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
+  );
   expect(
     (await recordOf(request, "lena@example.com")).subscriber,
-  ).toMatchObject({ locale: "de", status: "subscribed" });
-  await german.field.fill("lena@example.com");
-  await german.button.click();
-  await expect(german.answer).toHaveText("Sie sind bereits angemeldet.");
+  ).toMatchObject({ locale: "de", status: "pending" });
   expect(missing).toEqual([]);
 });
 
@@ -304,7 +319,7 @@ test("what the API refuses is said in place", async ({ page }) => {
   });
   await button.click();
   await expect(button).toBeDisabled();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText(ALMOST);
   await expect(button).toBeEnabled();
   expect(calls).toBe(1);
 });
@@ -353,20 +368,18 @@ test("a signed-in customer switches the news of the account on with the same fie
   const calls = signUpCalls(page);
   await createAccount(page.request, { email });
   await page.goto("/en/account/profile");
-  // The profile says the title and the line of the band (owner,
-  // 2026-12-25); its checkbox is named by the title and its own sentence.
+  // The profile says the title of the band (owner, 2026-12-25).
   const section = page.getByRole("region", {
     name: "Subscribe to Radhe emails",
   });
   await expect(
     section.getByRole("heading", { name: "Subscribe to Radhe emails" }),
   ).toBeVisible();
+  // The box carries the admin's sentence, the same as at the sign-up and
+  // at the checkout (`marketingConsent.text` of the settings).
   const news = section.getByRole("checkbox", {
-    name: "Subscribe to Radhe emails I would like to explore South Asian flavours, enjoy exclusive offers, and discover inspiring recipes.",
+    name: "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
   });
-  await expect(news).toHaveAccessibleDescription(
-    "You can unsubscribe anytime, but we think you'll love staying with us!",
-  );
   await expect(news).not.toBeChecked();
 
   const { field, button, answer } = band(page);
@@ -374,8 +387,8 @@ test("a signed-in customer switches the news of the account on with the same fie
   await expect(field).toHaveValue("");
   await field.fill(email);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
-  // The switch of the profile shows it without a reload.
+  await expect(answer).toHaveText("You are subscribed.");
+  // The box of the profile shows it without a reload.
   await expect(news).toBeChecked();
 
   await field.fill(email);
@@ -413,7 +426,7 @@ test("the address typed decides which call a signed-in customer sends", async ({
   // that the address is the customer's.
   await field.fill(other);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText(ALMOST);
   await expect(field).toHaveValue("");
   expect(calls).toEqual([
     {
@@ -422,7 +435,7 @@ test("the address typed decides which call a signed-in customer sends", async ({
     },
   ]);
   expect(await recordOf(request, other)).toMatchObject({
-    subscriber: { status: "subscribed" },
+    subscriber: { status: "pending" },
     account: null,
   });
   expect((await recordOf(request, email)).account).toMatchObject({
@@ -434,7 +447,7 @@ test("the address typed decides which call a signed-in customer sends", async ({
   // it: the call of the account.
   await field.fill(`  ${email.toUpperCase()} `);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText("You are subscribed.");
   expect(calls.slice(1)).toEqual([
     { path: "/v1/store/me/newsletter", body: { consent: true } },
   ]);
@@ -456,13 +469,20 @@ test("a visitor who types the address of an account is sent through the public c
   const { field, button, answer } = band(page);
   await field.fill(email);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  // Told the same as for any address, and the account stays as it is
+  // until the link of the email is used.
+  await expect(answer).toHaveText(ALMOST);
   expect(calls).toEqual([
     {
       path: "/v1/store/newsletter",
       body: { email, consent: true, locale: "en" },
     },
   ]);
+  expect(await recordOf(request, email)).toMatchObject({
+    subscriber: null,
+    account: { marketingOptIn: false, consent: null },
+    accountRequest: true,
+  });
 });
 
 test("a session that ran out is renewed, and the yes is recorded as given signed in", async ({
@@ -477,7 +497,7 @@ test("a session that ran out is renewed, and the yes is recorded as given signed
   const { field, button, answer } = band(page);
   await field.fill(email);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText("You are subscribed.");
   await expect(field).toHaveValue("");
   // Refused once, repeated after the renewal; the public call never went.
   expect(calls).toEqual([
@@ -490,7 +510,7 @@ test("a session that ran out is renewed, and the yes is recorded as given signed
   });
 });
 
-test("when the session is over the address typed is signed up as a guest's", async ({
+test("when the session is over the address typed is asked to confirm, as a visitor's", async ({
   page,
   request,
 }) => {
@@ -502,7 +522,7 @@ test("when the session is over the address typed is signed up as a guest's", asy
   const { field, button, answer } = band(page);
   await field.fill(email);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText(ALMOST);
   await expect(field).toHaveValue("");
   expect(calls).toEqual([
     { path: "/v1/store/me/newsletter", body: { consent: true } },
@@ -511,9 +531,9 @@ test("when the session is over the address typed is signed up as a guest's", asy
       body: { email, consent: true, locale: "en" },
     },
   ]);
-  expect((await recordOf(request, email)).account).toEqual({
-    marketingOptIn: true,
-    consent: { source: "footer", signedIn: false },
+  expect(await recordOf(request, email)).toMatchObject({
+    account: { marketingOptIn: false, consent: null },
+    accountRequest: true,
   });
   // The shop knows that nobody is signed in any more.
   expect(
@@ -554,7 +574,9 @@ test("what the API refuses the call of the account is said as for the public cal
   await refuse(page, 404, "NOT_FOUND", ACCOUNT_CALL);
   const calls = signUpCalls(page);
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  // The public call carries the session of the account of the address,
+  // so it counts at once.
+  await expect(answer).toHaveText("You are subscribed.");
   await expect(field).toHaveValue("");
   expect(calls).toEqual([
     { path: "/v1/store/me/newsletter", body: { consent: true } },
@@ -580,6 +602,11 @@ test("the link of a newsletter email unsubscribes an address without an account"
 }) => {
   await request.post(`${MOCK}/v1/store/newsletter`, {
     data: { email: "gita@example.com", consent: true, locale: "en" },
+  });
+  // The address is subscribed once the link of its email was used.
+  const { confirmToken } = await recordOf(request, "gita@example.com");
+  await request.post(`${MOCK}/v1/store/newsletter/confirm`, {
+    data: { token: confirmToken },
   });
   const { unsubscribeToken } = await recordOf(request, "gita@example.com");
   // Longer than a customer's token, and marked as the link of an address.
@@ -635,6 +662,81 @@ test("the band passes the accessibility check, at rest and with an answer", asyn
   await check();
   await field.fill("gita@example.com");
   await button.click();
-  await expect(answer).toHaveText("Thank you, you are subscribed.");
+  await expect(answer).toHaveText(ALMOST);
   await check();
+});
+
+test("the link of the confirmation email subscribes the address by its button, not by opening", async ({
+  page,
+  request,
+}) => {
+  const missing = missingTexts(page);
+  await page.goto("/en/faq");
+  const { field, button, answer } = band(page);
+  await field.fill("gita@example.com");
+  await button.click();
+  await expect(answer).toHaveText(ALMOST);
+  const { confirmToken } = await recordOf(request, "gita@example.com");
+
+  let calls = 0;
+  page.on("request", (call) => {
+    if (call.url().includes("/v1/store/newsletter/confirm")) calls += 1;
+  });
+  // The link of the email has no language; the token arrives unchanged.
+  await page.goto(`/newsletter/confirm?token=${confirmToken}`);
+  await expect(page).toHaveURL(/\/en\/newsletter\/confirm\?token=/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Confirm your newsletter subscription",
+    }),
+  ).toBeVisible();
+  // Not for search engines, and the address goes to no other site.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+    "content",
+    "no-referrer",
+  );
+  // Opening the page changes nothing: programs that check the links of
+  // an email open them.
+  const confirm = page.getByRole("button", { name: "Confirm subscription" });
+  await expect(confirm).toBeVisible();
+  expect(calls).toBe(0);
+  expect((await recordOf(request, "gita@example.com")).subscriber?.status).toBe(
+    "pending",
+  );
+
+  await confirm.click();
+  await expect(page.getByText("Thank you.")).toBeVisible();
+  await expect(
+    page.getByText("gi***@example.com is subscribed to our news."),
+  ).toBeVisible();
+  expect(calls).toBe(1);
+  expect((await recordOf(request, "gita@example.com")).subscriber?.status).toBe(
+    "subscribed",
+  );
+  expect(missing).toEqual([]);
+
+  // A link that is not genuine, in German.
+  await page.goto(
+    "/de/newsletter/confirm?token=c.not-a-token-of-the-shop-at-all",
+  );
+  await page.getByRole("button", { name: "Anmeldung bestätigen" }).click();
+  await expect(
+    page.getByText("Dieser Link ist nicht mehr gültig."),
+  ).toBeVisible();
+  // No token at all: no button, and the way to the home page.
+  await page.goto("/en/newsletter/confirm");
+  await expect(
+    page.getByText("This link is not valid any more."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirm subscription" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "To the homepage" }),
+  ).toBeVisible();
 });

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { CodeField } from "@/components/ui/code-field";
 import { TextField } from "@/components/ui/field";
+import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
 import { PasswordField } from "@/components/ui/password-field";
 import {
   checkEmail,
@@ -257,10 +258,17 @@ type ReferralOutcome = {
 export function SignUpForm({
   returnTo,
   linkCode = null,
+  newsText = null,
 }: {
   returnTo: ReturnTarget;
   /** The `ref` of this page's address, already checked. */
   linkCode?: string | null;
+  /**
+   * The words of the box "news and offers by email"
+   * (`marketingConsent.text` of the settings, doc 29) in the page's
+   * language; `null`: the settings have none, and no box is shown.
+   */
+  newsText?: string | null;
 }) {
   const t = useTranslations("auth");
   const locale = useLocale() as Locale;
@@ -272,6 +280,8 @@ export function SignUpForm({
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // The optional yes to news by email: never ticked for the customer.
+  const [news, setNews] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
   const [emailTaken, setEmailTaken] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -411,6 +421,9 @@ export function SignUpForm({
         password,
         locale,
         ...(code && { referralCode: code }),
+        // Sent only with the box ticked; it never fails the sign-up, and
+        // no extra email follows: the code proves the address.
+        ...(newsText !== null && news && { marketingOptIn: true as const }),
       });
       if ("customer" in result) {
         // An API older than 2026-11-01 made the account at once.
@@ -608,6 +621,17 @@ export function SignUpForm({
         hint={t("passwordHint")}
         error={problems.password && t(problems.password)}
       />
+      {/* Below the password, apart from the privacy notice further down:
+          a box of its own, optional and unticked (doc 29). */}
+      {newsText !== null && (
+        <MarketingConsentBox
+          id="sign-up-news"
+          text={newsText}
+          checked={news}
+          onChange={setNews}
+          disabled={pending}
+        />
+      )}
       {showCodeField ? (
         <TextField
           id="sign-up-referral"

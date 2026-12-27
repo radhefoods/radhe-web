@@ -48,6 +48,7 @@ import type {
   LegalSummary,
   LegalType,
   LoginInput,
+  NewsletterConfirmed,
   NewsletterInput,
   NewsletterSubscribed,
   MyReview,
@@ -58,6 +59,9 @@ import type {
   OrderPayment,
   OrderReturns,
   OrderSummary,
+  OrderWithdrawalInput,
+  OrderWithdrawalReceived,
+  OrderWithdrawals,
   OwnStockAlert,
   Page,
   PaymentWays,
@@ -88,6 +92,9 @@ import type {
   UpdateCommunicationInput,
   UpdateProfileInput,
   Wishlist,
+  Withdrawal,
+  WithdrawalInput,
+  WithdrawalReceived,
   WishlistEntryInput,
   WishlistInput,
   WishlistSummary,
@@ -248,10 +255,16 @@ export function createStoreApi(request: Requester) {
     /**
      * One legal page by its type. The API also finds it by the address of
      * the page; the type is the key that an address changed in the admin
-     * panel does not break.
+     * panel does not break. With `version`, an earlier published version:
+     * the text as it was when an order was placed (`acceptedTerms`).
      */
-    getLegal: (type: LegalType, o?: CallOptions) =>
-      request<{ document: LegalDocument }>(`/v1/store/legal/${seg(type)}`, o),
+    getLegal: (type: LegalType, o?: CallOptions & { version?: number }) => {
+      const { version, ...rest } = o ?? {};
+      return request<{ document: LegalDocument }>(
+        `/v1/store/legal/${seg(type)}`,
+        version === undefined ? rest : { ...rest, query: { version } },
+      );
+    },
 
     // --- 7 Catalogue --------------------------------------------------------
     listCategories: (o?: CallOptions) =>
@@ -861,11 +874,12 @@ export function createStoreApi(request: Requester) {
         { ...o, method: "DELETE" },
       ),
 
-    // --- 29 Newsletter sign-up for visitors ---------------------------------
+    // --- 29 Newsletter and marketing consent --------------------------------
     /**
-     * An address signs up for the news, at once and without an account
-     * (200). The route lists no `locale` in its address: the language of
-     * the emails goes in the body, and as `Accept-Language`.
+     * An address asks for the news (200). A visitor gets an email with a
+     * link and is subscribed once the link is used. The route lists no
+     * `locale` in its address: the language of the emails goes in the
+     * body, and as `Accept-Language`.
      */
     subscribeNewsletter: (input: NewsletterInput, o?: CallOptions) =>
       localized<NewsletterSubscribed>("/v1/store/newsletter", {
@@ -889,6 +903,57 @@ export function createStoreApi(request: Requester) {
         method: "POST",
         body: input,
       }),
+    /**
+     * The link of the confirmation email: the address is subscribed from
+     * this moment. Using it twice answers the same. `404
+     * NEWSLETTER_TOKEN_INVALID` for a link that is not genuine, older than
+     * 7 days, or whose address unsubscribed meanwhile.
+     */
+    confirmNewsletter: (token: string, o?: CallOptions) =>
+      localized<NewsletterConfirmed>("/v1/store/newsletter/confirm", {
+        ...o,
+        method: "POST",
+        body: { token },
+      }),
+
+    // --- 31 Withdrawal from the contract ("Vertrag widerrufen") -------------
+    /**
+     * The declaration of the public form (201), kept with the time of the
+     * server and confirmed by email at once. The answer is the same
+     * whether or not an order was found.
+     */
+    declareWithdrawal: (input: WithdrawalInput, o?: CallOptions) =>
+      localized<WithdrawalReceived>("/v1/store/withdrawals", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
+    /** How far a declaration is, by the token of the link in its emails. */
+    getWithdrawalStatus: (token: string, o?: CallOptions) =>
+      localized<{ withdrawal: Withdrawal }>("/v1/store/withdrawals/status", {
+        ...o,
+        query: { token },
+      }),
+    /** The withdrawal period of an own order and its declarations, newest first. */
+    getOrderWithdrawals: (orderNumber: string, o?: CallOptions) =>
+      localized<OrderWithdrawals>(
+        `/v1/store/orders/${seg(orderNumber)}/withdrawals`,
+        o,
+      ),
+    /**
+     * The signed-in customer withdraws from an own order (201): the same
+     * declaration as the public form, with the name and the address of the
+     * order.
+     */
+    withdrawFromOrder: (
+      orderNumber: string,
+      input: OrderWithdrawalInput,
+      o?: CallOptions,
+    ) =>
+      localized<OrderWithdrawalReceived>(
+        `/v1/store/orders/${seg(orderNumber)}/withdrawals`,
+        { ...o, method: "POST", body: input },
+      ),
   };
 }
 

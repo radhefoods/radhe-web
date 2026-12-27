@@ -71,7 +71,7 @@ export function NotifyMePanel({
   if (local.asked) {
     return (
       <div id={id} className={className}>
-        <NotifyMeAsked answer={local.asked} />
+        <NotifyMeAsked />
       </div>
     );
   }

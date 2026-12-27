@@ -50,7 +50,7 @@ Below `lg` the form stands above the cover, which is a short card there: its tit
 
 | State | Content |
 | --- | --- |
-| The form | "First name" and "Last name", "Email address", "Password" with the hint "At least 8 characters. Spaces are fine.", the referral code, the line "How we handle your data is explained in our privacy policy." (a link to `/legal/privacy`) and the button "Create account". No checkbox: the terms are accepted at the checkout |
+| The form | "First name" and "Last name", "Email address", "Password" with the hint "At least 8 characters. Spaces are fine.", directly under it the box for news (`MarketingConsentBox`, `id="sign-up-news"`: the admin's sentence `marketingConsent.text` of the settings, never ticked by default, never required, left out while the settings carry no sentence), the referral code, the line "How we handle your data is explained in our privacy policy." (a link to `/legal/privacy`) and the button "Create account". No checkbox for the terms: they are accepted at the checkout |
 | The code | "We sent a 6-digit code to anna@example.com. It is valid for 15 minutes." (address and minutes from the API's answer), the field "Code" as six boxes with "The six digits from the email." under it, the button "Confirm", "Resend code" and "Start again" |
 | Done | Only when there is something to say: the note "Your account is ready." with "You received 100 coins. Redeem them on the checkout page." and, when a referral code was sent, "Your invitation counted. Thank you!" or the reason it did not count; then "Continue" |
 
@@ -166,7 +166,7 @@ sign-out    POST /v1/store/auth/logout | /logout-all  -> then a full load of the
 who is it   GET  /v1/store/me                         -> cached as ["session"] for five minutes
 ```
 
-- The sign-up sends `firstName`, `lastName`, `email` (trimmed, lower case), `password`, `locale` and, when given, `referralCode`. The reset sends the token in the body and nowhere else.
+- The sign-up sends `firstName`, `lastName`, `email` (trimmed, lower case), `password`, `locale` and, when given, `referralCode`; with the box for news ticked also `marketingOptIn: true` (since 2026-12-27). The account then starts with the news on and no extra email follows: the code proved the address ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)). The reset sends the token in the body and nowhere else.
 - An answer of the sign-up that already carries `customer` (an API without the code step) signs in at once.
 - After a sign-in `signedIn` in `src/features/session/session.ts` stores the customer under `["session"]` and sets the hint. `GET /v1/store/me` is asked only with the hint, or on pages that need an account (`useSession({ force: true })`); the rest is in [authentication-and-security.md](../architecture/authentication-and-security.md).
 

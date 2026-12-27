@@ -74,6 +74,12 @@ export interface SignUpInput {
   locale?: Locale;
   /** The `ref` of a referral link (21); one that does not count never fails the sign-up. */
   referralCode?: string;
+  /**
+   * The optional box "news and offers by email" (29), sent only when the
+   * customer ticked it. The news are on once the account is made with the
+   * code; no extra email follows.
+   */
+  marketingOptIn?: true;
 }
 
 /** The `202` of `signup`: a code is on its way. */
@@ -274,11 +280,25 @@ export interface ShopSettings {
    */
   newsletter?: { enabled: boolean };
   /**
+   * The words beside the box "news and offers by email" (29), the same
+   * at the sign-up, at the checkout and in the account. The shop shows
+   * them as they are and has no words of its own for the box: the proof
+   * of every yes records these. Absent from an API older than 2026-12-26;
+   * the box is then not shown.
+   */
+  marketingConsent?: MarketingConsentWords;
+  /**
    * What the footer says about the company (footer.md 4), as the admin
    * keeps it in the panel. Absent from an API older than 2026-12-20: the
    * footer then shows no contact rows and no profiles (`footerContact`).
    */
   footer?: ShopFooter;
+}
+
+/** `marketingConsent` of the settings (29). */
+export interface MarketingConsentWords {
+  version: number;
+  text: Record<Locale, string>;
 }
 
 /** The sites the shop has a mark for (`SocialLinks`). */
@@ -310,12 +330,26 @@ export interface ShopFooter {
 
 /**
  * The legal pages the admin writes and publishes, in the order the API
- * answers them. Until 2026-11-11 the API knew `terms` and `privacy` only.
- * These two are accepted at checkout (`requiresConsent`) and must be
- * published before any order can be placed; the other four inform.
+ * answers them. Until 2026-11-11 the API knew `terms` and `privacy` only;
+ * the legal guarantee and the accessibility statement came on 2026-12-24.
+ * `terms` and `privacy` are accepted at checkout (`requiresConsent`) and
+ * must be published before any order can be placed; the others inform.
  */
 export type LegalType =
-  "imprint" | "shipping" | "refund" | "terms" | "privacy" | "withdrawal";
+  | "imprint"
+  | "shipping"
+  | "refund"
+  | "terms"
+  | "privacy"
+  | "withdrawal"
+  | "guarantee"
+  | "accessibility";
+
+/** A legal page in one of its published versions, as an order names it. */
+export interface LegalVersionRef {
+  type: LegalType;
+  version: number;
+}
 
 /** One published legal page, in the version that applies now. */
 export interface LegalSummary {
@@ -346,6 +380,16 @@ export interface LegalDocument extends LegalSummary {
    * older API.
    */
   seo?: { title: string; description: string | null };
+  /**
+   * Whether this is the version that applies now: `false` only for an
+   * earlier version asked for with `?version=`. Absent from an API older
+   * than 2026-12-26, which answers the current version only.
+   */
+  isCurrent?: boolean;
+  /** From when this version applies: the moment it was published. */
+  validFrom?: IsoDateTime | null;
+  /** Until when it applied; `null` while it still does. */
+  validUntil?: IsoDateTime | null;
 }
 
 // --- 7 Catalogue ------------------------------------------------------------
@@ -1280,7 +1324,14 @@ export interface OrderDetail extends OrderSummary {
   cancellation: OrderCancellation | null;
   acceptedTerms: {
     at: IsoDateTime;
-    documents: { type: LegalType; version: number }[];
+    /** The versions the customer accepted at the checkout. */
+    documents: LegalVersionRef[];
+    /**
+     * The versions of the other legal pages that were in force at that
+     * moment. Empty on an order of before 2026-12-26, absent from an older
+     * API.
+     */
+    applicable?: LegalVersionRef[];
   };
 }
 
@@ -1309,6 +1360,12 @@ export interface CheckoutInput {
   /** `totals.total` of the bill the customer saw. */
   expectedTotal: Cents;
   consent: { accepted: true; versions: ConsentVersions };
+  /**
+   * The optional box "news and offers by email" (29), sent only when the
+   * customer ticked it. Apart from `consent`; read only when this call
+   * creates the order, and it never fails one.
+   */
+  marketingOptIn?: true;
   note?: string;
   language?: Locale;
 }
@@ -1318,6 +1375,12 @@ export interface CheckoutResult {
   created: boolean;
   order: OrderDetail;
   checkout: CheckoutSession;
+  /**
+   * What became of the box "news and offers by email": `null` when it was
+   * empty, the order existed already or nothing could be recorded. Absent
+   * from an API older than 2026-12-26.
+   */
+  newsletter?: NewsletterSubscribed | null;
 }
 
 // --- 20 Guest checkout ------------------------------------------------------
@@ -1339,6 +1402,8 @@ export interface GuestCheckoutInput {
   /** `totals.total` of the preview the visitor saw. */
   expectedTotal: Cents;
   consent: { accepted: true; versions: ConsentVersions };
+  /** As in `CheckoutInput`. A guest confirms the address by a link first. */
+  marketingOptIn?: true;
   note?: string;
   language?: Locale;
   /** The key of the browser's cart, so that its record follows it to the order (34). */
@@ -1543,6 +1608,12 @@ export interface ReturnRequest {
   answer: string | null;
   creditAmount: Cents | null;
   canCancel: boolean;
+  /**
+   * `true` for a return the shop opened because it accepted a withdrawal
+   * from the contract (31): it reads "Return for your withdrawal". Absent
+   * from an API older than 2026-12-26.
+   */
+  fromWithdrawal?: boolean;
 }
 
 export interface OrderReturns {
@@ -2193,9 +2264,9 @@ export interface OwnStockAlert {
   product: ProductSummary | null;
 }
 
-// --- 29 Newsletter sign-up for visitors -------------------------------------
+// --- 29 Newsletter and marketing consent ------------------------------------
 
-/** `POST /v1/store/newsletter`: an address signs up for the news. */
+/** `POST /v1/store/newsletter`: an address asks for the news. */
 export interface NewsletterInput {
   email: string;
   /** Must be `true`: the visitor pressed "Subscribe" under what is agreed to. */
@@ -2214,12 +2285,128 @@ export interface AccountNewsletterInput {
   consent: true;
 }
 
-/** The answer of both calls (200). No email follows a sign-up. */
+/**
+ * The answer of both calls (200), and `newsletter` of a checkout. A yes
+ * counts at once only for a customer who is signed in to the account of
+ * the address; everybody else gets one email with a link and is
+ * subscribed once the link is used.
+ */
 export interface NewsletterSubscribed {
-  subscribed: true;
-  /** True: the address was subscribed before this call, and nothing changed. */
+  /** True only with the session of the account the address belongs to. */
+  subscribed: boolean;
+  /** With `subscribed`: the news were on before this call, and nothing changed. */
   alreadySubscribed: boolean;
+  /**
+   * True: an email with a link went to the address. The answer for every
+   * visitor, whatever the address: nobody finds out here whether an
+   * address is subscribed. Absent from an API older than 2026-12-26, which
+   * subscribed every address at once.
+   */
+  confirmationRequired?: boolean;
 }
+
+/** `POST /v1/store/newsletter/confirm`: the link of the confirmation email was used. */
+export interface NewsletterConfirmed {
+  subscribed: true;
+  /** Most of it hidden: `gi***@example.com`. */
+  email: string;
+}
+
+// --- 31 Withdrawal from the contract ("Vertrag widerrufen") -----------------
+
+/** `POST /v1/store/withdrawals`: the declaration of the public form. No reason is asked for. */
+export interface WithdrawalInput {
+  name: string;
+  /** As the customer wrote it: any text of 1 to 40 characters. */
+  orderNumber: string;
+  email: string;
+  /** Which goods, in the customer's words; left out: not said. */
+  items?: string;
+  /** The language of the confirmation of receipt. */
+  locale?: Locale;
+}
+
+/** The `201` of a declaration, the same whether or not an order was found. */
+export interface WithdrawalReceived {
+  received: true;
+  /** The moment of receipt (UTC): the one the confirmation email names. */
+  receivedAt: IsoDateTime;
+}
+
+export type WithdrawalStatus =
+  "received" | "accepted" | "rejected" | "completed";
+
+/** Why the shop says there is no right of withdrawal. */
+export type WithdrawalRejection =
+  | "period_expired"
+  | "excluded_goods"
+  | "order_not_found"
+  | "not_a_consumer_contract"
+  | "other";
+
+/** How an accepted withdrawal is settled. */
+export type WithdrawalSettlement = "order_cancelled" | "return" | "manual";
+
+/** A day of the shop's calendar, `YYYY-MM-DD`. */
+export type IsoDay = string;
+
+/**
+ * A declaration as its status page and the order page show it: no email
+ * address, no postal address, no amount.
+ */
+export interface Withdrawal {
+  name: string;
+  /** The number of the linked order, else the number as the customer wrote it. */
+  orderNumber: string;
+  items: string | null;
+  receivedAt: IsoDateTime;
+  status: WithdrawalStatus;
+  /** When the shop decided; `null` while `received`. */
+  decidedAt: IsoDateTime | null;
+  /** Only with `rejected`. */
+  reason: WithdrawalRejection | null;
+  /** What the shop wrote with its decision, or `null`. */
+  note: string | null;
+  /** Only once accepted. */
+  settlement: WithdrawalSettlement | null;
+  /** The return that was opened for the goods, or `null`. */
+  return: { returnNumber: string; status: ReturnStatus } | null;
+  /** The day by which the goods are to be sent back; `null` unless settled by a return. */
+  returnDueOn: IsoDay | null;
+  /** Once accepted: the day by which the money goes back. */
+  refundDueOn: IsoDay | null;
+  completedAt: IsoDateTime | null;
+}
+
+/** `GET /v1/store/orders/{orderNumber}/withdrawals`. */
+export interface OrderWithdrawals {
+  /**
+   * A help for the page, not a verdict: a declaration can be sent in any
+   * case, and the shop decides whether it holds.
+   */
+  period: {
+    deliveredOn: IsoDay | null;
+    /** The last day of the 14 days from delivery; `null` before delivery. */
+    endsOn: IsoDay | null;
+    /** True until the end of `endsOn` and before delivery; false for a cancelled order. */
+    running: boolean;
+  };
+  /** The declarations of the order, newest first. */
+  items: Withdrawal[];
+}
+
+/** Body of `POST /v1/store/orders/{orderNumber}/withdrawals`. */
+export interface OrderWithdrawalInput {
+  /** The customer pressed the button that confirms the withdrawal. */
+  confirm: true;
+  /** Which goods, in the customer's words; left out: the whole order. */
+  items?: string;
+  locale?: Locale;
+}
+
+/** Its `201`: the list of the `GET`, the new declaration first. */
+export interface OrderWithdrawalReceived
+  extends WithdrawalReceived, OrderWithdrawals {}
 
 // --- 33 Cookie consent ------------------------------------------------------
 

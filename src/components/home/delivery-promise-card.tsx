@@ -13,7 +13,7 @@ function Tile({ value, label }: { value: string; label: string }) {
       <span className="font-display block text-[1.75rem] leading-none tabular-nums sm:text-[2rem]">
         {value}
       </span>
-      <span className="text-ink-subtle mt-1.5 block text-[0.6875rem] font-bold tracking-[0.1em] uppercase">
+      <span className="text-ink-subtle mt-1.5 block text-[0.75rem] font-bold tracking-[0.1em] uppercase">
         {label}
       </span>
     </div>
@@ -23,7 +23,7 @@ function Tile({ value, label }: { value: string; label: string }) {
 function Fact({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-ink-subtle text-[0.6875rem] font-bold tracking-[0.1em] uppercase">
+      <dt className="text-ink-subtle text-[0.75rem] font-bold tracking-[0.1em] uppercase">
         {label}
       </dt>
       <dd className="mt-1.5 font-bold">{value}</dd>
@@ -109,7 +109,7 @@ export async function DeliveryPromiseCard({
         </dl>
       </div>
       {/* The promise of the shop, stamped on the corner of the ticket. */}
-      <p className="leaf-gradient absolute -top-6 -right-2 grid size-28 -rotate-10 place-items-center rounded-full p-3 text-center text-[0.6875rem] leading-tight font-bold tracking-[0.06em] text-white uppercase shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-leaf-600),0_12px_28px_-10px_rgb(21_122_75/0.6)] before:absolute before:inset-[0.45rem] before:rounded-full before:border-[1.5px] before:border-dashed before:border-white/70 sm:-top-7 sm:-right-3">
+      <p className="leaf-gradient absolute -top-6 -right-2 grid size-28 -rotate-10 place-items-center rounded-full p-3 text-center text-[0.75rem] leading-tight font-bold tracking-[0.06em] text-white uppercase shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-leaf-600),0_12px_28px_-10px_rgb(21_122_75/0.6)] before:absolute before:inset-[0.45rem] before:rounded-full before:border-[1.5px] before:border-dashed before:border-white/70 sm:-top-7 sm:-right-3">
         {t("seal")}
       </p>
     </section>

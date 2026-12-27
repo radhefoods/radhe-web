@@ -1,18 +1,32 @@
 import type { Metadata } from "next";
 import {
-  StaticLegalPage,
-  staticLegalMetadata,
-} from "@/components/legal/static-legal-page";
+  LegalDocumentPage,
+  legalMetadata,
+} from "@/components/legal/legal-document-page";
 import { localeOf } from "@/i18n/locale";
+import { legalVersionOf } from "@/lib/legal/pages";
 
 type Props = PageProps<"/[locale]/legal/accessibility">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return staticLegalMetadata("accessibility", await localeOf(params));
+// `?version=N` shows an earlier published version, linked from an order:
+// the page is rendered for each request, from the API's answers that are
+// kept for five minutes.
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
+  const [locale, query] = await Promise.all([localeOf(params), searchParams]);
+  return legalMetadata("accessibility", locale, legalVersionOf(query.version));
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
+  const [locale, query] = await Promise.all([localeOf(params), searchParams]);
   return (
-    <StaticLegalPage name="accessibility" locale={await localeOf(params)} />
+    <LegalDocumentPage
+      type="accessibility"
+      locale={locale}
+      version={legalVersionOf(query.version)}
+    />
   );
 }

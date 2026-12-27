@@ -23,6 +23,7 @@ Both start on the page of an order ([orders.md](orders.md)). Their pages begin w
 The section "Returns" shows while the API says a return is possible (`order.returns.possible`) or the order has return requests.
 
 - A request shows "Return {returnNumber}", its status chip, "Requested on …", one line per product ("2 × Guava / Jamfal (500g) · Damaged", and "1 of 2 approved" when fewer were approved), "Answer of Radhe: …", "Credited: …", and "Withdraw the request" while `canCancel`.
+- A return the shop opened for an accepted withdrawal from the contract (`fromWithdrawal: true`, since 2026-12-27) is shown as "Return for your withdrawal" · "Rücksendung zu Ihrem Widerruf", and has no "Withdraw the request" button: nothing there may read as if the withdrawal itself were taken back ([orders](orders.md#withdrawing-from-the-contract)).
 - The way to a request is the button "Request a return" with "You can ask to send products back until 26 November 2026." from `order.returns.until`.
 
 ### Requesting a return

@@ -188,8 +188,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 }),
               ),
               goTo: banners.map((_, index) =>
-                t("carousel.goTo", { index: index + 1 }),
+                t("carousel.goTo", {
+                  index: index + 1,
+                  count: banners.length,
+                }),
               ),
+              pause: t("carousel.pause"),
+              play: t("carousel.play"),
             }}
           />
         </div>

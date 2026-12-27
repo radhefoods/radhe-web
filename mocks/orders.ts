@@ -639,6 +639,17 @@ function checkoutFields(body: Record<string, unknown>): CheckoutFields {
       );
     }
   }
+  // The optional yes to news by email (doc 29): recorded by the route,
+  // and only when this call creates the order.
+  if (
+    body.marketingOptIn !== undefined &&
+    typeof body.marketingOptIn !== "boolean"
+  ) {
+    throw validationFailed(
+      "marketingOptIn",
+      "marketingOptIn must be a boolean value",
+    );
+  }
   if (body.note !== undefined && typeof body.note !== "string") {
     throw validationFailed("note", "note must be a string");
   }
@@ -680,6 +691,7 @@ export function checkout(
     "consent",
     "note",
     "language",
+    "marketingOptIn",
   ]);
   if (typeof body.addressId !== "string" || !OBJECT_ID.test(body.addressId)) {
     throw validationFailed("addressId", "addressId must be an id");
@@ -767,6 +779,7 @@ export function guestCheckout(
     "note",
     "language",
     "cartKey",
+    "marketingOptIn",
   ]);
   // The record of the browser's cart follows it to the order (doc 34).
   const cartKey = optionalCartKey(body.cartKey);
@@ -1121,6 +1134,10 @@ function placeOrder(
     consent: {
       at: now,
       documents: [...published].map(([type, version]) => ({ type, version })),
+      // The other published pages, as they were in force (legal pages).
+      applicable: legalDocuments
+        .filter((d) => d.published && !published.has(d.type))
+        .map(({ type, version }) => ({ type, version })),
     },
     cancellation: null,
     delivery: {

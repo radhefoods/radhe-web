@@ -38,7 +38,8 @@ The default Tailwind palette is switched off (`--color-*: initial` in `@theme`):
 | `mist` | `#e8efe7` | Quiet tiles: the picture of a category, a post without a picture, the ground of a banner |
 | `cloud` | `#dae4d9` | Disabled buttons and fields, the grey of a skeleton |
 | `line` | `#dfe8de` | Cell borders of the tables in `LegalText` |
-| `line-strong` | `#c6d4c5` | Field borders, the thumb of the thin scrollbar, table heads and quotes in `LegalText` |
+| `line-strong` | `#c6d4c5` | The outline of outlined buttons and steppers, the thumb of the thin scrollbar, table heads and quotes in `LegalText`. No longer the border of a field: it stands at 1.54 : 1 on white |
+| `field-line` | `#7f8b81` | The border of every field that takes text, of selects and textareas (since 2026-12-27, accessibility audit of 2026-12-26): 3.55 : 1 on white and 3.25 : 1 on the page's ground, where 3 : 1 is asked of the edge of a control |
 | `ink` | `#17211b` | Text; as `ink/6` to `ink/10` the hairlines and quiet fills inside a panel |
 | `ink-muted` | `#475149` | Secondary text |
 | `ink-subtle` | `#5c665e` | Small print, placeholders, struck-through prices; 4.5:1 on white, canvas and mist |
@@ -135,10 +136,10 @@ Sizes and weights in real use:
 | Product name, controls | `text-[0.9375rem]` (15 px), `font-semibold` | `ProductCard`, `Button` |
 | Secondary text | `text-sm` (14 px), `text-ink-muted` | Hints, notes |
 | Small print | `text-xs` (12 px) or `text-[0.8125rem]`, `text-ink-subtle` or `text-ink-muted` | Price per unit, notes under a button |
-| Label in capitals | `text-[0.6875rem]` or `text-xs`, `font-bold`, `tracking-[0.1em]`, `uppercase` (`Eyebrow`: `tracking-[0.14em]`) | The brand line of a card, group captions |
+| Label in capitals | `text-xs` (12 px), `font-bold`, `tracking-[0.1em]`, `uppercase` (`Eyebrow`: `tracking-[0.14em]`) | The brand line of a card, group captions |
 | Price | `font-display`, `tabular-nums`, `leading-none`: `text-xl` on a card, `text-[2.125rem]` (34 px) on the product page; red when reduced | `Price`; `PackSizePrice` in `src/components/catalogue/product-purchase.tsx` |
 | Total of the bill | `bill-total`: 16 px like the rows above it, bold (owner, 2026-12-25; `font-display text-[1.75rem]` until then). No total of the shop is set larger than the other amounts | `BillTotals`, `OrderRow`, `PaymentPanel` |
-| Badge | `text-[0.6875rem]`, `font-bold`, `tabular-nums` | Count badges, the discount badge |
+| Badge | `text-xs` (12 px; written `text-[0.75rem]`), `font-bold`, `tabular-nums`. No type of the shop is smaller than 12 px (since 2026-12-27; brand lines and badges were 11 px and 11.5 px until then) | Count badges, the discount badge |
 
 Weights in use: 500 (`font-medium`) for quiet text, 600 (`font-semibold`) for names and controls, 700 (`font-bold` and `font-display`) for headlines, labels and badges. Every amount and every count carries `tabular-nums`.
 

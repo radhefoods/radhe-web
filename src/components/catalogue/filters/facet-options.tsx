@@ -74,7 +74,8 @@ export function FacetOptions({
                   <span
                     className={cn(
                       "text-xs tabular-nums",
-                      dead ? "text-ink-subtle/70" : "text-ink-subtle",
+                      // The full tint for both: a paler count read under 4.5 : 1.
+                      "text-ink-subtle",
                     )}
                   >
                     {option.count}

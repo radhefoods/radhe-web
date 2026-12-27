@@ -129,6 +129,8 @@ Every code has a text of its own:
 | `STOCK_ALERT_NOT_NEEDED` | Good news: this product can be ordered again. |
 | `STOCK_ALERT_LIMIT_REACHED` | You are waiting for the maximum number of products. With `details.unconfirmed`: Please confirm the requests we already emailed you about first. |
 | `STOCK_ALERT_TOKEN_INVALID` | This link is no longer valid. |
+| `NEWSLETTER_TOKEN_INVALID` | This link is not valid any more. Please sign up again. |
+| `WITHDRAWAL_TOKEN_INVALID` | This link is not valid. |
 | `STOCK_ALERT_NOT_FOUND` | We could not find this notification. |
 | `NEWSLETTER_DISABLED` | The newsletter sign-up is not offered at the moment. |
 
@@ -227,7 +229,11 @@ Every other code is shown as its sentence.
 | `AUTH_TOKEN_INVALID` (on the newsletter call of the signed-in customer, after a refused renewal) | `src/features/newsletter/sign-up.ts` | Never shown: the session is over, so the public call follows with the address typed, and its answer is the one said. `NOT_FOUND` on that call (an API older than 2026-12-20, which has no such route) is treated the same way |
 | `PRODUCT_VARIANT_NOT_FOUND` (on a request) | same | The control of that pack size goes |
 | `AUTH_TOKEN_INVALID`, `AUTH_REFRESH_INVALID`, `UNAUTHENTICATED`, `CUSTOMER_NOT_FOUND` (on a customer's request) | same | The visitor's form opens |
-| `STOCK_ALERT_TOKEN_INVALID`, and `VALIDATION_FAILED` on the two link pages (a token cut short) | `src/components/public/stock-alert-links.tsx` | "This link is no longer valid." in the place of the page's content |
+| `STOCK_ALERT_TOKEN_INVALID` on the two link pages | `src/components/public/stock-alert-links.tsx` | "This request no longer exists." as a notice, not as an error, in the place of the page's content: since 2026-12-26 the code also means that the request was answered or deleted |
+| `VALIDATION_FAILED` on the two link pages (a token cut short), or no token | `src/components/public/stock-alert-links.tsx` | "This link is no longer valid." in the place of the page's content |
+| `NEWSLETTER_TOKEN_INVALID`, a token cut short, or no token | `src/components/public/newsletter-confirm-view.tsx` | "This link is not valid any more." with "Please sign up again." and a link to the home page |
+| `WITHDRAWAL_TOKEN_INVALID`, a token cut short, or no token | `src/components/public/withdrawal-status-view.tsx` | "This link is not valid." with a link to the home page |
+| Any failure of `POST /v1/store/withdrawals` and of the order's withdrawal | `src/components/legal/withdraw-form.tsx`, `src/components/account/order-withdrawal.tsx` | "Your withdrawal was not received." above the button, with the sentence of the error; what was typed stays |
 | `STOCK_ALERT_NOT_FOUND` (on cancelling) | `src/features/stock-alerts/stock-alerts.tsx`, `src/components/account/notifications-view.tsx` | Treated as cancelled |
 | `ORDER_NOT_FOUND` | `src/components/account/order-detail.tsx`, `src/components/account/guest-order.tsx` | An information that the order is gone, not an error |
 | `ORDER_TOKEN_INVALID`, `VALIDATION_FAILED` (guest order) | `src/components/account/guest-order.tsx` | "This link is not valid"; the token kept in the tab is forgotten |

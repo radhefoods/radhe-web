@@ -111,6 +111,9 @@ export const API_ERROR_CODES = [
   "STOCK_ALERT_NOT_FOUND",
   // newsletter sign-up (29)
   "NEWSLETTER_DISABLED",
+  "NEWSLETTER_TOKEN_INVALID",
+  // withdrawal from the contract (31)
+  "WITHDRAWAL_TOKEN_INVALID",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

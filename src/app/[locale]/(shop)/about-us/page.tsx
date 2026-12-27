@@ -25,7 +25,7 @@ import { footerContact } from "@/features/footer/contact";
 import { localeOf } from "@/i18n/locale";
 import { Link } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/format/money";
-import { SHOP_LEGAL_HREF } from "@/lib/legal/pages";
+import { LEGAL_HREF } from "@/lib/legal/pages";
 import { alternates, pageUrl, sameHref } from "@/lib/seo/alternates";
 import {
   JsonLd,
@@ -154,7 +154,7 @@ export default async function AboutPage({ params }: Props) {
         returnDays > 0
           ? t("returnsText", { days: returnDays })
           : t("returnsOff"),
-      href: SHOP_LEGAL_HREF.guarantee,
+      href: LEGAL_HREF.guarantee,
       link: t("returnsLink"),
     },
     {

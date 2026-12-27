@@ -98,7 +98,7 @@ function CartLine({
 
       <div className="col-span-2 flex min-w-0 flex-col gap-0.5 self-center sm:col-span-1">
         {brand && (
-          <p className="text-ink-subtle truncate text-[0.6875rem] leading-4 font-bold tracking-[0.1em] uppercase">
+          <p className="text-ink-subtle truncate text-[0.75rem] leading-4 font-bold tracking-[0.1em] uppercase">
             {brand}
           </p>
         )}
@@ -139,7 +139,7 @@ function CartLine({
                   {formatMoney(product.pricing.regularPrice, locale)}
                 </s>
                 {product.pricing.discountPercent > 0 && (
-                  <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-red-800">
+                  <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[0.75rem] leading-none font-bold text-red-800">
                     {formatDiscount(product.pricing.discountPercent, locale)}
                   </span>
                 )}

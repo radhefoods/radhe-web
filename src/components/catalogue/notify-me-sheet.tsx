@@ -46,7 +46,7 @@ export function NotifyMeSheet({
         </p>
         {asked ? (
           <>
-            <NotifyMeAsked answer={asked} />
+            <NotifyMeAsked />
             <Button variant="secondary" onClick={control.closeForm}>
               {t("done")}
             </Button>

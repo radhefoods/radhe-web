@@ -135,6 +135,24 @@ export function formatDate(iso: IsoDateTime, locale: Locale): string {
   return `${dayAndMonth(parts, locale, "long")} ${parts.year}`;
 }
 
+/**
+ * A day of the shop's calendar as the API names it (`2027-01-08`):
+ * "8 January 2027" / "8. Januar 2027". A day has no time zone: it is
+ * printed as it is written, on every device. Anything else is returned
+ * as it came, so that a page never fails over a date.
+ */
+export function formatDay(day: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return day;
+  const month = Number(match[2]) - 1;
+  if (month < 0 || month > 11) return day;
+  return `${dayAndMonth(
+    { year: 0, month, day: Number(match[3]), hour: 0, minute: 0 },
+    locale,
+    "long",
+  )} ${match[1]}`;
+}
+
 /** "28 Sep 2026, 12:15" / "28. Sept. 2026, 12:15 Uhr", in German time. */
 export function formatDateTime(iso: IsoDateTime, locale: Locale): string {
   const parts = partsInBusinessZone(iso);

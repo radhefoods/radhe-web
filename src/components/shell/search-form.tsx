@@ -473,7 +473,7 @@ function entriesOf(content: Content, screen: Screen): Href[] {
 const optionId = (id: string, index: number) => `${id}-option-${index}`;
 
 const eyebrow =
-  "reveal-stagger text-ink-subtle flex min-h-7 items-center gap-1.5 px-3 pt-1 pb-0.5 text-[0.71875rem] leading-4 font-bold tracking-[0.09em] uppercase";
+  "reveal-stagger text-ink-subtle flex min-h-7 items-center gap-1.5 px-3 pt-1 pb-0.5 text-[0.75rem] leading-4 font-bold tracking-[0.09em] uppercase";
 
 /**
  * The product search: a white field with softly rounded corners and a
@@ -1011,7 +1011,7 @@ export function SearchForm({
         </span>
         <span className="grid min-w-0 flex-1 text-left leading-snug">
           {brand && (
-            <span className="text-ink-subtle truncate text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+            <span className="text-ink-subtle truncate text-[0.75rem] font-bold tracking-[0.08em] uppercase">
               <Marked
                 text={brand}
                 ranges={carryRanges(

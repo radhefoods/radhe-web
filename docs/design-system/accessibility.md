@@ -54,7 +54,8 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | One `h1` per page | Visible on nearly every page; `sr-only` where a picture or the layout is the headline (the home page with banners, the checkout) | `src/app/[locale]/(shop)/page.tsx` |
 | Cards follow the page | `ProductCard` takes `headingLevel`: `h3` by default (under the `h2` of a row), `h2` in the product lists, whose cards follow the page's `h1` | `src/components/catalogue/product-card.tsx` |
 | A folding section is a heading | `Disclosure` takes `headingLevel` (`h2` or `h3`) | `src/components/ui/disclosure.tsx` |
-| Texts written by the admin | `LegalText` can step every heading down one level (`demoteHeadings`), so a `#` in a text never becomes a second `h1` | `src/components/legal/legal-text.tsx` |
+| Texts written by the admin | `LegalText` can step every heading down one level (`demoteHeadings`), so a `#` in a text never becomes a second `h1`. A legal page renders its text with `noFirstLevel` (a `#` becomes an `h2`), and a text that begins with a title of its own gives the page its `h1` instead of adding one (`ownTitle`; until 2026-12-27 the terms and the privacy policy had two) | `src/components/legal/legal-text.tsx`, `src/components/legal/legal-document-page.tsx` |
+| The account | Every page of the account has its `h1` in the head of the page; while the frame still asks who is here (the HTML of the server), an `sr-only` `h1` "My account" stands in its place | `src/components/account/account-shell.tsx` |
 | HTML written by the admin | The long description of a category starts at `h2` (the API turns an `h1` into one); its section adds no heading and is named by `aria-label` instead | `src/components/catalogue/category-description.tsx` |
 | A part whose title is not shown | An `sr-only` heading that names its region: the boxes of an order ("Your boxes"), "Delivery and payment" on the product page | `src/components/cart/box-shipping.tsx`, `src/components/catalogue/purchase-info.tsx` |
 | The product headline | One `h1`: the name, and the pack size after it in a quieter tone, as part of the same heading | `PackSizeHeadline` in `src/components/catalogue/product-purchase.tsx` |
@@ -93,6 +94,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | A result count | `role="status"` on "N products" of a list | `src/components/catalogue/filters/listing-controls.tsx` |
 | Words a listbox cannot hold | "No products match" as a `role="status"` outside the list of options; what a search brought ("8 products, 3 suggestions", "Showing results for basmati") in a polite status region of the form | `src/components/shell/search-form.tsx` |
 | Toasts | A failure is a `role="alert"`, a saved change a `role="status"` | `src/components/shell/problem-toast.tsx` |
+| A result that takes a form's place | `Announced`: a box that takes the focus around a `role="status"` message (the receipt of a withdrawal, the confirmed newsletter sign-up). A declaration that was **not** received is a `role="alert"` box that is always in the tree, so it is said at once | `src/components/ui/announced.tsx`, `src/components/legal/withdraw-form.tsx` |
 | A busy button | `aria-busy` and `disabled` while `loading` | `src/components/ui/button.tsx` |
 | Content on its way | The first placeholder card of a row is a `role="status"` with `sr-only` text; the other skeletons are hidden | `src/components/home/category-row.tsx` |
 
@@ -158,7 +160,26 @@ The controls a customer uses most are 44 px or more; the smallest in this table 
 | Products, names and prices stand on solid white, not on glass | [liquid-glass.md](liquid-glass.md) |
 | A reduced price is red and is also named ("Current price", "Regular price"); a status chip carries words, not only a colour | `src/components/catalogue/price.tsx` |
 
+| The edge of a field stands at 3 : 1 at least: `field-line` (`#7f8b81`) at 3.55 : 1 on white and 3.25 : 1 on the page's ground | The token in `src/app/globals.css`, used by `controlStyles` in `src/components/ui/field.tsx` |
+| Small grey text is the full `ink-subtle`, never a lighter share of it (the counts of the filters were `ink-subtle/70`) | `src/components/catalogue/filters/facet-options.tsx` |
+| No type below 12 px | The brand lines and badges were 11 px and 11.5 px until 2026-12-27 |
+
 Contrast is part of the axe rules, so a colour that fails on a tested page fails the test.
+
+## The audit of 2026-12-26
+
+The backend's audit of that day ([reference/backend/accessibility.md](../reference/backend/accessibility.md)) named eight points for the shop. What was done on 2026-12-27, and what stays open:
+
+| Point | State |
+| --- | --- |
+| Text alternatives in the carousel; a slide that is in the page twice | Done: `alt` is the admin's `image.alt`; the two copies of the loop are `aria-hidden` and `inert` (they were already) |
+| A way to stop the carousel | Done: a "Pause" · "Play" button with a changing name; the slide controls say which slide of how many ([home](../features/home.md#behaviour)). Open: the brief says "Keep the pause on hover"; there is none since the owner had it taken out on 2026-12-25, and none was added |
+| The border of fields at 3 : 1 | Done for inputs, selects and textareas by one token (`field-line`). Checkboxes and radios are the browser's own, tinted by `accent-color`, and keep the browser's edge. **Open:** the search field of the header and the pill of the newsletter field keep their hairlines (designs the owner chose), which are below 3 : 1; the unchosen pills of "What is wrong?" on the problem report and the outlined buttons keep `line-strong` |
+| One `h1` per page | Done for the legal pages and the account (the table of headings above) |
+| Small text | Done: the full `ink-subtle`; nothing below 12 px |
+| The new pages and boxes | Built to the rules of this document: labels bound to their fields, errors as text with `aria-describedby` and `aria-invalid`, results as a `role="status"` message in a box that takes the focus, buttons of 44 px and more (the pause button of the carousel 24 px), a status always in words |
+| Tests by hand | **Not done by a person yet.** No screen reader was used (NVDA, VoiceOver), nothing was checked at 200 % zoom or at 320 px width in a browser, and the whole purchase was not walked with the keyboard alone after these changes. The automatic checks that ran are in [development/testing.md](../development/testing.md) |
+| `/legal/accessibility` from the API | Done: the page reads the statement like every legal page and shows the shop's file only while the API answers `404 LEGAL_DOCUMENT_NOT_FOUND` |
 
 ## Motion and language
 
@@ -183,7 +204,7 @@ The search is a plain form that leads to the list; the filters are a form of nat
 
 | Group | What is scanned |
 | --- | --- |
-| Public pages | 33 addresses: the home page in both languages; product lists (plain, searched, sorted, filtered, empty); a category; a product in both languages; the empty cart and wishlist; sign-in, sign-up, forgot and reset password; "How it works"; all categories; FAQ; the blog, an article, a blog category and a tag; delivery and payment; legal pages (among them a German text on an English page); a page that does not exist; the styleguide |
+| Public pages | 42 addresses: the home page in both languages; product lists (plain, searched, sorted, filtered, empty); a category; a product in both languages; the empty cart and wishlist; sign-in, sign-up, forgot and reset password; "How it works"; all categories; FAQ; the blog, an article, a blog category and a tag; delivery and payment; legal pages (among them a German text on an English page and an earlier version with its note); "About us"; the withdrawal form; the page of the newsletter confirmation link and the status page of a withdrawal (the three added on 2026-12-27 were not run yet); a page that does not exist; the styleguide |
 | First visit | The home page with the cookie banner shown, and with the cookie settings open |
 | Buying, signed in | A list with a stepper open on a card; the wishlist with a saved product; the cart with a product; the checkout |
 | Account, signed in | Overview, orders, four order pages in different states, the return request, invoices, addresses, profile |

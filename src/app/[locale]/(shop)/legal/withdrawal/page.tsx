@@ -4,19 +4,29 @@ import {
   legalMetadata,
 } from "@/components/legal/legal-document-page";
 import { localeOf } from "@/i18n/locale";
+import { legalVersionOf } from "@/lib/legal/pages";
 
 type Props = PageProps<"/[locale]/legal/withdrawal">;
 
-// The text the admin published in the panel; until there is one, the
-// file of the shop (`content/legal`).
-export const revalidate = 300;
+// `?version=N` shows an earlier published version, linked from an order:
+// the page is rendered for each request, from the API's answers that are
+// kept for five minutes.
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return legalMetadata("withdrawal", await localeOf(params));
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
+  const [locale, query] = await Promise.all([localeOf(params), searchParams]);
+  return legalMetadata("withdrawal", locale, legalVersionOf(query.version));
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
+  const [locale, query] = await Promise.all([localeOf(params), searchParams]);
   return (
-    <LegalDocumentPage type="withdrawal" locale={await localeOf(params)} />
+    <LegalDocumentPage
+      type="withdrawal"
+      locale={locale}
+      version={legalVersionOf(query.version)}
+    />
   );
 }

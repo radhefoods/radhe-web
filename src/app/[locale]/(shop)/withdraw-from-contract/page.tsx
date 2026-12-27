@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { ComponentProps, ReactNode } from "react";
 import { WithdrawForm } from "@/components/legal/withdraw-form";
-import { Alert } from "@/components/ui/alert";
-import { getSettings } from "@/features/catalogue/data";
-import { footerContact } from "@/features/footer/contact";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 import { Link } from "@/i18n/navigation";
@@ -33,9 +30,10 @@ const TEXT_LINK =
  * "Withdraw from a contract" (owner, 2026-12-24): the page the footer's
  * link of that name leads to, apart from the text of the right of
  * withdrawal (`/legal/withdrawal`), which says when and how a purchase can
- * be withdrawn from. Here the customer does it: the form writes the
- * declaration out and hands it to their email program, addressed to the
- * shop's address of the settings.
+ * be withdrawn from. Here the customer does it: the form sends the
+ * declaration to the API (doc 31, since 2026-12-26), which keeps it with
+ * the time of its arrival and confirms the receipt by email. Until then
+ * the form handed the text to the customer's email program.
  *
  * One column in the middle of the page (owner, 2026-12-24, evening): the
  * title with what the page is for, the form on its card, and under it one
@@ -45,12 +43,10 @@ const TEXT_LINK =
  */
 export default async function WithdrawPage({ params }: Props) {
   const locale = await localeOf(params);
-  const [t, tNav, settings] = await Promise.all([
+  const [t, tNav] = await Promise.all([
     getTranslations("withdraw"),
     getTranslations("nav"),
-    getSettings(),
   ]);
-  const { email } = footerContact(settings, locale);
   const link = (href: Href) =>
     function TextLink(chunks: ReactNode) {
       return (
@@ -88,15 +84,9 @@ export default async function WithdrawPage({ params }: Props) {
           >
             {t("formTitle")}
           </h2>
-          {email ? (
-            <AreaMessages area="withdraw">
-              <WithdrawForm to={email} />
-            </AreaMessages>
-          ) : (
-            <Alert tone="info">
-              <p>{t.rich("noEmail", { link: link("/legal/imprint") })}</p>
-            </Alert>
-          )}
+          <AreaMessages area="withdraw">
+            <WithdrawForm />
+          </AreaMessages>
         </section>
 
         <p className="text-ink-muted text-center text-[0.9375rem] text-pretty">

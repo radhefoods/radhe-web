@@ -39,13 +39,22 @@ export const getPublishedLegal = cache(
  * has published none. An API older than 2026-11-11 knows `terms` and
  * `privacy` only and answers `400 BAD_REQUEST` to the other four types:
  * for the shop that is a page without a published text as well.
+ *
+ * With `version`, an earlier published version of the page: the text as
+ * it was when an order was placed. `null` for a number that does not
+ * exist or was never published.
  */
 export const getLegalDocument = cache(
-  async (type: LegalType, locale: Locale): Promise<LegalDocument | null> => {
+  async (
+    type: LegalType,
+    locale: Locale,
+    version?: number,
+  ): Promise<LegalDocument | null> => {
     try {
       const { document } = await serverApi.getLegal(type, {
         locale,
         next: legal,
+        ...(version !== undefined && { version }),
       });
       return document;
     } catch (error) {

@@ -18,7 +18,7 @@ import { ProductImage } from "./product-image";
 import { WishlistButton } from "./wishlist-button";
 
 const badge =
-  "rounded-full px-2 py-1 text-[0.6875rem] leading-none font-bold tabular-nums shadow-[0_1px_2px_rgb(23_33_27/0.12)]";
+  "rounded-full px-2 py-1 text-[0.75rem] leading-none font-bold tabular-nums shadow-[0_1px_2px_rgb(23_33_27/0.12)]";
 
 /**
  * A product in a list, as the one pack size the API shows it as (doc 7).
@@ -144,7 +144,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-1.5 px-1.5 pt-3 pb-2 sm:px-2">
         {brand && (
           <p className="flex items-center justify-between gap-2 leading-4">
-            <span className="text-ink-subtle truncate text-[0.6875rem] font-bold tracking-[0.1em] uppercase">
+            <span className="text-ink-subtle truncate text-[0.75rem] font-bold tracking-[0.1em] uppercase">
               {brand}
             </span>
           </p>

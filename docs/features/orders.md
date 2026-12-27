@@ -43,10 +43,42 @@ The list is the container the row measures, so the latest orders of the overview
 | "Bill" | The rows of `BillTotals` ([cart-and-bill.md](../business-logic/cart-and-bill.md)); when the final total differs or there are adjustments, the final bill under "Final bill after delivery" with "Agreed at your order" and the first total below; the boxes line |
 | "Shipping address" · "Lieferadresse" and "Billing address" · "Rechnungsadresse" | Side by side where the page's column is at least 30 rem wide, one under the other in a narrower one. The shipping address as ordered (`deliveryAddress`, with the phone number). The billing address (`billingAddress`) when the order has one of its own (`billingSameAsDelivery: false`); for an order with one address "Same as shipping address" · "Entspricht der Lieferadresse" stands in its place, and the address is not repeated. The same sentence shows for an order of an API that sends neither field (before 2026-12-25): such an order has one address. Under the two: "Your note: …" when the order has one, "You accepted our terms on …". Where the second address comes from: [Checkout](checkout.md#the-billing-address) |
 | "Invoices and credit notes" (German: "Rechnungen und Korrekturen") | One row per document with its PDF, once the order has an invoice: the invoice, its credit notes, and the cancellation invoice of a paid order that was cancelled |
+| "Legal texts of this order" | Under the addresses, after "You accepted our terms on …" ([below](#the-legal-texts-of-an-order)) |
+| "Withdrawal from the contract" | For a signed-in customer, before "Problems" ([below](#withdrawing-from-the-contract)) |
 | "Returns", "Problems", "Your review" | For a signed-in customer; see their documents |
 | "Cancel order" | A button with a red outline while the API allows it |
 
 While the order loads, three grey blocks stand in its place. When the API has no such order (`ORDER_NOT_FOUND`) the page says "This order is gone." with "An order that was not paid is removed once it is cancelled." and "All orders". Any other failure shows "We could not load this page." with "Try again" (network failures, `429` and `502` to `504` are retried twice first).
+
+### The legal texts of an order
+
+`OrderLegalTexts` in `src/components/account/order-withdrawal.tsx`, from `acceptedTerms` of the order (since 2026-12-27), on the page of an account's order and of a guest's:
+
+| Line | Content |
+| --- | --- |
+| "Accepted at the checkout" | `acceptedTerms.documents`: the texts the customer accepted, each as a link "Terms and Conditions (version 3)" |
+| "In force on the day of the order" | `acceptedTerms.applicable`: the versions of the other legal pages at that moment (the right of withdrawal, shipping, refunds and the rest). Empty on an order of before 2026-12-26 and absent from an older API: the line is left out then |
+
+Each link leads to the legal page with `?version=N`, the text as it was on the day of the purchase; the page says so when that is no longer the current version ([legal pages](legal-pages.md#a-text-published-in-the-admin-panel)). The names are the shop's short ones (`orders.legalTexts.names`).
+
+### Withdrawing from the contract
+
+`OrderWithdrawal` in the same file, from `GET /v1/store/orders/{n}/withdrawals` (section 31 of the backend reference), for a signed-in customer; a guest uses the form of the footer, because the API's call needs the session of an account.
+
+| State | What shows |
+| --- | --- |
+| The period runs, the order is delivered | "You can withdraw from this contract until 4 January 2027." (`period.endsOn`) and the outlined button "Withdraw from contract" · "Vertrag widerrufen" |
+| The period runs, not delivered yet (`period.endsOn` is `null`) | "You can withdraw from this contract. The 14 days begin with the delivery." and the button |
+| The period is over | "The withdrawal period ended on 4 January 2027. You can still declare a withdrawal: we check every declaration." and the button: it stays reachable, the shop decides whether a declaration holds |
+| The button is pressed | A `Sheet`, the confirmation step: "Withdraw from the contract of order RF-1084", what the declaration means and that no reason is needed, the optional field "Goods you withdraw from" (empty: the whole order; at most 2,000 characters), and the second button "Withdraw from contract now" · "Vertrag jetzt widerrufen" beside "Not now" |
+| The second button | `POST /v1/store/orders/{n}/withdrawals` with `confirm: true`, the goods when given, and the language of the page |
+| `201` | The sheet closes; a green message takes the focus and is announced: "We received your withdrawal on 24 Dec 2026, 14:05. A confirmation is on its way to the email address of the order." The answer replaces the cached list |
+| Any failure | Inside the sheet, announced at once: "Your withdrawal was not received." with "Nothing was stored. Please try again." and the sentence of the error; the goods typed stay |
+| "Your declarations" | Under the button: every declaration of the order, newest first, with its status in words, what happens next, the dates and the shop's note (`WithdrawalDetails`, the display of [the status page](legal-pages.md#the-status-of-a-withdrawal)) |
+| A declaration is `received` or `accepted`, or the order is cancelled | No button, as the API's document asks: nothing is left to declare. The declarations stay |
+| The list cannot be read | A line with a link to the form of the footer, so that a withdrawal is always possible |
+
+The dates are the API's (`period`, `returnDueOn`, `refundDueOn`); the page computes no period of its own.
 
 ### The timeline
 
@@ -148,6 +180,8 @@ order        GET  /v1/store/orders/{n}                        read again at ever
              GET  /v1/store/orders/{n}/payment                while waiting, or back from the payment page
              GET  /v1/store/invoices?orderNumber={n}&limit=100   once the order has an invoice
              GET  /v1/store/orders/{n}/returns | /issues | /review   once delivered
+             GET  /v1/store/orders/{n}/withdrawals            for a signed-in customer
+withdraw     POST /v1/store/orders/{n}/withdrawals            { confirm: true, items?, locale } -> 201
 pay          POST /v1/store/orders/{n}/pay                    -> the address of the payment page
 cancel       POST /v1/store/orders/{n}/cancel                 { reason, text? }
 invoices     GET  /v1/store/invoices?limit=25&cursor=…

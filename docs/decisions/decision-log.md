@@ -2,18 +2,34 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
-## No pill of a discount code on the lines of the checkout (2026-12-26, evening)
+## Marketing consent, confirmation by email, withdrawal from the contract, legal versions, Notify Me, accessibility (2026-12-27)
 
-The owner, with a screenshot of the checkout: "Remove the highlighted coupon code badges and individual coupon discount amounts displayed below each product in the checkout order summary." Only the checkout; "Do not remove these badges from invoices, emails or customer order details."
+The brief of the backend (`docs/integration/prompts/retail-website-compliance-2026-12-26.md` of the API's repository), six parts, with the rules "Change only `radhe-web`. No call, field or status may be invented" and "Release together with the API that carries these changes". The API was live with them on 2026-12-27 (read with `GET` only: the settings carry `marketingConsent`, the status route of a withdrawal exists, `GET /v1/store/legal/terms?version=1` answers `isCurrent`). The backend's documents are in `docs/reference/backend/` (`newsletter.md`, `withdrawals.md`, `legal-pages.md`, `stock-alerts.md`, `accessibility.md`, the changed sections of `store-api.md`).
 
 | Decision | Reason |
 | --- | --- |
-| The lines of the checkout's summary show no `DiscountTag` | The owner's word. The code and its amount stay in the box of the applied code and in the row "Discount code" of the bill |
-| The cart page and the page of an order keep the pill | "Apply this change only to the checkout page"; the order's details are named as to stay |
-| Nothing else of a line changed: the price of a pack, the regular price struck through, the percent and the line total | "Preserve the original and discounted product prices"; no calculation, call or field changed. The line total is the API's `lineTotal`, which carries the line's share of the code |
-| No spacing was added | The pill stood in the wrapping row of the price; without it the line is name and price again, as before the same day's afternoon |
+| The words of the box for news are `marketingConsent.text` of the settings, read on the server and handed down; no box where the settings carry none | "Do not write the words into the website." A box without words would be a consent to nothing |
+| In the profile the admin's sentence takes the place of the owner's sentence of 2026-12-25 ("I would like to explore South Asian flavours …") and of the line under it; the owner's two texts stay as the fallback while the settings carry none | The brief: "with the same words beside it". **Not confirmed by the owner**, whose texts of 2026-12-25 were theirs word for word; the headline "Subscribe to Radhe emails" stays |
+| `marketingOptIn` is sent only as `true`, and is no part of the checkout's idempotency key | An unticked box changes nothing in the request; a box ticked between two presses must not make a second order |
+| The note about the confirmation email is shown on the guest order page, remembered for the tab by the order's number | That page is where a guest lands after paying: the answer of the checkout is read before the browser leaves for the payment page |
+| `/newsletter/confirm` and `/withdrawal/status` have one path in both languages, in the plain frame of the pages behind email links | The emails carry the path without a language (owner's rule of 2026-12-25: the paths the API writes into emails keep working) |
+| The footer says "Almost done. We sent you an email …" to every visitor; "Thank you, you are subscribed." is gone for them | The brief; the API subscribes nobody before the link is used. This replaces the owner's direct sign-up of 2026-12-18, by the API's rule |
+| The withdrawal form calls the API; the `mailto:` link, the written-out text and the dependence on the shop's email address are gone. A failure is said as "Your withdrawal was not received." and nothing typed is lost | The brief, and § 356a BGB: the declaration arrives from the page and is confirmed at once |
+| On an order the button "Withdraw from contract" stays after the period and goes only for a cancelled order or while a declaration is `received` or `accepted` | The brief ("Keep the button reachable after the period: the shop decides") and the API's document ("Show the button while the order is not cancelled and has no declaration that is `received` or `accepted`") |
+| The withdrawal section of an order is for signed-in customers; a guest order shows none | The API's call needs the session of an account; a guest has the form of the footer |
+| A return with `fromWithdrawal: true` has no "Withdraw the request" button | The API's document: "no \"Cancel\" wording that suggests the withdrawal is taken back" |
+| The legal guarantee and the accessibility statement are read from the API at the shop's own addresses, with the shop's file while the API answers 404 | The brief (point 6.8); the files and the footer links of 2026-12-24 keep working. The API's default addresses (`garantie`, `barrierefreiheit`) are not used |
+| A legal page shows the text's own first heading as its `h1` and takes it out of the text; any other `#` becomes an `h2` | "One `<h1>` per page … leave out the page title when the text starts with its own" |
+| The eight legal pages are rendered for each request (they read `?version=`), with the API's answers kept for 300 seconds | A page that reads its query cannot be made ahead; the texts are as fresh as before |
+| A new token `field-line` (`#7f8b81`) for the border of fields; `line-strong` keeps its colour | "Change the token, not each field": `line-strong` is also the outline of buttons and steppers, the scrollbar, the timeline and table lines, which the brief does not name. **Not confirmed**: the other way is to darken `line-strong` itself |
+| The search field of the header and the pill of the newsletter field keep their hairlines | Designs the owner chose (search 12, the footer's pill). They are below 3 : 1 and are listed as open points of the accessibility statement |
+| 11 px and 11.5 px type became 12 px in eighteen files | "No type below 12 px". A change of typography the brief asks for |
+| The carousel got a "Pause" · "Play" button; no pause under a resting pointer was added | The brief says "Keep the pause on hover", but the owner had it taken out on 2026-12-25 ("Hovering does not pause or reset the existing autoplay timer"). The button meets the rule for moving content; the hover is the owner's to decide |
+| A link page of "Notify me" says "This request no longer exists." for `404 STOCK_ALERT_TOKEN_INVALID`, as a notice | The brief: the code now also means "already answered or deleted" |
 
-## The bill begins at the regular prices; the cookie banner asks; a visitor's cart is recorded with a yes to analytics; Link (2026-12-26)
+Not done, and said so: the tests by hand of point 6.7 (keyboard only, a screen reader, 200 % zoom, 320 px, reduced motion) need a person; [accessibility](../design-system/accessibility.md#the-audit-of-2026-12-26) lists what is open.
+
+## No pill of a discount code on the lines of the checkout (2026-12-26, evening)
 
 The brief of the backend (`docs/integration/prompts/retail-website-bill-consent-carts-payments.md` of the API's repository), five points, with the rule to change no calculation and no legal text and to invent no call or field. The backend's documents are copied into `docs/reference/backend/` (`cookie-consent.md`, `shopping-carts.md`, the changed sections of `store-api.md`, `invoices.md`, `payments-and-refunds.md`).
 

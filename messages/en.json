@@ -277,7 +277,9 @@
     "carousel": {
       "label": "Offers and news",
       "slide": "Slide {index} of {count}",
-      "goTo": "Go to slide {index}"
+      "goTo": "Go to slide {index} of {count}",
+      "pause": "Pause",
+      "play": "Play"
     },
     "card": {
       "ariaLabel": "Delivery and payment at a glance",
@@ -443,9 +445,8 @@
     "cancelNamed": "Cancel the notification for {name}",
     "cancelled": "You will not be notified about this product.",
     "customerDone": "We will email you at {email} when it is back.",
-    "guestDone": "We will email you when it is back.",
     "confirmTitle": "Almost done",
-    "confirmText": "Please confirm your address with the link we emailed you.",
+    "confirmText": "Please check your inbox and confirm your address.",
     "email": "Email address",
     "emailInvalid": "Please enter a valid email address.",
     "consent": "I agree to receive one email when this product is available again.",
@@ -714,6 +715,9 @@
   },
   "legal": {
     "version": "Version {version}, published on {date}",
+    "oldVersion": "Version {version}, valid from {from} to {to}. This is not the current version.",
+    "oldVersionOpen": "Version {version}, valid from {from}. This is not the current version.",
+    "toCurrent": "Read the current version",
     "notPublished": "This text is not published yet.",
     "table": "Table",
     "descriptions": {
@@ -722,7 +726,9 @@
       "refund": "Refund policy of the Radhe Foods online shop: when and how you get your money back.",
       "terms": "Terms and Conditions of the Radhe Foods online shop for Indian groceries in Germany.",
       "privacy": "Privacy policy of the Radhe Foods online shop: which personal data we process, what for, and your rights.",
-      "withdrawal": "Right of withdrawal for orders in the Radhe Foods online shop: how to withdraw from a purchase and what applies."
+      "withdrawal": "Right of withdrawal for orders in the Radhe Foods online shop: how to withdraw from a purchase and what applies.",
+      "guarantee": "Your statutory rights when goods from Radhe Foods are defective: what the legal guarantee covers, how long it lasts and how to report a defect.",
+      "accessibility": "How accessible the online shop of Radhe Foods is, where it is not yet, and how to tell us about a barrier."
     }
   },
   "account": {
@@ -821,6 +827,7 @@
       "invalidText": "Open the link from our email about this order again: it carries the key that opens the order.",
       "goneTitle": "This order no longer exists.",
       "goneText": "An order that was not paid is removed once it is given up.",
+      "newsletterNote": "We sent you an email to confirm your newsletter subscription.",
       "accountTitle": "All your orders in one place",
       "accountText": "Create an account with the email address of this order: your orders, invoices and address are there.",
       "accountCta": "Create an account"
@@ -902,6 +909,39 @@
       "byCode": "Delivery: {count, plural, one {# box} other {# boxes}}, {weight} — free with code {code}"
     },
     "acceptedTerms": "You accepted our terms on {date}.",
+    "legalTexts": {
+      "title": "Legal texts of this order",
+      "accepted": "Accepted at the checkout",
+      "applicable": "In force on the day of the order",
+      "item": "{name} (version {version})",
+      "names": {
+        "terms": "Terms and Conditions",
+        "privacy": "Privacy",
+        "withdrawal": "Right of withdrawal",
+        "shipping": "Shipping information",
+        "refund": "Refund policy",
+        "guarantee": "Legal Guarantee",
+        "accessibility": "Accessibility",
+        "imprint": "Legal notice"
+      }
+    },
+    "withdrawal": {
+      "title": "Withdrawal from the contract",
+      "until": "You can withdraw from this contract until {date}.",
+      "beforeDelivery": "You can withdraw from this contract. The 14 days begin with the delivery.",
+      "ended": "The withdrawal period ended on {date}. You can still declare a withdrawal: we check every declaration.",
+      "button": "Withdraw from contract",
+      "sheetTitle": "Withdraw from the contract of order {orderNumber}",
+      "sheetText": "You declare that you withdraw from the contract of this order. You do not have to give a reason. We confirm by email at once that your declaration has arrived, and then check it.",
+      "goods": "Goods you withdraw from (optional)",
+      "goodsHint": "Leave this empty to withdraw from the whole order.",
+      "confirm": "Withdraw from contract now",
+      "keep": "Not now",
+      "received": "We received your withdrawal on {date}. A confirmation is on its way to the email address of the order.",
+      "notReceivedTitle": "Your withdrawal was not received.",
+      "notReceivedText": "Nothing was stored. Please try again.",
+      "declarations": "Your declarations"
+    },
     "cancel": {
       "button": "Cancel order",
       "title": "Cancel order {orderNumber}",
@@ -984,6 +1024,7 @@
     "request": "Request a return",
     "possibleUntil": "You can ask to send products back until {date}.",
     "number": "Return {returnNumber}",
+    "forWithdrawal": "Return for your withdrawal",
     "requestedOn": "Requested on {date}",
     "status": {
       "requested": "Waiting for our answer",
@@ -1401,32 +1442,27 @@
   },
   "withdraw": {
     "title": "Withdraw from a contract",
-    "metaDescription": "Withdraw from a purchase at Radhe Foods: name your order and send us your withdrawal by email. You do not have to give a reason.",
-    "intro": "You want to withdraw from a purchase at Radhe Foods? Name your order here and send us your withdrawal. You do not have to give a reason.",
+    "metaDescription": "Withdraw from a purchase at Radhe Foods: name your order and declare your withdrawal here. You do not have to give a reason.",
+    "intro": "You want to withdraw from a purchase at Radhe Foods? Name your order here and declare your withdrawal. You do not have to give a reason.",
     "conditions": "How long you can withdraw, which goods are excluded and how you get your money back is in our <link>right of withdrawal</link>.",
     "formTitle": "Your withdrawal",
     "name": "Full name",
     "nameMissing": "Please enter your name.",
+    "nameTooLong": "Please use at most 120 characters.",
     "orderNumber": "Order number",
     "orderNumberHint": "It is in your order confirmation, for example RF-1085.",
     "orderNumberMissing": "Please enter the number of your order.",
+    "orderNumberTooLong": "Please use at most 40 characters.",
     "email": "Email address of the order",
     "emailInvalid": "Please enter a valid email address.",
     "goods": "Goods you withdraw from (optional)",
     "goodsHint": "Leave this empty to withdraw from the whole order.",
+    "goodsTooLong": "Please use at most 2,000 characters.",
     "submit": "Confirm withdrawal",
-    "mailNote": "This opens your email program with your withdrawal written out and addressed to {email}. Your withdrawal is declared once you send that email.",
-    "opened": "Your email program should open now with the text below. If it does not, send this text to {email} from your mailbox. Your withdrawal is declared once that email is sent.",
-    "textTitle": "The text of your withdrawal",
-    "subject": "Withdrawal from contract, order {orderNumber}",
-    "statement": "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
-    "lineOrder": "Order number: {value}",
-    "lineGoods": "Goods: {value}",
-    "wholeOrder": "the whole order",
-    "lineName": "Name: {value}",
-    "lineEmail": "Email address of the order: {value}",
-    "lineDate": "Date: {value}",
-    "noEmail": "We cannot show our email address right now. You find our contact details in the <link>legal notice</link>.",
+    "sendNote": "With this button you declare your withdrawal. We confirm by email at once that it has arrived.",
+    "received": "We received your withdrawal on {date}. A confirmation with a link to its status is on its way to your email address.",
+    "notReceivedTitle": "Your withdrawal was not received.",
+    "notReceivedText": "Nothing was stored. What you typed is still in the form: please check it and try again.",
     "letterNote": "A letter is a valid withdrawal too. Our postal address is in the <link>legal notice</link>."
   },
   "faq": {
@@ -1470,7 +1506,8 @@
     "email": "Email address for the newsletter",
     "placeholder": "Email address",
     "subscribe": "Subscribe",
-    "done": "Thank you, you are subscribed.",
+    "confirm": "Almost done. We sent you an email: please confirm your address with the link in it.",
+    "done": "You are subscribed.",
     "already": "You are already subscribed.",
     "invalid": "Please enter a valid email address.",
     "later": "Please try again in a moment."
@@ -1486,6 +1523,58 @@
     "toProfile": "To my profile",
     "invalidTitle": "This link is not valid",
     "invalidText": "Please use the link from our latest email, or switch news off in your profile."
+  },
+  "newsletterConfirm": {
+    "metaTitle": "Confirm your newsletter subscription",
+    "title": "Confirm your newsletter subscription",
+    "text": "Please confirm that you want to get news and offers from Radhe by email. Without this confirmation we send you nothing.",
+    "confirm": "Confirm subscription",
+    "doneTitle": "Thank you.",
+    "doneText": "{email} is subscribed to our news.",
+    "invalidTitle": "This link is not valid any more.",
+    "invalidText": "Please sign up again.",
+    "toHome": "To the homepage"
+  },
+  "withdrawalStatus": {
+    "metaTitle": "Status of your withdrawal",
+    "title": "Status of your withdrawal",
+    "loading": "Loading the status of your withdrawal",
+    "declaredTitle": "Your declaration",
+    "name": "Name",
+    "orderNumber": "Order number",
+    "goods": "Goods",
+    "wholeOrder": "The whole order",
+    "receivedOn": "Received on {date}",
+    "statusTitle": "Status",
+    "status": {
+      "received": "We are checking your withdrawal",
+      "accepted": "Your withdrawal is accepted",
+      "rejected": "Your withdrawal was rejected",
+      "completed": "Your withdrawal is completed"
+    },
+    "decidedOn": "Decided on {date}",
+    "completedOn": "Completed on {date}",
+    "nextTitle": "What happens next",
+    "settlement": {
+      "order_cancelled": "The order was cancelled.",
+      "return": "Please send the goods back by {date}.",
+      "returnOpen": "Please send the goods back.",
+      "manual": "We will write to you about how we settle your withdrawal."
+    },
+    "returnNumber": "Return number: {returnNumber}",
+    "refundBy": "Refund by {date}",
+    "reasonTitle": "Reason",
+    "reason": {
+      "period_expired": "The withdrawal period had ended.",
+      "excluded_goods": "The goods are excluded from the right of withdrawal.",
+      "order_not_found": "We found no order for this declaration.",
+      "not_a_consumer_contract": "The contract is not a consumer contract.",
+      "other": "Another reason."
+    },
+    "note": "Our message to you",
+    "invalidTitle": "This link is not valid.",
+    "invalidText": "Please open the link from our email about your withdrawal again.",
+    "toHome": "To the homepage"
   },
   "stockAlertLinks": {
     "confirmMetaTitle": "Confirm your notification",
@@ -1507,8 +1596,10 @@
     "othersWaiting": "{count, plural, one {You are still waiting for # other product.} other {You are still waiting for # other products.}}",
     "cancelAll": "Cancel all my notifications ({count})",
     "allCancelled": "All your notifications are cancelled.",
+    "goneTitle": "This request no longer exists.",
+    "goneText": "It was answered already, cancelled, or it has lapsed. You can ask again on the page of the product.",
     "invalidTitle": "This link is no longer valid.",
-    "invalidText": "It may have expired, or it was not copied in full. You can ask again on the page of the product.",
+    "invalidText": "It was not copied in full. Please open the link from our email again.",
     "toShop": "Continue shopping"
   },
   "staticLegal": {
@@ -1648,6 +1739,8 @@
     "IMAGE_INVALID": "Please use JPEG, PNG or WebP pictures.",
     "STOCK_ALERTS_DISABLED": "Notifications about products that come back are not offered at the moment.",
     "NEWSLETTER_DISABLED": "The newsletter sign-up is not offered at the moment.",
+    "NEWSLETTER_TOKEN_INVALID": "This link is not valid any more. Please sign up again.",
+    "WITHDRAWAL_TOKEN_INVALID": "This link is not valid.",
     "STOCK_ALERT_NOT_NEEDED": "Good news: this product can be ordered again.",
     "STOCK_ALERT_LIMIT_REACHED": "You are waiting for the maximum number of products.",
     "STOCK_ALERT_LIMIT_UNCONFIRMED": "Please confirm the requests we already emailed you about first.",

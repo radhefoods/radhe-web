@@ -9,15 +9,18 @@ import type {
 } from "@/lib/api/types";
 
 // The newsletter field of the footer (doc 29): what one press of
-// "Subscribe" leads to. The address is subscribed at once; no email
-// follows, so nothing here ever says "check your inbox".
+// "Subscribe" leads to. Nobody gets news before the address is shown to
+// be theirs (since 2026-12-26): a visitor gets one email with a link and
+// is subscribed once the link is used, so the answer says "check your
+// inbox". Only a customer who is signed in to the account of the address
+// is subscribed at once.
 //
-// There are two calls. The API keeps with every yes whether it was given
-// signed in, and the public call cannot renew a session that ran out (the
-// access cookie lives 15 minutes): a customer who signs up with the
-// address of the account would be recorded as a guest. So that customer
-// is sent through the call of the account, which the browser's client
-// repeats after renewing the session.
+// There are two calls. The public call counts a yes as given signed in
+// only when it carries the session of the account, and it cannot renew a
+// session that ran out (the access cookie lives 15 minutes): a customer
+// who signs up with the address of the account would be asked to confirm
+// like a visitor. So that customer is sent through the call of the
+// account, which the browser's client repeats after renewing the session.
 
 /**
  * Whether the footer has the newsletter field. It has, unless the API
@@ -33,9 +36,14 @@ export function newsletterOffered(settings: ShopSettings | null): boolean {
 }
 
 export type NewsletterOutcome =
-  /** The address is subscribed from now on. */
+  /**
+   * An email with a link went to the address; it is subscribed once the
+   * link is used. The answer for every visitor, whatever the address.
+   */
+  | { kind: "confirm" }
+  /** The news of the account are on from now on (signed in, own address). */
   | { kind: "subscribed" }
-  /** It was subscribed before this call; nothing changed. */
+  /** They were on before this call; nothing changed. */
   | { kind: "already" }
   /** Not an email address: found here, or refused by the API (400). */
   | { kind: "invalid" }
@@ -48,6 +56,7 @@ export type NewsletterOutcome =
 
 /** The text of an outcome (messages `newsletter.<key>`), where it has one of its own. */
 export const OUTCOME_TEXT = {
+  confirm: "confirm",
   subscribed: "done",
   already: "already",
   invalid: "invalid",
@@ -71,10 +80,16 @@ export function isAccountAddress(typed: string, account: string): boolean {
 }
 
 /**
- * Signs an address up. The address is checked first, by the rule of the
- * shop's other forms, and one that fails is never sent. `consent: true`
- * is sent here and nowhere else: this function runs when the visitor
- * pressed "Subscribe" under the text of what is agreed to.
+ * Asks for the news with an address. The address is checked first, by the
+ * rule of the shop's other forms, and one that fails is never sent.
+ * `consent: true` is sent here and nowhere else: this function runs when
+ * the visitor pressed "Subscribe" under the text of what is agreed to.
+ *
+ * What the answer means: `subscribed` says that the news of an account
+ * are on (and `alreadySubscribed` whether they were before); anything
+ * else is a visitor's answer, who confirms the address by the link of an
+ * email first. An API older than 2026-12-26 answered `subscribed: true`
+ * to everybody, and is read the same way.
  *
  * Which call is sent (doc 29, "Which call the footer sends"):
  *
@@ -119,6 +134,7 @@ export async function signUp(
       account !== null && isAccountAddress(email, account.email)
         ? await asCustomer(account)
         : await asVisitor();
+    if (!answer.subscribed) return { kind: "confirm" };
     return { kind: answer.alreadySubscribed ? "already" : "subscribed" };
   } catch (error) {
     // The form sends nothing but the address the visitor typed: a refused

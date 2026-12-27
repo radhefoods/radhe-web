@@ -340,19 +340,40 @@ test.describe("the shop at a glance", () => {
       await expect.poll(shown, { timeout: 15_000 }).not.toBe(before);
     }
     // The dots turn it; the arrows exist on wide screens.
-    await carousel.getByRole("button", { name: "Go to slide 4" }).click();
+    await carousel.getByRole("button", { name: "Go to slide 4 of 4" }).click();
     await expect(
-      carousel.getByRole("button", { name: "Go to slide 4" }),
+      carousel.getByRole("button", { name: "Go to slide 4 of 4" }),
     ).toHaveAttribute("aria-current", "true");
-    // No arrows and no pause button: the dots, a swipe or a mouse drag
-    // (owner, 2026-10-19). A drag turns the slide and is not a click.
+    // No arrows: the dots, a swipe or a mouse drag (owner, 2026-10-19). A
+    // drag turns the slide and is not a click. Each dot says which slide
+    // of how many it leads to.
     await expect(carousel.getByRole("button", { name: /slide/ })).toHaveCount(
       4,
     );
+    // The slideshow can be stopped and started again with a button whose
+    // name says what a press does (accessibility audit of 2026-12-26).
+    const pause = carousel.getByRole("button", { name: "Pause", exact: true });
+    await expect(pause).toBeVisible();
+    const size = (await pause.boundingBox())!;
+    expect(size.width).toBeGreaterThanOrEqual(24);
+    expect(size.height).toBeGreaterThanOrEqual(24);
+    await pause.click();
+    const play = carousel.getByRole("button", { name: "Play", exact: true });
+    await expect(play).toBeVisible();
+    await expect(pause).toHaveCount(0);
+    // Stopped, it stays on its slide for longer than a slide lasts.
+    await page.waitForTimeout(7500);
+    await expect(
+      carousel.getByRole("button", { name: "Go to slide 4 of 4" }),
+    ).toHaveAttribute("aria-current", "true");
+    await play.click();
+    await expect(pause).toBeVisible();
     if (!isMobile) {
-      await carousel.getByRole("button", { name: "Go to slide 1" }).click();
+      await carousel
+        .getByRole("button", { name: "Go to slide 1 of 4" })
+        .click();
       await expect(
-        carousel.getByRole("button", { name: "Go to slide 1" }),
+        carousel.getByRole("button", { name: "Go to slide 1 of 4" }),
       ).toHaveAttribute("aria-current", "true");
       const box = (await slides.first().boundingBox())!;
       const y = box.y + box.height / 2;
@@ -362,7 +383,7 @@ test.describe("the shop at a glance", () => {
       await page.mouse.move(box.x + box.width * 0.3, y, { steps: 8 });
       await page.mouse.up();
       await expect(
-        carousel.getByRole("button", { name: "Go to slide 2" }),
+        carousel.getByRole("button", { name: "Go to slide 2 of 4" }),
       ).toHaveAttribute("aria-current", "true");
       await expect(page).toHaveURL(/\/en$/);
       // After a dot and a swipe the slideshow goes on by itself (owner,

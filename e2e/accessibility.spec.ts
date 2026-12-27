@@ -95,6 +95,12 @@ test.describe("public pages have no barriers axe can find", () => {
     "/de/vertrag-widerrufen",
     "/en/legal/guarantee",
     "/de/rechtliches/barrierefreiheit",
+    // An earlier version of a legal text, with its note.
+    "/en/legal/terms?version=2",
+    // The pages behind the links of two emails: the button of the
+    // newsletter confirmation, and a status link that is not genuine.
+    "/en/newsletter/confirm?token=c.0123456789abcdefghijklmnopqrstuvwxyz",
+    "/de/withdrawal/status",
     "/en/this-page-does-not-exist",
     "/en/styleguide",
   ]) {

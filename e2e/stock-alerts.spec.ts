@@ -183,27 +183,35 @@ test.describe("a visitor", () => {
     await send.click();
     await expect(panel(page)).toContainText("Almost done");
     await expect(panel(page)).toContainText(
-      "Please confirm your address with the link we emailed you.",
+      "Please check your inbox and confirm your address.",
     );
     await expect(email).toHaveCount(0);
     const [waiting] = await requestsOf(request, "gita@example.com");
     expect(waiting).toMatchObject({ status: "unconfirmed", locale: "en" });
   });
 
-  test("is told that the email will come when the shop asks for no confirmation", async ({
+  test("always confirms by email, whatever the admin's old switch says", async ({
     page,
     request,
   }) => {
+    // `guestConfirmation` is no longer read (since 2026-12-26): no
+    // visitor is registered at once.
     await switchOn(request, { guestConfirmation: false });
     await open(page, MANGO_PAGE);
     await panel(page).getByRole("button", { name: NOTIFY }).click();
     await panel(page).getByLabel("Email address").fill("gita@example.com");
     await panel(page).getByRole("checkbox").check();
     await panel(page).getByRole("button", { name: "Notify me" }).click();
+    await expect(panel(page)).toContainText("Almost done");
     await expect(panel(page)).toContainText(
+      "Please check your inbox and confirm your address.",
+    );
+    await expect(panel(page)).not.toContainText(
       "We will email you when it is back.",
     );
-    await expect(panel(page)).not.toContainText("Almost done");
+    expect((await requestsOf(request, "gita@example.com"))[0].status).toBe(
+      "unconfirmed",
+    );
   });
 
   test("asks from a product card in a panel that slides over the page", async ({
@@ -295,9 +303,8 @@ test.describe("a signed-in customer", () => {
     await expect(panel(page)).toContainText(
       "You will not be notified about this product.",
     );
-    expect((await requestsOf(request, "anna@example.com"))[0].status).toBe(
-      "cancelled",
-    );
+    // A request that is taken back is deleted (since 2026-12-26).
+    expect(await requestsOf(request, "anna@example.com")).toEqual([]);
   });
 
   test("asks with the bell of a card, which fills, and takes it back with a second tap", async ({
@@ -323,9 +330,8 @@ test.describe("a signed-in customer", () => {
 
     await on.click();
     await expect(bell).toHaveAttribute("aria-pressed", "false");
-    expect((await requestsOf(request, "anna@example.com"))[0].status).toBe(
-      "cancelled",
-    );
+    // A request that is taken back is deleted (since 2026-12-26).
+    expect(await requestsOf(request, "anna@example.com")).toEqual([]);
   });
 
   test("finds what they wait for under Notifications in the account", async ({
@@ -357,9 +363,8 @@ test.describe("a signed-in customer", () => {
     await expect(
       page.getByText("You are not waiting for any product."),
     ).toBeVisible();
-    expect((await requestsOf(request, "anna@example.com"))[0].status).toBe(
-      "cancelled",
-    );
+    // A request that is taken back is deleted (since 2026-12-26).
+    expect(await requestsOf(request, "anna@example.com")).toEqual([]);
   });
 });
 
@@ -502,21 +507,37 @@ test.describe("the links of the emails", () => {
     await expect(page.getByRole("main")).toContainText(
       "You will not be notified about this product.",
     );
-    expect((await requestsOf(request, "gita@example.com"))[0].status).toBe(
-      "cancelled",
-    );
+    expect(await requestsOf(request, "gita@example.com")).toEqual([]);
     await expect(
       page.getByRole("link", { name: "Continue shopping" }),
     ).toHaveAttribute("href", "/en/products");
+
+    // The link of the confirmation email names a request that is gone
+    // now: the page says so as a notice, not as an error.
+    await page.goto(
+      `/en/stock-alerts/confirm?token=${encodeURIComponent(waiting.confirmToken)}`,
+    );
+    await expect(page.getByText("This request no longer exists.")).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.getByText("This link is no longer valid.")).toHaveCount(
+      0,
+    );
   });
 
   test("the unsubscribe link changes nothing until its button is pressed, and can cancel all", async ({
     page,
     request,
   }) => {
-    await switchOn(request, { guestConfirmation: false });
+    await switchOn(request);
     await ask(request, "kesar-mango-box-3kg", "gita@example.com");
     await ask(request, "paneer-500g", "gita@example.com");
+    // A visitor always confirms first: both links of the emails are used.
+    for (const waiting of await requestsOf(request, "gita@example.com")) {
+      await request.post(`${MOCK}/v1/store/stock-alerts/confirm`, {
+        data: { token: waiting.confirmToken },
+      });
+    }
     const [mango] = await requestsOf(request, "gita@example.com");
 
     await page.goto(
@@ -539,9 +560,10 @@ test.describe("the links of the emails", () => {
     await expect(page.getByRole("main")).toContainText(
       "You are still waiting for 1 other product.",
     );
+    // The request is deleted; the other one still waits.
     expect(
       (await requestsOf(request, "gita@example.com")).map((r) => r.status),
-    ).toEqual(["cancelled", "active"]);
+    ).toEqual(["active"]);
 
     await page
       .getByRole("button", { name: "Cancel all my notifications (1)" })
@@ -552,16 +574,24 @@ test.describe("the links of the emails", () => {
     await expect(
       page.getByRole("button", { name: /Cancel all my notifications/ }),
     ).toHaveCount(0);
-    expect(
-      (await requestsOf(request, "gita@example.com")).map((r) => r.status),
-    ).toEqual(["cancelled", "cancelled"]);
+    expect(await requestsOf(request, "gita@example.com")).toEqual([]);
   });
 
-  test("a link that is not genuine, or carries no token, says so on both pages", async ({
+  test("a link whose request is gone, that is cut short or carries no token, says so on both pages", async ({
     page,
   }) => {
-    for (const path of [
+    // `404 STOCK_ALERT_TOKEN_INVALID` also means "already answered or
+    // deleted" (since 2026-12-26): a notice, not an error.
+    await page.goto(
       "/en/stock-alerts/confirm?token=0123456789abcdef01234567.nothing",
+    );
+    await expect(page.getByText("This request no longer exists.")).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(
+      page.getByRole("link", { name: "Continue shopping" }),
+    ).toBeVisible();
+    for (const path of [
       // Cut short on its way: not even a token.
       "/en/stock-alerts/confirm?token=0123456789ab",
       "/en/stock-alerts/confirm",
@@ -579,7 +609,9 @@ test.describe("the links of the emails", () => {
       "/en/stock-alerts/unsubscribe?token=0123456789abcdef01234567.nothing",
     );
     await page.getByRole("button", { name: "Cancel notification" }).click();
-    await expect(page.getByText("This link is no longer valid.")).toBeVisible();
+    await expect(
+      page.getByText("This request no longer exists."),
+    ).toBeVisible();
   });
 });
 

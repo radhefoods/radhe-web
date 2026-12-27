@@ -28,7 +28,7 @@ export function DealBadge({
   return (
     <span
       className={cn(
-        "deal-shimmer relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-linear-135 from-red-600 to-red-800 py-[0.3125rem] pr-2.5 pl-[0.4375rem] text-[0.6875rem] leading-none font-bold whitespace-nowrap text-white tabular-nums shadow-[0_6px_12px_-6px_rgb(154_47_20/0.8)]",
+        "deal-shimmer relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-linear-135 from-red-600 to-red-800 py-[0.3125rem] pr-2.5 pl-[0.4375rem] text-[0.75rem] leading-none font-bold whitespace-nowrap text-white tabular-nums shadow-[0_6px_12px_-6px_rgb(154_47_20/0.8)]",
         className,
       )}
     >

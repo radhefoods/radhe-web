@@ -16,6 +16,63 @@ const anna = {
   password: TEST_PASSWORD,
 };
 
+describe("the box for news at the sign-up", () => {
+  /** What the mock recorded for the account of an address. */
+  async function newsOf(email: string) {
+    const response = await fetch(
+      `${mock.base()}/__mock/newsletter?email=${encodeURIComponent(email)}`,
+    );
+    return (
+      (await response.json()) as {
+        account: {
+          marketingOptIn: boolean;
+          consent: { source: string; signedIn: boolean } | null;
+        } | null;
+      }
+    ).account;
+  }
+
+  it("ticked: the account starts with the news on, without another email", async () => {
+    const { api } = mock.customerApi();
+    await api.signUp({ ...anna, marketingOptIn: true });
+    const { customer } = await api.signUpVerify({
+      email: anna.email,
+      code: await mock.signupCode(anna.email),
+    });
+    expect(customer.communication.marketingOptIn).toBe(true);
+    expect((await api.getMe()).customer.communication.marketingOptIn).toBe(
+      true,
+    );
+    expect(await newsOf(anna.email)).toEqual({
+      marketingOptIn: true,
+      consent: { source: "registration", signedIn: true },
+    });
+  });
+
+  it("not ticked: the news stay off", async () => {
+    const { api } = mock.customerApi();
+    await api.signUp(anna);
+    const { customer } = await api.signUpVerify({
+      email: anna.email,
+      code: await mock.signupCode(anna.email),
+    });
+    expect(customer.communication.marketingOptIn).toBe(false);
+    expect(await newsOf(anna.email)).toEqual({
+      marketingOptIn: false,
+      consent: null,
+    });
+  });
+
+  it("takes true or false only", async () => {
+    const response = await fetch(`${mock.base()}/v1/store/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...anna, marketingOptIn: "yes" }),
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
 describe("the sign-up with a code", () => {
   it("keeps the details aside, emails a code and makes the account with it", async () => {
     const { api, jar } = mock.customerApi();

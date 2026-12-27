@@ -390,7 +390,7 @@ function BarItem({
               {captioned && (
                 <p
                   id={captionId}
-                  className="text-leaf-800 mb-2.5 text-center text-[0.71875rem] font-bold tracking-[0.09em] uppercase"
+                  className="text-leaf-800 mb-2.5 text-center text-[0.75rem] font-bold tracking-[0.09em] uppercase"
                 >
                   {labelOf(section.id)}
                 </p>

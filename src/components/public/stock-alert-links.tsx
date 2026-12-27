@@ -20,15 +20,19 @@ import type {
 // most of it hidden), so the pages name no product.
 
 /**
- * A link the API does not accept: its token is not genuine, its request
- * was never confirmed and is gone, or the token is not even one (cut short
- * on its way: the API refuses it as invalid data).
+ * A link the API does not act on. `gone`: `404 STOCK_ALERT_TOKEN_INVALID`,
+ * which since 2026-12-26 also means that the request was answered already
+ * or deleted (its email went out, it was taken back, or twelve months
+ * passed), so the page says that the request no longer exists, not that
+ * something went wrong. `invalid`: there is no token, or it is not even
+ * one (cut short on its way: the API refuses it as invalid data).
  */
-function isInvalidLink(error: unknown): boolean {
-  return (
-    hasErrorCode(error, "STOCK_ALERT_TOKEN_INVALID") ||
-    hasErrorCode(error, "VALIDATION_FAILED")
-  );
+type LinkProblem = "gone" | "invalid";
+
+function linkProblemOf(error: unknown): LinkProblem | null {
+  if (hasErrorCode(error, "STOCK_ALERT_TOKEN_INVALID")) return "gone";
+  if (hasErrorCode(error, "VALIDATION_FAILED")) return "invalid";
+  return null;
 }
 
 /** The way on from every state of the two pages. */
@@ -44,14 +48,20 @@ function ToShop() {
   );
 }
 
-/** The link is not genuine, or its request was never confirmed and is gone. */
-function InvalidLink() {
+/** The request of the link is gone, or the link is no link of the shop's. */
+function LinkWithoutRequest({ problem }: { problem: LinkProblem }) {
   const t = useTranslations("stockAlertLinks");
   return (
     <div className="flex flex-col gap-4">
-      <Alert tone="warn" title={t("invalidTitle")}>
-        {t("invalidText")}
-      </Alert>
+      {problem === "gone" ? (
+        <Alert tone="info" title={t("goneTitle")}>
+          {t("goneText")}
+        </Alert>
+      ) : (
+        <Alert tone="warn" title={t("invalidTitle")}>
+          {t("invalidText")}
+        </Alert>
+      )}
       <ToShop />
     </div>
   );
@@ -66,7 +76,7 @@ function useUnsubscribe(token: string | null) {
   const [result, setResult] = useState<StockAlertUnsubscribed | null>(null);
   /** Which call answered last: the second button reads differently. */
   const [took, setTook] = useState<"one" | "all" | null>(null);
-  const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState<LinkProblem | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   async function unsubscribe(all: boolean) {
@@ -78,13 +88,14 @@ function useUnsubscribe(token: string | null) {
       setResult(await api.unsubscribeStockAlert(token, all));
       setTook(all ? "all" : "one");
     } catch (caught) {
-      if (isInvalidLink(caught)) setInvalid(true);
+      const found = linkProblemOf(caught);
+      if (found) setProblem(found);
       else setError(caught);
     } finally {
       setBusy(null);
     }
   }
-  return { busy, result, took, invalid, error, unsubscribe };
+  return { busy, result, took, problem, error, unsubscribe };
 }
 
 /**
@@ -141,7 +152,9 @@ function Unsubscribed({
 export function StockAlertConfirmView({ token }: { token: string | null }) {
   const t = useTranslations("stockAlertLinks");
   const [confirmed, setConfirmed] = useState<StockAlertConfirmed | null>(null);
-  const [invalid, setInvalid] = useState(token === null);
+  const [problem, setProblem] = useState<LinkProblem | null>(
+    token === null ? "invalid" : null,
+  );
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const cancelling = useUnsubscribe(confirmed?.unsubscribeToken ?? null);
@@ -165,7 +178,8 @@ export function StockAlertConfirmView({ token }: { token: string | null }) {
       })
       .catch((caught: unknown) => {
         if (!current) return;
-        if (isInvalidLink(caught)) setInvalid(true);
+        const found = linkProblemOf(caught);
+        if (found) setProblem(found);
         else setError(caught);
       });
     return () => {
@@ -173,7 +187,8 @@ export function StockAlertConfirmView({ token }: { token: string | null }) {
     };
   }, [token, attempt]);
 
-  if (invalid || cancelling.invalid) return <InvalidLink />;
+  const without = problem ?? cancelling.problem;
+  if (without) return <LinkWithoutRequest problem={without} />;
   if (cancelling.result) return <Unsubscribed state={cancelling} />;
 
   if (error !== null) {
@@ -244,7 +259,8 @@ export function StockAlertUnsubscribeView({ token }: { token: string | null }) {
   const t = useTranslations("stockAlertLinks");
   const state = useUnsubscribe(token);
 
-  if (!token || state.invalid) return <InvalidLink />;
+  if (!token) return <LinkWithoutRequest problem="invalid" />;
+  if (state.problem) return <LinkWithoutRequest problem={state.problem} />;
   if (state.result) return <Unsubscribed state={state} />;
 
   return (

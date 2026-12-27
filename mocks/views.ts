@@ -149,6 +149,11 @@ export function settingsView(): ShopSettings {
     stockAlerts: { enabled: settings.stockAlerts.enabled },
     // Whether the footer takes newsletter sign-ups (29).
     newsletter: { enabled: settings.newsletter.enabled },
+    // The words beside the box "news and offers by email" (29).
+    marketingConsent: {
+      version: settings.marketingConsent.version,
+      text: { ...settings.marketingConsent.text },
+    },
     // What the footer says about the company (footer.md 4); an API older
     // than 2026-12-20 answers none.
     ...(settings.footer.answered ? { footer: footerView() } : {}),
@@ -212,6 +217,7 @@ export function legalList(locale: Locale): { items: LegalSummary[] } {
 export function legalDocument(
   key: string,
   locale: Locale,
+  version?: number,
 ): LegalDocument | null {
   const record = legalDocuments.find(
     (d) =>
@@ -220,9 +226,29 @@ export function legalDocument(
       LEGAL_SLUGS[d.type].de === key,
   );
   if (!record?.published) return null;
-  const summary = legalSummary(record, locale);
+  // `?version=N` (since 2026-12-26): an earlier published version, the
+  // text as it was. The mock keeps the text of the current version only
+  // and answers it for every earlier number, a day apart from the next;
+  // a number that was never published is no page.
+  if (version !== undefined && (version < 1 || version > record.version)) {
+    return null;
+  }
+  const shown = version ?? record.version;
+  const isCurrent = shown === record.version;
+  const dayOf = (number: number) =>
+    new Date(
+      Date.parse(record.publishedAt) - (record.version - number) * 86_400_000,
+    ).toISOString();
+  const summary = {
+    ...legalSummary(record, locale),
+    version: shown,
+    publishedAt: dayOf(shown),
+  };
   return {
     ...summary,
+    isCurrent,
+    validFrom: dayOf(shown),
+    validUntil: isCurrent ? null : dayOf(shown + 1),
     // The text in the language asked for, else in the other one.
     content: localized(record.content, locale) ?? "",
     contentLanguage: record.content[locale]

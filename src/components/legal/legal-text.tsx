@@ -11,19 +11,25 @@ export const PLACEHOLDER = /\[\[[^\]]+\]\]/;
  * customer's browser. Inline code that holds a `[[placeholder]]` is shown
  * as a marked gap. A page that has its own title can ask for the headings
  * to step down one level (`demoteHeadings`): a `#` in the text then
- * renders as the page's second level, never as a second `h1`. A text in
- * another language than its page names it (`lang`).
+ * renders as the page's second level, never as a second `h1`. A legal
+ * page keeps the levels of its text as the admin wrote them and only
+ * takes a first-level heading down to the second (`noFirstLevel`): the
+ * page has its `h1` already. A text in another language than its page
+ * names it (`lang`).
  */
 export function LegalText({
   children,
   tableLabel,
   demoteHeadings = false,
+  noFirstLevel = false,
   lang,
 }: {
   children: string;
   /** The spoken name of a table's scrolling box. */
   tableLabel: string;
   demoteHeadings?: boolean;
+  /** A `#` of the text renders as `h2`; every other level stays. */
+  noFirstLevel?: boolean;
   /** The language of the text, when it is not the page's. */
   lang?: string;
 }) {
@@ -36,6 +42,9 @@ export function LegalText({
         skipHtml
         remarkPlugins={[remarkGfm]}
         components={{
+          ...(noFirstLevel && {
+            h1: ({ children: text }) => <h2>{text}</h2>,
+          }),
           ...(demoteHeadings && {
             h1: ({ children: text }) => <h2>{text}</h2>,
             h2: ({ children: text }) => <h3>{text}</h3>,

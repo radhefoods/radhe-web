@@ -30,6 +30,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField } from "@/components/ui/field";
+import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { textAction, textActionLabel } from "@/components/ui/text-action";
 import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
@@ -45,6 +46,7 @@ import {
   toGuestAddressInput,
   type AddressFormValues,
 } from "@/features/checkout/address-schema";
+import { rememberNewsletterConfirmation } from "@/features/newsletter/marketing-consent";
 import { ADDRESSES_QUERY_KEY, orderQueryKey } from "@/features/orders/orders";
 import { isSafePaymentUrl } from "@/features/orders/payment-url";
 import { SESSION_QUERY_KEY, useSession } from "@/features/session/session";
@@ -167,7 +169,7 @@ function OrderLines({ bill }: { bill: Bill }) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className="bg-wheat-400 text-ink absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] leading-none font-bold tabular-nums ring-2 ring-white"
+                    className="bg-wheat-400 text-ink absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.75rem] leading-none font-bold tabular-nums ring-2 ring-white"
                   >
                     {line.quantity}
                   </span>
@@ -343,11 +345,21 @@ const EMAIL_SETTLE_MS = 600;
 export function CheckoutView({
   deliveryEstimate,
   boxBased = false,
+  newsText = null,
+  newsOffered = true,
 }: {
   /** `delivery.estimate` of the settings in the page's language, or `null`. */
   deliveryEstimate: string | null;
   /** `shipping.boxBased` of the settings: only sizes the placeholder. */
   boxBased?: boolean;
+  /**
+   * The words of the box "news and offers by email"
+   * (`marketingConsent.text` of the settings, doc 29) in the page's
+   * language; `null`: the settings have none, and no box is shown.
+   */
+  newsText?: string | null;
+  /** `newsletter.enabled` of the settings: off, the API records no yes here. */
+  newsOffered?: boolean;
 }) {
   const t = useTranslations("checkout");
   const tAddress = useTranslations("address");
@@ -468,6 +480,15 @@ export function CheckoutView({
   const [chosenAddress, setChosenAddress] = useState<Id | null>(null);
   const [editing, setEditing] = useState<Id | "new" | null>(null);
   const [consent, setConsent] = useState(false);
+  // The optional yes to news by email (doc 29): a box of its own under
+  // the acceptance of the terms, never ticked for the customer. Not asked
+  // of a customer whose news are on already, nor while the shop takes no
+  // sign-ups.
+  const [news, setNews] = useState(false);
+  const asksForNews =
+    newsText !== null &&
+    newsOffered &&
+    !(isCustomer && session.customer?.communication.marketingOptIn === true);
   const [attempted, setAttempted] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<unknown>(null);
@@ -645,6 +666,13 @@ export function CheckoutView({
       const billingAddress = billing
         ? toBillingAddressInput(billing)
         : undefined;
+      // The yes to news, when its box is shown and ticked. Like the key of
+      // the cart it is no part of what is ordered: it travels with the
+      // call and stays out of the idempotency key, so that ticking the box
+      // before a retry never makes a second order. The API reads it only
+      // when the call creates the order, and it never fails one.
+      const marketing =
+        asksForNews && news ? { marketingOptIn: true as const } : {};
       // The total the customer sees right now, with the discount code
       // taken off. If the bill changed since, the API refuses and answers
       // with the new one.
@@ -671,7 +699,7 @@ export function CheckoutView({
         // made from the order without it.
         const cartKey = cartKeyToShare();
         result = await api.guestCheckout(
-          cartKey ? { ...request, cartKey } : request,
+          { ...request, ...marketing, ...(cartKey && { cartKey }) },
           checkoutKey({ request, lines }),
         );
       } else {
@@ -682,11 +710,24 @@ export function CheckoutView({
           consent: consentInput,
           language: locale,
         };
-        result = await api.checkout(request, checkoutKey({ request, lines }));
+        result = await api.checkout(
+          { ...request, ...marketing },
+          checkoutKey({ request, lines }),
+        );
       }
       // An order answered: this attempt is over, the next gets a new key.
       clearCheckoutKey();
       const { orderNumber } = result.order;
+      // A guest who ticked the box gets an email with a link first: the
+      // page of the order says so on the way back from the payment page.
+      if (result.newsletter?.confirmationRequired === true) {
+        rememberNewsletterConfirmation(orderNumber);
+      }
+      // A customer's yes counts at once: the profile and the next checkout
+      // read it from the account again.
+      if (result.newsletter?.subscribed === true) {
+        void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      }
       if ("token" in result && typeof result.token === "string") {
         // The key to the guest order, for this tab; the emails carry it too.
         rememberGuestToken(orderNumber, result.token);
@@ -1471,6 +1512,19 @@ export function CheckoutView({
                 })}
               </span>
             </label>
+            {/* Below the acceptance of the terms and above the button that
+                buys, and apart from both: the order goes through whether
+                or not this box is ticked. */}
+            {asksForNews && (
+              <MarketingConsentBox
+                id="checkout-news"
+                text={newsText}
+                checked={news}
+                onChange={setNews}
+                disabled={placing}
+                className="border-ink/8 border-t pt-4"
+              />
+            )}
           </div>
 
           {/* The legal wording is the button's label: the customer orders

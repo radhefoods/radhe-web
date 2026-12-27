@@ -37,7 +37,7 @@ import { formatPackSize } from "@/lib/format/product-name";
 type Href = ComponentProps<typeof Link>["href"];
 
 const badge =
-  "grid size-5 place-items-center rounded-full leaf-gradient text-[0.6875rem] leading-none text-white tabular-nums";
+  "grid size-5 place-items-center rounded-full leaf-gradient text-[0.75rem] leading-none text-white tabular-nums";
 
 /** The state after one control changed; `null` for a control that is not a filter. */
 function changed(

@@ -5,6 +5,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { TextField, controlStyles } from "@/components/ui/field";
+import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
 import { SuccessToast } from "@/components/shell/success-toast";
 import { isFeatureEnabled } from "@/config/env";
 import { normalizePhone } from "@/lib/format/phone";
@@ -194,9 +195,26 @@ function DetailsForm({ customer }: { customer: Customer }) {
  * under the checkbox, and the checkbox says what the customer would like.
  * That sentence does not say "email"; the headline does, so the checkbox
  * is named by both for a screen reader, and the yes is one to emails
- * wherever it is read. Exported for its test.
+ * wherever it is read.
+ *
+ * Since 2026-12-26 the words beside the switch are the API's
+ * (`marketingConsent.text` of the settings, doc 29): the same box as at
+ * the sign-up and at the checkout, so that the yes reads the same in
+ * every place. The owner's sentence and the line under it stand only
+ * where the settings give no words. The switch is the one truth of the
+ * account: it shows `communication.marketingOptIn` as the API answers
+ * it, whichever place set it, and switching it off asks nothing.
+ * Exported for its test.
+ *
+ * @param newsText the API's words in the language of the page, or `null`
  */
-export function CommunicationForm({ customer }: { customer: Customer }) {
+export function CommunicationForm({
+  customer,
+  newsText = null,
+}: {
+  customer: Customer;
+  newsText?: string | null;
+}) {
   const t = useTranslations("profile");
   const tNews = useTranslations("newsletter");
   const tAddress = useTranslations("address");
@@ -257,26 +275,41 @@ export function CommunicationForm({ customer }: { customer: Customer }) {
       <h2 id="profile-news" className={sectionTitle}>
         {tNews("title")}
       </h2>
-      <label className={cn(textRoom, "flex cursor-pointer items-start gap-3")}>
-        <input
-          type="checkbox"
-          className={checkbox}
+      {newsText !== null ? (
+        <MarketingConsentBox
+          id="profile-news-box"
+          text={newsText}
           checked={communication.marketingOptIn}
           disabled={busy}
-          aria-labelledby="profile-news profile-news-label"
-          aria-describedby="profile-news-hint"
-          onChange={(event) =>
-            void update({ marketingOptIn: event.target.checked })
-          }
+          onChange={(marketingOptIn) => void update({ marketingOptIn })}
+          className={textRoom}
         />
-        <span id="profile-news-label">{t("newsLabel")}</span>
-      </label>
-      <p
-        id="profile-news-hint"
-        className={cn(textRoom, "text-ink-muted text-sm")}
-      >
-        {tNews("anytime")}
-      </p>
+      ) : (
+        <>
+          <label
+            className={cn(textRoom, "flex cursor-pointer items-start gap-3")}
+          >
+            <input
+              type="checkbox"
+              className={checkbox}
+              checked={communication.marketingOptIn}
+              disabled={busy}
+              aria-labelledby="profile-news profile-news-label"
+              aria-describedby="profile-news-hint"
+              onChange={(event) =>
+                void update({ marketingOptIn: event.target.checked })
+              }
+            />
+            <span id="profile-news-label">{t("newsLabel")}</span>
+          </label>
+          <p
+            id="profile-news-hint"
+            className={cn(textRoom, "text-ink-muted text-sm")}
+          >
+            {tNews("anytime")}
+          </p>
+        </>
+      )}
 
       {whatsappEnabled && (
         <div className="border-line mt-1 grid gap-4 border-t pt-4">
@@ -347,7 +380,12 @@ export function CommunicationForm({ customer }: { customer: Customer }) {
  * The profile: the customer's details, the news, the sign-in and, last,
  * the way to close the account, each a part of its own under the other.
  */
-export function ProfileView() {
+export function ProfileView({
+  newsText = null,
+}: {
+  /** `marketingConsent.text` of the settings in the page's language, or `null`. */
+  newsText?: string | null;
+}) {
   const t = useTranslations("profile");
   const tAccount = useTranslations("account");
   const locale = useLocale();
@@ -360,7 +398,7 @@ export function ProfileView() {
       <div className="divide-line grid divide-y">
         {/* The forms start from the stored profile; a new language reloads them. */}
         <DetailsForm key={`${customer.id}-${locale}`} customer={customer} />
-        <CommunicationForm customer={customer} />
+        <CommunicationForm customer={customer} newsText={newsText} />
         <section aria-labelledby="profile-session" className={part}>
           <h2 id="profile-session" className={sectionTitle}>
             {t("sessionTitle")}

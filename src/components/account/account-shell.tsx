@@ -248,6 +248,13 @@ export function AccountShell({ children }: { children: ReactNode }) {
 
   return (
     <AccountFrame>
+      {/* A page of the account brings its own first-level heading once
+          the customer is known (`AccountHeading`). Until then, and in the
+          HTML the server sends, this one names the page, so it is never
+          without one (accessibility audit of 2026-12-26). */}
+      {session.status !== "customer" && (
+        <h1 className="sr-only">{t("metaTitle")}</h1>
+      )}
       {session.status === "customer" ? (
         children
       ) : unknown ? (

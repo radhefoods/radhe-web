@@ -35,7 +35,7 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/legal/cookies/page.tsx` | `/en/legal/cookies` | `/de/rechtliches/cookies` | Cookies and storage, from a file of the shop | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/guarantee/page.tsx` | `/en/legal/guarantee` | `/de/rechtliches/gewaehrleistung` | The legal guarantee, from a file of the shop | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/accessibility/page.tsx` | `/en/legal/accessibility` | `/de/rechtliches/barrierefreiheit` | The accessibility statement, from a file of the shop | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `/en/withdraw-from-contract` | `/de/vertrag-widerrufen` | A withdrawal written out and handed to the email program | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `/en/withdraw-from-contract` | `/de/vertrag-widerrufen` | A withdrawal from a contract, declared by a form that the API receives | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/[...rest]/page.tsx` | any other `/en/…` | any other `/de/…` | Answers "not found" in the shop frame | [Error pages](../features/error-pages.md) |
 
 ### Shop frame: pages of one visitor
@@ -81,6 +81,8 @@ Every page here needs a signed-in customer. `AccountShell` in `src/components/ac
 | `src/app/[locale]/(plain)/unsubscribe/[token]/page.tsx` | `/en/unsubscribe/[token]` | `/de/unsubscribe/[token]` | Behind the unsubscribe link of an email | Whoever holds the token | [Email unsubscribe](../features/email-unsubscribe.md) |
 | `src/app/[locale]/(plain)/stock-alerts/confirm/page.tsx` | `/en/stock-alerts/confirm` | `/de/stock-alerts/confirm` | Behind the confirmation link of a "Notify me" email (`?token=`) | Whoever holds the token | [Back-in-stock emails](../features/back-in-stock.md) |
 | `src/app/[locale]/(plain)/stock-alerts/unsubscribe/page.tsx` | `/en/stock-alerts/unsubscribe` | `/de/stock-alerts/unsubscribe` | Behind the unsubscribe link of a "Notify me" email (`?token=`) | Whoever holds the token | [Back-in-stock emails](../features/back-in-stock.md) |
+| `src/app/[locale]/(plain)/newsletter/confirm/page.tsx` | `/en/newsletter/confirm` | `/de/newsletter/confirm` | Behind the link of the email that asks to confirm a newsletter sign-up (`?token=`) | Whoever holds the token | [Email unsubscribe](../features/email-unsubscribe.md#the-page-of-the-confirmation-link) |
+| `src/app/[locale]/(plain)/withdrawal/status/page.tsx` | `/en/withdrawal/status` | `/de/withdrawal/status` | Behind the link of the emails about a withdrawal from a contract (`?token=`): how far the declaration is | Whoever holds the token | [Legal pages](../features/legal-pages.md#the-status-of-a-withdrawal) |
 | `src/app/[locale]/styleguide/page.tsx` | `/en/styleguide` | `/de/styleguide` | The design system on one page, in English, `noindex`, linked nowhere | Developers | [Design system](../design-system/README.md) |
 
 ### Files that are not pages

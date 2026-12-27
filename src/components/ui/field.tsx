@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
  * field that was refused and then filled in would keep a red one.
  */
 export const controlStyles =
-  "min-h-12 w-full rounded-md border-[1.5px] border-line-strong bg-white/90 px-3.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(23_33_27/0.04)] transition-[border-color,outline-color,box-shadow,background-color] duration-200 placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 focus-visible:bg-white disabled:bg-cloud/70 disabled:text-ink-subtle disabled:shadow-none disabled:hover:border-line-strong aria-invalid:border-red-600 aria-invalid:shadow-[inset_0_0_0_100vmax_var(--color-red-50)]";
+  "min-h-12 w-full rounded-md border-[1.5px] border-field-line bg-white/90 px-3.5 text-base text-ink shadow-[inset_0_1px_2px_rgb(23_33_27/0.04)] transition-[border-color,outline-color,box-shadow,background-color] duration-200 placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 focus-visible:bg-white disabled:bg-cloud/70 disabled:text-ink-subtle disabled:shadow-none disabled:hover:border-field-line aria-invalid:border-red-600 aria-invalid:shadow-[inset_0_0_0_100vmax_var(--color-red-50)]";
 
 export interface TextFieldProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -50,7 +50,7 @@ export const fieldIcon =
 
 /** The label of a floating field: in the middle at rest, small at the top when in use. */
 const floatingLabel =
-  "text-ink-subtle ease-glass pointer-events-none absolute top-7 left-[0.96875rem] max-w-[calc(100%-1.75rem)] -translate-y-1/2 truncate text-[0.96875rem] font-medium transition-[top,font-size,color] duration-200 peer-focus:top-[0.9375rem] peer-focus:text-[0.71875rem] peer-focus:font-semibold peer-focus:text-leaf-700 peer-[:not(:placeholder-shown)]:top-[0.9375rem] peer-[:not(:placeholder-shown)]:text-[0.71875rem] peer-[:not(:placeholder-shown)]:font-semibold";
+  "text-ink-subtle ease-glass pointer-events-none absolute top-7 left-[0.96875rem] max-w-[calc(100%-1.75rem)] -translate-y-1/2 truncate text-[0.96875rem] font-medium transition-[top,font-size,color] duration-200 peer-focus:top-[0.9375rem] peer-focus:text-[0.75rem] peer-focus:font-semibold peer-focus:text-leaf-700 peer-[:not(:placeholder-shown)]:top-[0.9375rem] peer-[:not(:placeholder-shown)]:text-[0.75rem] peer-[:not(:placeholder-shown)]:font-semibold";
 
 /**
  * A text input with its label, hint and error. Text is 16 px so that iOS
@@ -77,7 +77,7 @@ export function TextField({
             ref={inputRef}
             className={cn(
               controlStyles,
-              "peer border-ink/14 min-h-14 bg-white/70 pt-[1.0625rem]",
+              "peer min-h-14 bg-white/70 pt-[1.0625rem]",
             )}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}

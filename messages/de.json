@@ -277,7 +277,9 @@
     "carousel": {
       "label": "Angebote und Neuigkeiten",
       "slide": "Folie {index} von {count}",
-      "goTo": "Zu Folie {index}"
+      "goTo": "Zu Folie {index} von {count}",
+      "pause": "Pause",
+      "play": "Abspielen"
     },
     "card": {
       "ariaLabel": "Lieferung und Zahlung auf einen Blick",
@@ -443,9 +445,8 @@
     "cancelNamed": "Benachrichtigung für {name} abbestellen",
     "cancelled": "Sie werden zu diesem Artikel nicht benachrichtigt.",
     "customerDone": "Wir schreiben Ihnen an {email}, sobald der Artikel wieder da ist.",
-    "guestDone": "Wir schreiben Ihnen, sobald der Artikel wieder da ist.",
     "confirmTitle": "Fast geschafft",
-    "confirmText": "Bitte bestätigen Sie Ihre Adresse über den Link in unserer E-Mail.",
+    "confirmText": "Bitte sehen Sie in Ihr Postfach und bestätigen Sie Ihre Adresse.",
     "email": "E-Mail-Adresse",
     "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "consent": "Ich bin einverstanden, eine E-Mail zu erhalten, sobald dieser Artikel wieder verfügbar ist.",
@@ -714,6 +715,9 @@
   },
   "legal": {
     "version": "Version {version}, veröffentlicht am {date}",
+    "oldVersion": "Version {version}, gültig vom {from} bis {to}. Dies ist nicht die aktuelle Fassung.",
+    "oldVersionOpen": "Version {version}, gültig ab {from}. Dies ist nicht die aktuelle Fassung.",
+    "toCurrent": "Aktuelle Fassung lesen",
     "notPublished": "Dieser Text ist noch nicht veröffentlicht.",
     "table": "Tabelle",
     "descriptions": {
@@ -722,7 +726,9 @@
       "refund": "Rückerstattungsrichtlinie des Onlineshops von Radhe Foods: Wann und wie Sie Ihr Geld zurückerhalten.",
       "terms": "Allgemeine Geschäftsbedingungen (AGB) des Onlineshops von Radhe Foods für indische Lebensmittel in Deutschland.",
       "privacy": "Datenschutzerklärung des Onlineshops von Radhe Foods: Welche personenbezogenen Daten wir verarbeiten, wozu, und welche Rechte Sie haben.",
-      "withdrawal": "Widerrufsbelehrung für Bestellungen im Onlineshop von Radhe Foods: So widerrufen Sie einen Kauf und das gilt dabei."
+      "withdrawal": "Widerrufsbelehrung für Bestellungen im Onlineshop von Radhe Foods: So widerrufen Sie einen Kauf und das gilt dabei.",
+      "guarantee": "Ihre gesetzlichen Rechte, wenn Ware von Radhe Foods mangelhaft ist: was die Gewährleistung umfasst, wie lange sie gilt und wie Sie einen Mangel melden.",
+      "accessibility": "Wie barrierefrei der Onlineshop von Radhe Foods ist, wo noch nicht, und wie Sie uns eine Barriere melden."
     }
   },
   "account": {
@@ -821,6 +827,7 @@
       "invalidText": "Öffnen Sie den Link aus unserer E-Mail zu dieser Bestellung erneut: Er enthält den Schlüssel, der die Bestellung öffnet.",
       "goneTitle": "Diese Bestellung gibt es nicht mehr.",
       "goneText": "Eine nicht bezahlte Bestellung wird entfernt, sobald sie aufgegeben wurde.",
+      "newsletterNote": "Wir haben Ihnen eine E-Mail geschickt, mit der Sie Ihre Newsletter-Anmeldung bestätigen.",
       "accountTitle": "Alle Bestellungen an einem Ort",
       "accountText": "Legen Sie ein Konto mit der E-Mail-Adresse dieser Bestellung an: Ihre Bestellungen, Rechnungen und Ihre Adresse sind dann dort.",
       "accountCta": "Konto anlegen"
@@ -902,6 +909,39 @@
       "byCode": "Lieferung: {count, plural, one {# Box} other {# Boxen}}, {weight} — kostenlos mit Code {code}"
     },
     "acceptedTerms": "Sie haben unsere Bedingungen am {date} akzeptiert.",
+    "legalTexts": {
+      "title": "Rechtstexte dieser Bestellung",
+      "accepted": "Beim Bestellen akzeptiert",
+      "applicable": "Am Tag der Bestellung gültig",
+      "item": "{name} (Version {version})",
+      "names": {
+        "terms": "AGB",
+        "privacy": "Datenschutz",
+        "withdrawal": "Widerrufsbelehrung",
+        "shipping": "Versandinformationen",
+        "refund": "Rückerstattung",
+        "guarantee": "Gesetzliche Gewährleistung",
+        "accessibility": "Barrierefreiheit",
+        "imprint": "Impressum"
+      }
+    },
+    "withdrawal": {
+      "title": "Widerruf des Vertrags",
+      "until": "Sie können diesen Vertrag bis zum {date} widerrufen.",
+      "beforeDelivery": "Sie können diesen Vertrag widerrufen. Die 14 Tage beginnen mit der Lieferung.",
+      "ended": "Die Widerrufsfrist endete am {date}. Sie können trotzdem einen Widerruf erklären: Wir prüfen jede Erklärung.",
+      "button": "Vertrag widerrufen",
+      "sheetTitle": "Vertrag der Bestellung {orderNumber} widerrufen",
+      "sheetText": "Sie erklären, dass Sie den Vertrag dieser Bestellung widerrufen. Einen Grund müssen Sie nicht angeben. Wir bestätigen Ihnen den Eingang Ihrer Erklärung sofort per E-Mail und prüfen sie dann.",
+      "goods": "Waren, die Sie widerrufen (optional)",
+      "goodsHint": "Lassen Sie das Feld leer, um die gesamte Bestellung zu widerrufen.",
+      "confirm": "Vertrag jetzt widerrufen",
+      "keep": "Jetzt nicht",
+      "received": "Ihr Widerruf ist am {date} bei uns eingegangen. Eine Bestätigung ist unterwegs an die E-Mail-Adresse der Bestellung.",
+      "notReceivedTitle": "Ihr Widerruf ist nicht bei uns eingegangen.",
+      "notReceivedText": "Es wurde nichts gespeichert. Bitte versuchen Sie es noch einmal.",
+      "declarations": "Ihre Erklärungen"
+    },
     "cancel": {
       "button": "Bestellung stornieren",
       "title": "Bestellung {orderNumber} stornieren",
@@ -984,6 +1024,7 @@
     "request": "Rücksendung anfragen",
     "possibleUntil": "Bis zum {date} können Sie die Rücksendung von Produkten anfragen.",
     "number": "Rücksendung {returnNumber}",
+    "forWithdrawal": "Rücksendung zu Ihrem Widerruf",
     "requestedOn": "Angefragt am {date}",
     "status": {
       "requested": "Wartet auf unsere Antwort",
@@ -1401,32 +1442,27 @@
   },
   "withdraw": {
     "title": "Vertrag widerrufen",
-    "metaDescription": "Einen Kauf bei Radhe Foods widerrufen: Bestellung nennen und Widerruf per E-Mail absenden. Einen Grund müssen Sie nicht angeben.",
-    "intro": "Sie möchten einen Kauf bei Radhe Foods widerrufen? Nennen Sie hier Ihre Bestellung und senden Sie uns Ihren Widerruf. Einen Grund müssen Sie nicht angeben.",
+    "metaDescription": "Widerrufen Sie einen Kauf bei Radhe Foods: Nennen Sie Ihre Bestellung und erklären Sie Ihren Widerruf hier. Einen Grund müssen Sie nicht angeben.",
+    "intro": "Sie möchten einen Kauf bei Radhe Foods widerrufen? Nennen Sie hier Ihre Bestellung und erklären Sie Ihren Widerruf. Einen Grund müssen Sie nicht angeben.",
     "conditions": "Wie lange Sie widerrufen können, welche Waren ausgenommen sind und wie Sie Ihr Geld zurückbekommen, steht in unserer <link>Widerrufsbelehrung</link>.",
     "formTitle": "Ihr Widerruf",
     "name": "Vor- und Nachname",
     "nameMissing": "Bitte geben Sie Ihren Namen ein.",
+    "nameTooLong": "Bitte verwenden Sie höchstens 120 Zeichen.",
     "orderNumber": "Bestellnummer",
     "orderNumberHint": "Sie steht in Ihrer Bestellbestätigung, zum Beispiel RF-1085.",
     "orderNumberMissing": "Bitte geben Sie die Nummer Ihrer Bestellung ein.",
+    "orderNumberTooLong": "Bitte verwenden Sie höchstens 40 Zeichen.",
     "email": "E-Mail-Adresse der Bestellung",
     "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "goods": "Waren, die Sie widerrufen (optional)",
     "goodsHint": "Lassen Sie das Feld leer, um die ganze Bestellung zu widerrufen.",
+    "goodsTooLong": "Bitte verwenden Sie höchstens 2.000 Zeichen.",
     "submit": "Widerruf bestätigen",
-    "mailNote": "Damit öffnet sich Ihr E-Mail-Programm mit Ihrem ausformulierten Widerruf an {email}. Ihr Widerruf ist erklärt, sobald Sie diese E-Mail absenden.",
-    "opened": "Ihr E-Mail-Programm sollte sich jetzt mit dem folgenden Text öffnen. Falls nicht, senden Sie diesen Text aus Ihrem Postfach an {email}. Ihr Widerruf ist erklärt, sobald diese E-Mail abgesendet ist.",
-    "textTitle": "Der Text Ihres Widerrufs",
-    "subject": "Widerruf des Vertrags, Bestellung {orderNumber}",
-    "statement": "Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Waren.",
-    "lineOrder": "Bestellnummer: {value}",
-    "lineGoods": "Waren: {value}",
-    "wholeOrder": "die gesamte Bestellung",
-    "lineName": "Name: {value}",
-    "lineEmail": "E-Mail-Adresse der Bestellung: {value}",
-    "lineDate": "Datum: {value}",
-    "noEmail": "Unsere E-Mail-Adresse können wir gerade nicht anzeigen. Unsere Kontaktdaten finden Sie im <link>Impressum</link>.",
+    "sendNote": "Mit diesem Button erklären Sie Ihren Widerruf. Wir bestätigen Ihnen den Eingang sofort per E-Mail.",
+    "received": "Ihr Widerruf ist am {date} bei uns eingegangen. Eine Bestätigung mit einem Link zum Stand Ihres Widerrufs ist unterwegs an Ihre E-Mail-Adresse.",
+    "notReceivedTitle": "Ihr Widerruf ist nicht bei uns eingegangen.",
+    "notReceivedText": "Es wurde nichts gespeichert. Ihre Angaben stehen noch im Formular: Bitte prüfen Sie sie und versuchen Sie es noch einmal.",
     "letterNote": "Auch ein Brief ist ein gültiger Widerruf. Unsere Postanschrift steht im <link>Impressum</link>."
   },
   "faq": {
@@ -1470,7 +1506,8 @@
     "email": "E-Mail-Adresse für den Newsletter",
     "placeholder": "E-Mail-Adresse",
     "subscribe": "Abonnieren",
-    "done": "Vielen Dank, Sie sind angemeldet.",
+    "confirm": "Fast geschafft. Wir haben Ihnen eine E-Mail geschickt: Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
+    "done": "Sie sind angemeldet.",
     "already": "Sie sind bereits angemeldet.",
     "invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "later": "Bitte versuchen Sie es gleich noch einmal."
@@ -1486,6 +1523,58 @@
     "toProfile": "Zu meinem Profil",
     "invalidTitle": "Dieser Link ist nicht gültig",
     "invalidText": "Bitte verwenden Sie den Link aus unserer letzten E-Mail oder schalten Sie die Neuigkeiten in Ihrem Profil ab."
+  },
+  "newsletterConfirm": {
+    "metaTitle": "Newsletter-Anmeldung bestätigen",
+    "title": "Newsletter-Anmeldung bestätigen",
+    "text": "Bitte bestätigen Sie, dass Sie Neuigkeiten und Angebote von Radhe per E-Mail erhalten möchten. Ohne diese Bestätigung senden wir Ihnen nichts.",
+    "confirm": "Anmeldung bestätigen",
+    "doneTitle": "Vielen Dank.",
+    "doneText": "{email} ist für unsere Neuigkeiten angemeldet.",
+    "invalidTitle": "Dieser Link ist nicht mehr gültig.",
+    "invalidText": "Bitte melden Sie sich noch einmal an.",
+    "toHome": "Zur Startseite"
+  },
+  "withdrawalStatus": {
+    "metaTitle": "Stand Ihres Widerrufs",
+    "title": "Stand Ihres Widerrufs",
+    "loading": "Der Stand Ihres Widerrufs wird geladen",
+    "declaredTitle": "Ihre Erklärung",
+    "name": "Name",
+    "orderNumber": "Bestellnummer",
+    "goods": "Waren",
+    "wholeOrder": "Die gesamte Bestellung",
+    "receivedOn": "Eingegangen am {date}",
+    "statusTitle": "Stand",
+    "status": {
+      "received": "Wir prüfen Ihren Widerruf",
+      "accepted": "Ihr Widerruf ist angenommen",
+      "rejected": "Ihr Widerruf wurde abgelehnt",
+      "completed": "Ihr Widerruf ist abgeschlossen"
+    },
+    "decidedOn": "Entschieden am {date}",
+    "completedOn": "Abgeschlossen am {date}",
+    "nextTitle": "Wie es weitergeht",
+    "settlement": {
+      "order_cancelled": "Die Bestellung wurde storniert.",
+      "return": "Bitte senden Sie die Ware bis zum {date} zurück.",
+      "returnOpen": "Bitte senden Sie die Ware zurück.",
+      "manual": "Wir schreiben Ihnen, wie wir Ihren Widerruf abwickeln."
+    },
+    "returnNumber": "Rücksendenummer: {returnNumber}",
+    "refundBy": "Erstattung bis zum {date}",
+    "reasonTitle": "Grund",
+    "reason": {
+      "period_expired": "Die Widerrufsfrist war abgelaufen.",
+      "excluded_goods": "Die Ware ist vom Widerrufsrecht ausgeschlossen.",
+      "order_not_found": "Wir haben zu dieser Erklärung keine Bestellung gefunden.",
+      "not_a_consumer_contract": "Der Vertrag ist kein Verbrauchervertrag.",
+      "other": "Ein anderer Grund."
+    },
+    "note": "Unsere Nachricht an Sie",
+    "invalidTitle": "Dieser Link ist nicht gültig.",
+    "invalidText": "Bitte öffnen Sie den Link aus unserer E-Mail zu Ihrem Widerruf noch einmal.",
+    "toHome": "Zur Startseite"
   },
   "stockAlertLinks": {
     "confirmMetaTitle": "Benachrichtigung bestätigen",
@@ -1507,8 +1596,10 @@
     "othersWaiting": "{count, plural, one {Sie warten noch auf # weiteren Artikel.} other {Sie warten noch auf # weitere Artikel.}}",
     "cancelAll": "Alle meine Benachrichtigungen abbestellen ({count})",
     "allCancelled": "Alle Ihre Benachrichtigungen sind abbestellt.",
+    "goneTitle": "Diese Anfrage gibt es nicht mehr.",
+    "goneText": "Sie wurde bereits beantwortet, abbestellt oder ist abgelaufen. Auf der Seite des Artikels können Sie die Benachrichtigung erneut anfordern.",
     "invalidTitle": "Dieser Link ist nicht mehr gültig.",
-    "invalidText": "Er ist möglicherweise abgelaufen oder wurde nicht vollständig kopiert. Auf der Seite des Artikels können Sie die Benachrichtigung erneut anfordern.",
+    "invalidText": "Er wurde nicht vollständig kopiert. Bitte öffnen Sie den Link aus unserer E-Mail noch einmal.",
     "toShop": "Weiter einkaufen"
   },
   "staticLegal": {
@@ -1648,6 +1739,8 @@
     "IMAGE_INVALID": "Bitte verwenden Sie Bilder im Format JPEG, PNG oder WebP.",
     "STOCK_ALERTS_DISABLED": "Benachrichtigungen zu wieder verfügbaren Artikeln werden zurzeit nicht angeboten.",
     "NEWSLETTER_DISABLED": "Die Newsletter-Anmeldung wird zurzeit nicht angeboten.",
+    "NEWSLETTER_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich noch einmal an.",
+    "WITHDRAWAL_TOKEN_INVALID": "Dieser Link ist nicht gültig.",
     "STOCK_ALERT_NOT_NEEDED": "Gute Nachricht: Dieser Artikel ist wieder bestellbar.",
     "STOCK_ALERT_LIMIT_REACHED": "Sie warten bereits auf die höchstmögliche Zahl von Artikeln.",
     "STOCK_ALERT_LIMIT_UNCONFIRMED": "Bitte bestätigen Sie zuerst die Anfragen, zu denen wir Ihnen bereits geschrieben haben.",

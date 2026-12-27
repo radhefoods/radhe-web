@@ -39,7 +39,7 @@ export async function ReviewCard({
           label={t("stars", { count: review.rating })}
           size="md"
         />
-        <span className="text-leaf-700 flex items-center gap-1 text-[0.6875rem] font-bold tracking-[0.1em] uppercase">
+        <span className="text-leaf-700 flex items-center gap-1 text-[0.75rem] font-bold tracking-[0.1em] uppercase">
           <BadgeCheck aria-hidden="true" className="size-4" />
           {t("verified")}
         </span>

@@ -30,6 +30,11 @@
   --color-cloud: #dae4d9;
   --color-line: #dfe8de;
   --color-line-strong: #c6d4c5;
+  /* The border of a form field: an input, a select, a text area. It is
+     what shows where the field is, so it stands 3 : 1 against the field
+     and the page (3.55 on white, 3.25 on the canvas; WCAG 1.4.11). The
+     strong line above has 1.54 and stays for lines that only decorate. */
+  --color-field-line: #7f8b81;
   --color-ink: #17211b;
   --color-ink-muted: #475149;
   /* Dark enough for small text on white, canvas and mist (4.5:1). */

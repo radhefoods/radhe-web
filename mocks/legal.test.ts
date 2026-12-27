@@ -111,6 +111,57 @@ describe("one legal page", () => {
   });
 });
 
+describe("an earlier version of a legal page", () => {
+  it("is the current one without a number, and says so", async () => {
+    const { document } = await mock.guestApi().getLegal("terms");
+    expect(document).toMatchObject({
+      version: 3,
+      isCurrent: true,
+      validUntil: null,
+    });
+    expect(document.validFrom).toBe(document.publishedAt);
+  });
+
+  it("is answered by its number, with the days it was in force", async () => {
+    const api = mock.guestApi();
+    const { document } = await api.getLegal("terms", { version: 2 });
+    expect(document).toMatchObject({
+      type: "terms",
+      version: 2,
+      isCurrent: false,
+    });
+    expect(Date.parse(document.validUntil!)).toBeGreaterThan(
+      Date.parse(document.validFrom!),
+    );
+    // The number of the version that applies is the current page.
+    expect(
+      (await api.getLegal("terms", { version: 3 })).document,
+    ).toMatchObject({ version: 3, isCurrent: true, validUntil: null });
+  });
+
+  it("does not exist for a number that was never published", async () => {
+    const api = mock.guestApi();
+    const missing = await api.getLegal("terms", { version: 4 }).catch((e) => e);
+    expect(hasErrorCode(missing, "LEGAL_DOCUMENT_NOT_FOUND")).toBe(true);
+    expect(missing.status).toBe(404);
+    const response = await fetch(
+      `${mock.base()}/v1/store/legal/terms?version=0`,
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("knows the legal guarantee and the accessibility statement, drafts until they are published", async () => {
+    const api = mock.guestApi();
+    for (const type of ["guarantee", "accessibility"] as const) {
+      const draft = await api.getLegal(type).catch((e) => e);
+      expect(hasErrorCode(draft, "LEGAL_DOCUMENT_NOT_FOUND"), type).toBe(true);
+      await mock.control("legal/publish", { type, published: true });
+      const { document } = await api.getLegal(type);
+      expect(document).toMatchObject({ type, isCurrent: true });
+    }
+  });
+});
+
 describe("the consent of the checkout", () => {
   async function readyToOrder(email: string) {
     const client = await mock.signIn(email);
@@ -172,5 +223,26 @@ describe("the consent of the checkout", () => {
       "legal-attempt-0003",
     );
     expect(result.created).toBe(true);
+  });
+
+  it("keeps the versions of the other pages that were in force with the order", async () => {
+    const { api, addressId, expectedTotal } =
+      await readyToOrder("nine@example.com");
+    const versions = consentVersions((await api.listLegal()).items);
+    const { order } = await api.checkout(
+      { addressId, expectedTotal, consent: { accepted: true, versions } },
+      "legal-attempt-0004",
+    );
+    const accepted = order.acceptedTerms.documents.map((d) => d.type);
+    const applicable = order.acceptedTerms.applicable ?? [];
+    expect(accepted.sort()).toEqual(["privacy", "terms"]);
+    // Every other published page, none of them twice.
+    expect(applicable.length).toBeGreaterThan(0);
+    for (const { type, version } of applicable) {
+      expect(accepted).not.toContain(type);
+      // Each links to the text as it was on the day of the purchase.
+      const { document } = await api.getLegal(type, { version });
+      expect(document.version).toBe(version);
+    }
   });
 });

@@ -37,9 +37,9 @@ A product comes in one or more **pack sizes** (`variants`): the product holds th
 26. Back-in-stock emails ("Notify me")
 27. Trustpilot
 28. Product search (the search field, corrections, "Did you mean?")
-29. Newsletter sign-up for visitors (the field in the footer)
+29. Newsletter and marketing consent (the footer field, the confirmation link, the box at sign-up and at checkout)
 30. Homepage sections (the homepage as the admin arranges it)
-31. Withdrawal declarations ("Vertrag widerrufen")
+31. Withdrawal from the contract ("Vertrag widerrufen": the form, the status page, the button on the order)
 32. Billing address (the box "same as shipping address" at the checkout)
 
 Added on 2026-11-01 ([customer-accounts.md](../features/customer-accounts.md) has the long version): the sign-up needs an emailed code (section 1), guest checkout (20), closing an account and the account overview (2), address labels (3), orders given up unpaid are hidden and deleted (9), several wishlists (16), referrals (21), order reviews (22, changed on 2026-11-02), problem reports (23).
@@ -161,6 +161,7 @@ Sign-up and sign-in with **email and password**. The sign-up proves the address 
 | `password` | string | yes | 8 to 128 characters; not a common password, not one repeated character, not the own email name |
 | `locale` | `en` \| `de` | no | Language of the account and its emails. Defaults to `Accept-Language`. |
 | `referralCode` | string, 6–12 letters or digits | no | The `ref` of a referral link (section 21). A code that does not count never fails the sign-up. |
+| `marketingOptIn` | boolean | no | The optional box "news and offers by email" (section 29), since 2026-12-26. Never ticked for the customer; left out or `false`: the account starts with the news off. `true`: the news are on when the account is created with the code. |
 
 **Success Response (202):** `{ "email": "anna@example.com", "validMinutes": 15, "resendAfterSeconds": 60 }`. No account exists yet.
 
@@ -380,6 +381,8 @@ Refresh tokens rotate on every call. Two parallel refreshes within 10 seconds ar
 
 Show the wording of the two consents clearly (they are dated for the record). WhatsApp sending itself needs credentials on the server (section 14); the preference can be stored in any case.
 
+`marketingOptIn` is the one truth of the account (section 29): it is also switched on by the box at sign-up and at checkout and by the newsletter field, and switched off by the unsubscribe link of an email. Show the words of `marketingConsent.text` of `GET /v1/store/settings` beside the switch. Switching it off takes effect at once, also for news that wait to be sent.
+
 ---
 
 ### `GET /v1/store/me/overview`
@@ -484,7 +487,7 @@ Marketing emails carry a link `<SHOP_URL>/unsubscribe/<token>`. The shop needs a
 
 ### `POST /v1/unsubscribe/{token}`
 
-**Purpose:** Switch off news about products and offers for the customer, or the newsletter address, the token stands for. Emails about the customer's own orders keep coming. Using the link twice changes nothing.
+**Purpose:** Switch off news about products and offers for the customer, or the newsletter address, the token stands for. Emails about the customer's own orders keep coming. Using the link twice changes nothing. It takes effect at once: news that wait to be sent to the address are cancelled, and the switch in My Account shows the no.
 
 **Authentication:** none (the signed token is the key). Rate limit 10 per minute.
 
@@ -543,6 +546,13 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
   "returns": { "windowDays": 14 },
   "stockAlerts": { "enabled": false },
   "newsletter": { "enabled": true },
+  "marketingConsent": {
+    "version": 1,
+    "text": {
+      "en": "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
+      "de": "Ich möchte Neuigkeiten und Angebote von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich."
+    }
+  },
   "footer": {
     "company": {
       "name": "Radhe Foods",
@@ -571,6 +581,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `returns.windowDays` | int | Days after delivery in which a return can be requested; `0` = returns switched off. |
 | `stockAlerts.enabled` | boolean | Whether the shop offers "Notify me" for a pack size that cannot be ordered (section 26). |
 | `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
+| `marketingConsent` | `{ version: int, text: { en: string, de: string } }` | The words beside the box "news and offers by email", the same at sign-up, at checkout, in the account and at the newsletter field (section 29, since 2026-12-26). Show them as they are; never tick the box for the customer. |
 | `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
 | `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
 | `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`, `youtube` (since 2026-12-24); `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
@@ -607,7 +618,7 @@ There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `gua
 
 ### `GET /v1/store/legal/{key}`
 
-**Purpose:** One legal text with its content (plain text or Markdown, exactly as the admin entered it), in the version that applies now.
+**Purpose:** One legal text with its content (plain text or Markdown, exactly as the admin entered it), in the version that applies now, or with `version` in an earlier published one.
 
 **Authentication:** none.
 
@@ -617,6 +628,7 @@ There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `gua
 | ----- | -------- | ---- | -------- | ----------- |
 | `key` | path | string | yes | The type (`terms`), or the address of the page in either language (`agb`). |
 | `locale` | query | `en` \| `de` | no | |
+| `version` | query | int ≥ 1 | no | Since 2026-12-26: an earlier **published** version of the page, for the link from an order to the text as it was accepted (`acceptedTerms`, section 9.2). Left out: the version that applies now. |
 
 **Success Response (200):**
 
@@ -630,6 +642,9 @@ There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `gua
     "slug": "agb",
     "slugs": { "en": "terms", "de": "agb" },
     "requiresConsent": true,
+    "isCurrent": true,
+    "validFrom": "2026-09-01T08:00:00.000Z",
+    "validUntil": null,
     "content": "…markdown or plain text…",
     "contentLanguage": "de",
     "seo": { "title": "AGB | Radhe Foods", "description": "…" }
@@ -637,6 +652,7 @@ There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `gua
 }
 ```
 
+- `isCurrent`, `validFrom`, `validUntil` (since 2026-12-26): whether this is the version that applies now, from when it applies, and until when it applied (`null`: still). For an earlier version show a line such as "Version 2, valid from 1 September 2026 to 3 January 2027. This is not the current version." with a link to the current one.
 - `content` is in the language asked for when the admin wrote it in that language, else in the other one. `contentLanguage` (`en` or `de`) says which it is: use it for the `lang` attribute of the text.
 - `seo.title` is the admin's title for search engines, else the title of the text. `seo.description` is `null` when the admin wrote none.
 - `slug` and `slugs` are the canonical address. When the page was opened under another one (the type, or the address of the other language), link or redirect to the canonical one.
@@ -644,7 +660,7 @@ There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `gua
 
 **Possible Errors:**
 
-- `404 LEGAL_DOCUMENT_NOT_FOUND` – no published version of this page, or `key` names no legal page ("This legal text is not published yet."). Until 2026-11-11 an unknown type answered `400`.
+- `404 LEGAL_DOCUMENT_NOT_FOUND` – no published version of this page, `key` names no legal page ("This legal text is not published yet."), or `version` names a version that does not exist or was never published. Until 2026-11-11 an unknown type answered `400`.
 
 ---
 
@@ -1320,11 +1336,13 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
   "cancellation": null,
   "acceptedTerms": {
     "at": "2026-10-16T10:15:00.000Z",
-    "documents": [ { "type": "terms", "version": 3 }, { "type": "privacy", "version": 2 } ]
+    "documents": [ { "type": "terms", "version": 3 }, { "type": "privacy", "version": 2 } ],
+    "applicable": [ { "type": "withdrawal", "version": 1 }, { "type": "shipping", "version": 2 } ]
   }
 }
 ```
 
+- `acceptedTerms.documents` are the versions the customer accepted at checkout; `acceptedTerms.applicable` (since 2026-12-26) are the versions of the other legal pages that were in force at that moment (the withdrawal instruction, shipping, refunds and the rest). Link each to `GET /v1/store/legal/{type}?version={version}`: the text as it was on the day of the purchase. Empty on an order of before 2026-12-26.
 - Everything the customer saw at checkout is copied into the order: later changes of prices or addresses do not touch it.
 - An item is one pack size: `variantId` names it (the key for returns, section 12), `name` is the product name, `displayName` the name with the size, `packSize` the size as ordered. `adjustments[]` name the item by `productId`, `variantId` and `sku`.
 - `regularUnitPrice` is the crossed-out price or `null`. `finalLineTotal = (deliveredQuantity − returnedQuantity) × unitPrice`. `totals.vat[]` has no `vatPercent` (derive it: `vatRate / 100`).
@@ -1363,6 +1381,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
     "accepted": true,
     "versions": { "terms": 3, "privacy": 2 }
   },
+  "marketingOptIn": false,
   "note": "Please ring twice.",
   "language": "de"
 }
@@ -1375,6 +1394,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 | `expectedTotal` | int cents | yes | 1–1 000 000 000. `totals.total` of the bill the customer saw. If the bill changed since (prices, fee, cart), the checkout is refused with the new bill. |
 | `consent.accepted` | boolean | yes | Must be `true`. |
 | `consent.versions` | object | yes | `{ terms?: int ≥1, privacy?: int ≥1 }` – the versions of the two texts with `requiresConsent` from `GET /v1/store/legal`. Both must be the versions that apply now. No other legal page is part of the consent: another key answers `400 VALIDATION_FAILED`. |
+| `marketingOptIn` | boolean | no | The optional box "news and offers by email", below the acknowledgement of the terms and above the button that buys (section 29, since 2026-12-26). Never ticked for the customer, never required, separate from `consent`. Read only when this call creates the order. |
 | `note` | string | no | ≤500 characters, for Radhe Foods. |
 | `language` | `en` \| `de` | no | Language of the order and its emails. Defaults to the account language. |
 
@@ -1386,9 +1406,12 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 {
   "created": true,
   "order": { "…order detail, status pending_payment…": "" },
-  "checkout": { "url": "https://checkout.stripe.com/c/pay/cs_…", "expiresAt": "2026-10-16T11:15:00.000Z" }
+  "checkout": { "url": "https://checkout.stripe.com/c/pay/cs_…", "expiresAt": "2026-10-16T11:15:00.000Z" },
+  "newsletter": null
 }
 ```
+
+`newsletter` (since 2026-12-26) is `null` unless `marketingOptIn` was `true` and the order was created by this call; then `{ subscribed, alreadySubscribed, confirmationRequired }` as in section 29: `subscribed: true` for a signed-in customer, `confirmationRequired: true` for a guest, who gets the confirmation email. The box never fails an order.
 
 `order.payment.checkout` carries the same page. When the key is sent again: the same page while it is open (more than five minutes left), otherwise a new page for the same order; if the first order can no longer be paid (paid, or cancelled), `409 ORDER_NOT_PAYABLE`.
 
@@ -1836,6 +1859,8 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 }
 ```
 
+`fromWithdrawal` (boolean, since 2026-12-26; not shown above) is `true` for a return the shop opened because it accepted a withdrawal from the contract (section 31): show "Return for your withdrawal", and no "Cancel" wording that suggests the withdrawal is taken back.
+
 `answer` is what Radhe Foods wrote with the decision (or `null`). `creditAmount` is set when completed: the cents the final bill went down by (the credit note); when everything of an order comes back, the delivery fee is credited too.
 
 ### `GET /v1/store/orders/{orderNumber}/returns`
@@ -1996,6 +2021,7 @@ Reasons: `damaged`, `wrong_item`, `quality`, `not_as_described`, `changed_mind`,
 22. Problem reports (section 23): the "Report a problem" page from a delivered order, the photos, the report page with its history, the reports list in the account.
 23. Search (section 28, [search.md](../features/search.md)): the dropdown of the search field from one call, `GET /v1/store/search/suggest`, after a pause in typing and with outdated requests cancelled; the marks from `highlight`; "Showing results for …" and "Did you mean …?" from `search.correction`; the results page from `GET /v1/store/products?q=…` without `sort`.
 24. Discounts (2026-12-14, [automatic-discounts.md](../features/automatic-discounts.md) section 7, [discount-codes.md](../features/discount-codes.md) section 2.1): automatic discounts need nothing, they arrive as reduced prices. Show `pricing.lowestPriorPrice` as the earlier price where it is lower than `regularPrice`; say what a code is for from `discount.scope`; know the reason `no_matching_products`.
+25. Compliance (2026-12-26): the optional box "news and offers by email" at sign-up, at checkout and in the account with the words of `marketingConsent`, the page `/newsletter/confirm?token=…` and the footer message "check your inbox" (section 29); the withdrawal form calling `POST /v1/store/withdrawals`, the page `/withdrawal/status?token=…` and the button on the order (section 31); the legal texts of an order by version (section 6); the accessibility points of [the prompt](../integration/prompts/retail-website-compliance-2026-12-26.md).
 
 ---
 
@@ -2125,7 +2151,7 @@ A list entry:
 
 ## 20. Guest checkout
 
-Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, billingAddress?: { …section 32… } | null, discountCode?, discountEmailToken?, expectedTotal, consent, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt } }` and is sent to Stripe. The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first; for a code that is for some email addresses it takes `email` and `discountEmailToken` too, and the guest checkout `discountEmailToken` (section 9.6, "Who may use a code"). A code for customers with an account is refused to a guest (`409 DISCOUNT_NOT_APPLICABLE`, `reason: "sign_in_required"`). `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
+Ordering without an account. The visitor sends the cart from the browser, the address and the email to `POST /v1/store/guest/checkout` (header `Idempotency-Key`; body `{ email, items: [{ variantId, quantity }], address: { …as a saved address, without label and isDefault… }, billingAddress?: { …section 32… } | null, discountCode?, discountEmailToken?, expectedTotal, consent, marketingOptIn?, note?, language? }`), gets `201 { created, token, order, checkout: { url, expiresAt }, newsletter }` and is sent to Stripe. `marketingOptIn` is the optional box of section 29: a guest who ticks it gets a confirmation email and is subscribed once its link is used (`newsletter.confirmationRequired: true`). The order belongs to a guest record of that email; the **token** opens it afterwards (`?token=` or header `X-Order-Token`): `GET /v1/store/guest/orders/{orderNumber}` (`{ order, payment, documents }`), `POST …/pay`, `POST …/cancel`, `GET …/invoices/{number}/pdf`. The way back from Stripe and every email about the order lead to `/guest/orders/<orderNumber>?token=<token>`. `POST /v1/store/cart/preview` takes `discountCode` so a guest can price a code first; for a code that is for some email addresses it takes `email` and `discountEmailToken` too, and the guest checkout `discountEmailToken` (section 9.6, "Who may use a code"). A code for customers with an account is refused to a guest (`409 DISCOUNT_NOT_APPLICABLE`, `reason: "sign_in_required"`). `409 CUSTOMER_EMAIL_TAKEN` with `details.action: "sign_in"` when the address has an account; `403 ORDER_TOKEN_INVALID` for a wrong token. A guest who signs up with the same email gets the orders, invoices and the address of the paid orders in the account. Section 2 of [customer-accounts.md](../features/customer-accounts.md) has the detail.
 
 ## 21. Referrals
 
@@ -2169,10 +2195,11 @@ Added on 2026-11-20 ([shipping/retail-website.md](../features/shipping/retail-we
 
 Added on 2026-11-25 ([stock-alerts.md](../features/stock-alerts.md) has the long version, with the screens and every error). For a pack size that cannot be ordered (`ordering.canOrder: false`), a customer asks to be told when it can and gets one email then. `GET /v1/store/settings` carries `stockAlerts { enabled }`: show nothing of this while it is `false`.
 
+- **Since 2026-12-26 a request is kept only while it waits:** it is deleted when its email was sent, when it is taken back or unsubscribed, and after twelve months at most. For a visitor the email address goes with it; for a customer only the request. A visitor always confirms the address by the link first.
 - **A visitor:** `POST /v1/store/stock-alerts` `{ variantId, email, consent: true, locale? }` → `202 { variantId, productId, confirmationRequired }`. With `confirmationRequired: true` the address gets an email with a link, and the request counts once the link is used. The answer is the same whether or not the address was waiting already. 10 calls per minute per IP.
 - **The page of the confirmation link** (`/stock-alerts/confirm?token=…`): `POST /v1/store/stock-alerts/confirm` `{ token }` → `{ alert { variantId, productId, status, email (masked), requestedAt }, unsubscribeToken }`. Using the link twice changes nothing.
 - **The page of the unsubscribe link** (`/stock-alerts/unsubscribe?token=…`): `POST /v1/store/stock-alerts/unsubscribe` `{ token, all? }` → `{ alert, cancelled, waiting }`; `all: true` takes back every request of the address that still waits. `unsubscribeToken` of the confirmation works here too.
-- **A signed-in customer:** `POST /v1/store/me/stock-alerts` `{ variantId, locale? }` → `201 { alert, created: true }`, or `200 { alert, created: false }` when already waiting; `GET /v1/store/me/stock-alerts?locale=` → `{ items }` (what the customer waits for; each with `id`, `variantId`, `productId`, `status`, `requestedAt` and `product`, the pack size as listings show it or `null`); `DELETE /v1/store/me/stock-alerts/{id}` → `{ alert }`.
+- **A signed-in customer:** `POST /v1/store/me/stock-alerts` `{ variantId, locale? }` → `201 { alert, created: true }`, or `200 { alert, created: false }` when already waiting; `GET /v1/store/me/stock-alerts?locale=` → `{ items }` (what the customer waits for; each with `id`, `variantId`, `productId`, `status`, `requestedAt` and `product`, the pack size as listings show it or `null`); `DELETE /v1/store/me/stock-alerts/{id}` → `{ alert }` (`status: "cancelled"`: the request as it was, which is deleted; a second call answers `404 STOCK_ALERT_NOT_FOUND`).
 - **Errors:** `409 STOCK_ALERT_NOT_NEEDED` (it can be ordered now: reload the product), `409 STOCK_ALERTS_DISABLED`, `404 PRODUCT_VARIANT_NOT_FOUND`, `409 STOCK_ALERT_LIMIT_REACHED` (`details.maximum`; with `details.unconfirmed: true` the address has five requests that wait for their confirmation), `404 STOCK_ALERT_TOKEN_INVALID`, `404 STOCK_ALERT_NOT_FOUND`, `403 CUSTOMER_BLOCKED`, `400 VALIDATION_FAILED` (no `consent: true`, no valid address).
 
 ## 27. Trustpilot
@@ -2283,13 +2310,18 @@ Part of the answer of `GET /v1/store/products` when `q` is sent, and of `GET /v1
 
 ---
 
-## 29. Newsletter sign-up for visitors
+## 29. Newsletter and marketing consent
 
-Added on 2026-12-18 ([newsletter.md](../features/newsletter.md) has the long version, with the rules and the screen). Anyone can sign up for the newsletter in the footer of the shop with an email address. The address is subscribed at once: no account, no sign-in, no email that confirms it. `GET /v1/store/settings` carries `newsletter { enabled }`: show the field only while it is `true`.
+Added on 2026-12-18, changed on 2026-12-26 ([newsletter.md](../features/newsletter.md) has the long version, with the law, the rules and the screens). The yes to news and offers by email can be given in four places: the field in the footer, the box when an account is made (section 1), the box at checkout (section 9) and the switch in the account (section 2). **A yes counts at once only for a customer who is signed in to the account of the address. Everybody else gets one email with a link and is subscribed once the link is used.**
+
+- The box is optional, never ticked for the customer, and separate from the terms, the privacy notice and the cookies.
+- The words beside it come from `GET /v1/store/settings` → `marketingConsent { version, text { en, de } }`. Show them as they are: the proof of every yes records these words.
+- `GET /v1/store/settings` carries `newsletter { enabled }`: show the footer field and the checkout box only while it is `true`.
+- `communication.marketingOptIn` of `GET /v1/store/me` is what is true for an account, whichever place set it.
 
 ### `POST /v1/store/newsletter`
 
-**Purpose:** Subscribe an email address to the news about products and offers.
+**Purpose:** Ask for the news about products and offers with an email address.
 
 **Authentication:** none. Rate limit 5 per minute per IP address.
 
@@ -2302,23 +2334,22 @@ Added on 2026-12-18 ([newsletter.md](../features/newsletter.md) has the long ver
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
 | `email` | string | yes | A valid address, at most 254 characters. Case and surrounding spaces do not matter. |
-| `consent` | boolean | yes | Must be `true`: the visitor pressed "Subscribe" under the text of what is agreed to. |
+| `consent` | boolean | yes | Must be `true`: the visitor pressed "Subscribe" under the words of the box. |
 | `locale` | `en` or `de` | no | The language of the emails. Defaults to `Accept-Language`. |
 
 **Success Response (200):**
 
 ```json
-{ "subscribed": true, "alreadySubscribed": false }
+{ "subscribed": false, "alreadySubscribed": false, "confirmationRequired": true }
 ```
 
 | Field | Meaning |
 | ----- | ------- |
-| `subscribed` | Always `true`. |
-| `alreadySubscribed` | `true`: the address was subscribed before this call and nothing changed; say "You are already subscribed". `false`: it is subscribed from now on, also when it had unsubscribed earlier. |
+| `confirmationRequired` | `true`: an email with a link went to the address (or, for an address that gets the news already, nothing happened). Say: "Almost done. We sent you an email: please confirm your address with the link in it." **This is the answer for every visitor, whatever the address**: nobody finds out here whether an address is subscribed. |
+| `subscribed` | `true` only when the call carried the session of the account the address belongs to: the news of the account are on. |
+| `alreadySubscribed` | With `subscribed: true`: whether they were on before this call. |
 
-No email is sent in either case. With the address of an account the news of that account are switched on (`communication.marketingOptIn`, section 2), and `alreadySubscribed` says whether they were on already.
-
-The API keeps with every yes whether it was given signed in (the admin sees "Signed in" or "Guest"). This call counts a yes as signed in only when it carries the session of the account of the address, and it cannot renew a session that ran out: **a signed-in customer who signs up with the address of the account uses the call below.**
+The link is valid for 7 days. Asking again while a request waits sends another email only after 15 minutes, and three at most. This call cannot renew a session that ran out: **a signed-in customer who signs up with the address of the account uses `POST /v1/store/me/newsletter`.**
 
 **Possible Errors:**
 
@@ -2328,25 +2359,37 @@ The API keeps with every yes whether it was given signed in (the admin sees "Sig
 | 409 | `NEWSLETTER_DISABLED` | The shop does not take sign-ups: hide the field. |
 | 429 | `RATE_LIMITED` | More than 5 sign-ups per minute from one IP address. |
 
+### `POST /v1/store/newsletter/confirm`
+
+Added on 2026-12-26.
+
+**Purpose:** The page of the link in the confirmation email, `<SHOP_URL>/newsletter/confirm?token=…`, sends the token here. The address is subscribed from this moment.
+
+**Authentication:** none. Rate limit 20 per minute.
+
+**Request Body:** `{ "token": "…" }` (20 to 800 characters; pass it through unchanged).
+
+**Success Response (200):**
+
+```json
+{ "subscribed": true, "email": "gi***@example.com" }
+```
+
+`email` is masked. Using the link twice answers the same. Call the API when the visitor presses a button on the page, not when the page loads: programs that check the links of an email open them.
+
+**Possible Errors:** `404 NEWSLETTER_TOKEN_INVALID` (the link is not genuine, older than 7 days, or the address unsubscribed meanwhile: "This link is not valid any more. Please sign up again."), `400 VALIDATION_FAILED`, `429 RATE_LIMITED`.
+
 ### `POST /v1/store/me/newsletter`
 
 Added on 2026-12-20.
 
-**Purpose:** The signed-in customer subscribes with the address of the account. The news of the account are switched on, and the yes is recorded as given signed in.
+**Purpose:** The signed-in customer subscribes with the address of the account. The news of the account are switched on at once.
 
 **Authentication:** the customer session. `401 AUTH_TOKEN_INVALID` without one: renew the session and repeat the call, as for every call under `/v1/store/me`. Rate limit 5 per minute.
 
-**Request Body:**
+**Request Body:** `{ "consent": true }`
 
-```json
-{ "consent": true }
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `consent` | boolean | yes | Must be `true`: the customer pressed "Subscribe" under the text of what is agreed to. |
-
-**Success Response (200):** as above, `{ "subscribed": true, "alreadySubscribed": false }`. The emails come in the language of the account.
+**Success Response (200):** `{ "subscribed": true, "alreadySubscribed": false, "confirmationRequired": false }`. The emails come in the language of the account.
 
 **Possible Errors:**
 
@@ -2359,15 +2402,22 @@ Added on 2026-12-20.
 
 **Which call the footer sends:**
 
-| The visitor | The address typed | Call |
+| The visitor | The address typed | Call | Result |
+| --- | --- | --- | --- |
+| Signed in | The address of the account | `POST /v1/store/me/newsletter` | Subscribed at once |
+| Signed in | Any other address | `POST /v1/store/newsletter` | Confirmation email |
+| Not signed in | Any | `POST /v1/store/newsletter` | Confirmation email |
+
+**The box in the other places** (2026-12-26):
+
+| Place | Field | Result |
 | --- | --- | --- |
-| Signed in | The address of the account | `POST /v1/store/me/newsletter` |
-| Signed in | Any other address | `POST /v1/store/newsletter` |
-| Not signed in | Any | `POST /v1/store/newsletter` |
+| Create your account | `marketingOptIn: true` in `POST /v1/store/auth/signup` | On when the account is created with the code. No extra email: the code proved the address |
+| Checkout, signed in | `marketingOptIn: true` in `POST /v1/store/checkout` | On at once; the answer has `newsletter { subscribed: true, … }` |
+| Checkout, guest | `marketingOptIn: true` in `POST /v1/store/guest/checkout` | Confirmation email to the address of the order; the answer has `newsletter { confirmationRequired: true, … }` |
+| My Account | `PATCH /v1/store/me/communication` `{ marketingOptIn }` | On or off at once |
 
-The switch in the profile (`PATCH /v1/store/me/communication`, section 2) is unchanged, and a yes given there is recorded as signed in too.
-
-**Unsubscribing** needs nothing new: the emails link to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for such an address as for a customer.
+**Unsubscribing:** every marketing email links to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for an address as for a customer, without a sign-in. It takes effect at once, also for news that wait to be sent, and the switch in My Account shows it.
 
 ---
 
@@ -2429,9 +2479,16 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
 
 ---
 
-## 31. Withdrawal declarations ("Vertrag widerrufen")
+## 31. Withdrawal from the contract ("Vertrag widerrufen")
 
-Added on 2026-12-24 ([withdrawals.md](../features/withdrawals.md) has the long version, with the rules, the emails and the workflow of the page). The page behind "Vertrag widerrufen" sends the declaration here. The API keeps it with the time of the server, links it to its order when the order number and the email address are those of one order, and sends a confirmation of receipt to the address at once, with the content of the declaration and the date and time it arrived. The shop is told by email. Nothing about an order changes.
+Added on 2026-12-24, extended on 2026-12-26 ([withdrawals.md](../features/withdrawals.md) has the long version, with the law, the rules, the emails and the workflow of the pages). The customer declares the withdrawal on the page behind "Vertrag widerrufen" or with one button on the order. The API keeps the declaration with the time of the server, links it to its order, and sends a confirmation of receipt at once. The shop then accepts or rejects it; the customer is told by email and can follow the status by the link of the emails, without a sign-in.
+
+| Call | Who | For |
+| --- | --- | --- |
+| `POST /v1/store/withdrawals` | anyone | The public form: name, order number, email |
+| `GET /v1/store/withdrawals/status?token=` | anyone with the link | The status page `/withdrawal/status?token=…` |
+| `GET /v1/store/orders/{orderNumber}/withdrawals` | signed-in customer | The order page: the period and the declarations of the order |
+| `POST /v1/store/orders/{orderNumber}/withdrawals` | signed-in customer | The button "Withdraw from contract" on the order page |
 
 ### `POST /v1/store/withdrawals`
 
@@ -2465,9 +2522,105 @@ There is no field for a reason, and the page must not ask for one.
 { "received": true, "receivedAt": "2026-12-24T13:05:09.412Z" }
 ```
 
-`receivedAt` is the moment of receipt (UTC), the one the confirmation email names. **The answer is the same whether or not an order was found**, so the page says the same for every `201`: the declaration was received at this time, and a confirmation went to the address. The same declaration sent again within ten minutes (word for word) is answered as the first and creates no second one, so a repeated request after a timeout is safe.
+`receivedAt` is the moment of receipt (UTC), the one the confirmation email names. **The answer is the same whether or not an order was found**, so the page says the same for every `201`: the declaration was received at this time, and a confirmation went to the address. The confirmation email carries the link to the status page. The same declaration sent again within ten minutes (word for word) is answered as the first and creates no second one.
 
 **Possible Errors:** `400 VALIDATION_FAILED` (a required field missing or empty, a text too long, no email address, an unknown `locale`, a field the API does not know; nothing was stored), `429 RATE_LIMITED`. There is no "order not found".
+
+### `GET /v1/store/withdrawals/status`
+
+Added on 2026-12-26.
+
+**Purpose:** How far a declaration is. The page `<SHOP_URL>/withdrawal/status?token=…`, linked from the confirmation of receipt and from the email about the decision, passes the token through.
+
+**Authentication:** none (the signed token is the key). 30 calls per minute.
+
+**Parameters:** `token` (query, 30 to 200 characters).
+
+**Success Response (200):**
+
+```json
+{
+  "withdrawal": {
+    "name": "Anna Schmidt",
+    "orderNumber": "RF-1084",
+    "items": "1 x Basmati Rice 5 kg",
+    "receivedAt": "2026-12-24T13:05:09.412Z",
+    "status": "accepted",
+    "decidedAt": "2026-12-25T09:00:00.000Z",
+    "reason": null,
+    "note": null,
+    "settlement": "return",
+    "return": { "returnNumber": "RF-1084-R1", "status": "approved" },
+    "returnDueOn": "2027-01-08",
+    "refundDueOn": "2027-01-08",
+    "completedAt": null
+  }
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `status` | `received`: the shop has not decided yet. `accepted`: the withdrawal holds. `rejected`: it does not. `completed`: settled, the money is back or on its way |
+| `decidedAt` | When the shop decided; `null` while `received` |
+| `reason` | Only with `rejected`: `period_expired`, `excluded_goods`, `order_not_found`, `not_a_consumer_contract`, `other` |
+| `note` | What the shop wrote to the customer with its decision, accepted or rejected, or `null` |
+| `settlement` | Only once accepted. `order_cancelled`: the order was not on its way and was cancelled. `return`: the goods are to be sent back. `manual`: the shop settles it another way and will write |
+| `return` | The return that was opened for the goods (`returnNumber`, `status` as in section 12), or `null` |
+| `returnDueOn` | The day by which the goods are to be sent back: 14 days from the declaration. `null` unless `settlement` is `return` |
+| `refundDueOn` | Once accepted: the day by which the money goes back, 14 days from the declaration. The shop may wait until the goods are back or their dispatch is shown. `null` otherwise |
+| `completedAt` | When it was settled, or `null` |
+
+Dates without a time are days of the shop's calendar. The page shows what was declared, when it arrived, and the status in words; it is not indexed and sends no referrer.
+
+**Possible Errors:** `404 WITHDRAWAL_TOKEN_INVALID` (the link is not genuine), `400 VALIDATION_FAILED`, `429 RATE_LIMITED`.
+
+### `GET /v1/store/orders/{orderNumber}/withdrawals`
+
+Added on 2026-12-26.
+
+**Authentication:** customer session; the order must be the customer's own (`404 ORDER_NOT_FOUND` otherwise).
+
+**Success Response (200):**
+
+```json
+{
+  "period": { "deliveredOn": "2026-12-20", "endsOn": "2027-01-04", "running": true },
+  "items": [ { "…as withdrawal above…": "" } ]
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `period.deliveredOn` | The day the order was delivered, or `null` before delivery |
+| `period.endsOn` | The last day of the 14 days from delivery; moved to the next working day when it falls on a Saturday or Sunday. `null` before delivery: the period has not begun |
+| `period.running` | `true` until the end of `endsOn`, and before delivery; `false` afterwards and for a cancelled order |
+| `items` | The declarations of this order, newest first, each as `GET /v1/store/withdrawals/status` shows it |
+
+`period` is a help for the page (show "You can withdraw from this contract until …"). **A declaration can be sent in any case**, also after `endsOn`: the shop decides whether it holds. Show the button while the order is not cancelled and has no declaration that is `received` or `accepted`.
+
+### `POST /v1/store/orders/{orderNumber}/withdrawals`
+
+Added on 2026-12-26.
+
+**Purpose:** The same declaration as the public form, with the name and the email address of the order, so nothing has to be typed.
+
+**Authentication:** customer session. 5 calls per minute.
+
+**Request Body:**
+
+```json
+{ "confirm": true, "items": "1 x Basmati Rice 5 kg", "locale": "de" }
+```
+
+| Field | Type | Validation |
+| ----- | ---- | ---------- |
+| `confirm` | boolean | required, must be `true`: the customer pressed the button that confirms the withdrawal ("Withdraw from contract now" / "Vertrag jetzt widerrufen") |
+| `items` | string | optional, ≤2000: which goods, in the customer's words. Left out: the whole order |
+| `locale` | string | optional, `en` or `de` |
+
+**Success Response:** `201 { "received": true, "receivedAt": "…", "period": { … }, "items": [ … ] }`, the list of the `GET` with the new declaration first. The confirmation of receipt goes to the address of the order at once. Sent again within ten minutes with the same content, nothing is stored or emailed twice.
+
+**Possible Errors:** `400 VALIDATION_FAILED` (`confirm` not `true`), `404 ORDER_NOT_FOUND`, `429 RATE_LIMITED`.
 
 ## 32. Billing address
 

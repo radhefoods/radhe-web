@@ -34,7 +34,7 @@ function Tab({
         aria-current={active ? "page" : undefined}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-semibold transition-colors duration-200",
+          "flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.75rem] font-semibold transition-colors duration-200",
           active ? "text-leaf-700" : "text-ink-muted",
         )}
       >
