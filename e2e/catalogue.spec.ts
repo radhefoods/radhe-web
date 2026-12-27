@@ -228,7 +228,7 @@ test.describe("the shop at a glance", () => {
     );
     await expect(page.getByRole("link", { name: "Shop now" })).toBeVisible();
     // The categories first (owner, 2026-10-24): a row of cards, each one
-    // link to its category, "See all" leading to the page of all categories.
+    // link to its category, "View all" leading to the page of all categories.
     const categories = page.getByRole("region", {
       name: "Popular categories",
     });
@@ -239,21 +239,21 @@ test.describe("the shop at a glance", () => {
       categories.getByRole("link", { name: /^Flour/ }),
     ).toBeVisible();
     await expect(
-      categories.getByRole("link", { name: "See all categories" }),
+      categories.getByRole("link", { name: "View all categories" }),
     ).toHaveAttribute("href", "/en/categories");
-    // Then the popular products and a row per category with "See all"; no
+    // Then the popular products and a row per category with "View all"; no
     // offers section (owner, 2026-10-16).
     const popular = page.getByRole("region", { name: "Popular right now" });
     await expect(popular.getByRole("article").first()).toBeVisible();
     await expect(
-      popular.getByRole("link", { name: "See all products" }),
+      popular.getByRole("link", { name: "View all products" }),
     ).toHaveAttribute("href", "/en/products");
     // A row holds one card per pack size in rounds (doc PRODUCT_DISPLAY_ORDER):
     // the three rice products have five sizes between them.
     const rice = page.getByRole("region", { name: "Rice", exact: true });
     await expect(rice.getByRole("article")).toHaveCount(5);
     await expect(
-      rice.getByRole("link", { name: "See all Rice" }),
+      rice.getByRole("link", { name: "View all Rice" }),
     ).toHaveAttribute("href", "/en/category/rice");
     await expect(page.getByRole("heading", { name: "Offers" })).toHaveCount(0);
     await expect(
@@ -737,7 +737,7 @@ test.describe("languages and addresses", () => {
       main.getByRole("link", { name: "Back to the shop" }),
     ).toHaveAttribute("href", "/en");
     await expect(
-      main.getByRole("link", { name: "See all products" }),
+      main.getByRole("link", { name: "View all products" }),
     ).toHaveAttribute("href", "/en/products");
     // Four tiles lead on.
     const ways = main.getByRole("navigation", { name: "Where to next" });
@@ -1954,10 +1954,10 @@ test.describe("the cart of a visitor", () => {
     ).toHaveAttribute("href", "/en/category/rice");
     if (!isMobile) {
       await expect(
-        popular.getByRole("link", { name: "See all products" }),
+        popular.getByRole("link", { name: "View all products" }),
       ).toHaveAttribute("href", "/en/products");
       await expect(
-        categories.getByRole("link", { name: "See all categories" }),
+        categories.getByRole("link", { name: "View all categories" }),
       ).toHaveAttribute("href", "/en/categories");
     }
     // In this order.

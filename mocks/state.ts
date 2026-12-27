@@ -728,6 +728,12 @@ export const db = {
     enabled: false,
     failing: false,
     sections: structuredClone(homepageSections) as HomepageSectionRecord[],
+    /**
+     * Units sold of a product beside the paid orders, by product id: what
+     * a test says was sold, so that a "Bestsellers" section has something
+     * to show without an order being placed and paid first.
+     */
+    sold: {} as Record<string, number>,
   },
   /** The coins (REWARDS 4): one account per customer, and the ledger. */
   rewardAccounts: new Map<string, RewardAccountRecord>(),
@@ -875,6 +881,7 @@ export function resetState(): void {
     enabled: false,
     failing: false,
     sections: structuredClone(homepageSections),
+    sold: {},
   };
   db.rewardAccounts.clear();
   db.rewardTransactions = [];

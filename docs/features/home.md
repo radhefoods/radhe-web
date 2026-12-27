@@ -53,7 +53,7 @@ With the mock API the ticket reads "2 to 4 working days to your door.", €4.99,
 
 ### 2 to 4. The admin's sections
 
-Since 2026-12-19 the admin arranges the home page in the admin panel: any number of sections, each of products, categories or brands, in an order, with a title, a limit and an optional "See all" ([homepage.md](../reference/backend/homepage.md)). The shop shows one region per section in the order answered: the `title` as the heading, "See all" beside it when the section offers one, and every item of the answer, laid out as the admin chose for that section ([the layout of a section](#the-layout-of-a-section)).
+Since 2026-12-19 the admin arranges the home page in the admin panel: any number of sections, each of products, categories or brands, in an order, with a title and a limit ([homepage.md](../reference/backend/homepage.md)). The shop shows one region per section in the order answered: the `title` as the heading, "View all" beside the arrows of a section that is a row ([where it leads](#view-all)), and every item of the answer, laid out as the admin chose for that section ([the layout of a section](#the-layout-of-a-section)).
 
 | `type` of the section | A card | Leads to |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Since 2026-12-20 each section carries `displayLayout`, the admin's choice for th
 | `full_grid` | Every item at once, in as many lines as they need. Nothing scrolls sideways | None | `SectionGrid` in `src/components/home/section-grid.tsx` |
 | Missing, or any other value | The row: an API older than 2026-12-20 sends none, and a later API may know a layout this shop does not | As the row | `sectionLayout` in `src/features/catalogue/homepage.ts` |
 
-Only the layout differs. The head of the region (the heading and "See all") is the same component in both (`SectionHeading`), the cards are the same cards, and the items and their order are the ones answered.
+The head of the region is the same component in both (`SectionHeading`), the cards are the same cards (`SectionCards`), and the items and their order are the ones answered. Beside the layout one thing differs: a row carries "View all", a grid does not.
 
 The columns of the grid are the cards a row shows at rest, with the row's gaps:
 
@@ -86,20 +86,46 @@ The columns of the grid are the cards a row shows at rest, with the row's gaps:
 
 So from `sm` a card of a grid is exactly as wide as a card of a row above or below it, and their left edges line up. On phones the row shows two cards and a sliver of the third (44 % each); the grid shows two whole cards, a little wider. Every card of one line of the grid is as tall as the tallest of the line, and the lines are one gap apart. A last line that is not full stays at the left.
 
-Where "See all" leads (`seeAllLink` in `src/features/catalogue/homepage.ts`):
+#### View all
 
-| `seeAll` of the section | The link |
+Since 2026-12-27 (owner) every section that is laid out as a row carries "View all" beside its arrows, whether or not the admin switched "See all" on for it, and a section that is a grid carries none: it shows every item already. Until then the link showed in both layouts, and only where the admin had switched it on.
+
+Where it leads (`viewAllLink` in `src/features/catalogue/homepage.ts`), the first of these that applies:
+
+| The section | The link |
 | --- | --- |
-| `null` | None: the heading stands alone |
-| `linkUrl` with `isExternal: true` | The address, in a new tab with `rel="noopener noreferrer"` |
-| `linkUrl` with `isExternal: false` | The path as a link in the page's language (`shopLink`), with the query string it carries |
-| `target: "products"` | `/en/products` · `/de/produkte` |
-| `target: "deals"` | The same list with `?onSale=1` |
-| `target: "new_arrivals"` | The same list with `?sort=newest` |
-| `target: "category"` | The page of `category.slug` |
-| `target: "categories"` | `/en/categories` · `/de/kategorien` |
+| `displayLayout: "full_grid"` | None: the heading stands alone |
+| The admin named an address: `seeAll.linkUrl` with `isExternal: true` | The address, in a new tab with `rel="noopener noreferrer"` |
+| The admin named a path: `seeAll.linkUrl` with `isExternal: false` | The path as a link in the page's language (`shopLink`), with the query string it carries |
+| Products with `source: "deals"` | `/en/products?onSale=1` · `/de/produkte?onSale=1` |
+| Products with `source: "new_arrivals"` | The same list with `?sort=newest` |
+| Products with `source: "category"` | The page of `category.slug` |
+| Categories with `source: "main"` | `/en/categories` · `/de/kategorien` |
+| Every other section: picked by hand, `bestsellers`, `featured`, categories with `all`, brands | [The page of the section](#the-page-of-one-section): `/en/selection/[id]` · `/de/auswahl/[id]` |
 
-The visible text is "See all"; a screen reader hears it with the title ("See all Deals & Offers" · "Angebote: alle ansehen").
+The four lists are the ones a section follows: they hold everything of that kind, where the section holds its first `maxItems`. For the others the shop has no list of what the section holds, so the section has a page of its own. `seeAll.target` of the answer is not read any more: it named the list of all products for a section picked by hand, which is not what the section holds.
+
+The admin's switch "See all" (`showSeeAll`) therefore decides nothing in the shop but one thing: the API answers the admin's address only while the switch is on.
+
+The visible text is "View all" · "Alle ansehen"; a screen reader hears it with the title ("View all Deals & Offers" · "Angebote: alle ansehen"). The built-in rows and the rows of the product page say the same words.
+
+#### The page of one section
+
+`/en/selection/[id]` · `/de/auswahl/[id]` (`src/app/[locale]/(shop)/selection/[id]/page.tsx`), since 2026-12-27: the breadcrumbs ("Home", the title), the section's title as the headline, and every item of the section at once as the grid of a section, each the card of the home page, in the order and the number the API answered.
+
+| Case | What happens |
+| --- | --- |
+| The data | `GET /v1/store/homepage`, the read of the home page (`getHomepage`), from which the section with the id of the address is taken. Nothing else is asked for: a section has no further pages, and no count is said |
+| The section is not live: switched off, over, emptied, deleted, the homepage switched off, the answer not readable | "Not found" (404) |
+| A section that is a grid on the home page | Has no link to its page, but the page answers when its address is typed |
+| Search engines | `noindex, follow`: the items stand on the home page and in the lists already, and the address ends with the section |
+| Freshness | Rendered at every visit like the home page (`revalidate = 0`), from the catalogue's cache of five minutes |
+
+The id in the address is the section's id of the API: the API gives a section no name for an address.
+
+#### The Bestseller tag
+
+The products of the live sections whose content the admin set to "Bestsellers" (`source: "bestsellers"`) carry the tag "Bestseller" on their cards and on their product pages ([product card](product-card.md#the-bestseller-tag)). The shop frame reads them from the same answer (`bestsellerIds`).
 
 ### 2. Popular categories
 
@@ -129,7 +155,7 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | Nothing is marked featured | "Popular right now" shows the first eight products of the whole catalogue |
 | The sections of the admin do not answer | The built-in regions, as if the admin's page were switched off |
 | The admin's page is on, and no section has anything to show | The built-in regions: the API answers no section |
-| A section offers no "See all" | The heading without a link |
+| A section is a grid | The heading without "View all" |
 | A row's next page is on its way | Four grey cards at the end of the row; the first announces "Loading more products" |
 | A row's next page fails | Nothing; the next scroll or turn asks again |
 
@@ -144,8 +170,10 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | How a section is laid out | As its `displayLayout` says: `full_grid` is the grid, everything else the row (`sectionLayout`). The layout changes nothing about which items show, their order or their number | The API stores the admin's choice; how a row and a grid look is the shop's |
 | How far an arrow moves a row | One card, for every row of the shop: the rows of the admin's sections, the built-in rows of the home page, the rows of the product page and of the cart (`rowTurn`; owner, 2026-12-20: "I want the carousel to move only one product per click". The rows outside the admin's sections moved by one screen until then). The distance is measured at the press: the width of the row's first card plus the gap of the row | The shop |
 | A section of a type the shop does not know, or without an item | Passed over. The API answers neither today; a later type would otherwise break the page | The browser's side of the shop |
-| "See all" with an address that is no `https://` address (external) or no path of the shop (internal) | No link. The API refuses such addresses already | The shop, as a second guard |
-| A "See all" path the shop does not know by name, or one with `#` | Used as it is; the proxy adds the language, as for a banner | The shop |
+| Whether a section carries "View all" | A row does, a grid does not (`viewAllLink`; owner, 2026-12-27). The admin's switch for "See all" is not asked | The shop, by the layout the admin chose |
+| "View all" with an address of the admin that is no `https://` address (external) or no path of the shop (internal) | The address is passed over, and the link leads where it would without one. The API refuses such addresses already | The shop, as a second guard |
+| A "View all" path of the admin the shop does not know by name, or one with `#` | Used as it is; the proxy adds the language, as for a banner | The shop |
+| Which products carry the Bestseller tag | Those of the live sections with `source: "bestsellers"` (`bestsellerIds`). A section picked by hand is none, whatever its title | The API fills such a section with what sold most; the shop only reads which products it holds |
 | Which products are popular | The featured ones; while none is featured, the first of the catalogue (`popularProducts`) | The API marks, the shop picks the fallback |
 | Which categories get a row, and their order | Parent categories with `productCount > 0`, in the API's order | The API; the filter is `shopCategories` |
 | The cards of a row and their order | `view=variants_by_size`, eight per page | The API ([product-display-order.md](../reference/backend/product-display-order.md)) |
@@ -154,11 +182,11 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 
 **Worked example, a banner link.** `linkUrl: "/categories/rice"` on the German page becomes the link `/de/kategorie/rice`; the category page then moves to its German slug. `"/products/basmati-rice-1kg"` becomes `/de/produkte/basmati-rice-1kg`. `"/some/other/path"` is not known by name and stays as it is.
 
-**Worked example, "See all" of three sections.** A section "Angebote" with `seeAll: { linkUrl: null, target: "deals" }` links to `/de/produkte?onSale=1` on the German page. One with `linkUrl: "/products?brand=MDH"` links to `/de/produkte?brand=MDH`: the path is translated, the query string kept. One with `linkUrl: "https://example.com/recipes", isExternal: true` opens that address in a new tab. A section with `seeAll: null` has no link at all.
+**Worked example, "View all" of five sections.** A row "Angebote" with `source: "deals"` links to `/de/produkte?onSale=1` on the German page, with `seeAll: null` as well as with the admin's switch on. A row with `seeAll.linkUrl: "/products?brand=MDH"` links to `/de/produkte?brand=MDH`: the path is translated, the query string kept. One with `linkUrl: "https://example.com/recipes", isExternal: true` opens that address in a new tab. A row "Bestsellers" picked by hand (`source: "manual"`, `seeAll: null`, id `6b2f…47d`) links to `/de/auswahl/6b2f…47d`, the page with its twelve products as a grid. The grid "See All Categories" has no link.
 
 **Worked example, one card per press.** At 1280 px a row shows five cards of 230.4 px, 16 px apart, so card `n` begins 246.4 px times `n` from the row's start. The row stands at its start. "Scroll forward" scrolls it to 246.4 px: the second card is now the first in view. Pressed again while the row is still on its way, at 200 px, the row counts from the card it is nearest to (card 1) and goes to card 2, 492.8 px: a press always lands on the edge of a card (`rowTurn`). "Scroll back" at the start does nothing; the button is dimmed there. At 800 px the same row shows three cards of 240 px: a press moves it by 256 px, one card, and two cards stay in view from before.
 
-**Worked example, a grid.** A section "Deals & Offers" with `displayLayout: "full_grid"` answers ten products. At 1280 px they stand in two lines of five; at 800 px in three lines of three and one card; on a phone in five lines of two. No arrow shows at any width, and "See all" stands beside the heading as in a row.
+**Worked example, a grid.** A section "Deals & Offers" with `displayLayout: "full_grid"` answers ten products. At 1280 px they stand in two lines of five; at 800 px in three lines of three and one card; on a phone in five lines of two. No arrow shows at any width, and no "View all" stands beside the heading.
 
 **Worked example, a row that loads on.** A category has 60 cards, so its query has 8 pages. The server renders cards 1 to 8 and hands `pages = 8` and their ids to `CategoryRow`. When the visitor scrolls within one screen width of the end, the browser asks for page 2; `nextRowPage({ page: 2, totalPages: 8 })` is `3`, and after page 8 it is `null`: the forward arrow dims at the end. If page 2 answers the cards `h` and `i` while the row already shows `h` (the admin reordered meanwhile), `moreRowCards` adds `i` alone.
 
@@ -247,8 +275,11 @@ The fault of 2026-12-26 ("After manually switching banners two or three times, t
 | `src/components/catalogue/brand-card.tsx` | `BrandCard`: one brand as a card in the same look |
 | `src/components/catalogue/category-picture.tsx` | `PictureTile`, the picture tile of both cards, and `CategoryPicture` |
 | `src/features/catalogue/home.ts` | `ROW_SIZE`, the three queries, `nextRowPage`, `moreRowCards`, `popularProducts`, `rowTurn` (where a press on an arrow scrolls a row to) |
-| `src/features/catalogue/homepage.ts` | `homepageSections` (which sections show, or none for the built-in page), `sectionLayout` (row or grid), `seeAllLink`, `brandLink` |
+| `src/features/catalogue/homepage.ts` | `homepageSections` (which sections show, or none for the built-in page), `sectionLayout` (row or grid), `viewAllLink` and `sectionHref` (where "View all" leads), `bestsellerIds` (the products with the Bestseller tag), `brandLink` |
+| `src/components/home/section-cards.tsx` | `SectionCards`: the items of a section as cards, for the home page and for the page of one section |
+| `src/app/[locale]/(shop)/selection/[id]/page.tsx` | The page of one section |
+| `src/features/catalogue/bestsellers.tsx` | `BestsellersProvider`, `useIsBestseller`: the bestsellers for the cards and the product page |
 | `src/features/catalogue/categories.ts` | `shopCategories`, `standInPictures` |
 | `src/features/catalogue/delivery-promise.ts` | `deliveryPromiseOf`: free-delivery amount and box capacity from the settings |
 | `src/features/catalogue/data.ts` | The server's readers of the catalogue, with their caching and fallbacks; `getHomepage` and `HOMEPAGE_OFF` |
-| `src/lib/navigation/shop-link.ts` | A path of the API as a link of the shop: `shopHref` (a banner), `shopLink` (with a query string, "See all") |
+| `src/lib/navigation/shop-link.ts` | A path of the API as a link of the shop: `shopHref` (a banner), `shopLink` (with a query string, "View all") |

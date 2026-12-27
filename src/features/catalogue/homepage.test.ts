@@ -7,10 +7,11 @@ import type {
   ProductSummary,
 } from "@/lib/api/types";
 import {
+  bestsellerIds,
   brandLink,
   homepageSections,
   sectionLayout,
-  seeAllLink,
+  viewAllLink,
 } from "./homepage";
 
 const product = (id: string) => ({ id, variantId: id }) as ProductSummary;
@@ -88,7 +89,7 @@ describe("homepageSections", () => {
   });
 });
 
-describe("seeAllLink", () => {
+describe("viewAllLink", () => {
   const seeAll = (fields: Partial<HomepageSeeAll>): HomepageSeeAll => ({
     linkUrl: null,
     isExternal: false,
@@ -96,71 +97,137 @@ describe("seeAllLink", () => {
     ...fields,
   });
   const rice = { id: "c1", slug: "reis", name: "Reis" };
-
-  it("is no link for a section without See all", () => {
-    expect(seeAllLink({ seeAll: null, category: null })).toBeNull();
+  const own = (id: string) => ({
+    pathname: "/selection/[id]",
+    params: { id },
   });
 
-  it("leads to the list the target names", () => {
-    const to = (target: HomepageSeeAll["target"], category = null as never) =>
-      seeAllLink({ seeAll: seeAll({ target }), category });
-    expect(to("products")).toBe("/products");
-    expect(to("deals")).toEqual({
+  it("gives every row one, whether or not the admin switched See all on", () => {
+    expect(viewAllLink(section("a"))).toEqual(own("a"));
+    expect(
+      viewAllLink(section("a", { displayLayout: "horizontal_scroll" })),
+    ).toEqual(own("a"));
+    expect(viewAllLink(section("a", { seeAll: seeAll({}) }))).toEqual(own("a"));
+    // A layout this shop does not know is laid out as the row.
+    expect(viewAllLink(section("a", { displayLayout: "mosaic" }))).toEqual(
+      own("a"),
+    );
+  });
+
+  it("gives a grid none, whatever the section offers", () => {
+    const grid = { displayLayout: "full_grid" };
+    expect(viewAllLink(section("a", grid))).toBeNull();
+    expect(
+      viewAllLink(section("a", { ...grid, seeAll: seeAll({}) })),
+    ).toBeNull();
+    expect(
+      viewAllLink(
+        section("a", { ...grid, seeAll: seeAll({ linkUrl: "/products" }) }),
+      ),
+    ).toBeNull();
+    expect(viewAllLink(section("a", { ...grid, source: "deals" }))).toBeNull();
+  });
+
+  it("leads to the list a section follows, where the shop has that list", () => {
+    expect(viewAllLink(section("a", { source: "deals" }))).toEqual({
       pathname: "/products",
       query: { onSale: "1" },
     });
-    expect(to("new_arrivals")).toEqual({
+    expect(viewAllLink(section("a", { source: "new_arrivals" }))).toEqual({
       pathname: "/products",
       query: { sort: "newest" },
     });
-    expect(to("categories")).toBe("/categories");
-    expect(to("category", rice as never)).toEqual({
-      pathname: "/category/[slug]",
-      params: { slug: "reis" },
-    });
+    expect(
+      viewAllLink(section("a", { source: "category", category: rice })),
+    ).toEqual({ pathname: "/category/[slug]", params: { slug: "reis" } });
+    expect(
+      viewAllLink(
+        section("a", {
+          type: "categories",
+          source: "main",
+          items: [{ id: "z" }] as CategoryEntry[],
+        }),
+      ),
+    ).toBe("/categories");
+    // The same with the admin's switch on: the target says nothing more.
+    expect(
+      viewAllLink(
+        section("a", { source: "deals", seeAll: seeAll({ target: "deals" }) }),
+      ),
+    ).toEqual({ pathname: "/products", query: { onSale: "1" } });
   });
 
-  it("is no link for a category target without its category, or an unknown target", () => {
+  it("leads to the page of the section where the shop has no other list of it", () => {
+    for (const source of ["manual", "bestsellers", "featured", "later"]) {
+      expect(viewAllLink(section("a", { source }))).toEqual(own("a"));
+    }
+    // A category section whose category is not answered.
+    expect(viewAllLink(section("a", { source: "category" }))).toEqual(own("a"));
+    // Categories picked by hand, or all of them with their sub-categories:
+    // the page of all categories lists other ones.
+    for (const source of ["manual", "all"]) {
+      expect(
+        viewAllLink(
+          section("c", {
+            type: "categories",
+            source,
+            items: [{ id: "z" }] as CategoryEntry[],
+          }),
+        ),
+      ).toEqual(own("c"));
+    }
+    // A source of the products says nothing about categories or brands.
     expect(
-      seeAllLink({ seeAll: seeAll({ target: "category" }), category: null }),
-    ).toBeNull();
-    expect(
-      seeAllLink({
-        seeAll: seeAll({ target: "offers" as HomepageSeeAll["target"] }),
-        category: null,
-      }),
-    ).toBeNull();
+      viewAllLink(
+        section("b", {
+          type: "brands",
+          source: "deals",
+          items: [{ name: "MDH", productCount: 5, image: null }],
+        }),
+      ),
+    ).toEqual(own("b"));
   });
 
   it("opens the admin's address of another site in a new tab", () => {
     expect(
-      seeAllLink({
-        seeAll: seeAll({
-          linkUrl: "https://example.com/recipes?x=1",
-          isExternal: true,
+      viewAllLink(
+        section("a", {
+          seeAll: seeAll({
+            linkUrl: "https://example.com/recipes?x=1",
+            isExternal: true,
+          }),
+          category: rice,
         }),
-        category: rice,
-      }),
+      ),
     ).toEqual({ url: "https://example.com/recipes?x=1", external: true });
   });
 
-  it("refuses an outside address that is not https", () => {
+  it("passes over an address that is none, and leads where it would without", () => {
     for (const linkUrl of ["http://example.com", "javascript:alert(1)"]) {
       expect(
-        seeAllLink({
-          seeAll: seeAll({ linkUrl, isExternal: true }),
-          category: null,
-        }),
-      ).toBeNull();
+        viewAllLink(
+          section("a", { seeAll: seeAll({ linkUrl, isExternal: true }) }),
+        ),
+      ).toEqual(own("a"));
     }
+    expect(
+      viewAllLink(
+        section("a", {
+          source: "deals",
+          seeAll: seeAll({ linkUrl: "//example.com/x" }),
+        }),
+      ),
+    ).toEqual({ pathname: "/products", query: { onSale: "1" } });
   });
 
-  it("turns the admin's path of the shop into a link, before the target", () => {
+  it("turns the admin's path of the shop into a link, before the list of the source", () => {
     const to = (linkUrl: string) =>
-      seeAllLink({
-        seeAll: seeAll({ linkUrl, target: "deals" }),
-        category: null,
-      });
+      viewAllLink(
+        section("a", {
+          source: "deals",
+          seeAll: seeAll({ linkUrl, target: "deals" }),
+        }),
+      );
     expect(to("/categories/rice")).toEqual({
       pathname: "/category/[slug]",
       params: { slug: "rice" },
@@ -175,6 +242,75 @@ describe("seeAllLink", () => {
       url: "/offers/diwali",
       external: false,
     });
+  });
+});
+
+describe("bestsellerIds", () => {
+  const bestsellers = (id: string, ...ids: string[]) =>
+    section(id, { source: "bestsellers", items: ids.map(product) });
+
+  it("names the products of the live Bestsellers sections, each once", () => {
+    expect(
+      bestsellerIds({
+        enabled: true,
+        sections: [
+          section("hand", { items: [product("h1")] }),
+          bestsellers("b1", "p1", "p2"),
+          section("deals", { source: "deals", items: [product("d1")] }),
+          bestsellers("b2", "p2", "p3"),
+        ],
+      }),
+    ).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("names a product once however many of its sizes the section shows", () => {
+    expect(
+      bestsellerIds({
+        enabled: true,
+        sections: [
+          section("b", {
+            source: "bestsellers",
+            items: [
+              { id: "p1", variantId: "v1" },
+              { id: "p1", variantId: "v2" },
+            ] as ProductSummary[],
+          }),
+        ],
+      }),
+    ).toEqual(["p1"]);
+  });
+
+  it("takes no section picked by hand for one, whatever its title", () => {
+    expect(
+      bestsellerIds({
+        enabled: true,
+        sections: [section("hand", { title: "Bestsellers" })],
+      }),
+    ).toEqual([]);
+  });
+
+  it("takes no categories or brands for products", () => {
+    expect(
+      bestsellerIds({
+        enabled: true,
+        sections: [
+          section("c", {
+            type: "categories",
+            source: "bestsellers",
+            items: [{ id: "z" }] as CategoryEntry[],
+          }),
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names none while the homepage is off, empty or could not be read", () => {
+    expect(
+      bestsellerIds({ enabled: false, sections: [bestsellers("b", "p1")] }),
+    ).toEqual([]);
+    expect(bestsellerIds({ enabled: true, sections: [] })).toEqual([]);
+    expect(bestsellerIds(null)).toEqual([]);
+    expect(bestsellerIds(undefined)).toEqual([]);
   });
 });
 

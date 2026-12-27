@@ -262,6 +262,27 @@ describe("the rules of a section", () => {
     expect(await titles()).toEqual(["Shown"]);
   });
 
+  it("fills the bestsellers with what a test says was sold, most units first", async () => {
+    const [a, b, c] = await picked();
+    await mock.control("homepage", {
+      sold: { [a.productId]: 2, [c.productId]: 5 },
+    });
+    const bestsellers = await only({
+      title: "Bestsellers",
+      type: "products",
+      source: "bestsellers",
+    });
+    expect(bestsellers.source).toBe("bestsellers");
+    expect((bestsellers.items as ProductSummary[]).map((p) => p.id)).toEqual([
+      c.productId,
+      a.productId,
+    ]);
+    expect(b.productId).not.toBe(a.productId);
+    // Taken back: the section has nothing to show and is left out.
+    await mock.control("homepage", { sold: {} });
+    expect(await titles()).toEqual([]);
+  });
+
   it("lists the main categories that hold a product", async () => {
     const main = await only({
       title: "All of the shop",

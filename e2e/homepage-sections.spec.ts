@@ -75,6 +75,14 @@ async function atRest(link: Locator) {
   }).toPass({ intervals: [300] });
 }
 
+/** The id of a section of the page, which its heading carries. */
+async function sectionId(page: Page, title: string) {
+  const id = await region(page, title)
+    .getByRole("heading", { name: title, exact: true })
+    .getAttribute("id");
+  return (id ?? "").replace("home-section-", "");
+}
+
 /** Three products of the catalogue, as the entries of a manual section. */
 async function picked(request: APIRequestContext) {
   const response = await request.get(`${MOCK}/v1/store/products?limit=3`);
@@ -211,7 +219,7 @@ test.describe("the sections of the admin", () => {
     ).toHaveAttribute("href", "/de/produkte?onSale=1");
   });
 
-  test("See all leads where the section says, or is not there", async ({
+  test("View all stands beside every row and leads to what the section holds", async ({
     page,
     request,
   }) => {
@@ -221,25 +229,14 @@ test.describe("the sections of the admin", () => {
       sections: [
         { title: "All of it", ...featured, showSeeAll: true },
         { title: "Deals", type: "products", source: "deals", showSeeAll: true },
-        {
-          title: "New",
-          type: "products",
-          source: "new_arrivals",
-          showSeeAll: true,
-        },
+        { title: "New", type: "products", source: "new_arrivals" },
         {
           title: "Snack shelf",
           type: "products",
           source: "category",
           category: "snacks",
-          showSeeAll: true,
         },
-        {
-          title: "Aisles",
-          type: "categories",
-          source: "main",
-          showSeeAll: true,
-        },
+        { title: "Aisles", type: "categories", source: "main" },
         {
           title: "Recipes",
           ...featured,
@@ -258,13 +255,29 @@ test.describe("the sections of the admin", () => {
           showSeeAll: true,
           seeAllUrl: "/categories/spices",
         },
-        { title: "No list", ...featured },
+        // The admin's switch is off: the row has its link all the same.
+        { title: "No switch", ...featured },
+        {
+          title: "Shown whole",
+          ...featured,
+          displayLayout: "full_grid",
+          showSeeAll: true,
+        },
       ],
     });
     await page.goto("/en");
     const link = (title: string) =>
-      region(page, title).getByRole("link", { name: `See all ${title}` });
-    await expect(link("All of it")).toHaveAttribute("href", "/en/products");
+      region(page, title).getByRole("link", { name: `View all ${title}` });
+    // What the shop has no other list of: the page of the section itself.
+    await expect(link("All of it")).toHaveAttribute(
+      "href",
+      `/en/selection/${await sectionId(page, "All of it")}`,
+    );
+    await expect(link("No switch")).toHaveAttribute(
+      "href",
+      `/en/selection/${await sectionId(page, "No switch")}`,
+    );
+    // The list a section follows, with or without the admin's switch.
     await expect(link("Deals")).toHaveAttribute(
       "href",
       "/en/products?onSale=1",
@@ -294,13 +307,13 @@ test.describe("the sections of the admin", () => {
       "href",
       "/en/category/spices",
     );
-    await expect(link("All of it")).toHaveText("See all");
-    // Without "See all" the heading stands alone.
+    await expect(link("All of it")).toHaveText("View all");
+    // A grid shows every item already: its heading stands alone.
     await expect(
-      region(page, "No list").getByRole("heading", { name: "No list" }),
+      region(page, "Shown whole").getByRole("heading", { name: "Shown whole" }),
     ).toBeVisible();
     await expect(
-      region(page, "No list").getByRole("link", { name: /See all/ }),
+      region(page, "Shown whole").getByRole("link", { name: /View all/ }),
     ).toHaveCount(0);
 
     // The German page builds the same links in German.
@@ -365,8 +378,13 @@ test.describe("the sections of the admin", () => {
     await page.goto("/en");
     const brands = region(page, "Featured Brands");
     await expect(brands.getByRole("listitem")).toHaveCount(5);
-    // No "See all": the section offers none.
-    await expect(brands.getByRole("link", { name: /See all/ })).toHaveCount(0);
+    // A row: "View all" leads to the page of the section.
+    await expect(
+      brands.getByRole("link", { name: "View all Featured Brands" }),
+    ).toHaveAttribute(
+      "href",
+      `/en/selection/${await sectionId(page, "Featured Brands")}`,
+    );
     const tile = brands.getByRole("link", { name: "MDH", exact: true });
     await expect(tile).toHaveAttribute("href", "/en/products?brand=MDH");
     // The picture of one of the brand's products, in the API's widths.
@@ -425,6 +443,182 @@ test.describe("the sections of the admin", () => {
 // The layout of a section (homepage.md 1.4), chosen by the admin for that
 // section alone: one row that moves sideways, or every item at once in a
 // grid. The cards and what they show are the same in both.
+test.describe("the page of one section", () => {
+  test("shows every item of the section at once, as the cards of the row", async ({
+    page,
+    request,
+  }) => {
+    const [first, second, third] = await picked(request);
+    await arrange(request, {
+      enabled: true,
+      sections: [
+        {
+          title: "Picked for you",
+          type: "products",
+          items: [third.entry, first.entry, second.entry],
+        },
+      ],
+    });
+    await page.goto("/en");
+    const id = await sectionId(page, "Picked for you");
+    const link = region(page, "Picked for you").getByRole("link", {
+      name: "View all Picked for you",
+    });
+    await atRest(link);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/en/selection/${id}$`), COMPILED);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Picked for you" }),
+    ).toBeVisible();
+    // The items of the row, in the admin's order, as one grid.
+    const grid = page.getByRole("main").locator('ul[data-layout="grid"]');
+    await expect(grid.getByRole("article")).toHaveCount(3);
+    expect(
+      await grid
+        .getByRole("article")
+        .evaluateAll((cards) =>
+          cards.map((card) => card.querySelector("a")?.getAttribute("href")),
+        ),
+    ).toEqual([third.href, first.href, second.href]);
+    // Not a page for a search engine: its items stand in the lists.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+
+    // The same page in German, under its German address.
+    await page.goto(`/de/auswahl/${id}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Picked for you" }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByRole("article")).toHaveCount(3);
+  });
+
+  test("lists the categories and the brands of a section too", async ({
+    page,
+    request,
+  }) => {
+    // The sections of the fixtures: categories and brands picked by hand.
+    await arrange(request, { enabled: true });
+    await page.goto("/en");
+    const brands = await sectionId(page, "Featured Brands");
+    const categories = await sectionId(page, "Top Categories");
+
+    await page.goto(`/en/selection/${brands}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Featured Brands" }),
+    ).toBeVisible(COMPILED);
+    const grid = page.getByRole("main").locator('ul[data-layout="grid"]');
+    await expect(grid.getByRole("listitem")).toHaveCount(5);
+    await expect(
+      grid.getByRole("link", { name: "MDH", exact: true }),
+    ).toHaveAttribute("href", "/en/products?brand=MDH");
+
+    // A section that is a grid on the home page has its page all the same.
+    await page.goto(`/en/selection/${categories}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Top Categories" }),
+    ).toBeVisible();
+    await expect(grid.getByRole("listitem")).toHaveCount(5);
+    await expect(grid.getByRole("link").first()).toHaveAttribute(
+      "href",
+      "/en/category/rice",
+    );
+  });
+
+  test("is not found for a section that is not live", async ({
+    page,
+    request,
+  }) => {
+    await arrange(request, { enabled: true });
+    await page.goto("/en");
+    const id = await sectionId(page, "Featured Brands");
+    const unknown = await page.goto("/en/selection/000000000000000000000000");
+    expect(unknown?.status()).toBe(404);
+    // The homepage is switched off: its sections have no page any more.
+    await arrange(request, { enabled: false });
+    const off = await page.goto(`/en/selection/${id}`);
+    expect(off?.status()).toBe(404);
+  });
+});
+
+test.describe("the Bestseller tag", () => {
+  /** The tag over the name of a product page; the rows below have cards. */
+  const overName = (page: Page) => page.locator("[data-bestseller] + h1");
+
+  test("marks the products of the live Bestsellers section, on cards and on the product page", async ({
+    page,
+    request,
+  }) => {
+    const [first, second] = await picked(request);
+    await arrange(request, {
+      enabled: true,
+      sold: { [first.entry.productId]: 3 },
+      sections: [
+        { title: "Bestsellers", type: "products", source: "bestsellers" },
+        {
+          title: "Picked for you",
+          type: "products",
+          items: [first.entry, second.entry],
+        },
+      ],
+    });
+    await page.goto("/en");
+    // In any list: the card of the product that sold carries the tag.
+    const cards = region(page, "Picked for you").getByRole("article");
+    await expect(cards.nth(0).locator("[data-bestseller]")).toHaveText(
+      "Bestseller",
+    );
+    await expect(cards.nth(1).locator("[data-bestseller]")).toHaveCount(0);
+    await expect(
+      region(page, "Bestsellers").locator("[data-bestseller]"),
+    ).toHaveCount(1);
+
+    await page.goto(first.href);
+    await expect(overName(page)).toHaveCount(1, COMPILED);
+    await page.goto(second.href);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(overName(page)).toHaveCount(0);
+
+    // The German page says it in German (the same word).
+    await page.goto(first.href.replace("/en/products/", "/de/produkte/"));
+    await expect(overName(page)).toHaveCount(1);
+    await expect(page.locator("[data-bestseller]").first()).toHaveText(
+      "Bestseller",
+    );
+  });
+
+  test("goes when the section goes, and a section picked by hand gives none", async ({
+    page,
+    request,
+  }) => {
+    const [first] = await picked(request);
+    await arrange(request, {
+      enabled: true,
+      sold: { [first.entry.productId]: 3 },
+      sections: [
+        // Named like one, but picked by hand: the API does not call it one.
+        { title: "Bestsellers", type: "products", items: [first.entry] },
+      ],
+    });
+    await page.goto("/en");
+    await expect(region(page, "Bestsellers").getByRole("article")).toHaveCount(
+      1,
+    );
+    await expect(page.locator("[data-bestseller]")).toHaveCount(0);
+
+    // The real one, then switched off: the tag comes and goes with it.
+    const real = { title: "Top", type: "products", source: "bestsellers" };
+    await arrange(request, { sections: [real] });
+    await page.goto(first.href);
+    await expect(overName(page)).toHaveCount(1, COMPILED);
+    await arrange(request, { sections: [{ ...real, isActive: false }] });
+    await page.goto(first.href);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(overName(page)).toHaveCount(0);
+  });
+});
+
 test.describe("the display layout of a section", () => {
   /** Where the cards of a region stand: one box per card, in reading order. */
   const boxes = (page: Page, title: string) =>
@@ -567,12 +761,16 @@ test.describe("the display layout of a section", () => {
       // The row has its arrows, the grid has none.
       await expect(arrows(page, "Row of products")).toHaveCount(2);
     }
-    // "See all" stands in the head of a grid as in the head of a row.
+    // "View all" stands in the head of the row and not in the head of the
+    // grid, which shows every item already.
     await expect(
-      region(page, "Grid of products").getByRole("link", {
-        name: "See all Grid of products",
+      region(page, "Row of products").getByRole("link", {
+        name: "View all Row of products",
       }),
     ).toHaveAttribute("href", "/en/products?sort=newest");
+    await expect(
+      region(page, "Grid of products").getByRole("link", { name: /View all/ }),
+    ).toHaveCount(0);
 
     const { violations } = await new AxeBuilder({ page })
       .include("main")

@@ -36,6 +36,8 @@ export const routing = defineRouting({
     "/products/[slug]": { en: "/products/[slug]", de: "/produkte/[slug]" },
     "/category/[slug]": { en: "/category/[slug]", de: "/kategorie/[slug]" },
     "/categories": { en: "/categories", de: "/kategorien" },
+    // One section of the admin's homepage with all its items ("View all").
+    "/selection/[id]": { en: "/selection/[id]", de: "/auswahl/[id]" },
     "/how-it-works": { en: "/how-it-works", de: "/so-funktionierts" },
     "/delivery-and-payment": {
       en: "/delivery-and-payment",

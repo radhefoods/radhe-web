@@ -17,6 +17,7 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/products/[slug]/page.tsx` | `/en/products/[slug]` | `/de/produkte/[slug]` | A product, at the pack size its slug names | [Product page](../features/product-page.md) |
 | `src/app/[locale]/(shop)/category/[slug]/page.tsx` | `/en/category/[slug]` | `/de/kategorie/[slug]` | The products of a category | [Catalogue](../features/catalogue.md) |
 | `src/app/[locale]/(shop)/categories/page.tsx` | `/en/categories` | `/de/kategorien` | All categories | [Catalogue](../features/catalogue.md) |
+| `src/app/[locale]/(shop)/selection/[id]/page.tsx` | `/en/selection/[id]` | `/de/auswahl/[id]` | One section of the admin's homepage with all its items ("View all") | [Home](../features/home.md#the-page-of-one-section) |
 | `src/app/[locale]/(shop)/how-it-works/page.tsx` | `/en/how-it-works` | `/de/so-funktionierts` | The shop explained | [Help and support](../features/help-and-support.md) |
 | `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | `/en/delivery-and-payment` | `/de/lieferung-und-zahlung` | Delivery fees, delivery time, payment | [Help and support](../features/help-and-support.md) |
 | `src/app/[locale]/(shop)/about-us/page.tsx` | `/en/about-us` | `/de/ueber-uns` | What Radhe Foods is, its mission and its promises | [Help and support](../features/help-and-support.md) |

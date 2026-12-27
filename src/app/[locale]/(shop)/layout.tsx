@@ -6,8 +6,14 @@ import { Footer } from "@/components/shell/footer";
 import { Header } from "@/components/shell/header";
 import { InvitationNotice } from "@/components/shell/invitation-notice";
 import { TabBar } from "@/components/shell/tab-bar";
-import { getCategories, getSettings } from "@/features/catalogue/data";
+import { BestsellersProvider } from "@/features/catalogue/bestsellers";
+import {
+  getCategories,
+  getHomepage,
+  getSettings,
+} from "@/features/catalogue/data";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
+import { bestsellerIds } from "@/features/catalogue/homepage";
 import { footerContact } from "@/features/footer/contact";
 import { getPublishedLegal } from "@/features/legal/data";
 import { newsletterOffered } from "@/features/newsletter/sign-up";
@@ -22,12 +28,15 @@ export default async function ShopLayout({
   params,
 }: LayoutProps<"/[locale]">) {
   const locale = await localeOf(params);
-  const [categories, settings, legal, paymentWays] = await Promise.all([
-    getCategories(locale),
-    getSettings(),
-    getPublishedLegal(),
-    getPaymentWays(),
-  ]);
+  const [categories, settings, legal, paymentWays, homepage] =
+    await Promise.all([
+      getCategories(locale),
+      getSettings(),
+      getPublishedLegal(),
+      getPaymentWays(),
+      // The admin's homepage names the bestsellers; kept like the catalogue.
+      getHomepage(locale),
+    ]);
   const promise = deliveryPromiseOf(settings);
 
   return (
@@ -43,9 +52,13 @@ export default async function ShopLayout({
           freeFrom={promise.freeFrom}
         />
         <InvitationNotice />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
+        {/* The products that carry the "Bestseller" tag, for every card
+          and product page under this frame. */}
+        <BestsellersProvider ids={bestsellerIds(homepage)}>
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+        </BestsellersProvider>
         {/* The newsletter field (doc 29) is the other way round: it belongs
           to the footer and goes only when the API says it takes no sign-ups.
           The contact details and the profiles are what the settings hold

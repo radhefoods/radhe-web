@@ -113,6 +113,7 @@
       "sold_out": "Ausverkauft"
     },
     "badge": {
+      "bestseller": "Bestseller",
       "fewLeft": "Nur noch {count}"
     },
     "deal": "Angebot",

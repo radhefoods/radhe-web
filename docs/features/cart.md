@@ -39,7 +39,7 @@ Below `lg` the order is list, summary. The page suggests no other products.
 | Picture | The picture of the pack size on white; dimmed when the line has an issue | `line.product.image` |
 | Brand | Small capitals over the name; left out when the admin gave none or a placeholder such as "N/A" | `brandOf` in `src/lib/format/product-name.ts` |
 | Name | The name as a link to the product page of that size, the size after it in brackets: "Guava / Jamfal (500g)" | `formatProductName`, `formatPackSize` |
-| Price per pack | `line.unitPrice`. When it is below the regular price: in red, the regular price struck through beside it, and the reduction as a small red badge ("−20%"). After it, where an applied code took something off the line, the pill of the code with that amount ([the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) | `line.unitPrice`, `product.pricing.regularPrice`, `product.pricing.discountPercent`, `line.discountAmount`, `bill.discount.code` |
+| Price per pack | `line.unitPrice`. When it is below the regular price: in red, the regular price struck through beside it, and the reduction as a small red badge ("−20%"). Nothing of a discount code stands on the line (owner, 2026-12-27; from 2026-12-26 until then a pill with the code and what it took off the line stood after the price): the code and its amount stand once, in the row "Discount code" of the summary ([the code on a row](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) | `line.unitPrice`, `product.pricing.regularPrice`, `product.pricing.discountPercent` |
 | Stepper | Minus, the number, plus, as a pill of clear glass. Minus stops at 1, plus at the most that can be ordered | `ordering.maxQuantity` |
 | Bin | "Remove {name} from the cart": sets the quantity to 0 | – |
 | Issue | A red note across the row with the API's reason and, where one tap settles it, "Set to {count}" | `line.issue` |
@@ -149,7 +149,6 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/components/cart/cart-problem.tsx` | The toast for a change that failed |
 | `src/features/cart/cart.tsx` | `CartProvider`, `useCart`, the hand-over on sign-in, `forgetGuestCart` |
 | `src/features/cart/use-bill.ts` | `useBill`: the bill, `loading`, `updating` |
-| `src/components/cart/discount-tag.tsx` | The pill of a discount code on a line |
 | `src/features/cart/cart-tracker.tsx`, `src/lib/cart/cart-key.ts` | The record of a visitor's cart while analytics are allowed ([cookie consent](cookie-consent.md#the-record-of-a-visitors-cart)) |
 | `src/features/cart/cart-visit.tsx`, `src/features/cart/cart-visit-share.ts`, `src/lib/cart/visit-source.ts` | What the shop says of the visit of a cart: where it came from (only with a yes to analytics) and that the checkout page was opened ([cookie consent](cookie-consent.md#what-the-shop-says-of-the-visit)) |
 | `src/features/cart/shipping.ts` | The case of a bill priced by the box and the length of the meter towards the next free box |

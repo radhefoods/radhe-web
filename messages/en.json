@@ -113,6 +113,7 @@
       "sold_out": "Sold out"
     },
     "badge": {
+      "bestseller": "Bestseller",
       "fewLeft": "Only {count} left"
     },
     "deal": "Deal",
@@ -265,12 +266,12 @@
     "step3Title": "Delivered",
     "step3Text": "We pack your order and deliver it to your door across Germany, with a tracking link for parcels.",
     "featuredTitle": "Popular right now",
-    "featuredAll": "See all products",
+    "featuredAll": "View all products",
     "categoriesTitle": "Popular categories",
-    "categoriesAll": "See all categories",
-    "seeAll": "See all",
-    "seeAllIn": "See all {name}",
-    "sectionAll": "See all {name}",
+    "categoriesAll": "View all categories",
+    "seeAll": "View all",
+    "seeAllIn": "View all {name}",
+    "sectionAll": "View all {name}",
     "rowBack": "Scroll back",
     "rowForward": "Scroll forward",
     "rowLoading": "Loading more products",

@@ -1675,7 +1675,8 @@ function sectionProducts(
       // Units of all pack sizes of a product count together, over the paid
       // orders of the period (the mock counts from when an order was placed).
       const since = Date.now() - s.salesPeriodDays * 86_400_000;
-      const units = new Map<string, number>();
+      // What a test says was sold (`POST /__mock/homepage`, `sold`).
+      const units = new Map<string, number>(Object.entries(db.homepage.sold));
       for (const order of db.orders.values()) {
         if (order.paymentStatus !== "paid" || order.status === "cancelled") {
           continue;

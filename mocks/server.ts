@@ -3347,9 +3347,26 @@ route("POST", "/__mock/banners", (ctx) => {
 // (`horizontal_scroll` unless said, `full_grid`, or any other text, to
 // play an API that knows a later layout), `hideSoldOut`, `showSeeAll`,
 // `seeAllUrl` and `isActive` (on unless said). `failing` lets the call
-// answer an error, as an API that is away would.
+// answer an error, as an API that is away would. `sold` says how many
+// units of which product were sold, by product id (`{ "<id>": 3 }`),
+// beside the paid orders: what a "Bestsellers" section then shows. It
+// replaces what was said before; `{}` takes it back.
 route("POST", "/__mock/homepage", (ctx) => {
-  const body = objectBody(ctx.body, ["enabled", "failing", "sections"]);
+  const body = objectBody(ctx.body, ["enabled", "failing", "sections", "sold"]);
+  if (body.sold !== undefined) {
+    const sold = body.sold as Record<string, unknown> | null;
+    if (
+      typeof sold !== "object" ||
+      sold === null ||
+      Array.isArray(sold) ||
+      !Object.values(sold).every(
+        (units) => typeof units === "number" && units > 0,
+      )
+    ) {
+      throw validationFailed("sold", "sold must be units by product id");
+    }
+    db.homepage.sold = { ...(sold as Record<string, number>) };
+  }
   for (const key of ["enabled", "failing"] as const) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== "boolean") {

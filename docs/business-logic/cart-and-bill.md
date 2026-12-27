@@ -135,7 +135,7 @@ Nothing in this list reaches the API or changes what is charged.
 
 **The rows, worked.** The API's example (section 2 of the backend's `invoices.md`), in cents: `regularSubtotal` `4329`, `productDiscount` `210`, `subtotal` `4119`, `discount` `300` with the code WELCOME3, `deliveryFee` `499`, `total` `4318`. The page prints "Subtotal" 43.29 €, "Product discount" −2.10 €, "Discount code WELCOME3" −3.00 €, "Delivery" 4.99 € and "Total" 43.18 €. `regularSubtotal − productDiscount = subtotal`: `subtotal` holds the reduced prices already, so the product discount is never taken off it a second time, and neither figure is worked out in the shop. Until 2026-12-26 the shop summed the difference between regular and reduced prices over the lines itself (`saleSavingsOf`) and called the row "Discount"; that sum is gone.
 
-**The code on a row.** Where a code took something off a product row (`lines[].discountAmount` of a bill, `items[].discountAmount` of an order, above 0), the row carries a small pill with a green tint: the code in bold capitals and beside it what it took off that row (`DiscountTag` in `src/components/cart/discount-tag.tsx`), the same on the cart page and on an order, as on the invoice and in the emails. The code is `discount.code` of the bill (an applied code) or of the order. A row the code did not reach has no pill. The summary of the checkout shows no pill (owner, 2026-12-26, evening): there the code and its amount stand once, in the row "Discount code" of the bill and in the box of the applied code.
+**The code on a row.** Where a code took something off a product row (`lines[].discountAmount` of a bill, `items[].discountAmount` of an order, above 0), the row carries a small pill with a green tint: the code in bold capitals and beside it what it took off that row (`DiscountTag` in `src/components/cart/discount-tag.tsx`), as on the invoice and in the emails. It stands on the page of an order only. The code is `discount.code` of the order. A row the code did not reach has no pill. The summary of the checkout shows no pill (owner, 2026-12-26, evening) and neither do the lines of the cart page (owner, 2026-12-27: "Only remove these tags from the shopping cart UI"; the pill stood there for a day): there the code and its amount stand once, in the row "Discount code" of the bill and, at the checkout, in the box of the applied code. The original price, the reduced price and the product's own reduction ("−20%") stay on a line of the cart.
 
 **The bar, worked.** With a threshold of 50.00 € (`freeFrom` `5000`) and goods of 32.50 € after the code (`3250`): `round(3250 ÷ 5000 × 100)` = 65 percent. The sentence beside it prints the API's `missingForFree` (17.50 €); it is not `5000 − 3250` worked out in the browser.
 
@@ -187,7 +187,7 @@ The customer then presses "Buy now" again with the bill that is on the screen. A
 | `src/lib/cart/guest-cart.test.ts` | Its unit tests |
 | `src/features/cart/cart.tsx` | `CartProvider` and `useCart`: both carts, the hand-over on sign-in, the sending of changes |
 | `src/features/cart/use-bill.ts` | `useBill`: the bill of the cart, `loading`, `updating` |
-| `src/components/cart/discount-tag.tsx` | `DiscountTag`: the code of a product row |
+| `src/components/cart/discount-tag.tsx` | `DiscountTag`: the code of a product row of an order |
 | `src/components/cart/bill-summary.test.tsx` | The rows of `BillTotals` and the pill, in both languages |
 | `src/components/cart/bill-summary.tsx` | `BillTotals` |
 | `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress` |

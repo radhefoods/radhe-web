@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import { SectionHeading } from "./section-heading";
 
 /**
@@ -13,6 +14,10 @@ import { SectionHeading } from "./section-heading";
  * wider, since no sliver of a third card is shown), and every card of a
  * line of the grid is as tall as the tallest.
  */
+/** The grid itself: also the list of the page of one section. */
+export const sectionGridStyles =
+  "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+
 export function SectionGrid({
   children,
   ...heading
@@ -22,10 +27,7 @@ export function SectionGrid({
   return (
     <section aria-labelledby={heading.id}>
       <SectionHeading {...heading} />
-      <ul
-        data-layout="grid"
-        className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5"
-      >
+      <ul data-layout="grid" className={cn("mt-5", sectionGridStyles)}>
         {children}
       </ul>
     </section>

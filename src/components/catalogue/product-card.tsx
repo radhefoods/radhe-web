@@ -10,6 +10,7 @@ import {
   productTitle,
 } from "@/lib/format/product-name";
 import { AddToCart } from "./add-to-cart";
+import { BestsellerTag } from "./bestseller-tag";
 import { cardSlot } from "./card-slot";
 import { DealBadge } from "./deal-badge";
 import { NotifyMeBell } from "./notify-me";
@@ -35,7 +36,9 @@ const badge =
  * 2026-10-23); in its top left corner the badge of a reduced price
  * (`DealBadge`: a deep red pill with a flame and the discount, crossed by
  * a band of light; owner, 2026-12-07) and "only N left", in its top right
- * corner the heart of the wishlist (doc 16); under the tile the brand as a
+ * corner the heart of the wishlist (doc 16), in its bottom left corner
+ * the tag of a bestseller (`BestsellerTag`; owner, 2026-12-27); under the
+ * tile the brand as a
  * small tracked line (owner, 2026-10-19; nothing when the admin left
  * none), the name with the size (the size in a quieter tone), then the
  * last row: the price with the regular price crossed out when reduced and
@@ -125,6 +128,16 @@ export function ProductCard({
           name={title}
           className="absolute top-2 right-2"
         />
+        {/* The tag of a bestseller, in the corner the others leave free.
+            Not on a size that cannot be ordered: its pill stands there,
+            and the product page says both. A tap on it is a tap on the
+            picture under it. */}
+        {!unorderable && (
+          <BestsellerTag
+            productId={product.id}
+            className="pointer-events-none absolute bottom-2 left-2"
+          />
+        )}
         {/* The pill of a size that cannot be ordered, on the greyed
             picture. Both go when "Notify me" learns that the size can be
             ordered again (`data-back-again`, see `notify-me.tsx`). */}
