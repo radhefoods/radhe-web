@@ -42,6 +42,13 @@ export interface Communication {
   marketingOptIn: boolean;
   marketingOptInAt: IsoDateTime | null;
   marketingOptOutAt: IsoDateTime | null;
+  /**
+   * Whether the yes to news names reminders of a cart (35). `false` while
+   * the news are off, and for a customer who agreed before 2026-12-27,
+   * when the words of the box did not name them: the account then offers
+   * to agree to the words of today. Absent from an older API.
+   */
+  marketingCoversCartReminders?: boolean;
 }
 
 export interface Customer {
@@ -131,6 +138,12 @@ export interface UpdateCommunicationInput {
   whatsappNumber?: string | null;
   whatsappOptIn?: boolean;
   marketingOptIn?: boolean;
+  /**
+   * Only with `marketingOptIn: true` while the news are on already (35):
+   * `marketingConsent.version` of the words the customer has just ticked
+   * a box beside. Never sent without that tick: saving is no new yes.
+   */
+  marketingWordingVersion?: number;
 }
 
 /** `GET /v1/store/me/overview` (2): the account at a glance. */
@@ -2510,4 +2523,21 @@ export interface CartVisitFields {
 export interface CartVisitInput extends CartVisitFields {
   /** The id of the cookie choice: the source is kept only when it allows analytics. */
   consentId?: string;
+}
+
+// --- 35 Reminder emails of abandoned carts ----------------------------------
+
+/**
+ * `recovery` of `GET /v1/store/cart-recovery/{token}`: the cart the
+ * button of a reminder email leads back to. It names no person and no
+ * address.
+ */
+export interface CartRecovery {
+  /** `ordered`: paid for meanwhile. `empty`: nothing is left in it. */
+  status: "ready" | "ordered" | "empty";
+  customerType: "registered" | "guest";
+  /** A cart of an account that is `ready`: it shows after signing in. */
+  signInRequired: boolean;
+  /** Only for the cart of a guest that is `ready`; always empty for an account. */
+  items: { productId: Id; variantId: Id; quantity: number }[];
 }

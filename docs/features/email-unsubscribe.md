@@ -11,8 +11,8 @@ The page behind the unsubscribe link of a news email. One tap switches off the n
 | **API** | [Newsletter and unsubscribe](../api/endpoints.md#newsletter-and-unsubscribe) |
 | **State** | The token in the address. Nothing is stored in the browser |
 | **Texts** | `unsubscribe`, `newsletterConfirm`, `newsletter`; the label of the box for news is `marketingConsent.text` of the API's settings; the error sentences of `errors` |
-| **Tests** | `e2e/public.spec.ts` ("the unsubscribe link of an email"), `e2e/newsletter.spec.ts`, `mocks/public-links.test.ts`, `mocks/newsletter.test.ts`, `mocks/signup.test.ts` ("the box for news at the sign-up"), `src/features/newsletter/sign-up.test.ts`, `src/features/newsletter/marketing-consent.test.ts` |
-| **Backend reference** | Sections 4 and 29 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
+| **Tests** | `e2e/public.spec.ts` ("the unsubscribe link of an email"), `e2e/newsletter.spec.ts`, `mocks/public-links.test.ts`, `mocks/newsletter.test.ts`, `mocks/signup.test.ts` ("the box for news at the sign-up"), `mocks/cart-recovery.test.ts` (the words in version 2, the yes of before), `src/features/newsletter/sign-up.test.ts`, `src/features/newsletter/marketing-consent.test.ts`, `src/components/account/profile-view.test.tsx`, `src/components/shell/newsletter-band.test.tsx` |
+| **Backend reference** | Sections 2, 4, 29 and 35 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 ## What the customer sees
 
@@ -65,7 +65,7 @@ Since 2026-12-26 the API subscribes nobody who is not signed in to the account o
 
 | State | What shows |
 | --- | --- |
-| The page opens | "Confirm your newsletter subscription", the text "Please confirm that you want to get news and offers from Radhe by email. Without this confirmation we send you nothing." and the button "Confirm subscription" · "Anmeldung bestätigen". **Nothing is called**: programs that check the links of an email open them, and opening must not subscribe |
+| The page opens | "Confirm your newsletter subscription", the text "Please confirm that you want to get our emails. Without this confirmation we send you nothing." · "Bitte bestätigen Sie, dass Sie unsere E-Mails erhalten möchten. Ohne diese Bestätigung senden wir Ihnen nichts.", under it, beside a leaf line and under the small label "What you agree to" · "Dem stimmen Sie zu", **the words of the API's box for news** (`marketingConsent.text` of the settings; left out while the settings give none), and the button "Confirm subscription" · "Anmeldung bestätigen". Until 2026-12-27 the text itself said "news and offers": the shop names what the emails are in no sentence of its own any more, so the page cannot fall behind the words the yes is recorded with. **Nothing is called**: programs that check the links of an email open them, and opening must not subscribe |
 | The button is pressed | `POST /v1/store/newsletter/confirm` with the token; the button is busy |
 | `200` | The green message "Thank you." with "gi\*\*\*@example.com is subscribed to our news." (the API hides most of the address). The message takes the focus and is announced |
 | `404 NEWSLETTER_TOKEN_INVALID`, a token cut short (`400`), or no token in the address | "This link is not valid any more." with "Please sign up again." and the link "To the homepage" |
@@ -75,20 +75,38 @@ Using the link twice says the same. A request waits seven days and is deleted by
 
 ## Where the yes to news is given
 
-One box, three places, and the footer. The label of the box is the admin's sentence, `marketingConsent.text` of `GET /v1/store/settings` in the language of the page ("Send me news and offers from Radhe Foods by email. I can unsubscribe at any time." on 2026-12-27); the shop writes no words of its own for it, and shows no box where the settings carry none. `MarketingConsentBox` (`src/components/ui/marketing-consent-box.tsx`) is a real `<input type="checkbox">` with its `<label>`, never ticked by default and never required, apart from the acknowledgement of the terms, the privacy notice and the cookie banner.
+One box, three places, and the footer. The words are the admin's sentence, `marketingConsent.text` of `GET /v1/store/settings` in the language of the page. Since 2026-12-27 they are version 2 and name reminders of a cart ([cart](cart.md#the-link-of-a-reminder-email)): "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time." · „Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.“ **The shop writes no words of its own for the yes, in none of the four places** (owner's brief of 2026-12-27: "Remove any copy typed into the website"): where the settings carry none, the three boxes are not shown, and the footer falls back to its line about leaving. `MarketingConsentBox` (`src/components/ui/marketing-consent-box.tsx`) is a real `<input type="checkbox">` with its `<label>`, never ticked by default and never required, apart from the acknowledgement of the terms, the privacy notice and the cookie banner.
 
 | Where | What | Call |
 | --- | --- | --- |
 | Create your account, under the password field and above the button | Ticked: `marketingOptIn: true` goes with the sign-up; the account starts with the news on, and no extra email follows (the code of the sign-up proved the address) | `POST /v1/store/auth/signup` |
 | Checkout, under the acknowledgement of the terms and above "Buy now", for customers and guests | Ticked: `marketingOptIn: true` goes with the order. Hidden for a signed-in customer whose news are on already, and while `newsletter.enabled` is `false`. The order goes through either way; the box is no part of the idempotency key. A guest's yes waits for the link of an email: the guest order page then says "We sent you an email to confirm your newsletter subscription." (`newsletter.confirmationRequired` of the answer, remembered for the order in the tab) | `POST /v1/store/checkout`, `POST /v1/store/guest/checkout` |
-| Profile of the account | The same box with the same words shows `communication.marketingOptIn` of `GET /v1/store/me` and writes it the moment it is toggled. It is the one truth: a yes from the footer, the sign-up or the checkout and a no from an unsubscribe link show here after a reload. Switching off asks nothing | `PATCH /v1/store/me/communication` |
-| The band of the footer | A visitor: "Almost done. We sent you an email: please confirm your address with the link in it." Signed in with the address of the account: "You are subscribed." · "You are already subscribed." ([footer](header-navigation-footer.md#footer)) | `POST /v1/store/newsletter`; `POST /v1/store/me/newsletter` |
+| Profile of the account | The same box with the same words shows `communication.marketingOptIn` of `GET /v1/store/me` and writes it the moment it is toggled. It is the one truth: a yes from the footer, the sign-up or the checkout and a no from an unsubscribe link show here after a reload. Switching off asks nothing. A customer whose yes is one to the words of before is shown the words of today with an unticked box, see [below](#a-yes-of-before) | `PATCH /v1/store/me/communication` |
+| The band of the footer | No box: the press of the button is the yes, and the words stand as the small print under the field, which the field is described by. A visitor: "Almost done. We sent you an email: please confirm your address with the link in it." Signed in with the address of the account: "You are subscribed." · "You are already subscribed." ([footer](header-navigation-footer.md#footer)) | `POST /v1/store/newsletter`; `POST /v1/store/me/newsletter` |
+
+### A yes of before
+
+The API says for an account whether its yes names reminders of a cart: `communication.marketingCoversCartReminders` (`GET /v1/store/me` and the answer of the `PATCH`). It is `false` while the news are off, and for a customer who agreed before 2026-12-27, when the words said "news and offers" only. Such a customer keeps getting the news and gets no reminder until they agree to the words of today.
+
+In the profile, while `marketingOptIn` is `true` and `marketingCoversCartReminders` is `false`:
+
+| What shows | What it does |
+| --- | --- |
+| "You already get our emails. Our emails can now also remind you of products left in your cart. Tick the box if you want these reminders. Without the tick you keep getting our news as before." · "Sie erhalten unsere E-Mails bereits. Unsere E-Mails können Sie jetzt auch an Produkte erinnern, die Sie im Warenkorb gelassen haben. Setzen Sie das Häkchen, wenn Sie diese Erinnerungen möchten. Ohne das Häkchen erhalten Sie unsere Neuigkeiten wie bisher." | Says why the box is there; the box is described by it for a screen reader |
+| The box with the words of today, **not ticked** | The tick sends `{ "marketingOptIn": true, "marketingWordingVersion": <version> }`, with the `version` of the same read of the settings the words came from. The answer says `marketingCoversCartReminders: true`: the box stays ticked and is the switch of the account from then on, "Your preferences have been saved." |
+| "Unsubscribe from our emails" · "E-Mails abbestellen", a text button | Sends `{ "marketingOptIn": false }`, as unticking the switch does: stopping must not need a yes first |
+
+- **`marketingWordingVersion` is sent by that tick and by nothing else.** Saving the details, the WhatsApp choices, switching the news off and switching them on again send no version: saving the account is no new yes. A new yes from "off" needs none, the API records the words in force.
+- **An API that does not say** (`marketingCoversCartReminders` absent, older than 2026-12-27) is not guessed at: the box is the plain switch.
+- **Words that changed since the page was made.** The settings are kept for five minutes. If the API answers the tick with `marketingCoversCartReminders: false`, the version sent was not the one in force: the box is unticked again and a line says "The wording has changed in the meantime. Please reload the page and tick the box again."
+- **No words, no box.** While the settings give no words, the profile shows "This setting cannot be shown at the moment. Please try again later." in the place of the box, also to a customer whose news are on; the unsubscribe link of every email keeps working.
+- An address without an account renews by signing up again in the footer and confirming the link; the page of that link shows the words of today.
 
 ## Other email choices in the shop
 
 | Where | What | Call |
 | --- | --- | --- |
-| Profile of the account (`/en/account/profile` · `/de/konto/profil`), section "Subscribe to Radhe emails" · "Radhe E-Mails abonnieren" | The box for news, see above. While the settings carry no sentence for it, the owner's own of 2026-12-25 stands there ("I would like to explore South Asian flavours, enjoy exclusive offers, and discover inspiring recipes." with "You can unsubscribe anytime, but we think you'll love staying with us!") ([account](account.md#profile)) | `PATCH /v1/store/me/communication` |
+| Profile of the account (`/en/account/profile` · `/de/konto/profil`), section "Subscribe to Radhe emails" · "Radhe E-Mails abonnieren" | The box for news, see above. The owner's own checkbox sentence of 2026-12-25 ("I would like to explore South Asian flavours, enjoy exclusive offers, and discover inspiring recipes."), which stood there while the settings carried no words, is gone since 2026-12-27 ([account](account.md#profile)) | `PATCH /v1/store/me/communication` |
 | Profile, "Your details" | "Language of our emails": English or German, saved with the details | `PATCH /v1/store/me` |
 | Profile, "WhatsApp" (only with `NEXT_PUBLIC_FEATURE_WHATSAPP=true`) | A WhatsApp number and the consent to be told when an order is on its way | `PATCH /v1/store/me/communication` |
 | The band "Subscribe to Radhe emails" at the head of the footer, on every page of the shop, unless the API has switched sign-ups off | A field for an email address with the button "Subscribe" inside it (an arrow), see above ([footer](header-navigation-footer.md#footer)) | `POST /v1/store/newsletter`; `POST /v1/store/me/newsletter` for a signed-in customer who types the address of the account |
@@ -117,7 +135,7 @@ Confirmed by a search of `src` for "newsletter", "marketing", "unsubscribe" and 
 | --- | --- |
 | `src/app/[locale]/(plain)/newsletter/confirm/page.tsx`, `src/components/public/newsletter-confirm-view.tsx` | The page of the confirmation link and its button |
 | `src/components/ui/marketing-consent-box.tsx` | `MarketingConsentBox`: the one box for news |
-| `src/features/newsletter/marketing-consent.ts` | `marketingConsentText` (the admin's sentence in the page's language, or none), and what the guest order page remembers of a checkout |
+| `src/features/newsletter/marketing-consent.ts` | `marketingConsentText` (the admin's sentence in the page's language, or none), `marketingConsentWords` (the sentence with its version, for the profile), and what the guest order page remembers of a checkout |
 | `src/components/ui/announced.tsx` | `Announced`: a result that takes the focus, around its `role="status"` message |
 | `src/app/[locale]/(plain)/layout.tsx` | The frame with the logo only; sends the texts of the email links to the browser. The two link pages of ["Notify me"](back-in-stock.md) stand in the same frame |
 | `src/app/[locale]/(plain)/unsubscribe/[token]/page.tsx` | The heading and the metadata that keep the page out of search engines |
@@ -125,4 +143,4 @@ Confirmed by a search of `src` for "newsletter", "marketing", "unsubscribe" and 
 | `src/components/public/unsubscribe-view.tsx` | The button, the call and the three results |
 | `src/proxy.ts` | Sends the link of the email to a language, the dot in the token included |
 | `src/app/robots.ts` | Closes the address to search engines |
-| `src/components/account/profile-view.tsx` | The news switch, the language of the emails and the WhatsApp consent in the account |
+| `src/components/account/profile-view.tsx` | The news switch with the renewal of a yes of before, the language of the emails and the WhatsApp consent in the account |

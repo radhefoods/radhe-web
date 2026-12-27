@@ -1543,6 +1543,21 @@ export function billOf(
 
 // --- Customer ---------------------------------------------------------------
 
+/**
+ * `communication` as the API answers it (doc 2): what is stored, and
+ * whether the yes to news names reminders of a cart (doc 35): `false`
+ * while the news are off and for a yes to the words of before.
+ */
+export function communicationView(
+  record: CustomerRecord,
+): Customer["communication"] {
+  return {
+    ...record.communication,
+    marketingCoversCartReminders:
+      record.communication.marketingOptIn && !record.marketingOfBefore,
+  };
+}
+
 export function customerView(record: CustomerRecord): Customer {
   return {
     id: record.id,
@@ -1551,7 +1566,7 @@ export function customerView(record: CustomerRecord): Customer {
     lastName: record.lastName,
     phone: record.phone,
     locale: record.locale,
-    communication: { ...record.communication },
+    communication: communicationView(record),
     createdAt: record.createdAt,
     kind: record.kind,
     emailVerifiedAt: record.emailVerifiedAt,

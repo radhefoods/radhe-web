@@ -53,6 +53,7 @@ const AREAS = {
     "stockAlertLinks",
     "newsletterConfirm",
     "withdrawalStatus",
+    "cartRecover",
   ],
   // `account`: a customer's lists stand in the frame of the account.
   wishlist: ["wishlist", "account"],

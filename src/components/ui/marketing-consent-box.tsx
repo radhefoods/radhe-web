@@ -2,8 +2,8 @@ import type { Ref } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * The box "news and offers by email" (doc 29), the same at the sign-up,
- * at the checkout and in the account: a real checkbox with its label,
+ * The box for news by email (doc 29), the same at the sign-up, at the
+ * checkout and in the account: a real checkbox with its label,
  * never ticked for the customer and never required. It stands apart from
  * the acceptance of the terms, from the privacy notice and from the
  * cookie banner, and is sent in a field of its own (`marketingOptIn`).

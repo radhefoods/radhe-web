@@ -128,6 +128,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `faq`, `blog` | The fixed texts of the FAQ and the blog; their content comes from the API |
 | `unsubscribe` | The page behind the unsubscribe link |
 | `newsletterConfirm` | The page behind the link that confirms a newsletter sign-up |
+| `cartRecover` | The page behind the link of a reminder email of a cart |
 | `withdraw`, `withdrawalStatus` | The form "Withdraw from a contract" with its receipt and its failure; a declaration with its status, on the page behind the status link and on the page of an order |
 | `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
 | `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), the owner's line about unsubscribing (`anytime`), what "Subscribe" agrees to and the name of the link to the privacy policy (`consent`, `privacy`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
@@ -150,7 +151,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | `cart` | `shipping` | The cart page |
 | `checkout` | `address`, `checkout`, `shipping` | The layout of the checkout |
 | `account` | `account`, `address`, `addressBook`, `documents`, `issues`, `orders`, `payment`, `profile`, `referral`, `returns`, `reviews`, `rewards`, `shipping`, `withdrawalStatus` | The layout of the account; the guest order page |
-| `emailLinks` | `unsubscribe`, `stockAlertLinks`, `newsletterConfirm`, `withdrawalStatus` | The layout of the plain pages |
+| `emailLinks` | `unsubscribe`, `stockAlertLinks`, `newsletterConfirm`, `withdrawalStatus`, `cartRecover` | The layout of the plain pages |
 | `wishlist` | `wishlist`, `account` (a customer's lists stand in the frame of the account, with its navigation) | The wishlist page |
 | `withdraw` | `withdraw` | The page "Withdraw from a contract", around its form |
 

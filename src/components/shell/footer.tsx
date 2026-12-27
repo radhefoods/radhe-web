@@ -201,12 +201,15 @@ export async function Footer({
   contact,
   publishedLegal,
   newsletter,
+  newsletterWords,
   paymentWays,
   locale,
 }: {
   contact: FooterContact;
   publishedLegal: readonly LegalType[] | null;
   newsletter: boolean;
+  /** `marketingConsent.text` of the settings in this language, or `null`. */
+  newsletterWords: string | null;
   paymentWays: readonly PaymentWay[];
   locale: Locale;
 }) {
@@ -229,7 +232,10 @@ export async function Footer({
           and cannot widen the footer. */}
       <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-9">
         {newsletter && (
-          <NewsletterBand privacy={legalPages.includes("privacy")} />
+          <NewsletterBand
+            privacy={legalPages.includes("privacy")}
+            words={newsletterWords}
+          />
         )}
 
         {/* From `xl` five columns. "Legal" is the widest: its ten links

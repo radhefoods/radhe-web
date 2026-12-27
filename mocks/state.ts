@@ -117,15 +117,16 @@ export const settings = {
    */
   newsletter: { enabled: true },
   /**
-   * The words beside the box "news and offers by email" (doc 29), the
-   * same at the sign-up, at the checkout, in the account and at the
-   * newsletter field.
+   * The words beside the box for news by email (doc 29), the same at the
+   * sign-up, at the checkout, in the account and at the newsletter field.
+   * Version 2 since 2026-12-27: they name reminders of products left in
+   * the cart (doc 35).
    */
   marketingConsent: {
-    version: 1,
+    version: 2,
     text: {
-      en: "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
-      de: "Ich möchte Neuigkeiten und Angebote von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.",
+      en: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
+      de: "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.",
     },
   },
   /**
@@ -465,6 +466,14 @@ export interface CustomerRecord {
     source: "footer" | "profile" | "registration" | "checkout";
     signedIn: boolean;
   } | null;
+  /**
+   * The yes that keeps the news on was given to the words of before
+   * 2026-12-27, which did not name reminders of a cart (doc 35):
+   * `communication.marketingCoversCartReminders` is then `false` until the
+   * customer agrees to the words of today. Every yes given in the mock is
+   * one to the words of today; `POST /__mock/customer` makes one of before.
+   */
+  marketingOfBefore: boolean;
   createdAt: string;
   /** One line per pack size. */
   cart: { variantId: string; quantity: number }[];
@@ -692,6 +701,13 @@ export interface RewardTransactionRecord {
   at: string;
 }
 
+/** The cart behind the link of a reminder email (doc 35). */
+export interface CartRecoveryRecord {
+  status: "ready" | "ordered" | "empty";
+  customerType: "registered" | "guest";
+  items: { productId: string; variantId: string; quantity: number }[];
+}
+
 export const db = {
   customers: new Map<string, CustomerRecord>(),
   sessions: new Set<SessionRecord>(),
@@ -748,6 +764,11 @@ export const db = {
    * and wait for the link (doc 29): the link switches the account on.
    */
   newsletterAccountRequests: new Set<string>(),
+  /**
+   * The carts the button of a reminder email leads back to (doc 35), by
+   * the token of the link. `POST /__mock/cart-recovery` makes one.
+   */
+  cartRecoveries: new Map<string, CartRecoveryRecord>(),
   /** Declarations of a withdrawal from a contract, oldest first (doc 31). */
   withdrawals: [] as WithdrawalRecord[],
 };
@@ -841,6 +862,7 @@ export function newCustomer(input: {
       marketingOptOutAt: null,
     },
     marketingConsent: null,
+    marketingOfBefore: false,
     createdAt: now,
     cart: [],
     discountCode: null,
@@ -890,6 +912,7 @@ export function resetState(): void {
   settings.stockAlerts = { ...STOCK_ALERT_DEFAULTS };
   db.newsletter.clear();
   db.newsletterAccountRequests.clear();
+  db.cartRecoveries.clear();
   db.withdrawals = [];
   settings.newsletter = { enabled: true };
   settings.footer = structuredClone(FOOTER_DEFAULTS);

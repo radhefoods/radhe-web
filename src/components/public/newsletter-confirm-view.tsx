@@ -33,8 +33,18 @@ function ToHome() {
  * subscribed that way. A link that is not genuine, older than 7 days or
  * whose address unsubscribed meanwhile is answered `404`: the visitor is
  * asked to sign up again.
+ *
+ * @param words `marketingConsent.text` of the settings in the language of
+ *              the page, shown above the button as what the press agrees
+ *              to; `null` when the settings give none
  */
-export function NewsletterConfirmView({ token }: { token: string | null }) {
+export function NewsletterConfirmView({
+  token,
+  words = null,
+}: {
+  token: string | null;
+  words?: string | null;
+}) {
   const t = useTranslations("newsletterConfirm");
   const [busy, setBusy] = useState(false);
   /** The address the API confirmed, most of it hidden. */
@@ -67,6 +77,16 @@ export function NewsletterConfirmView({ token }: { token: string | null }) {
   return (
     <div className="flex flex-col gap-5">
       <p className="text-lg">{t("text")}</p>
+      {words !== null && (
+        <figure className="border-leaf-600 grid gap-1 border-l-2 pl-4">
+          <figcaption className="text-ink-subtle text-xs font-bold tracking-[0.08em] uppercase">
+            {t("wordsLabel")}
+          </figcaption>
+          <blockquote data-marketing-words="" className="text-ink">
+            {words}
+          </blockquote>
+        </figure>
+      )}
       {error !== null && <ErrorAlert error={error} />}
       <Button
         size="lg"

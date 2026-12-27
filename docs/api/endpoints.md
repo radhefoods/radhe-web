@@ -37,7 +37,7 @@ Section 1 of the backend reference, and [customer-auth.md](../reference/backend/
 | --- | --- | --- | --- | --- | --- |
 | `GET /v1/store/me` | `api.getMe` | – | `{ customer: Customer }` | customer | `src/features/session/session.ts` |
 | `PATCH /v1/store/me` | `api.updateMe` | `UpdateProfileInput` | `{ customer: Customer }` | customer | `src/components/account/profile-view.tsx` |
-| `PATCH /v1/store/me/communication` | `api.updateCommunication` | `UpdateCommunicationInput` | `{ communication: Communication }` | customer | `src/components/account/profile-view.tsx` |
+| `PATCH /v1/store/me/communication` | `api.updateCommunication` | `UpdateCommunicationInput`: `{ whatsappNumber?, whatsappOptIn?, marketingOptIn?, marketingWordingVersion? }` | `{ communication: Communication }`, with `marketingCoversCartReminders` since 2026-12-27 | customer | `src/components/account/profile-view.tsx` |
 | `GET /v1/store/me/overview` | `api.getOverview` | – | `AccountOverview` | customer | `src/features/account/overview.ts` |
 | `POST /v1/store/me/delete` | `api.deleteAccount` | `DeleteAccountInput` | nothing; the cookies are cleared | customer | `src/components/account/delete-account.tsx` |
 
@@ -88,6 +88,7 @@ Section 7, and [product-display-order.md](../reference/backend/product-display-o
 | `PUT /v1/store/cart/items/{variantId}` | `api.setCartItem` | `{ quantity }` | `Bill` | customer | `src/features/cart/cart.tsx` |
 | `DELETE /v1/store/cart/items/{variantId}` | `api.removeCartItem` | – | `Bill` | customer | Not called |
 | `DELETE /v1/store/cart` | `api.clearCart` | – | `Bill` | customer | Not called |
+| `GET /v1/store/cart-recovery/{token}` | `api.getCartRecovery` | The token of the link, in the path, as it came | `{ recovery: CartRecovery }`: `{ status, customerType, signInRequired, items[] }` | token | `src/components/public/cart-recover-view.tsx` |
 
 Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code, and for a code that is for some email addresses `email` and, once the address is confirmed, `discountEmailToken` ([discount codes](../features/discount-codes.md#who-a-code-is-for)). A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
 

@@ -1,11 +1,13 @@
 import type { Locale } from "@/i18n/routing";
 import type { ShopSettings } from "@/lib/api/types";
 
-// The box "news and offers by email" (doc 29): the same box at the
-// sign-up, at the checkout and in the account. Its words are the API's
-// (`marketingConsent.text` of the settings), in the language of the page;
-// the shop has none of its own for it, because the proof of every yes
-// records the words the person saw.
+// The box for news by email (doc 29): the same box at the sign-up, at
+// the checkout and in the account, and its words under the newsletter
+// field of the footer. The words are the API's (`marketingConsent.text`
+// of the settings), in the language of the page; the shop has none of
+// its own for it, because the proof of every yes records the words the
+// person saw. Since 2026-12-27 they are version 2 and name reminders of
+// products left in the cart (doc 35).
 
 /**
  * The words beside the box, or `null` when the settings have none (they
@@ -18,6 +20,33 @@ export function marketingConsentText(
 ): string | null {
   const text = settings?.marketingConsent?.text?.[locale];
   return typeof text === "string" && text.trim() !== "" ? text.trim() : null;
+}
+
+/** The words of the box and the version the API keeps them under. */
+export interface MarketingWords {
+  text: string;
+  version: number;
+}
+
+/**
+ * The words beside the box together with their version, for the place
+ * that sends the version back (the account, where a yes of before is
+ * renewed with the words of today, doc 35): both come from one read of
+ * the settings, so the version sent is the one of the words shown.
+ * `null` when the settings give no words or no usable version.
+ */
+export function marketingConsentWords(
+  settings: ShopSettings | null,
+  locale: Locale,
+): MarketingWords | null {
+  const text = marketingConsentText(settings, locale);
+  const version = settings?.marketingConsent?.version;
+  return text !== null &&
+    typeof version === "number" &&
+    Number.isInteger(version) &&
+    version >= 1
+    ? { text, version }
+    : null;
 }
 
 const PREFIX = "rf.newsletter-confirm.v1:";

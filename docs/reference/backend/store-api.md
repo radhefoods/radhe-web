@@ -192,7 +192,8 @@ Sign-up and sign-in with **email and password**. The sign-up proves the address 
       "whatsappOptInAt": null,
       "marketingOptIn": false,
       "marketingOptInAt": null,
-      "marketingOptOutAt": null
+      "marketingOptOutAt": null,
+      "marketingCoversCartReminders": false
     },
     "createdAt": "2026-10-18T10:00:00.000Z",
     "kind": "registered",
@@ -363,6 +364,7 @@ Refresh tokens rotate on every call. Two parallel refreshes within 10 seconds ar
 | `whatsappNumber` | string or `null` | no | international format; `null` removes it. When absent, the profile `phone` is used for WhatsApp. |
 | `whatsappOptIn` | boolean | no | Messages about own orders by WhatsApp (the dispatch message). |
 | `marketingOptIn` | boolean | no | News about products and offers, by email (and WhatsApp when `whatsappOptIn`). |
+| `marketingWordingVersion` | integer | no | Since 2026-12-27, only with `marketingOptIn: true` while the news are on already: the `marketingConsent.version` of the words the customer has **just ticked a box beside**. When it is the version in force, the proof of the yes takes these words, and `marketingCoversCartReminders` becomes `true`. Any other number, or leaving it out, changes nothing. Never send it without that tick. |
 
 **Success Response (200):**
 
@@ -374,10 +376,13 @@ Refresh tokens rotate on every call. Two parallel refreshes within 10 seconds ar
     "whatsappOptInAt": "2026-10-16T12:00:00.000Z",
     "marketingOptIn": true,
     "marketingOptInAt": "2026-10-16T12:00:00.000Z",
-    "marketingOptOutAt": null
+    "marketingOptOutAt": null,
+    "marketingCoversCartReminders": true
   }
 }
 ```
+
+`marketingCoversCartReminders` (since 2026-12-27, also in `GET /v1/store/me`): whether the yes to news names reminders of a cart. `false` while the news are off, and for a customer who agreed before 2026-12-27, when the words did not name them (section 35).
 
 Show the wording of the two consents clearly (they are dated for the record). WhatsApp sending itself needs credentials on the server (section 14); the preference can be stored in any case.
 
@@ -547,10 +552,10 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
   "stockAlerts": { "enabled": false },
   "newsletter": { "enabled": true },
   "marketingConsent": {
-    "version": 1,
+    "version": 2,
     "text": {
-      "en": "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
-      "de": "Ich möchte Neuigkeiten und Angebote von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich."
+      "en": "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
+      "de": "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich."
     }
   },
   "footer": {
@@ -581,7 +586,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `returns.windowDays` | int | Days after delivery in which a return can be requested; `0` = returns switched off. |
 | `stockAlerts.enabled` | boolean | Whether the shop offers "Notify me" for a pack size that cannot be ordered (section 26). |
 | `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
-| `marketingConsent` | `{ version: int, text: { en: string, de: string } }` | The words beside the box "news and offers by email", the same at sign-up, at checkout, in the account and at the newsletter field (section 29, since 2026-12-26). Show them as they are; never tick the box for the customer. |
+| `marketingConsent` | `{ version: int, text: { en: string, de: string } }` | The words beside the box "news and offers by email", the same at sign-up, at checkout, in the account and at the newsletter field (section 29, since 2026-12-26). Show them as they are; never tick the box for the customer. Version 2 since 2026-12-27: the words name reminders of a cart (section 35). |
 | `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
 | `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
 | `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`, `youtube` (since 2026-12-24); `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
@@ -2316,6 +2321,7 @@ Added on 2026-12-18, changed on 2026-12-26 ([newsletter.md](../features/newslett
 
 - The box is optional, never ticked for the customer, and separate from the terms, the privacy notice and the cookies.
 - The words beside it come from `GET /v1/store/settings` → `marketingConsent { version, text { en, de } }`. Show them as they are: the proof of every yes records these words.
+- Since 2026-12-27 the words are version 2 and name reminders of products left in the cart. A yes to them covers the reminder emails of abandoned carts; a yes of before does not, until it is renewed (section 35).
 - `GET /v1/store/settings` carries `newsletter { enabled }`: show the footer field and the checkout box only while it is `true`.
 - `communication.marketingOptIn` of `GET /v1/store/me` is what is true for an account, whichever place set it.
 
@@ -2445,6 +2451,7 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
       "source": "deals",
       "title": "Deals & Offers",
       "displayLayout": "horizontal_scroll",
+      "bestsellerTag": false,
       "seeAll": { "linkUrl": null, "isExternal": false, "target": "deals" },
       "category": null,
       "items": [ { "…": "a product as in section 7" } ]
@@ -2461,6 +2468,7 @@ Added on 2026-12-19 ([homepage.md](../features/homepage.md) has the long version
 | `source` | `manual`, or for products `bestsellers`, `deals`, `new_arrivals`, `featured`, `category`, for categories `main`, `all`. Information for the layout; the items are ready. |
 | `title` | The heading, in the language of the answer. |
 | `displayLayout` | How to lay the items out (since 2026-12-20), chosen by the admin per section, for every `type`. `horizontal_scroll` (the default, and what every section was until then): one row that moves sideways, an arrow moves it by one card per click, smooth scrolling and touch gestures. `full_grid`: every item at once in a grid of several rows that follows the width of the screen, without sideways scrolling and without arrows, cards of one size with the same spacing. Always present; lay out a value the website does not know as `horizontal_scroll`. |
+| `bestsellerTag` | `true`: mark the products of this section as bestsellers (since 2026-12-27). `true` when the admin switched it on for the section and always for a section with `source: "bestsellers"`; `false` for every other section, also for `categories` and `brands`. Always present; treat a missing field as `false`. It changes nothing else: the items, their order, their number and `seeAll` are what they are without it. |
 | `seeAll` | `null`: no "See all". Else `{ linkUrl, isExternal, target }`: with `linkUrl` the address the admin named (a path of the shop, or with `isExternal` an `https://` address for a new tab, as the `linkUrl` of a banner); without it the list `target` names. |
 | `category` | `{ id, slug, name }` of a section with `source: "category"`, else `null`. |
 | `items` | In the order to show them, never more than the section allows. `products`: exactly an entry of `GET /v1/store/products` (section 7), as the pack size `variantId`. `categories`: an entry of `GET /v1/store/categories` without `children`. `brands`: `{ name, productCount, image }`, `image` a picture of one product of the brand or `null`. |
@@ -2784,3 +2792,55 @@ The fields of `visit` above, all optional, and `consentId` (UUID, optional): whe
 - `POST /v1/store/cart/preview` (section 8) takes `cartKey?` since 2026-12-27: the discount code that was tried and a sold-out pack size are noted on the visitor's record, when there is one. Send it only while the visitor allows analytics.
 
 All are optional and change nothing else about the calls.
+
+## 35. Reminder emails of abandoned carts
+
+Added on 2026-12-27 ([shopping-carts.md](../features/shopping-carts.md), section 8, has the long version). The shop can remind a customer by email of a cart that was left behind. The email is marketing: it goes only to somebody whose yes to news by email names such reminders. The website has three things to do: the page of the link, the words of the box, and the renewed yes.
+
+### `GET /v1/store/cart-recovery/{token}`
+
+Public, 20 calls a minute per IP address. Called by the page **`/cart/recover?token=…`**, which the button "Back to my cart" of a reminder email opens. Pass the token on as it is.
+
+```json
+{
+  "recovery": {
+    "status": "ready",
+    "customerType": "guest",
+    "signInRequired": false,
+    "items": [ { "productId": "66f6…", "variantId": "66f7…", "quantity": 2 } ]
+  }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | `ready` \| `ordered` \| `empty` | `ordered`: the cart was paid for meanwhile. `empty`: nothing is left in it |
+| `customerType` | `registered` \| `guest` | Whose cart it is |
+| `signInRequired` | boolean | `true` for the cart of an account that is `ready`: it is in the account and shows after signing in |
+| `items` | array | Only for the cart of a guest that is `ready`: `{ productId, variantId, quantity }` to put into the cart of the browser. Always empty for an account |
+
+What the page does:
+
+| Answer | Page |
+| --- | --- |
+| `ready`, `signInRequired: true` | When signed in: open the cart. Else: the sign-in, then the cart |
+| `ready`, a guest | Put `items` into the cart of the browser, then open the cart. When the browser cart already holds something, add only the pack sizes it does not hold; never lower a quantity. Prices and availability come from `POST /v1/store/cart/preview` as always |
+| `ordered` | "You have already ordered this cart", with a link to the shop |
+| `empty` | The empty cart |
+| `404 CART_RECOVERY_LINK_INVALID` | "This link is not valid any more", with a link to the shop. The link works for 30 days |
+
+The answer names no person and no address. Do not keep the token after the page, and do not send it to analytics.
+
+### The words of the box, and a yes of before
+
+- Show `marketingConsent.text` of `GET /v1/store/settings` wherever the box for news by email stands (sign-up, checkout, footer, account). Since 2026-12-27 it is version 2 and names the reminders. Never type the words into the website.
+- A customer who agreed before that day keeps getting the news and gets **no** reminder: `communication.marketingCoversCartReminders` is `false` while `marketingOptIn` is `true`. In the account, show such a customer the words of today with a box that is **not ticked**. When they tick it:
+
+```json
+PATCH /v1/store/me/communication
+{ "marketingOptIn": true, "marketingWordingVersion": 2 }
+```
+
+  with the `version` the settings answered. The answer then says `marketingCoversCartReminders: true`. Without the tick, send nothing: saving the account is no new yes.
+- An address without an account renews by signing up again with the newsletter field and confirming the link.
+- Unsubscribing stays as it is (`POST /v1/unsubscribe/{token}`): the link of a reminder is the one of every marketing email, and it stops the reminders at once.

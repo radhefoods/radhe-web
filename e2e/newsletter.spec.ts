@@ -236,13 +236,16 @@ test("the band says what is agreed to, and needs no account", async ({
 }) => {
   await page.goto("/en");
   const { footer, field } = band(page);
-  // Under the field the owner's line (2026-12-25) and, at its end, the
-  // privacy policy: nothing else.
+  // Under the field what the press agrees to, in the words of the API's
+  // box for news (version 2 names reminders of a cart, doc 35), and, at
+  // its end, the privacy policy: nothing else, and no line of the shop's
+  // own (since 2026-12-27).
   await expect(footer.locator("#newsletter-consent")).toHaveText(
-    "You can unsubscribe anytime, but we think you'll love staying with us! Privacy Policy",
+    "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time. Privacy Policy",
   );
-  // The paragraph about what the press agrees to is gone (owner,
-  // 2026-12-25), and so is the line before the owner's.
+  await expect(
+    footer.getByText("You can unsubscribe anytime, but we think"),
+  ).toHaveCount(0);
   await expect(footer.getByText("By subscribing you agree")).toHaveCount(0);
   await expect(
     footer.getByText(
@@ -275,7 +278,7 @@ test("the band says what is agreed to, and needs no account", async ({
   await page.goto("/de");
   const german = band(page, "de");
   await expect(german.footer.locator("#newsletter-consent")).toHaveText(
-    "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben! Datenschutzerklärung",
+    "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich. Datenschutzerklärung",
   );
   await expect(german.footer.getByText("Mit dem Abonnieren")).toHaveCount(0);
   await expect(
@@ -378,7 +381,7 @@ test("a signed-in customer switches the news of the account on with the same fie
   // The box carries the admin's sentence, the same as at the sign-up and
   // at the checkout (`marketingConsent.text` of the settings).
   const news = section.getByRole("checkbox", {
-    name: "Send me news and offers from Radhe Foods by email. I can unsubscribe at any time.",
+    name: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
   });
   await expect(news).not.toBeChecked();
 

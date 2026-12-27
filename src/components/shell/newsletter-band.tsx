@@ -27,8 +27,8 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * is "Soft Horizon", 2026-12-25): on the left what they are, on the right
  * one pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
- * the pill, small, the owner's line that the emails can be stopped at any
- * time (their words, 2026-12-25) and, at its end, the privacy policy. A
+ * the pill, small, what the press agrees to and, at its end, the privacy
+ * policy. A
  * visitor's address is not subscribed by the press (since 2026-12-26):
  * the API sends one email with a link, and the answer, said in place,
  * asks to confirm the address with it (`POST /v1/store/newsletter`). The
@@ -36,12 +36,19 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * an address gets the news.
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
- * nothing else sends it. What the yes is given to is said by the band
- * itself, without a paragraph of its own (owner, 2026-12-25): the title
- * names the emails, the line under it what they bring, the small print
- * that they can be stopped. The field is described by that line and by the
- * small print, so that a screen reader says the same before the address is
- * sent. The same field serves a signed-in customer: with
+ * nothing else sends it. What the yes is given to is the small print
+ * under the field: the words of the API's box for news
+ * (`marketingConsent.text` of the settings, doc 29 and 35; owner's brief
+ * of 2026-12-27: the words stand wherever the yes can be given, the
+ * footer too). They are the words the proof of the yes records, and
+ * since version 2 they name reminders of products left in the cart, which
+ * no line of the shop's own says. They take the place of the owner's line
+ * of 2026-12-25 ("You can unsubscribe anytime, …"), which says the same
+ * about leaving and stands only while the settings give no words: one
+ * line of small print as before, no paragraph added. The field is
+ * described by the line beside it and by the small print, so that a
+ * screen reader says the same before the address is sent. The same field
+ * serves a signed-in customer: with
  * the address of the account the API switches the news of that account
  * on at once, without an email, and the customer is read again so that
  * the profile shows it. That
@@ -55,8 +62,16 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  *
  * @param privacy whether the privacy policy is published: an unpublished
  *                page answers 404 and gets no link
+ * @param words `marketingConsent.text` of the settings in the language
+ *              of the page, or `null` when the settings give none
  */
-export function NewsletterBand({ privacy }: { privacy: boolean }) {
+export function NewsletterBand({
+  privacy,
+  words = null,
+}: {
+  privacy: boolean;
+  words?: string | null;
+}) {
   const t = useTranslations("newsletter");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -200,14 +215,15 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             </p>
           )}
         </div>
-        {/* The small print: the owner's line and, at its end, the privacy
-            policy. No paragraph about what is agreed to (owner,
-            2026-12-25): the title and the line beside the field say it. */}
+        {/* The small print: what the press agrees to, in the API's words,
+            and, at its end, the privacy policy. The owner's line stands
+            only while the settings give no words. */}
         <p
           id="newsletter-consent"
+          data-marketing-words={words !== null ? "" : undefined}
           className="text-ink-subtle mt-2 px-4 text-xs leading-normal"
         >
-          {t("anytime")}
+          {words ?? t("anytime")}
           {privacy && (
             <>
               {" "}

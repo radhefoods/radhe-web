@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ShopSettings } from "@/lib/api/types";
 import {
   marketingConsentText,
+  marketingConsentWords,
   newsletterConfirmationPending,
   rememberNewsletterConfirmation,
 } from "./marketing-consent";
@@ -36,6 +37,41 @@ describe("the words beside the box for news", () => {
     ).toBeNull();
     expect(marketingConsentText(settingsWith({ en: "   " }), "en")).toBeNull();
     expect(marketingConsentText(settingsWith({ en: 7 }), "en")).toBeNull();
+  });
+});
+
+describe("the words together with their version", () => {
+  const settings = {
+    marketingConsent: {
+      version: 2,
+      text: { en: "News and reminders.", de: "Neuigkeiten und Erinnerungen." },
+    },
+  } as unknown as ShopSettings;
+
+  it("come from one read of the settings", () => {
+    expect(marketingConsentWords(settings, "en")).toEqual({
+      text: "News and reminders.",
+      version: 2,
+    });
+    expect(marketingConsentWords(settings, "de")).toEqual({
+      text: "Neuigkeiten und Erinnerungen.",
+      version: 2,
+    });
+  });
+
+  it("are none without words, or without a version to send back", () => {
+    expect(marketingConsentWords(null, "en")).toBeNull();
+    expect(marketingConsentWords(settingsWith({ en: "   " }), "en")).toBeNull();
+    for (const version of [undefined, null, "2", 0, 1.5, Number.NaN]) {
+      expect(
+        marketingConsentWords(
+          {
+            marketingConsent: { version, text: { en: "News.", de: "News." } },
+          } as unknown as ShopSettings,
+          "en",
+        ),
+      ).toBeNull();
+    }
   });
 });
 

@@ -22,6 +22,8 @@ export default function robots(): MetadataRoute.Robots {
           "/*/newsletter/",
           "/withdrawal/",
           "/*/withdrawal/",
+          "/cart/recover",
+          "/*/cart/recover",
           "/*/guest/",
         ],
       },

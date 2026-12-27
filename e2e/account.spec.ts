@@ -555,8 +555,9 @@ test.describe("documents, addresses, profile", () => {
       page.getByText("Your profile has been saved successfully."),
     ).toBeVisible();
 
+    // The words of the API's box for news; the shop has none of its own.
     const news = page.getByRole("checkbox", {
-      name: /I would like to explore South Asian flavours/,
+      name: /Send me news, offers and reminders of products left in my cart/,
     });
     await expect(news).not.toBeChecked();
     await news.check();

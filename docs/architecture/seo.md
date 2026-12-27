@@ -124,7 +124,7 @@ A product, a category and a post that are opened under the slug of the other lan
 | Rule | Value |
 | --- | --- |
 | `Allow` | `/` |
-| `Disallow` | `/unsubscribe/`, `/*/unsubscribe/`, `/reset-password`, `/*/reset-password`, `/stock-alerts/`, `/*/stock-alerts/`, `/*/guest/` |
+| `Disallow` | `/unsubscribe/`, `/*/unsubscribe/`, `/reset-password`, `/*/reset-password`, `/stock-alerts/`, `/*/stock-alerts/`, `/newsletter/`, `/*/newsletter/`, `/withdrawal/`, `/*/withdrawal/`, `/cart/recover`, `/*/cart/recover`, `/*/guest/` |
 | `Sitemap` | `env.siteUrl` and `/sitemap.xml` |
 
 Nothing else is closed. Cart, checkout, account and filtered lists say `noindex` themselves, which a search engine can only read on a page it may open.

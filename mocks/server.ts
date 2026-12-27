@@ -164,6 +164,7 @@ import {
   categoryDetail,
   categorySvg,
   categoryTree,
+  communicationView,
   customerView,
   enabledVariants,
   findVariant,
@@ -647,6 +648,7 @@ route("POST", "/v1/store/auth/signup/verify", (ctx) => {
     customer.communication.marketingOptIn = true;
     customer.communication.marketingOptInAt = new Date().toISOString();
     customer.marketingConsent = { source: "registration", signedIn: true };
+    customer.marketingOfBefore = false;
   }
   // A request of the address that waited for its link is the account's
   // own box now.
@@ -993,6 +995,7 @@ route("POST", "/v1/store/me/delete", (ctx) => {
     marketingOptOutAt: null,
   };
   customer.marketingConsent = null;
+  customer.marketingOfBefore = false;
   customer.deletedAt = new Date().toISOString();
   db.referrals = db.referrals.filter(
     (record) =>
@@ -1064,7 +1067,19 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
     "whatsappNumber",
     "whatsappOptIn",
     "marketingOptIn",
+    "marketingWordingVersion",
   ]);
+  if (
+    body.marketingWordingVersion !== undefined &&
+    (typeof body.marketingWordingVersion !== "number" ||
+      !Number.isInteger(body.marketingWordingVersion) ||
+      body.marketingWordingVersion < 1)
+  ) {
+    throw validationFailed(
+      "marketingWordingVersion",
+      "marketingWordingVersion must be a positive integer",
+    );
+  }
   const now = new Date().toISOString();
   const communication = customer.communication;
   if (body.whatsappNumber !== undefined) {
@@ -1094,12 +1109,23 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
     // one in force keeps its first record.
     if (body.marketingOptIn && !communication.marketingOptIn) {
       customer.marketingConsent = { source: "profile", signedIn: true };
+      // A new yes is one to the words of today.
+      customer.marketingOfBefore = false;
+    } else if (
+      body.marketingOptIn &&
+      body.marketingWordingVersion === settings.marketingConsent.version
+    ) {
+      // The news are on already and the customer ticked the box beside
+      // the words in force (doc 35): the yes takes these words. Any other
+      // number, or none, changes nothing.
+      customer.marketingOfBefore = false;
     }
+    if (!body.marketingOptIn) customer.marketingOfBefore = false;
     communication.marketingOptIn = body.marketingOptIn;
     if (body.marketingOptIn) communication.marketingOptInAt = now;
     else communication.marketingOptOutAt = now;
   }
-  return { body: { communication: { ...communication } } };
+  return { body: { communication: communicationView(customer) } };
 });
 
 // --- 33 Cookie consent ------------------------------------------------------
@@ -2673,6 +2699,7 @@ route("POST", "/v1/unsubscribe/:token", (ctx) => {
     customer.communication.marketingOptIn = false;
     customer.communication.marketingOptOutAt = new Date().toISOString();
   }
+  customer.marketingOfBefore = false;
   return { body: { email: customer.email, marketingOptIn: false } };
 });
 
@@ -2879,6 +2906,7 @@ function subscribeAccount(
     customer.communication.marketingOptIn = true;
     customer.communication.marketingOptInAt = new Date().toISOString();
     customer.marketingConsent = { source, signedIn };
+    customer.marketingOfBefore = false;
   }
   return {
     body: { subscribed: true, alreadySubscribed, confirmationRequired: false },
@@ -3670,12 +3698,102 @@ route("POST", "/__mock/shipping", (ctx) => {
 });
 
 // Not part of the real API: Radhe Foods blocks or unblocks a customer.
+// `marketingOfBefore: true` makes the customer one who said yes to news
+// before 2026-12-27 (doc 35): the news are on, by words that did not name
+// reminders of a cart, so `marketingCoversCartReminders` is `false`.
 route("POST", "/__mock/customer", (ctx) => {
-  const body = objectBody(ctx.body, ["email", "blocked"]);
+  const body = objectBody(ctx.body, ["email", "blocked", "marketingOfBefore"]);
   const customer = customerByEmail(String(body.email));
   if (!customer) throw validationFailed("email", "unknown customer");
   if (typeof body.blocked === "boolean") customer.blocked = body.blocked;
+  if (body.marketingOfBefore === true) {
+    customer.communication.marketingOptIn = true;
+    customer.communication.marketingOptInAt = "2026-11-02T09:00:00.000Z";
+    customer.marketingConsent = { source: "profile", signedIn: true };
+    customer.marketingOfBefore = true;
+  } else if (body.marketingOfBefore !== undefined) {
+    throw validationFailed(
+      "marketingOfBefore",
+      "marketingOfBefore must be true",
+    );
+  }
   return { status: 204 };
+});
+
+// --- 35 Reminder emails of abandoned carts ------------------------------------
+
+/**
+ * The cart the button of a reminder email leads back to. The answer names
+ * nobody: for the cart of an account it says only that signing in shows
+ * it, for the cart of a guest the pack sizes to put into the browser.
+ */
+route("GET", "/v1/store/cart-recovery/:token", (ctx) => {
+  const record = db.cartRecoveries.get(ctx.params.token);
+  if (!record) {
+    throw new HttpError(
+      404,
+      "CART_RECOVERY_LINK_INVALID",
+      "This link is not valid any more.",
+    );
+  }
+  const ready = record.status === "ready";
+  const guest = record.customerType === "guest";
+  return {
+    body: {
+      recovery: {
+        status: record.status,
+        customerType: record.customerType,
+        signInRequired: ready && !guest,
+        items: ready && guest ? record.items.map((item) => ({ ...item })) : [],
+      },
+    },
+  };
+});
+
+// Not part of the real API: a reminder email went out. Answers the token
+// its button "Back to my cart" carries. `items` are pack sizes of the
+// catalogue (`variantId`, `quantity`); `status` and `customerType` default
+// to a guest's cart that is ready.
+let cartRecoverySequence = 0;
+route("POST", "/__mock/cart-recovery", (ctx) => {
+  const body = objectBody(ctx.body, ["status", "customerType", "items"]);
+  const status = body.status ?? "ready";
+  if (status !== "ready" && status !== "ordered" && status !== "empty") {
+    throw validationFailed("status", "status must be ready, ordered or empty");
+  }
+  const customerType = body.customerType ?? "guest";
+  if (customerType !== "guest" && customerType !== "registered") {
+    throw validationFailed(
+      "customerType",
+      "customerType must be guest or registered",
+    );
+  }
+  const wanted = body.items ?? [];
+  if (!Array.isArray(wanted)) {
+    throw validationFailed("items", "items must be a list");
+  }
+  const items = wanted.map((entry: unknown) => {
+    const { variantId, quantity } = (entry ?? {}) as Record<string, unknown>;
+    const found =
+      typeof variantId === "string" ? findVariant(variantId) : undefined;
+    if (!found) throw validationFailed("items", "unknown pack size");
+    if (
+      typeof quantity !== "number" ||
+      !Number.isInteger(quantity) ||
+      quantity < 1
+    ) {
+      throw validationFailed("items", "quantity must be a whole number");
+    }
+    return {
+      productId: found.product.id,
+      variantId: found.variant.id,
+      quantity,
+    };
+  });
+  cartRecoverySequence += 1;
+  const token = `mock-recovery-${cartRecoverySequence}.${randomUUID()}`;
+  db.cartRecoveries.set(token, { status, customerType, items });
+  return { status: 201, body: { token } };
 });
 
 // Not part of the real API: the admin moves an order along.

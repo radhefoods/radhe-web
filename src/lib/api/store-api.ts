@@ -16,6 +16,7 @@ import type {
   BlogTag,
   CartItemInput,
   CartPreviewInput,
+  CartRecovery,
   CartTrackInput,
   CartVisitInput,
   Category,
@@ -381,6 +382,17 @@ export function createStoreApi(request: Requester) {
         method: "POST",
         body: input,
       }),
+    /**
+     * The cart the button of a reminder email leads back to (35), by the
+     * token of its link, passed on as it came. `404
+     * CART_RECOVERY_LINK_INVALID`: not genuine, older than 30 days, or its
+     * record is deleted.
+     */
+    getCartRecovery: (token: string, o?: CallOptions) =>
+      request<{ recovery: CartRecovery }>(
+        `/v1/store/cart-recovery/${seg(token)}`,
+        o,
+      ),
     /** `variantId` is `variants[].id` of the chosen pack size (8). */
     setCartItem: (variantId: Id, quantity: number, o?: CallOptions) =>
       request<Bill>(`/v1/store/cart/items/${seg(variantId)}`, {

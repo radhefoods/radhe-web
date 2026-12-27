@@ -114,6 +114,8 @@ export const API_ERROR_CODES = [
   "NEWSLETTER_TOKEN_INVALID",
   // withdrawal from the contract (31)
   "WITHDRAWAL_TOKEN_INVALID",
+  // the link of a cart reminder (35)
+  "CART_RECOVERY_LINK_INVALID",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -16,6 +16,7 @@ import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { bestsellerIds } from "@/features/catalogue/homepage";
 import { footerContact } from "@/features/footer/contact";
 import { getPublishedLegal } from "@/features/legal/data";
+import { marketingConsentText } from "@/features/newsletter/marketing-consent";
 import { newsletterOffered } from "@/features/newsletter/sign-up";
 import { getPaymentWays } from "@/features/payments/data";
 import { PaymentWaysProvider } from "@/features/payments/payment-ways";
@@ -67,6 +68,7 @@ export default async function ShopLayout({
           contact={footerContact(settings, locale)}
           publishedLegal={legal && legal.map((page) => page.type)}
           newsletter={newsletterOffered(settings)}
+          newsletterWords={marketingConsentText(settings, locale)}
           paymentWays={paymentWays}
           locale={locale}
         />

@@ -5,14 +5,14 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25 |
-| **Pages** | `/en/cart` · `/de/warenkorb` |
-| **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx` |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25. The page behind the link of a reminder email: 2026-12-27 |
+| **Pages** | `/en/cart` · `/de/warenkorb`; `/en/cart/recover` · `/de/cart/recover` (the link of a reminder email) |
+| **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx`; `src/app/[locale]/(plain)/cart/recover/page.tsx`, `src/components/public/cart-recover-view.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |
 | **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider` |
-| **Texts** | `cart`, `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart) |
-| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `src/features/cart/shipping.test.ts`. No test opens the panel of the header's cart |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 8 |
+| **Texts** | `cart`, `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart), `cartRecover` (the page of a reminder's link) |
+| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `src/features/cart/shipping.test.ts`, `src/lib/cart/recovery.test.ts`, `mocks/cart-recovery.test.ts`, `e2e/cart-recovery.spec.ts` (written on 2026-12-27, never run). No test opens the panel of the header's cart |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), sections 8 and 35; [reference/backend/shopping-carts.md](../reference/backend/shopping-carts.md), section 8 |
 
 The rules of the cart and of the bill (storage, limits, how changes are sent, every row of the totals, line issues) are in [business-logic/cart-and-bill.md](../business-logic/cart-and-bill.md). This document says what the customer sees.
 
@@ -85,6 +85,25 @@ The boxes take the place of the free-delivery hint; the two never show together.
 | Bar on phones | Below `md`, as soon as something is in the cart: one slim green line above the tab bar with the count, the bill's total after a dot, and "View cart". Not on the cart page, the checkout, the sign-in page and the product page, which have a bar or a summary of their own | `src/components/cart/cart-summary-bar.tsx` |
 | Any page, the checkout too | A toast for eight seconds when a change of the cart failed: the cart is full, the product is gone, the shop cannot be reached. The cart page shows the same message in its own place | `src/components/cart/cart-problem.tsx` |
 
+### The link of a reminder email
+
+Since 2026-12-27 the API can remind a customer by email of a cart that was left behind ([reference](../reference/backend/shopping-carts.md), section 8). The shop sends no such email and decides nothing about it; it has the page behind the button "Back to my cart": `/cart/recover?token=…` on the address of the shop, without a language (the proxy adds it; the path is the same in both, `/de/cart/recover`). The page stands in the plain frame of the pages behind email links, says `noindex, nofollow` and `referrer: no-referrer`, and `robots.txt` closes it.
+
+The page shows the headline "Back to your cart" · "Zurück zu Ihrem Warenkorb" and "One moment, we are opening your cart." while it asks the API **once** what the link leads to (`GET /v1/store/cart-recovery/{token}`; reading changes nothing, so it asks as it opens). Then:
+
+| Answer | What happens |
+| --- | --- |
+| `ready`, `signInRequired: true` (the cart of an account) | Signed in: the cart page. Else: the sign-in page with `returnTo=/cart`, and from there the cart. The answer holds no product of an account: the cart is in the account and shows after signing in |
+| `ready`, the cart of a guest | The pack sizes of `items` go into the cart at hand (the browser's; the account's for a customer who is signed in), **only those it does not hold**, each with its quantity. A pack size the cart holds stays as it is, whatever the reminder says: no quantity is lowered, and none is raised. Then the cart page opens, where prices, availability and the bill come from the API as always |
+| `empty` | The cart page (empty, or with what the browser holds) |
+| `ordered` | In place, in green: "You have already ordered this cart" · "Sie haben diesen Warenkorb bereits bestellt", with "The products of this cart are ordered and paid for. There is nothing left to do here." and the button "To the shop" · "Zum Shop" (the home page) |
+| `404 CART_RECOVERY_LINK_INVALID`, any other `404`, a token the API refuses as data, or no token in the address (nothing is asked then) | In place: "This link is not valid any more" · "Dieser Link ist nicht mehr gültig", with "The link of a reminder works for 30 days. You can go on shopping at any time." and the button "To the shop" |
+| No answer (network, `429`) | The error's sentence with "Try again", and "To the shop". The address keeps the token, so that loading the page again asks again |
+
+**The token.** The browser reads it from the address, passes it on to the API exactly as it came and holds it in memory only while the call runs. When the API has answered, it is taken out of the address (`history.replaceState`), and the ways on replace the page in the history (`router.replace`), so "back" does not lead to the link. It is never written to storage and never sent anywhere else: the server of the shop does not read it, the page sends no referrer, and what the shop remembers of a visit with a yes to analytics is the origin of the referrer and the three `utm_…` tags only ([cookie consent](cookie-consent.md#what-the-shop-says-of-the-visit)).
+
+`recoveryMove` in `src/lib/cart/recovery.ts` is the table above as a function; `missingFromCart` picks the pack sizes to add and checks what the API sent like anything from outside (ids, whole quantities, at most what a cart may hold).
+
 ## Rules
 
 | Case | What happens | Decided by |
@@ -110,6 +129,7 @@ The browser computes two things on the cart page: the length of the free-deliver
 | The bill | `POST /v1/store/cart/preview`, 350 ms after the last change | The answer of `GET /v1/store/cart` and of every change |
 | A change | Written to `localStorage`, then a preview | `PUT /v1/store/cart/items/{variantId}` 300 ms after the last tap on that pack size; quantity `0` removes |
 | After sign-in | `POST /v1/store/cart/merge`, once | – |
+| The link of a reminder email | `GET /v1/store/cart-recovery/{token}`, once; the pack sizes of a guest's cart go into `localStorage` | The same call; the pack sizes of a guest's cart go to the API like any change |
 
 Answers are kept for 30 seconds (TanStack Query). An error of the first read shows the error state with a retry; an error of a change shows the message above the list and reads the cart again. The endpoints themselves are in [api/endpoints.md](../api/endpoints.md#cart).
 
@@ -154,5 +174,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/features/cart/shipping.ts` | The case of a bill priced by the box and the length of the meter towards the next free box |
 | `src/features/cart/leaf-burst.ts` | The leaves that burst from an add button, and the bob of the cart icon ([Product card](product-card.md)) |
 | `src/lib/cart/guest-cart.ts` | The visitor's cart in `localStorage` |
+| `src/app/[locale]/(plain)/cart/recover/page.tsx`, `src/components/public/cart-recover-view.tsx` | The page behind the link of a reminder email: the one call, the token out of the address, the ways on |
+| `src/lib/cart/recovery.ts` | `recoveryMove` (where an answer leads), `missingFromCart` (what goes into the cart), `recoveryTokenOf` |
 | `src/components/ui/quantity-stepper.tsx` | The stepper |
 | `src/components/shell/cart-link.tsx` | `CartLink`: the cart of the header, a link to this page, with its count (`CartBadge`) |

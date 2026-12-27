@@ -15,7 +15,8 @@ export const defaultLocale: Locale = "en";
  * `/stock-alerts/confirm?token=<token>`,
  * `/stock-alerts/unsubscribe?token=<token>`,
  * `/newsletter/confirm?token=<token>`,
- * `/withdrawal/status?token=<token>`): the proxy
+ * `/withdrawal/status?token=<token>`,
+ * `/cart/recover?token=<token>`): the proxy
  * sends them to the customer's language and keeps path and query. The
  * pages that exist only for such a link have one address in both
  * languages, so the link in the email is the address.
@@ -100,6 +101,9 @@ export const routing = defineRouting({
     // the link to the status of a withdrawal (doc 31), token in the query.
     "/newsletter/confirm": "/newsletter/confirm",
     "/withdrawal/status": "/withdrawal/status",
+    // The button "Back to my cart" of a reminder email (doc 35), token in
+    // the query. German too: `/de/cart/recover`, not under `/warenkorb`.
+    "/cart/recover": "/cart/recover",
     // The way back from Stripe and the links of the emails about a guest
     // order (doc 20) carry no language: one address in both.
     "/guest/orders/[orderNumber]": "/guest/orders/[orderNumber]",
