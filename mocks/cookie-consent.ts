@@ -75,6 +75,30 @@ export interface TrackedCart {
   customerId: string | null;
   /** The order the record followed at a guest checkout. */
   orderNumber: string | null;
+  /** Where the visit came from, as it was told first; `null`: never told. */
+  source: VisitSource | null;
+  /** The checkout page was opened with the cart. */
+  checkoutViewed: boolean;
+  /** How often the cart was priced with its key (`cartKey` of the preview). */
+  previews: number;
+}
+
+/** What the website says of where a visit came from (doc 34). */
+export interface VisitSource {
+  referrer?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+}
+
+/** What `POST /v1/store/cart/visit` left for a customer. */
+export interface CustomerVisit {
+  customerId: string;
+  /** Kept only with a cookie choice that allows analytics; the first counts. */
+  source: VisitSource | null;
+  checkoutViewed: boolean;
+  /** How often the call came. */
+  calls: number;
 }
 
 const fresh = () => ({
@@ -90,6 +114,7 @@ const fresh = () => ({
   tracking: true,
   decisions: new Map<string, Recorded[]>(),
   carts: new Map<string, TrackedCart>(),
+  visits: new Map<string, CustomerVisit>(),
 });
 
 let state = fresh();
@@ -257,10 +282,49 @@ export function optionalCartKey(value: unknown): string | null {
   return value === undefined ? null : cartKeyOf(value);
 }
 
+const VISIT_TEXTS = [
+  "referrer",
+  "utmSource",
+  "utmMedium",
+  "utmCampaign",
+] as const;
+
+/**
+ * The fields of a visit (doc 34): four optional texts and the optional
+ * `step`, which is `checkout` or nothing. Any other key is refused, as
+ * the API refuses it.
+ */
+function visitOf(value: Record<string, unknown>): {
+  source: VisitSource | null;
+  checkout: boolean;
+} {
+  const source: VisitSource = {};
+  for (const key of VISIT_TEXTS) {
+    const text = value[key];
+    if (text === undefined) continue;
+    if (typeof text !== "string") {
+      throw validationFailed(key, `${key} must be a string`);
+    }
+    source[key] = text.slice(0, key === "referrer" ? 300 : 200);
+  }
+  if (value.step !== undefined && value.step !== "checkout") {
+    throw validationFailed("step", "step must be one of: checkout");
+  }
+  return {
+    // Nothing said of the source: it stays unknown.
+    source: Object.keys(source).length > 0 ? source : null,
+    checkout: value.step === "checkout",
+  };
+}
+
 /** `POST /v1/store/cart/track`: the whole cart of a visitor who allows analytics. */
 export function trackCart(raw: unknown): { tracked: boolean } {
   if (!state.answering) away();
-  const body = objectBody(raw, ["cartKey", "consentId", "items"]);
+  const body = objectBody(raw, ["cartKey", "consentId", "items", "visit"]);
+  const visit =
+    body.visit === undefined
+      ? null
+      : visitOf(objectBody(body.visit, [...VISIT_TEXTS, "step"]));
   const cartKey = cartKeyOf(body.cartKey);
   if (typeof body.consentId !== "string" || !UUID.test(body.consentId)) {
     throw validationFailed("consentId", "consentId must be a UUID");
@@ -277,8 +341,56 @@ export function trackCart(raw: unknown): { tracked: boolean } {
     sends: (known?.sends ?? 0) + 1,
     customerId: known?.customerId ?? null,
     orderNumber: known?.orderNumber ?? null,
+    // Each is kept once: the first source counts.
+    source: known?.source ?? visit?.source ?? null,
+    checkoutViewed:
+      (known?.checkoutViewed ?? false) || visit?.checkout === true,
+    previews: known?.previews ?? 0,
   });
   return { tracked: true };
+}
+
+/**
+ * `cartKey` of `POST /v1/store/cart/preview` (doc 34, since 2026-12-27):
+ * noted on the record of the visitor's cart, when there is one. The
+ * answer of the preview is the same with and without it.
+ */
+export function notePreview(cartKey: string | null): void {
+  const cart = cartKey ? state.carts.get(cartKey) : undefined;
+  if (cart) cart.previews += 1;
+}
+
+/**
+ * `POST /v1/store/cart/visit`: what is known of the visit of a signed-in
+ * customer's cart. Where the visit came from is kept only when the cookie
+ * choice under `consentId` allows analytics; the step is noted either
+ * way. `recorded` false: the customer has no recorded cart (in the mock:
+ * nothing in the cart), or the module is switched off.
+ */
+export function recordCustomerVisit(
+  raw: unknown,
+  customerId: string,
+  hasCart: boolean,
+): { recorded: boolean } {
+  const body = objectBody(raw, [...VISIT_TEXTS, "step", "consentId"]);
+  const { source, checkout } = visitOf(body);
+  if (
+    body.consentId !== undefined &&
+    (typeof body.consentId !== "string" || !UUID.test(body.consentId))
+  ) {
+    throw validationFailed("consentId", "consentId must be a UUID");
+  }
+  if (!state.tracking || !hasCart) return { recorded: false };
+  const allowed =
+    typeof body.consentId === "string" && allowsAnalytics(body.consentId);
+  const known = state.visits.get(customerId);
+  state.visits.set(customerId, {
+    customerId,
+    source: known?.source ?? (allowed ? source : null),
+    checkoutViewed: (known?.checkoutViewed ?? false) || checkout,
+    calls: (known?.calls ?? 0) + 1,
+  });
+  return { recorded: true };
 }
 
 /** At a sign-in: the record of the visitor's cart becomes the customer's. */
@@ -354,10 +466,12 @@ export function consentRecords(): {
   version: number;
   decisions: Recorded[];
   carts: TrackedCart[];
+  visits: CustomerVisit[];
 } {
   return {
     version: state.version,
     decisions: [...state.decisions.values()].flat(),
     carts: [...state.carts.values()],
+    visits: [...state.visits.values()],
   };
 }

@@ -17,6 +17,7 @@ import type {
   CartItemInput,
   CartPreviewInput,
   CartTrackInput,
+  CartVisitInput,
   Category,
   CategoryDetail,
   CookieConsentInput,
@@ -311,7 +312,9 @@ export function createStoreApi(request: Requester) {
      * A visitor's cart priced; with `discountCode` the bill carries the
      * discount (20). For a code that is for some email addresses (9.6) the
      * guest's `email` travels with it and, once the address is confirmed,
-     * `discountEmailToken`; neither travels without a code.
+     * `discountEmailToken`; neither travels without a code. `cartKey` (34)
+     * travels only while the visitor allows analytics and changes nothing
+     * about the answer.
      */
     previewCart: (
       items: CartItemInput[],
@@ -319,17 +322,20 @@ export function createStoreApi(request: Requester) {
         discountCode?: string;
         email?: string;
         discountEmailToken?: string;
+        cartKey?: string;
       },
     ) => {
-      const { discountCode, email, discountEmailToken, ...rest } = o ?? {};
-      const body: CartPreviewInput = discountCode
-        ? {
-            items,
-            discountCode,
-            ...(email && { email }),
-            ...(email && discountEmailToken && { discountEmailToken }),
-          }
-        : { items };
+      const { discountCode, email, discountEmailToken, cartKey, ...rest } =
+        o ?? {};
+      const body: CartPreviewInput = {
+        items,
+        ...(discountCode && {
+          discountCode,
+          ...(email && { email }),
+          ...(email && discountEmailToken && { discountEmailToken }),
+        }),
+        ...(cartKey && { cartKey }),
+      };
       return request<Bill>("/v1/store/cart/preview", {
         ...rest,
         method: "POST",
@@ -359,6 +365,18 @@ export function createStoreApi(request: Requester) {
      */
     trackCart: (input: CartTrackInput, o?: CallOptions) =>
       request<{ tracked: boolean }>("/v1/store/cart/track", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
+    /**
+     * What is known of the visit of a signed-in customer's cart (34):
+     * where it came from, once, and `step: "checkout"` when the checkout
+     * page is opened. `{ recorded: false }`: the customer has no recorded
+     * cart. The answer is of no use to the shop.
+     */
+    recordCartVisit: (input: CartVisitInput, o?: CallOptions) =>
+      request<{ recorded: boolean }>("/v1/store/cart/visit", {
         ...o,
         method: "POST",
         body: input,

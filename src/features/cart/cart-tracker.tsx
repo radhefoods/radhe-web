@@ -12,6 +12,7 @@ import {
   saveCartKey,
 } from "@/lib/cart/cart-key";
 import { useCart } from "./cart";
+import { visitToShare } from "./cart-visit-share";
 
 /** How long after the last change of the cart it is sent (doc 34). */
 const SEND_AFTER_MS = 1000;
@@ -23,8 +24,9 @@ const SEND_AFTER_MS = 1000;
  * second after every change (a product added or removed, a quantity, the
  * cart emptied) the whole cart goes out with the key of the cart and the
  * id of the cookie choice. A cart that was filled before analytics were
- * allowed is sent once when they are. The cart of a signed-in customer is
- * recorded by the cart routes themselves.
+ * allowed is sent once when they are. With the cart goes where the visit
+ * came from (`visit`), while the browser keeps an entry of it. The cart of
+ * a signed-in customer is recorded by the cart routes themselves.
  *
  * The call is nothing the cart waits for: it starts after the cart has
  * changed on the screen, its answer is not read, and a failure is
@@ -53,13 +55,23 @@ export function CartTracker() {
     const next = cartToSend(items, record);
     if (!next) return;
     const timer = window.setTimeout(() => {
-      const key = record?.key ?? newCartKey();
+      // Read again: the checkout page may have made the key in between.
+      const known = loadCartKey();
+      const key = known?.key ?? newCartKey();
       if (!key) return;
       // The key is kept before the call, so that every later call names
       // the same cart; what was sent, once the API took it.
-      saveCartKey({ key, sent: record?.sent ?? null });
+      saveCartKey({ key, sent: known?.sent ?? null });
+      // Where the visit came from goes with the cart while there is an
+      // entry of it; the API keeps the first source it is told.
+      const visit = visitToShare();
       api
-        .trackCart({ cartKey: key, consentId, items: [...items] })
+        .trackCart({
+          cartKey: key,
+          consentId,
+          items: [...items],
+          ...(visit && { visit }),
+        })
         .then(() => {
           // Dropped in the meantime (a sign-in, an order, a refusal)?
           if (loadCartKey()?.key === key) {

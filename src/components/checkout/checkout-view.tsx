@@ -22,6 +22,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
 import { cartKeyToShare } from "@/features/cart/cart-key-share";
+import { useCheckoutOpened } from "@/features/cart/cart-visit";
 import { BoxShipping } from "@/components/cart/box-shipping";
 import { PaymentMarks } from "@/components/catalogue/payment-marks";
 import { usePaymentWays } from "@/features/payments/payment-ways";
@@ -375,6 +376,9 @@ export function CheckoutView({
   const cart = useCart();
   const isCustomer = session.status === "customer";
   const isGuest = session.status === "guest";
+  // The record of the cart learns that the checkout page was opened (doc
+  // 34): one silent call that nothing on this page waits for.
+  useCheckoutOpened(session.status);
 
   // The guest checkout (doc 20): chosen on this page, with its own email,
   // address and discount code; the cart is the browser's.
@@ -448,18 +452,18 @@ export function CheckoutView({
     queryFn: () =>
       isCustomer
         ? api.getCart()
-        : api.previewCart(
-            guestItems,
-            guestCode
-              ? {
-                  discountCode: guestCode,
-                  ...(withEmail && {
-                    email: pricedEmail || undefined,
-                    discountEmailToken: proofOf(pricedEmail),
-                  }),
-                }
-              : {},
-          ),
+        : api.previewCart(guestItems, {
+            ...(guestCode && {
+              discountCode: guestCode,
+              ...(withEmail && {
+                email: pricedEmail || undefined,
+                discountEmailToken: proofOf(pricedEmail),
+              }),
+            }),
+            // The key of the cart's record, while analytics are allowed
+            // (doc 34): the bill is the same with and without it.
+            cartKey: cartKeyToShare(),
+          }),
     enabled: ready && !guestCartEmpty,
     staleTime: 0,
     // A guest's code changes the key: the old bill stays until the new one is there.
@@ -852,7 +856,10 @@ export function CheckoutView({
   // A guest prices a code with the preview (doc 20): a bill whose code
   // does not apply is refused the way the account's cart would refuse it.
   async function applyGuestCode(code: string): Promise<Bill> {
-    let next = await api.previewCart(guestItems, { discountCode: code });
+    let next = await api.previewCart(guestItems, {
+      discountCode: code,
+      cartKey: cartKeyToShare(),
+    });
     // The API asks for the guest's address: the code is for some email
     // addresses, and is priced again with the address of the form as it
     // stands now, and its proof.
@@ -863,6 +870,7 @@ export function CheckoutView({
         discountCode: code,
         email: typedEmail,
         discountEmailToken: proofOf(typedEmail),
+        cartKey: cartKeyToShare(),
       });
     }
     const refused = refusedDiscount(next, locale);
@@ -876,7 +884,7 @@ export function CheckoutView({
   async function removeGuestCode(): Promise<Bill> {
     setGuestCode(null);
     setCodeWantsEmail(false);
-    return api.previewCart(guestItems);
+    return api.previewCart(guestItems, { cartKey: cartKeyToShare() });
   }
 
   /** The one button of the page; the legal wording is its label. */

@@ -22,6 +22,15 @@ async function recorded() {
       sends: number;
       customerId: string | null;
       orderNumber: string | null;
+      source: Record<string, string> | null;
+      checkoutViewed: boolean;
+      previews: number;
+    }[];
+    visits: {
+      customerId: string;
+      source: Record<string, string> | null;
+      checkoutViewed: boolean;
+      calls: number;
     }[];
   };
 }
@@ -254,6 +263,169 @@ describe("POST /v1/store/cart/track", () => {
     expect((await recorded()).carts[0].customerId).toBe(customer.id);
     // Without a key the merge is the merge of before.
     expect((await api.mergeCart(items)).lines).toHaveLength(1);
+  });
+});
+
+describe("the visit of a cart (doc 34, since 2026-12-27)", () => {
+  const SOURCE = {
+    referrer: "https://www.google.de",
+    utmSource: "newsletter",
+    utmMedium: "email",
+    utmCampaign: "diwali-2026",
+  };
+
+  it("keeps the first source a visitor's cart is told, and notes the checkout step", async () => {
+    const api = mock.guestApi();
+    const [variantId] = await someVariants(1);
+    const items = [{ variantId, quantity: 1 }];
+    const { consent } = await api.recordCookieConsent({ action: "accept_all" });
+    const send = (visit?: Parameters<typeof api.trackCart>[0]["visit"]) =>
+      api.trackCart({
+        cartKey: KEY,
+        consentId: consent.consentId,
+        items,
+        ...(visit && { visit }),
+      });
+    expect(await send(SOURCE)).toEqual({ tracked: true });
+    expect((await recorded()).carts[0]).toMatchObject({
+      source: SOURCE,
+      checkoutViewed: false,
+    });
+    // Told again, with another source and the step: the first one counts.
+    await send({ referrer: "", step: "checkout" });
+    expect((await recorded()).carts[0]).toMatchObject({
+      source: SOURCE,
+      checkoutViewed: true,
+      sends: 2,
+    });
+  });
+
+  it("leaves the source unknown when nothing is said of it, and takes an empty referrer", async () => {
+    const api = mock.guestApi();
+    const { consent } = await api.recordCookieConsent({ action: "accept_all" });
+    const body = { cartKey: KEY, consentId: consent.consentId, items: [] };
+    await api.trackCart({ ...body, visit: { step: "checkout" } });
+    expect((await recorded()).carts[0].source).toBeNull();
+    await api.trackCart({ ...body, visit: { referrer: "" } });
+    expect((await recorded()).carts[0].source).toEqual({ referrer: "" });
+  });
+
+  it("records no visit without a yes to analytics", async () => {
+    const api = mock.guestApi();
+    const { consent } = await api.recordCookieConsent({
+      action: "decline_all",
+    });
+    expect(
+      await api.trackCart({
+        cartKey: KEY,
+        consentId: consent.consentId,
+        items: [],
+        visit: { ...SOURCE, step: "checkout" },
+      }),
+    ).toEqual({ tracked: false });
+    expect((await recorded()).carts).toEqual([]);
+  });
+
+  it("refuses another step and a field it does not know", async () => {
+    const api = mock.guestApi();
+    const { consent } = await api.recordCookieConsent({ action: "accept_all" });
+    const body = { cartKey: KEY, consentId: consent.consentId, items: [] };
+    await expect(
+      api.trackCart({ ...body, visit: { step: "payment" as "checkout" } }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      api.trackCart({
+        ...body,
+        visit: { gclid: "abc" } as Parameters<typeof api.trackCart>[0]["visit"],
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("notes a preview with the key of the cart, and answers the same bill", async () => {
+    const api = mock.guestApi();
+    const [variantId] = await someVariants(1);
+    const items = [{ variantId, quantity: 2 }];
+    const { consent } = await api.recordCookieConsent({ action: "accept_all" });
+    const plain = await api.previewCart(items);
+    // A key without a record: the bill, and nothing else.
+    expect(await api.previewCart(items, { cartKey: KEY })).toEqual(plain);
+    expect((await recorded()).carts).toEqual([]);
+    await api.trackCart({ cartKey: KEY, consentId: consent.consentId, items });
+    expect(await api.previewCart(items, { cartKey: KEY })).toEqual(plain);
+    expect((await recorded()).carts[0].previews).toBe(1);
+    await expect(
+      api.previewCart(items, { cartKey: "mine" }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("wants a sign-in for the customer's call", async () => {
+    await expect(
+      mock.guestApi().recordCartVisit({ step: "checkout" }),
+    ).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("answers recorded false while the customer has no cart", async () => {
+    const { api } = await mock.signIn("visit-empty@example.com");
+    expect(await api.recordCartVisit({ step: "checkout" })).toEqual({
+      recorded: false,
+    });
+    expect((await recorded()).visits).toEqual([]);
+  });
+
+  it("keeps a customer's source only with a choice that allows analytics; the step either way", async () => {
+    const [variantId] = await someVariants(1);
+    const { api, customer } = await mock.signIn("visit@example.com");
+    await api.setCartItem(variantId, 1);
+    const declined = await api.recordCookieConsent({ action: "decline_all" });
+    // Without an id, and with a choice that refuses: no source.
+    expect(await api.recordCartVisit({ ...SOURCE })).toEqual({
+      recorded: true,
+    });
+    await api.recordCartVisit({
+      ...SOURCE,
+      consentId: declined.consent.consentId,
+    });
+    expect((await recorded()).visits).toEqual([
+      {
+        customerId: customer.id,
+        source: null,
+        checkoutViewed: false,
+        calls: 2,
+      },
+    ]);
+    // The step needs no yes.
+    await api.recordCartVisit({ step: "checkout" });
+    expect((await recorded()).visits[0]).toMatchObject({
+      source: null,
+      checkoutViewed: true,
+    });
+    const allowed = await api.recordCookieConsent({
+      consentId: declined.consent.consentId,
+      action: "accept_all",
+    });
+    await api.recordCartVisit({
+      ...SOURCE,
+      consentId: allowed.consent.consentId,
+    });
+    await api.recordCartVisit({
+      referrer: "",
+      consentId: allowed.consent.consentId,
+    });
+    expect((await recorded()).visits[0]).toMatchObject({
+      source: SOURCE,
+      checkoutViewed: true,
+      calls: 5,
+    });
+  });
+
+  it("refuses another step of a customer, and an id that is none", async () => {
+    const { api } = await mock.signIn("visit-bad@example.com");
+    await expect(
+      api.recordCartVisit({ step: "paid" as "checkout" }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      api.recordCartVisit({ consentId: "mine" }),
+    ).rejects.toMatchObject({ status: 400 });
   });
 });
 

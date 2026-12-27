@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api/browser";
 import type { Bill, CartItemInput } from "@/lib/api/types";
 import { cartQueryKey, useCart } from "./cart";
+import { cartKeyToShare } from "./cart-key-share";
 
 /** How long changes are collected before the API is asked for prices. */
 const PREVIEW_DELAY_MS = 350;
@@ -49,7 +50,10 @@ export function useBill({ enabled = true } = {}): BillState {
 
   const preview = useQuery({
     queryKey: ["bill", "guest", locale, guestItems],
-    queryFn: () => api.previewCart([...guestItems]),
+    // With the key of the cart's record while analytics are allowed (doc
+    // 34): a sold-out pack size is noted there. The bill is the same.
+    queryFn: () =>
+      api.previewCart([...guestItems], { cartKey: cartKeyToShare() }),
     enabled: enabled && cart.ready && isGuest && guestItems.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 30_000,

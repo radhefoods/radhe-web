@@ -202,6 +202,7 @@ From there on: [payments.md](payments.md).
 | A guest | `POST /v1/store/cart/preview` with the browser's cart and the code, `GET /v1/store/legal` | Asked again when the cart or the code changes |
 | An address is saved | `POST /v1/store/me/addresses` or `PATCH /v1/store/me/addresses/{id}` | The answered list replaces the cached one |
 | "Buy now" | `POST /v1/store/checkout` or `POST /v1/store/guest/checkout` | With `Idempotency-Key` |
+| The page opens with a cart (since 2026-12-27) | A customer: `POST /v1/store/cart/visit` with `{ step: "checkout" }`. A visitor who allows analytics: `POST /v1/store/cart/track` with the unchanged cart and `visit.step: "checkout"` | Once per opening of the page, after the page did its work; the answer is not read and nothing waits for it ([what the shop says of the visit](cookie-consent.md#what-the-shop-says-of-the-visit)). A visitor's preview carries `cartKey` while analytics are allowed |
 
 ## The guest order page
 

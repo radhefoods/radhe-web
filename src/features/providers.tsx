@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { CartProvider } from "@/features/cart/cart";
 import { CartTracker } from "@/features/cart/cart-tracker";
+import { VisitSourceKeeper } from "@/features/cart/cart-visit";
 import { ConsentProvider } from "@/features/consent/consent-provider";
 import { WishlistProvider } from "@/features/wishlist/wishlist";
 import {
@@ -64,6 +65,8 @@ export function Providers({
         <CartProvider>
           {/* The cart of a visitor who allows analytics (doc 34). */}
           <CartTracker />
+          {/* Where the visit came from, only with a yes to analytics. */}
+          <VisitSourceKeeper />
           <WishlistProvider>{children}</WishlistProvider>
         </CartProvider>
       </ConsentProvider>

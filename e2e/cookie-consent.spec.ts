@@ -39,6 +39,15 @@ interface Recorded {
     sends: number;
     customerId: string | null;
     orderNumber: string | null;
+    source: Record<string, string> | null;
+    checkoutViewed: boolean;
+    previews: number;
+  }[];
+  visits: {
+    customerId: string;
+    source: Record<string, string> | null;
+    checkoutViewed: boolean;
+    calls: number;
   }[];
 }
 
@@ -75,6 +84,38 @@ const cartKey = (page: Page) =>
         sent: string | null;
       } | null,
   );
+
+/** The entry of where the visit came from (session storage), or `null`. */
+const visitEntry = (page: Page) =>
+  page.evaluate(
+    () =>
+      JSON.parse(sessionStorage.getItem("rf.visit.v1") ?? "null") as Record<
+        string,
+        unknown
+      > | null,
+  );
+
+/** A first page as a newsletter link opens it, coming from a search page. */
+const TAGGED =
+  "/en?utm_source=newsletter&utm_medium=email&utm_campaign=diwali-2026&gclid=abc123";
+const CAME_FROM = "https://www.google.de/search?q=chakki+atta";
+const SOURCE = {
+  referrer: "https://www.google.de",
+  utmSource: "newsletter",
+  utmMedium: "email",
+  utmCampaign: "diwali-2026",
+};
+
+/** Every body the browser sends to the cart calls of the API, from now on. */
+function cartBodies(page: Page): string[] {
+  const bodies: string[] = [];
+  page.on("request", (sent) => {
+    if (sent.method() === "POST" && sent.url().includes("/v1/store/cart/")) {
+      bodies.push(sent.postData() ?? "");
+    }
+  });
+  return bodies;
+}
 
 async function addAtta(page: Page) {
   await page.goto("/en/products?q=chakki");
@@ -278,6 +319,150 @@ test("a guest order takes the recorded cart with it", async ({
   await expect(page.getByText("Thank you, your order is paid")).toBeVisible();
   // The cart did its work, and its key went with it.
   await expect.poll(() => cartKey(page)).toBeNull();
+});
+
+test("where a visit came from is kept with a yes to analytics, goes with the cart, and is deleted when the yes is taken back", async ({
+  page,
+  request,
+}) => {
+  const bodies = cartBodies(page);
+  await page.goto(TAGGED, { referer: CAME_FROM });
+  // Not decided: nothing is kept.
+  await expect(banner(page)).toBeVisible();
+  expect(await visitEntry(page)).toBeNull();
+  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  // The origin and the three tags: no path, no search term, no click id.
+  await expect.poll(() => visitEntry(page)).toEqual(SOURCE);
+
+  // A later page never overwrites the first values.
+  await addAtta(page);
+  expect(await visitEntry(page)).toEqual(SOURCE);
+  await expect.poll(async () => (await recorded(request)).carts.length).toBe(1);
+  expect((await recorded(request)).carts[0]).toMatchObject({
+    source: SOURCE,
+    checkoutViewed: false,
+  });
+
+  // The cart page prices the cart with the key of its record.
+  await page.goto("/en/cart");
+  await expect
+    .poll(async () => (await recorded(request)).carts[0].previews)
+    .toBeGreaterThan(0);
+
+  // The checkout page says once that it was opened, with the unchanged cart.
+  await page.goto("/en/checkout");
+  await expect
+    .poll(async () => (await recorded(request)).carts[0].checkoutViewed)
+    .toBe(true);
+  expect((await recorded(request)).carts[0].items).toHaveLength(1);
+  expect(
+    bodies.filter((body) => body.includes('"step":"checkout"')),
+  ).toHaveLength(1);
+  // Nothing but the origin and the tags ever left the browser.
+  for (const body of bodies) {
+    expect(body).not.toContain("gclid");
+    expect(body).not.toContain("abc123");
+    expect(body).not.toContain("chakki+atta");
+    expect(body).not.toContain("/search");
+  }
+
+  // Taken back: the entry is deleted at once.
+  await page.goto("/en/faq");
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await settings(page).getByRole("button", { name: "Decline all" }).click();
+  await expect.poll(() => visitEntry(page)).toBeNull();
+});
+
+test("without a yes to analytics nothing of the visit is kept or sent", async ({
+  page,
+  request,
+}) => {
+  const bodies = cartBodies(page);
+  await page.goto(TAGGED, { referer: CAME_FROM });
+  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  await expect(banner(page)).toHaveCount(0);
+  await addAtta(page);
+  await page.goto("/en/cart");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/en/checkout");
+  await expect(
+    page.getByRole("button", { name: "Continue as guest" }),
+  ).toBeVisible();
+  await page.waitForTimeout(1500);
+
+  expect(await visitEntry(page)).toBeNull();
+  expect(
+    await page.evaluate(() => Object.keys(window.sessionStorage)),
+  ).not.toContain("rf.visit.v1");
+  expect(await cartKey(page)).toBeNull();
+  // The cart was priced, and that is all the API heard of it.
+  expect(bodies.length).toBeGreaterThan(0);
+  for (const body of bodies) {
+    expect(body).not.toContain("referrer");
+    expect(body).not.toContain("utm");
+    expect(body).not.toContain("visit");
+    expect(body).not.toContain("cartKey");
+    expect(body).not.toContain("step");
+  }
+  expect((await recorded(request)).carts).toEqual([]);
+});
+
+test("a yes that is given later in the visit begins with the page that is open", async ({
+  page,
+}) => {
+  await page.goto(TAGGED, { referer: CAME_FROM });
+  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  // Another page of the shop, loaded anew: it came from the shop itself.
+  await page.goto("/en/faq", { referer: "http://localhost:3001/en" });
+  expect(await visitEntry(page)).toBeNull();
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await settings(page).getByRole("button", { name: "Accept all" }).click();
+  await expect.poll(() => visitEntry(page)).toEqual({ referrer: "" });
+});
+
+test("a signed-in customer's visit: the source once after the first product, the checkout step with or without a yes", async ({
+  page,
+  request,
+}) => {
+  const bodies = cartBodies(page);
+  await createAccount(page.request, {
+    email: `visit-${Date.now()}@example.com`,
+  });
+  await page.goto(TAGGED, { referer: CAME_FROM });
+  await page.evaluate(() => window.localStorage.setItem("rf.session.v1", "1"));
+  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await expect.poll(() => visitEntry(page)).toEqual(SOURCE);
+
+  // The first product: the source is said once, with the consent ID.
+  await page.goto("/en/products?q=chakki");
+  await page
+    .getByRole("button", { name: "Add to cart: Chakki Atta (5kg)" })
+    .click();
+  await expect
+    .poll(async () => (await recorded(request)).visits[0]?.source)
+    .toEqual(SOURCE);
+  await expect.poll(() => visitEntry(page)).toMatchObject({ told: true });
+  // A second change of the cart says nothing again.
+  await page
+    .getByRole("group", { name: "Quantity of Chakki Atta (5kg)" })
+    .getByRole("button", { name: "One more" })
+    .click();
+  await page.waitForTimeout(1500);
+  expect((await recorded(request)).visits[0].calls).toBe(1);
+  // Nothing is sent to the record of visitors' carts for a customer.
+  expect((await recorded(request)).carts).toEqual([]);
+
+  // Analytics taken back: the entry goes, and the checkout step is still
+  // said, without a source.
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await settings(page).getByRole("button", { name: "Decline all" }).click();
+  await expect.poll(() => visitEntry(page)).toBeNull();
+  await page.goto("/en/checkout");
+  await expect
+    .poll(async () => (await recorded(request)).visits[0].checkoutViewed)
+    .toBe(true);
+  const steps = bodies.filter((body) => body.includes('"step":"checkout"'));
+  expect(steps).toEqual(['{"step":"checkout"}']);
 });
 
 test("a new version of the settings asks again", async ({ page, request }) => {

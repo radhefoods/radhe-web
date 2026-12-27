@@ -11,7 +11,7 @@ The cart collects the pack sizes a customer wants to order, lets them change the
 | **API** | [Cart](../api/endpoints.md#cart) |
 | **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider` |
 | **Texts** | `cart`, `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart) |
-| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/lib/cart/cart-key.test.ts`, `src/features/cart/shipping.test.ts`. No test opens the panel of the header's cart |
+| **Tests** | `e2e/checkout.spec.ts` ("the cart"), `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `src/features/cart/shipping.test.ts`. No test opens the panel of the header's cart |
 | **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 8 |
 
 The rules of the cart and of the bill (storage, limits, how changes are sent, every row of the totals, line issues) are in [business-logic/cart-and-bill.md](../business-logic/cart-and-bill.md). This document says what the customer sees.
@@ -151,6 +151,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | `src/features/cart/use-bill.ts` | `useBill`: the bill, `loading`, `updating` |
 | `src/components/cart/discount-tag.tsx` | The pill of a discount code on a line |
 | `src/features/cart/cart-tracker.tsx`, `src/lib/cart/cart-key.ts` | The record of a visitor's cart while analytics are allowed ([cookie consent](cookie-consent.md#the-record-of-a-visitors-cart)) |
+| `src/features/cart/cart-visit.tsx`, `src/features/cart/cart-visit-share.ts`, `src/lib/cart/visit-source.ts` | What the shop says of the visit of a cart: where it came from (only with a yes to analytics) and that the checkout page was opened ([cookie consent](cookie-consent.md#what-the-shop-says-of-the-visit)) |
 | `src/features/cart/shipping.ts` | The case of a bill priced by the box and the length of the meter towards the next free box |
 | `src/features/cart/leaf-burst.ts` | The leaves that burst from an add button, and the bob of the cart icon ([Product card](product-card.md)) |
 | `src/lib/cart/guest-cart.ts` | The visitor's cart in `localStorage` |

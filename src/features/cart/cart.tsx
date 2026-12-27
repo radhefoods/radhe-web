@@ -27,6 +27,7 @@ import {
   totalUnits,
 } from "@/lib/cart/guest-cart";
 import { cartKeyToShare } from "./cart-key-share";
+import { tellCustomerVisit } from "./cart-visit-share";
 
 // The cart, wherever it lives. A visitor's cart is a list of pack sizes
 // (`variantId`) and quantities in the browser; a signed-in customer's cart
@@ -164,6 +165,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearGuestCart();
         forgetCartKey();
         window.dispatchEvent(new Event(GUEST_EVENT));
+        // Products went into the customer's cart: where the visit came
+        // from is said once (doc 34), after the cart did its work.
+        tellCustomerVisit();
       })
       .catch((error: unknown) => {
         // The visitor's cart stays in the browser and is tried again at the
@@ -197,6 +201,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
             // this answer and must not arrive after it.
             await client.cancelQueries({ queryKey: cartQueryKey(locale) });
             client.setQueryData(cartQueryKey(locale), bill);
+            // The first product of this visit is in the cart: where the
+            // visit came from is said once (doc 34). Nothing waits for it.
+            if (quantity > 0) tellCustomerVisit();
           })
           .catch((error: unknown) => {
             if (isApiError(error)) setProblem(error);

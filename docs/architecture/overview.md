@@ -69,7 +69,7 @@ Versions are those of `package.json`.
 | Folder | Holds |
 | --- | --- |
 | `src/features/session` | Who is signed in: `useSession`, the hint, the session's query key; signing out (`useSignOut`) |
-| `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the boxes of a bill, the record of a visitor's cart (`cart-tracker.tsx`), the leaves of the add button (`leaf-burst.ts`) |
+| `src/features/cart` | `CartProvider`, `useCart`, `useBill`, the boxes of a bill, the record of a visitor's cart (`cart-tracker.tsx`), what is said of its visit (`cart-visit.tsx`, `cart-visit-share.ts`), the leaves of the add button (`leaf-burst.ts`) |
 | `src/features/consent` | `ConsentProvider`, `useConsent`, the rules of the cookie choice, the choice in the browser, the banner's settings on the server |
 | `src/features/wishlist` | `WishlistProvider`, `useWishlist`, the named lists of a customer |
 | `src/features/stock-alerts` | "Notify me": `StockAlertsProvider`, `useNotifyMe`, what a refusal of the API means |

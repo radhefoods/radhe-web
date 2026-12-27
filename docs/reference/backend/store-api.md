@@ -2748,9 +2748,39 @@ Public, 60 calls a minute per IP address. Send the whole cart after every change
 
 `200 { "tracked": true }`, or `{ "tracked": false }` when nothing was recorded: the choice under `consentId` does not allow analytics (or is old, or unknown), or the module is switched off. Ignore the answer; never let this call hold up the cart.
 
+**Since 2026-12-27: the visit.** The kind of device, system and browser is read from the request (nothing to send), the language from `?locale=` or `Accept-Language`. The call takes one more optional field:
+
+```json
+{
+  "cartKey": "5e0c2a0e-4b6b-4c53-9b0a-7d2f6a1c9e10",
+  "consentId": "0b7c1c0e-6f5a-4f0e-9d58-1f6d0f0f4a11",
+  "items": [ { "variantId": "66f7…", "quantity": 2 } ],
+  "visit": { "referrer": "https://www.google.de/", "utmSource": "newsletter", "utmMedium": "email", "utmCampaign": "diwali-2026", "step": "checkout" }
+}
+```
+
+| Field of `visit` | Type | Required | Validation |
+| --- | --- | --- | --- |
+| `referrer` | string | no | The page the visitor came to the shop from, as `document.referrer` named it on the first page of the visit; its origin is enough. An empty text when there was none. Left out: the source stays unknown. Cut at 300 characters; only its kind is kept |
+| `utmSource`, `utmMedium`, `utmCampaign` | string | no | The `utm_…` tags of the address the visit began with. Cut at 200 characters and cleaned |
+| `step` | string | no | Only `checkout`: the checkout page was opened. Send the unchanged cart with it |
+
+### `POST /v1/store/cart/visit`
+
+Since 2026-12-27, for a **signed-in customer**, 30 calls a minute. Send it once after the first product went into the cart, and with `step` when the checkout page is opened.
+
+```json
+{ "referrer": "https://www.google.de/", "utmSource": "newsletter", "utmMedium": "email", "utmCampaign": "diwali-2026", "step": "checkout", "consentId": "0b7c1c0e-6f5a-4f0e-9d58-1f6d0f0f4a11" }
+```
+
+The fields of `visit` above, all optional, and `consentId` (UUID, optional): where the visit came from is kept **only** when the cookie choice under it allows analytics; the step is noted either way. Each is kept once: the first counts. `200 { "recorded": true }`, or `{ "recorded": false }` when the customer has no recorded cart or the module is off. `401` without a sign-in, `400 VALIDATION_FAILED` for another `step`. Ignore the answer.
+
+**Remembering the visit needs the yes to analytics.** Keep the referrer and the tags of the first page (in session storage) only while the cookie choice allows `analytics`, and send them only then.
+
 ### `cartKey` on two existing calls
 
 - `POST /v1/store/cart/merge` (section 8) takes `cartKey?`: at a sign-in, the record of the visitor's cart becomes the customer's.
 - `POST /v1/store/guest/checkout` (section 20) takes `cartKey?`: the record follows the cart to its order.
+- `POST /v1/store/cart/preview` (section 8) takes `cartKey?` since 2026-12-27: the discount code that was tried and a sold-out pack size are noted on the visitor's record, when there is one. Send it only while the visitor allows analytics.
 
-Both are optional and change nothing else about the calls.
+All are optional and change nothing else about the calls.

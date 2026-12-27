@@ -2,6 +2,23 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## What the shop says of the visit of a cart (2026-12-27, evening)
+
+The brief of the backend (`docs/integration/prompts/retail-website-cart-insights.md` of the API's repository): "Nothing a customer sees changes with this brief: it adds a few silent calls", with the rules "Change only `radhe-web`. No call or field may be invented" and "Do not change the cart, the checkout, the payment or the cookie banner beyond the entry above". The API refuses a field it does not know (`400`), so a preview with `cartKey` against an older API would have cost a visitor the bill: the live API was read first (`GET` of its published description: `POST /v1/store/cart/visit` is there, `visit` on the track call and `cartKey` on the preview). What was built is in [cookie consent](../features/cookie-consent.md#what-the-shop-says-of-the-visit).
+
+| Decision | Reason |
+| --- | --- |
+| The entry (`rf.visit.v1`, session storage) is made only while `allowed.analytics` is true and deleted whenever it is not: not decided, refused, taken back, the banner switched off | "Without that yes, keep nothing." Stricter than the key of the cart, which waits for the settings to be known before it goes |
+| `referrer` is `new URL(document.referrer).origin`, as the brief writes it. A referrer without an origin of its own (an app: `android-app://…`) counts as none | The brief names the origin and forbids the full address. **Not confirmed by the owner:** a visit out of a mail app therefore counts as "direct" unless its link carries `utm_…` tags |
+| That the source was said for a customer's cart is noted inside the entry (`told`), not in a key of its own | The note may exist only with the yes, and it does: without the entry there is nothing to say and nothing to note |
+| A customer's source is said after the first cart answer of the visit with a quantity above 0, and after the hand-over of the visitor's cart at a sign-in | "Once after the first product went into the cart of this visit (the answer of the cart call is there)". The hand-over puts products into the customer's cart too, and the API keeps the first source it is told |
+| No `consentId` yet (the choice is on its way to the API): a customer's source waits for the next product; it is not sent without the id | The API keeps a source only under a choice that allows analytics |
+| The checkout step is said once per opening of the page and per role: a visitor who signs in on the page is said once more as the customer | When the customer already had an open record, the API deletes the visitor's record at the hand-over, and the step would be lost |
+| A yes given later in the visit reads `document.referrer` and the address of the page that is open at that moment | "Start then (with the page that is open: an empty referrer is fine)". After a move inside the shop without a full load the browser still names the page the visit came from; after a full load it names the shop, which gives an empty text |
+| `CartTracker` reads the key of the cart again at the moment it sends | The checkout step can make the key in between; two keys for one cart would make two records |
+| The cookie page (`content/legal/cookies.*.md`) was not changed | It is a legal text and the owner's ("Do not modify any existing legal content"); the cookie settings of the shop list the API's kinds, not single entries. The row to add is in the report to the owner and in [legal pages](../features/legal-pages.md) |
+| No browser test was run | 0.8 GB of free memory. The tests are written in `e2e/cookie-consent.spec.ts`; the check by hand the brief asks for (no entry and no `referrer` while analytics is declined) is one of them and was not done in a browser |
+
 ## Marketing consent, confirmation by email, withdrawal from the contract, legal versions, Notify Me, accessibility (2026-12-27)
 
 The brief of the backend (`docs/integration/prompts/retail-website-compliance-2026-12-26.md` of the API's repository), six parts, with the rules "Change only `radhe-web`. No call, field or status may be invented" and "Release together with the API that carries these changes". The API was live with them on 2026-12-27 (read with `GET` only: the settings carry `marketingConsent`, the status route of a withdrawal exists, `GET /v1/store/legal/terms?version=1` answers `isCurrent`). The backend's documents are in `docs/reference/backend/` (`newsletter.md`, `withdrawals.md`, `legal-pages.md`, `stock-alerts.md`, `accessibility.md`, the changed sections of `store-api.md`).

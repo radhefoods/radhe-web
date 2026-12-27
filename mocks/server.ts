@@ -197,8 +197,10 @@ import {
   controlCookieConsent,
   cookieConsentView,
   linkCartToCustomer,
+  notePreview,
   optionalCartKey,
   recordCookieConsent,
+  recordCustomerVisit,
   resetCookieConsent,
   trackCart,
 } from "./cookie-consent.ts";
@@ -1364,8 +1366,12 @@ route("POST", "/v1/store/cart/preview", (ctx) => {
     "discountCode",
     "email",
     "discountEmailToken",
+    "cartKey",
   ]);
   const items = cartItems(body.items, 1);
+  // The key of the visitor's recorded cart (doc 34): noted, and nothing
+  // about the answer changes.
+  notePreview(optionalCartKey(body.cartKey));
   // For a code that is for some email addresses (9.6): the guest's
   // address, and the proof that it was confirmed.
   const email = body.email === undefined ? undefined : emailOf(body.email);
@@ -1422,6 +1428,15 @@ route("POST", "/v1/store/cart/merge", (ctx) => {
 // The cart of a visitor who allows analytics (doc 34). Never an error of
 // the cart: `{ tracked: false }` when nothing was recorded.
 route("POST", "/v1/store/cart/track", (ctx) => ({ body: trackCart(ctx.body) }));
+
+// What is known of the visit of a signed-in customer's cart (doc 34, since
+// 2026-12-27): where it came from, and that the checkout page was opened.
+route("POST", "/v1/store/cart/visit", (ctx) => {
+  const customer = requireCustomer(ctx);
+  return {
+    body: recordCustomerVisit(ctx.body, customer.id, customer.cart.length > 0),
+  };
+});
 
 function variantIdParam(ctx: Context): string {
   if (!OBJECT_ID.test(ctx.params.variantId)) {

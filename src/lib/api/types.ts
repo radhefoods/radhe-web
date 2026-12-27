@@ -1127,6 +1127,12 @@ export interface CartPreviewInput {
   email?: string;
   /** The proof that `email` was confirmed (`DiscountEmailConfirmed`). */
   discountEmailToken?: string;
+  /**
+   * The key of the visitor's recorded cart (34), only while analytics are
+   * allowed: a code that was tried and a sold-out pack size are noted on
+   * the record. The answer is the same with and without it.
+   */
+  cartKey?: string;
 }
 
 // --- 9 Orders and checkout --------------------------------------------------
@@ -2481,4 +2487,27 @@ export interface CartTrackInput {
   consentId: string;
   /** Empty when the cart was emptied. */
   items: CartItemInput[];
+  /** Where the visit came from and the step it reached; since 2026-12-27. */
+  visit?: CartVisitFields;
+}
+
+/**
+ * What the shop knows of the visit a cart belongs to (34). The source is
+ * sent only while the cookie choice allows analytics.
+ */
+export interface CartVisitFields {
+  /** The origin of the page the visitor came from; "" when there was none. */
+  referrer?: string;
+  /** The `utm_…` tags of the address the visit began with. */
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  /** The checkout page was opened with the cart. */
+  step?: "checkout";
+}
+
+/** Body of `POST /v1/store/cart/visit`: the visit of a customer's cart. */
+export interface CartVisitInput extends CartVisitFields {
+  /** The id of the cookie choice: the source is kept only when it allows analytics. */
+  consentId?: string;
 }
