@@ -104,6 +104,12 @@ export const routing = defineRouting({
     // The button "Back to my cart" of a reminder email (doc 35), token in
     // the query. German too: `/de/cart/recover`, not under `/warenkorb`.
     "/cart/recover": "/cart/recover",
+    // Where Stripe sends the customer after the payment (store-api.md 37):
+    // `/<language>/checkout/complete?checkout=…&token=…`, the same path in
+    // both languages (German too: not under `/kasse`). `/checkout` itself
+    // and `/kasse` only lead to the cart since the order moved to Stripe's
+    // page.
+    "/checkout/complete": "/checkout/complete",
     // The way back from Stripe and the links of the emails about a guest
     // order (doc 20) carry no language: one address in both.
     "/guest/orders/[orderNumber]": "/guest/orders/[orderNumber]",

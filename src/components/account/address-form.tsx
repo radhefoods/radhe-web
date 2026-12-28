@@ -47,20 +47,17 @@ export interface AddressFormHandle {
  * The form of a delivery address. It checks what the API checks before
  * sending, and shows what the API still refuses next to the field it names.
  *
- * Three uses. `saved` (the address book of an account, and a customer at
- * the checkout): the address gets a label, may become the standard one,
- * and is stored with "Save address". `order` (a guest at the checkout,
- * owner, 2026-11-17): the address goes with the one order and nowhere
- * else, so there is no label, no standard and nothing to save; the page
- * asks the form for its values when the order is placed (`handle`).
- * `billing` (who the invoice of an order is made out to, doc 32): as
- * `order`, without the phone number, which the API refuses there; the
- * company shows from the start, an invoice being what a company is named
- * for, and the browser is told that the fields are a billing address.
- *
- * `look="float"` is the checkout's: the labels rest inside the fields,
- * the company hides behind a link until it is wanted, and the country is
- * not a field (the page says where the shop delivers).
+ * One use today, `saved` (the address book of an account): the address
+ * gets a label, may become the standard one, and is stored with "Save
+ * address". The form stood on the checkout page too, until the order
+ * moved to Stripe's page (store-api.md 37, 2026-12-28), which asks for
+ * the addresses itself. The two modes of that page are still here and
+ * used by nothing: `order` (an address that goes with one order alone:
+ * no label, no standard, nothing to save; the page asks the form for its
+ * values through `handle`) and `billing` (as `order`, without the phone
+ * number; the company shows from the start, and the browser is told that
+ * the fields are a billing address), with `look="float"` (the labels rest
+ * inside the fields, the company hides behind a link, no country field).
  */
 export function AddressForm({
   idPrefix,

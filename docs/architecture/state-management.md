@@ -43,10 +43,10 @@ Both the cart and the wishlist read `localStorage` through `useSyncExternalStore
 | Piece | Behaviour |
 | --- | --- |
 | `useSession()` | Answers `loading`, `guest` or `customer` with the customer. Without the hint it answers `guest` at once and asks nothing: a visitor who never signed in costs no failing request |
-| `useSession({ force: true })` | Asks the API even without the hint: the account (`AccountShell`) and the checkout |
+| `useSession({ force: true })` | Asks the API even without the hint: the account (`AccountShell`) |
 | `customerFresh(client)` | Asks `GET /v1/store/me` afresh, whatever the cache holds, and so renews a session that has run out; without the hint it asks nothing. Used before the calls of the [AI chatbot](../features/chatbot.md#rules), whose routes take an expired session for a visitor instead of refusing it |
 | The hint `rf.session.v1` | Set when `GET /v1/store/me` answers a customer or a sign-in succeeds; removed when the API answers `AUTH_TOKEN_INVALID` or `CUSTOMER_NOT_FOUND`, when the refresh is refused, at sign-out and when the account is deleted |
-| `error` | The API could not be asked. The status is then `guest` with an error, and the account and the checkout offer "try again" instead of treating the visitor as signed out |
+| `error` | The API could not be asked. The status is then `guest` with an error, and the account offers "try again" instead of treating the visitor as signed out |
 | `useSessionActions().signedIn(customer)` | After sign-in, sign-up and a saved profile: stores the customer in the cache and sets the hint. When the customer is another one than the one in memory, the rest of the cache is dropped first |
 | The session ends (`session.onSessionEnded`) | `Providers` removes the hint, sets the session to `null` and drops everything else in the cache |
 | Sign-out, account deleted | The home page is loaded afresh with `window.location.assign`, which empties the memory |
@@ -73,9 +73,8 @@ A key carries the language where the answer holds translated text.
 | Key | Answer | Stale after | Defined in |
 | --- | --- | --- | --- |
 | `["session"]` | The signed-in customer or `null`. The newsletter band of the footer reads what is kept here at a press of "Subscribe", without asking the API, to choose its call (the one of the account for the address of the account). Read again after a newsletter sign-up in the footer, which can switch the news of the account on | 5 min | `src/features/session/session.ts`, `src/components/shell/newsletter-band.tsx` |
-| `["cart", locale]` | A customer's cart as a bill | 30 s; at once on the checkout | `src/features/cart/cart.tsx` |
-| `["bill", "guest", locale, items]` | The bill of a visitor's cart (`POST /v1/store/cart/preview`), asked 350 ms after the last change | 30 s | `src/features/cart/use-bill.ts` |
-| `["cart", "preview", locale, items, code]` | The same for the guest checkout, with its discount code | At once | `src/components/checkout/checkout-view.tsx` |
+| `["cart", locale]` | A customer's cart as a bill | 30 s | `src/features/cart/cart.tsx` |
+| `["bill", "guest", locale, items, code, email, proven]` | The bill of a visitor's cart (`POST /v1/store/cart/preview`), asked 350 ms after the last change, with the discount code the cart keeps | 30 s | `src/features/cart/use-bill.ts` |
 | `["wishlist", locale]` | A customer's default list | 30 s | `src/features/wishlist/wishlist.tsx` |
 | `["wishlist", "preview", locale, entries]` | A visitor's list with its products (`POST /v1/store/wishlist/preview`) | 30 s | `src/features/wishlist/wishlist.tsx` |
 | `["wishlists"]`, `["wishlist", "named", id, locale]` | A customer's lists; one named list | 30 s | `src/features/wishlist/wishlists.ts` |
@@ -93,7 +92,6 @@ A key carries the language where the answer holds translated text.
 | `["issues", locale]`, `["issue", NUMBER, locale]`, `["order-issues", NUMBER, locale]` | Problem reports: all, one, those of an order | At once (those of an order: 30 s on the order page) | `src/features/issues/issues.ts` |
 | `["addresses"]` | The address book | 30 s | `src/features/orders/orders.ts` |
 | `["invoices"]` | The invoices, page by page | At once | `src/features/orders/orders.ts` |
-| `["legal", locale]` | The published legal texts with their versions, for the consent | At once | `src/components/checkout/checkout-view.tsx` |
 | `["product-ordering", productId, locale]` | A product once more: stock and pictures of the product page | 30 s | `src/components/catalogue/product-purchase.tsx` |
 | `["search-suggest", locale, q, limit, terms, categories, brands]` | The answer of the search for the words typed: terms, categories, brands, products | 60 s, no retry; the answer of before stays while the next is on its way | `src/components/shell/search-form.tsx` |
 | `["search-recommended", locale]`, `["search-popular", locale]` | The suggestions of an empty search field | 5 min, no retry | `src/components/shell/search-form.tsx` |
@@ -105,7 +103,8 @@ A key carries the language where the answer holds translated text.
 | Change | In the cache |
 | --- | --- |
 | A quantity in a customer's cart | Shown at once from a pending map; the answer (the whole bill) replaces `["cart", locale]` after reads on their way are cancelled; a failure invalidates the key |
-| A discount code or coins on the checkout | The answered bill replaces `["cart", locale]`; a guest's code is part of the preview's key, so the bill is asked for again |
+| A discount code or coins in the cart | The answered bill replaces `["cart", locale]` (`replace` of `useBill`); a visitor's code is part of the preview's key, so the bill is asked for again |
+| A paid order (the page after the payment) | Every query is asked for again: the cart, the orders, the coins |
 | Heart on or off (customer) | Shown at once; the answer replaces `["wishlist", locale]`; a failure invalidates it |
 | A change of a customer's named lists (`useWishlistsRefresh`) | `["wishlists"]` and the overview invalidated, the touched lists too |
 | An address saved | `["addresses"]` replaced by the answer; the overview invalidated |
@@ -130,8 +129,10 @@ Every read and write is wrapped in `try`: with storage blocked the shop works, a
 | `rf.cart-key.v1` | `localStorage` | The key of the record of the visitor's cart (a UUID) and what was sent last | `src/lib/cart/cart-key.ts` | When analytics are refused, after a sign-in, and with the cart after a paid guest order |
 | `rf.visit.v1` | `sessionStorage` | Where the visit came from: the origin of the referrer (or an empty text), `utmSource`, `utmMedium`, `utmCampaign` of the first address, and `told` once it was said for a customer's cart. Never a full address, a search term or a click id. Only while analytics are allowed | `src/lib/cart/visit-source.ts` | When analytics are refused or taken back, or with the tab |
 | `rf.chat.v1` | `sessionStorage` | The key of the conversation with the AI assistant, as the API gave it. No message and nothing else | `src/features/chat/storage.ts` | When the conversation is deleted or full, when the API does not know it any more, when the session ends (sign-out), or with the tab |
-| `rf.checkout.key.v1` | `sessionStorage` | The idempotency key of the order attempt | `src/lib/checkout/order-attempt.ts` | When an order answered, or with the tab |
-| `rf.checkout.for.v1` | `sessionStorage` | A hash of the order the key was made for; no address and no email | `src/lib/checkout/order-attempt.ts` | With the key |
+| `rf.cart-extras.v1` | `sessionStorage` | What the cart keeps beside its products until the order is paid: a visitor's discount code, the email address a code is for and the proof that it was confirmed, the note for the order, whether the box for news is ticked | `src/features/cart/cart-extras.ts` | When the order is paid, when everything in it is taken back, or with the tab |
+| `rf.checkout.done.v1` | `localStorage` | The id of the last checkout whose payment the page after the payment has seen, so that its cart is emptied once and not again on a reload | `src/features/checkout/complete.ts` | Replaced by the next paid checkout |
+| `rf.checkout.key.v1` | `sessionStorage` | The idempotency key of the attempt to start the checkout | `src/lib/checkout/order-attempt.ts` | When the order is paid, or with the tab |
+| `rf.checkout.for.v1` | `sessionStorage` | A hash of the cart and the wishes the key was made for; no address and no email | `src/lib/checkout/order-attempt.ts` | With the key |
 | `rf.guest-order.v1:` followed by the order number | `sessionStorage` | The token of a guest order, so its page opens without the query | `src/lib/orders/guest-token.ts` | When the API refuses the token, or with the tab |
 | `rf.referral-notice.v1` | `sessionStorage` | The code whose invitation notice was closed | `src/components/shell/invitation-notice.tsx` | With the tab |
 
@@ -191,6 +192,6 @@ Components see neither side: `useCart` gives quantities and one `setQuantity`, `
 | Missing | Meaning |
 | --- | --- |
 | A persisted query cache | A reload asks the API again; nothing of a customer is written to storage |
-| A draft of the checkout | The guest's email address, the typed address and the choice of the guest checkout are component state: a reload starts the page over |
+| A draft of an order | The shop asks for no address. What the cart keeps beside its products (a visitor's code, the note, the box for news) lives in `sessionStorage` for the tab and survives a reload and the way to Stripe and back |
 | Recent searches; that the announcement band was folded away | Nothing is stored: the search keeps no history, and a reload shows the band again |
 | A global store | No Redux, Zustand or similar; the two contexts and the query cache are all there is |

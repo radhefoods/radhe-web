@@ -1677,7 +1677,7 @@ test.describe("the cart of a visitor", () => {
     await expect(main.getByRole("list", { name: "Bilder" })).toBeVisible();
   });
 
-  test("cards, the cart and the checkout show the picture of their own pack size", async ({
+  test("cards and the cart show the picture of their own pack size", async ({
     page,
   }) => {
     // One card per size: the bag without a picture stands beside its

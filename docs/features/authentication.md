@@ -11,7 +11,7 @@ Creating an account, signing in, choosing a new password and signing out. A visi
 | **API** | [Authentication](../api/endpoints.md#authentication) |
 | **State** | The session in httpOnly cookies set by the API; `localStorage` `rf.session.v1` (the hint that this browser signed in before); the TanStack Query entry `["session"]`; `returnTo`, `email`, `ref` and `token` in the address bar |
 | **Texts** | `auth`, `errors`, `common`, `nav` (the two lines of the cover), `profile` and `account` (sign-out) |
-| **Tests** | `e2e/checkout.spec.ts` (sign-in, sign-up, password reset, return addresses), `e2e/referral.spec.ts`, `e2e/account.spec.ts`, `src/features/auth/validation.test.ts`, `src/lib/navigation/return-to.test.ts`, `mocks/signup.test.ts` |
+| **Tests** | `e2e/checkout.spec.ts` ("signing in and the password": sign-in, sign-up, password reset, return addresses; the file was rewritten on 2026-12-28 for the checkout on Stripe's page and not run since), `e2e/referral.spec.ts`, `e2e/account.spec.ts`, `src/features/auth/validation.test.ts`, `src/lib/navigation/return-to.test.ts`, `mocks/signup.test.ts` |
 | **Backend reference** | [reference/backend/customer-auth.md](../reference/backend/customer-auth.md), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (section 1) |
 
 How the session works (cookies, the silent refresh, the hint, what is cleared when a session ends) is in [architecture/authentication-and-security.md](../architecture/authentication-and-security.md). The rules of the fields are in [business-logic/forms-and-validation.md](../business-logic/forms-and-validation.md).
@@ -40,19 +40,19 @@ Below `lg` the form stands above the cover, which is a short card there: its tit
 
 ### Sign in
 
-"Sign in" with "Welcome back. Sign in with your email address and your password."; with `returnTo=/checkout` the introduction reads "Sign in to pay for your order. Your cart comes with you." The form holds "Email address", "Password" (with a button that shows or hides the characters), the button "Sign in" and, under it, "Forgot password?".
+"Sign in" with "Welcome back. Sign in with your email address and your password."; with `returnTo=/cart` (the cart's "Sign in" on the way to the payment page; `returnTo=/checkout` of an older link counts as the cart) the introduction reads "Sign in to pay for your order. Your cart comes with you." The form holds "Email address", "Password" (with a button that shows or hides the characters), the button "Sign in" and, under it, "Forgot password?".
 
-`?email=` fills the address in: the guest checkout sends it when the address turned out to have an account. A value without `@` or longer than 254 characters is ignored.
+`?email=` fills the address in. Nothing in the shop sends it since the checkout page went (2026-12-28, not released): the guest checkout of that page sent it when the address turned out to have an account. A value without `@` or longer than 254 characters is ignored.
 
 ### Create an account
 
-"Create your account" with "Your name, your email address and a password: that is all. We send a code to your address to confirm it, then you can order."; with `returnTo=/checkout`, "Create your account to pay for your order. Your cart comes with you." The form's half has three states, kept in `SignUpForm` (`src/components/auth/sign-up-form.tsx`).
+"Create your account" with "Your name, your email address and a password: that is all. We send a code to your address to confirm it, then you can order."; with `returnTo=/cart`, "Create your account to pay for your order. Your cart comes with you." The form's half has three states, kept in `SignUpForm` (`src/components/auth/sign-up-form.tsx`).
 
 | State | Content |
 | --- | --- |
-| The form | "First name" and "Last name", "Email address", "Password" with the hint "At least 8 characters. Spaces are fine.", directly under it the box for news (`MarketingConsentBox`, `id="sign-up-news"`: the admin's sentence `marketingConsent.text` of the settings, never ticked by default, never required, left out while the settings carry no sentence), the referral code, the line "How we handle your data is explained in our privacy policy." (a link to `/legal/privacy`) and the button "Create account". No checkbox for the terms: they are accepted at the checkout |
+| The form | "First name" and "Last name", "Email address", "Password" with the hint "At least 8 characters. Spaces are fine.", directly under it the box for news (`MarketingConsentBox`, `id="sign-up-news"`: the admin's sentence `marketingConsent.text` of the settings, never ticked by default, never required, left out while the settings carry no sentence), the referral code, the line "How we handle your data is explained in our privacy policy." (a link to `/legal/privacy`) and the button "Create account". No checkbox for the terms: they are accepted with the order, on Stripe's payment page ([checkout](checkout.md)) |
 | The code | "We sent a 6-digit code to anna@example.com. It is valid for 15 minutes." (address and minutes from the API's answer), the field "Code" as six boxes with "The six digits from the email." under it, the button "Confirm", "Resend code" and "Start again" |
-| Done | Only when there is something to say: the note "Your account is ready." with "You received 100 coins. Redeem them on the checkout page." and, when a referral code was sent, "Your invitation counted. Thank you!" or the reason it did not count; then "Continue" |
+| Done | Only when there is something to say: the note "Your account is ready." with "You received 100 coins. Redeem them in your cart." and, when a referral code was sent, "Your invitation counted. Thank you!" or the reason it did not count; then "Continue" |
 
 "Resend code" is disabled and reads "Resend code (42 s)" until the seconds the API named (`resendAfterSeconds`) have passed since the last email; a resend shows "We have sent a new code." and starts the countdown again. "Start again" goes back to the form with its values kept. A sign-up whose code expired or whose attempts are used up goes back to the form with "This code has expired or was used up. Please start again."
 
@@ -96,8 +96,9 @@ All of them use `useSignOut` in `src/features/session/sign-out.ts`: the API ends
 
 | `returnTo` | Accepted |
 | --- | --- |
-| `/`, `/cart`, `/checkout`, `/wishlist`, `/account` and its pages `orders`, `invoices`, `addresses`, `profile`, `referrals`, `reviews`, `reports`, `coins`, `notifications` | Yes |
+| `/`, `/cart`, `/wishlist`, `/account` and its pages `orders`, `invoices`, `addresses`, `profile`, `referrals`, `reviews`, `reports`, `coins`, `notifications` | Yes |
 | `/account/orders/RF-1084` (`RF-` and 1 to 10 digits, any case; made upper case) | Yes |
+| `/checkout` (a link from before 2026-12-28, when the shop had a checkout page) | As `/cart` |
 | Anything else, also an address of another site | No: `/account` |
 
 | Case | Where the customer lands |
@@ -108,7 +109,7 @@ All of them use `useSignOut` in `src/features/session/sign-out.ts`: the API ends
 | The code of the sign-up is right | `returnTo`; with welcome coins or a referral code sent, the "Done" note first |
 | A signed-in customer opens the sign-in or the sign-up page | `returnTo`, at once |
 | A visitor opens an account page | Sign-in with `returnTo` of that page. The return and report pages of an order lead back to the order; a single report leads back to `/account` |
-| The guest checkout finds an account for the address (`CUSTOMER_EMAIL_TAKEN`) | Sign-in with `returnTo=/checkout` and `email` filled in |
+| A visitor presses "Sign in" in the cart, on the way to the payment page | Sign-in with `returnTo=/cart`; the cart of the browser is handed to the account, and the customer goes on from the cart ([checkout](checkout.md#in-the-cart)) |
 | Password saved on the reset page | "Sign in" leads to the sign-in page without a `returnTo` |
 | Signed out, or the account deleted | The home page, loaded in full |
 

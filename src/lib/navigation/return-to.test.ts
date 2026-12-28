@@ -3,8 +3,9 @@ import { parseReturnTo, returnHref } from "./return-to";
 
 describe("parseReturnTo", () => {
   it("accepts the pages of the list", () => {
-    expect(parseReturnTo("/checkout")).toBe("/checkout");
     expect(parseReturnTo("/cart")).toBe("/cart");
+    // The checkout page is gone: its old target leads to the cart.
+    expect(parseReturnTo("/checkout")).toBe("/cart");
     expect(parseReturnTo(["/account/profile", "/cart"])).toBe(
       "/account/profile",
     );
@@ -44,7 +45,7 @@ describe("parseReturnTo", () => {
 
 describe("returnHref", () => {
   it("gives the router a page of the list as it is", () => {
-    expect(returnHref("/checkout")).toBe("/checkout");
+    expect(returnHref("/cart")).toBe("/cart");
   });
 
   it("gives the router the order page with its number", () => {

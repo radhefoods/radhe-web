@@ -340,7 +340,7 @@ test.describe("a field with the focus", () => {
     await expectOneLine(page.getByRole("main").getByRole("searchbox"));
   });
 
-  test("of the checkout and of the account is marked the same way", async ({
+  test("of the cart and of the account is marked the same way", async ({
     page,
   }) => {
     const response = await page.request.get(
@@ -353,21 +353,21 @@ test.describe("a field with the focus", () => {
       },
       [{ variantId, quantity: 1 }],
     );
-    await page.goto("/en/checkout");
-    await page.getByRole("button", { name: "Continue as guest" }).click();
-    // The small field of the code first, while the page stands still (a
-    // field of the address that is left empty says so, and moves what is
-    // under it). It folds away when it is left empty, so it is read as it
-    // stands after the tap that opened it: with the focus.
+    // The fields of the cart's summary (the checkout page is gone since
+    // 2026-12-28, store-api.md 37). The small field of the code is read
+    // as it stands after the tap that opened it: with the focus.
+    await page.goto("/en/cart");
     const code = await discountCode(page);
     await code.focus();
     await expect
       .poll(async () => (await look(code)).line)
       .toBe(`2px solid ${LEAF}`);
     expect((await look(code)).offset).toBe("-2px");
-    // A field whose label rests inside it.
-    await expectOneLine(page.getByLabel("First name"));
-    await expectOneLine(page.getByLabel("Postcode"));
+    // The note, a textarea.
+    await page
+      .getByRole("button", { name: "Add a note to your order" })
+      .click();
+    await expectOneLine(page.getByLabel("Note for Radhe (optional)"));
 
     // A select.
     await signIn(page);

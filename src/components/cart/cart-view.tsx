@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
+import { ShoppingBag, Trash2, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import { usePaymentList } from "@/features/payments/payment-ways";
 import { ProductImage } from "@/components/catalogue/product-image";
 import { Alert } from "@/components/ui/alert";
@@ -12,12 +13,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/features/cart/cart";
 import { freeDeliveryCodeOf } from "@/features/cart/shipping";
 import { useBill } from "@/features/cart/use-bill";
+import { withoutCancelledCheckout } from "@/features/checkout/cancelled";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { BillLine } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDiscount, formatMoney } from "@/lib/format/money";
-import { BillTotals } from "./bill-summary";
+import { CartCheckout } from "./cart-checkout";
 import { FreeDeliveryProgress } from "./free-delivery-progress";
 import { BoxShipping } from "./box-shipping";
 import {
@@ -256,12 +258,40 @@ export function CartCount({ className }: { className?: string }) {
 }
 
 /**
+ * Whether the customer just came back from Stripe's page without paying
+ * (`?checkout=cancelled`, store-api.md 37). Read once, in the browser,
+ * and taken out of the address, so that a reload or a copied link does
+ * not say it again.
+ */
+function useCancelledCheckout(): boolean {
+  const [cancelled, setCancelled] = useState(false);
+  // Found once: the effect may run again (a remount) after the parameter
+  // has left the address.
+  const found = useRef(false);
+  useEffect(() => {
+    const address = withoutCancelledCheckout(window.location.href);
+    if (address !== null) {
+      found.current = true;
+      try {
+        window.history.replaceState(window.history.state, "", address);
+      } catch {
+        // The address stays; the notice is still shown once per load.
+      }
+    }
+    if (!found.current) return;
+    const timer = window.setTimeout(() => setCancelled(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return cancelled;
+}
+
+/**
  * The cart page (owner, 2026-11-24, after the cart design "Liquid Glass"
  * of the lab): the products with their quantities as the rows of one
  * frosted panel, and beside it the bill from the API in a frosted summary
- * that stays in view, with the total as its one big number and the way to
- * the checkout, which follows the bill's `canOrder`. On phones the total
- * and that button float as a glass pill above the tab bar. Nothing is
+ * that stays in view, with the way to the payment page, which follows the
+ * bill's `canOrder`. On phones the total and a button that leads down to
+ * that way float as a glass pill above the tab bar. Nothing is
  * suggested on this page (owner, 2026-11-25: the row of popular products
  * that stood under the list is gone).
  *
@@ -271,20 +301,34 @@ export function CartCount({ className }: { className?: string }) {
  * the order are a row of pills inside the summary, under the button
  * (`BoxShipping`).
  *
- * The discount code and the coins are entered at the checkout, as before:
- * a visitor's code lives with the checkout page, not with the cart.
+ * Since 2026-12-28 the shop has no checkout page (store-api.md 37): the
+ * order is placed and paid on Stripe's page. The discount code, the
+ * coins, a note, the box for news and the way on stand in the summary
+ * (`CartCheckout`). A customer who turns back on Stripe's page lands here
+ * with `?checkout=cancelled`: the cart says once that nothing was charged
+ * and takes the parameter out of the address.
  */
 export function CartView({
+  deliveryEstimate = null,
   boxBased = false,
+  newsText = null,
+  newsOffered = false,
 }: {
+  /** `delivery.estimate` of the settings in the page's language, or `null`. */
+  deliveryEstimate?: string | null;
   /** `shipping.boxBased` of the settings: only sizes the placeholder. */
   boxBased?: boolean;
+  /** `marketingConsent.text` of the settings in the page's language. */
+  newsText?: string | null;
+  /** `newsletter.enabled` of the settings. */
+  newsOffered?: boolean;
 }) {
   const t = useTranslations("cart");
   const tProduct = useTranslations("product");
   const locale = useLocale() as Locale;
   const cart = useCart();
-  const { bill, loading, updating, error, refetch } = useBill();
+  const { bill, loading, updating, error, refetch, replace } = useBill();
+  const cancelled = useCancelledCheckout();
   // The ways of paying the API names now; without them the note names none.
   const methods = usePaymentList();
 
@@ -328,6 +372,7 @@ export function CartView({
   return (
     <div className={columns}>
       <div className="grid min-w-0 gap-[1.125rem] lg:col-start-1">
+        {cancelled && <Alert tone="info">{t("notCharged")}</Alert>}
         {cart.problem &&
           (cart.problem === "cart_full" ? (
             <Alert tone="warn">{tProduct("cartFull")}</Alert>
@@ -363,54 +408,33 @@ export function CartView({
             />
           )}
 
-          <div
-            className={cn(
-              "transition-opacity duration-200",
-              updating && "opacity-50",
-            )}
-            aria-busy={updating}
-          >
-            <BillTotals
-              totals={bill.totals}
-              discountCode={bill.discount?.applied ? bill.discount.code : null}
-              coins={bill.rewards?.applied ? bill.rewards.coins : null}
-              boxes={shipping}
-              freeDeliveryCode={freeDeliveryCode}
-              regularDeliveryFee={shipping?.regularFee}
-            />
-          </div>
-          <p className="sr-only" role="status">
-            {updating ? t("updating") : ""}
-          </p>
-
-          {hasIssues && <Alert tone="warn">{t("fixIssues")}</Alert>}
-
-          {canGo ? (
-            <Link
-              href="/checkout"
-              className={buttonStyles({
-                size: "lg",
-                block: true,
-                className: "group min-h-14 text-[1.03125rem] font-bold",
-              })}
-            >
-              {t("checkout")}
-              <ArrowRight
+          {/* How long a delivery takes, as the checkout page said it
+              until 2026-12-28: the cart is the last page of the shop
+              before the order now. */}
+          {deliveryEstimate && (
+            <p className="flex items-center gap-2.5 text-sm">
+              <Truck
                 aria-hidden="true"
-                className="ease-glass size-[1.125rem] transition-transform duration-200 group-hover:translate-x-1"
-                strokeWidth={2.25}
+                className="text-leaf-700 size-5 shrink-0"
               />
-            </Link>
-          ) : (
-            <Button
-              size="lg"
-              block
-              disabled
-              className="min-h-14 text-[1.03125rem] font-bold"
-            >
-              {t("checkout")}
-            </Button>
+              <span>
+                <span className="font-bold">{t("deliveryEstimate")}:</span>{" "}
+                {deliveryEstimate}
+              </span>
+            </p>
           )}
+
+          {/* The code, the coins, the bill, the note, the box for news
+              and the way to the payment page (store-api.md 37). */}
+          <CartCheckout
+            bill={bill}
+            updating={updating}
+            hasIssues={hasIssues}
+            refetch={refetch}
+            replace={replace}
+            newsText={newsText}
+            newsOffered={newsOffered}
+          />
           {/* The boxes of the order, under the button (owner, 2026-11-30:
               "Box Pills"). They belong to the bill on the screen: while a
               change is on its way they dim with the totals and keep the
@@ -425,10 +449,9 @@ export function CartView({
               )}
             />
           )}
-          <div className="text-ink-muted flex flex-col gap-1.5 text-center text-[0.8125rem] leading-snug">
-            {cart.mode === "guest" && bill.canOrder && <p>{t("signInHint")}</p>}
-            <p>{methods ? t("payNote", { methods }) : t("payNotePlain")}</p>
-          </div>
+          <p className="text-ink-muted text-center text-[0.8125rem] leading-snug">
+            {methods ? t("payNote", { methods }) : t("payNotePlain")}
+          </p>
 
           <Link
             href="/products"
@@ -439,8 +462,10 @@ export function CartView({
         </div>
       </aside>
 
-      {/* On phones the total and the way to the checkout stay in reach:
-          a pill of glass that floats above the tab bar. */}
+      {/* On phones the total stays in reach, with a button that leads
+          down to the way on (the code, the note and the choices of a
+          visitor stand there): a pill of glass that floats above the tab
+          bar. */}
       <div
         // Named for what must stand clear of it (the chat button).
         data-foot-bar=""
@@ -458,12 +483,12 @@ export function CartView({
           </span>
         </p>
         {canGo ? (
-          <Link href="/checkout" className={buttonStyles({ size: "sm" })}>
-            {t("checkout")}
-          </Link>
+          <a href="#cart-way-on" className={buttonStyles({ size: "sm" })}>
+            {t("barGo")}
+          </a>
         ) : (
           <Button size="sm" disabled>
-            {t("checkout")}
+            {t("barGo")}
           </Button>
         )}
       </div>

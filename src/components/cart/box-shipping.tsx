@@ -20,8 +20,8 @@ import { formatWeight } from "@/lib/format/weight";
 const VISIBLE_BOXES = 3;
 
 /**
- * The boxes of an order, inside the summary of the cart and of the
- * checkout, under the button (owner, 2026-11-30, after the design "Box
+ * The boxes of an order, inside the summary of the cart, under the
+ * button (owner, 2026-11-30, after the design "Box
  * Pills" of the lab; the card "Two Meters" of 2026-11-24 before). Every
  * box is a small pill: its place ("Your box", "2nd box"), what its
  * delivery costs or that it ships free, what it weighs of what it may

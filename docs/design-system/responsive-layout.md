@@ -9,7 +9,7 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | (none) | 0 | Phones: one column, the tab bar, floating bars, sheets from the bottom |
 | `sm` | 40 rem | The gutter grows to 1.5 rem; sheets come from the right; toasts and the cookie banner move to a corner; the cart list becomes a grid with aligned columns; rows show three cards; the hero is a rounded tile inside the page |
 | `md` | 48 rem | The header sticks to the top; account and cart appear in the header, each with its panel, and the tab bar goes; the phone bars of cart and product page go; filters are a row of pills instead of a sheet; rows get their arrows; the product page has two columns, and the box of its pictures stays in view |
-| `lg` | 64 rem | The gutter grows to 2 rem; the announcement band and the category bar appear and the menu button goes; the search stands in the first row of the header, which draws together once the page is scrolled; the search dropdown has two columns and shows its key hints; cart and checkout have two columns with a summary that stays in view; the checkout's floating pill goes; the navigation of the account is a sidebar that stays in view; the sign-in pages show the form and the cover side by side; the footer has five columns; on the product page the thumbnails stand at the left of the picture, and the bar of the tabs stays in view and shows its icons |
+| `lg` | 64 rem | The gutter grows to 2 rem; the announcement band and the category bar appear and the menu button goes; the search stands in the first row of the header, which draws together once the page is scrolled; the search dropdown has two columns and shows its key hints; the cart has two columns with a summary that stays in view; the navigation of the account is a sidebar that stays in view; the sign-in pages show the form and the cover side by side; the footer has five columns; on the product page the thumbnails stand at the left of the picture, and the bar of the tabs stays in view and shows its icons |
 | `xl` | 80 rem | Rows and wide lists show five cards; every group of the category bar has its own item (below, the last ones share "More"); the overview of the account has two columns under its greeting, and its four figures stand in one row |
 | `2xl` | 96 rem | The five figures of the account's overview, while the coins are on, stand in one row (three and two from `xl`) |
 
@@ -20,13 +20,11 @@ Every page is written for a phone first and widens in four steps. One utility, `
 | Utility or value | What it sets | Used by |
 | --- | --- | --- |
 | `container-page` | `width: 100%`, `max-width: 84rem`, centred; `padding-inline` 1 rem, 1.5 rem from 40 rem, 2 rem from 64 rem | Every section of the shop frame: the header bar, the category bar, pages, the footer |
-| `max-w-[72.5rem]` | A narrower page | The checkout's page, under the header of the shop |
 | `max-w-3xl` | A column of text, 48 rem | "Delivery and payment", an article of the blog. The legal pages had it until 2026-12-20 and the FAQ until 2026-12-25; both are as wide as the page since (`src/components/legal/legal-frame.ts`, `src/app/[locale]/(shop)/faq/page.tsx`). An answer of the FAQ is at most 60 rem wide inside its row |
 | `lg:max-w-[54rem]` | The search field, centred in the first row of the header | `src/components/shell/header.tsx` |
 | `lg:max-w-[80rem]` | The dark band as a rounded tile | The home page while no banner is live |
 | `sm:container-page` | Edge to edge on phones, inside the page from `sm` | The hero carousel |
 | `max-w-[65.625rem]` | The slab of the sign-in pages (1050 px), in the middle of the page | `AuthPage` in `src/components/auth/auth-page.tsx` |
-| `max-w-xl` | A single card in the middle | The choice between sign-in and guest at the checkout |
 | `lg:grid-cols-[13.5rem_minmax(0,1fr)]`, 3 rem apart | The account: its sidebar and the page beside it. The page's column is a container (`@container`): what stands in it widens by the column's room, `@[45rem]:` and the like, not by the window | `AccountFrame` in `src/components/account/account-shell.tsx` |
 | `md:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)]` | The product page: the box of the pictures and, beside it, the column of the decision; the gap between them grows from 1.75 rem to 3 rem at `lg` and 4 rem at `xl` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 
@@ -87,23 +85,22 @@ The buttons of the stepper in that row are `clamp(2.375rem, 12cqw, 2.75rem)` wid
 
 ### The header
 
-Below `md` the header is not sticky: it scrolls away with the page. The logo, the language switch, the wishlist heart and the menu button share the first line; the search field takes a line of its own under them (`order-last w-full`). Account and cart are in the tab bar, as links to their pages; at the checkout, which has no tab bar, the page's "Back to the cart" leads to the cart. Below `lg` the announcement band and the category bar are hidden, and the menu button opens the categories.
+Below `md` the header is not sticky: it scrolls away with the page. The logo, the language switch, the wishlist heart and the menu button share the first line; the search field takes a line of its own under them (`order-last w-full`). Account and cart are in the tab bar, as links to their pages. Below `lg` the announcement band and the category bar are hidden, and the menu button opens the categories.
 
 ### The tab bar
 
-`TabBar` (`src/components/shell/tab-bar.tsx`) is fixed to the foot of the window below `md`: `glass-strong`, `rounded-t-3xl`, four tabs of 56 px height (Shop, Search, Cart, Account), the active one with its icon on a white thumb. It pads itself by `env(safe-area-inset-bottom)`. The cart tab is where a product lands when it is added ([motion.md](motion.md)). The checkout and the plain frame have no tab bar.
+`TabBar` (`src/components/shell/tab-bar.tsx`) is fixed to the foot of the window below `md`: `glass-strong`, `rounded-t-3xl`, four tabs of 56 px height (Shop, Search, Cart, Account), the active one with its icon on a white thumb. It pads itself by `env(safe-area-inset-bottom)`. The cart tab is where a product lands when it is added ([motion.md](motion.md)). The plain frame has no tab bar.
 
 ### What floats above it
 
 | Bar | Shown | Position | File |
 | --- | --- | --- | --- |
-| Cart bar: units and total, one tap to the cart | Below `md`, once something is in the cart; not on the cart, the checkout, the sign-in and the product page | `inset-x-4`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`, at least 44 px high | `src/components/cart/cart-summary-bar.tsx` |
-| Cart pill: total and "Checkout" | Below `md`, on the cart page | `inset-x-2.5`, `bottom: calc(4.25rem + env(safe-area-inset-bottom))` | `src/components/cart/cart-view.tsx` |
+| Cart bar: units and total, one tap to the cart | Below `md`, once something is in the cart; not on the cart, the page after the payment, the sign-in and the product page | `inset-x-4`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`, at least 44 px high | `src/components/cart/cart-summary-bar.tsx` |
+| Cart pill: total and "Continue", a link down to the way on in the summary | Below `md`, on the cart page | `inset-x-2.5`, `bottom: calc(4.25rem + env(safe-area-inset-bottom))` | `src/components/cart/cart-view.tsx` |
 | Product bar: name, price, add to cart | Below `md`, on the product page | Full width, `rounded-t-2xl`, `bottom: calc(3.75rem + env(safe-area-inset-bottom))` | `src/components/catalogue/product-purchase.tsx` |
-| Checkout pill: total and "Buy now" | Below `lg`, on the checkout | `inset-x-2.5`, `bottom: calc(0.75rem + env(safe-area-inset-bottom))` (no tab bar there) | `src/components/checkout/checkout-view.tsx` |
 | Cookie banner | Until a choice is kept | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most `max-w-md` | `src/components/shell/cookie-consent.tsx` |
 
-Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-7`), and its ground of leaf runs under them to the foot of the page, the checkout's `main` with `pb-28` (`lg:pb-16`), and the product page adds a spacer of 48 px below `md`.
+Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-7`), and its ground of leaf runs under them to the foot of the page, and the product page adds a spacer of 48 px below `md`.
 
 ### The folding menu
 
@@ -135,19 +132,18 @@ The menu button (44 px, `lg:hidden`) opens a `Sheet` with the categories in the 
 | A menu of the category bar | Absolute, flush under the bar, as wide as the header | `z-50` |
 | The panels of the account and of the cart | Absolute, 12 px under their tool, flush with its right edge; never wider than the window less 2 rem | `z-50` |
 | The leaves that burst from an add button | Fixed | `z-index: 50` |
-| The header of the shop and of the checkout | `md:sticky md:top-0` | `z-40` |
+| The header of the shop | `md:sticky md:top-0` | `z-40` |
 | The tab bar | Fixed, bottom | `z-40` |
-| The phone bars (cart bar, cart pill, product bar, checkout pill) | Fixed, see above | `z-30` |
+| The phone bars (cart bar, cart pill, product bar) | Fixed, see above | `z-30` |
 | The dims of the search, of the category bar and of the header's panels; the panel of a filter pill | Fixed; absolute | `z-30` |
 | The box of the pictures on the product page | `md:sticky md:top-header`; its cell is as tall as the column beside it, so it is let go where that column ends | – |
 | The summary of the cart | `lg:sticky lg:top-header` | – |
-| The summary of the checkout | `lg:sticky lg:top-header` | – |
 | The side column of the report page | `lg:sticky lg:top-header` | – |
 | The sidebar of the account | `lg:sticky lg:top-header`; at most `calc(100dvh - 8.25rem - 1.5rem)` high, more scrolls inside it | The strip of entries: `sticky top-0` below `md`, where the header scrolls away; it scrolls with the page from `md` to `lg`, where the header stays |
 
 The header that stays above them is, from `lg`, a first row of 4.75 rem (76 px), a hairline and the category bar of 3.125 rem (50 px): 127 px at the top of a page, and 115 px once the page is scrolled and the first row has drawn together to 4 rem (64 px). The announcement band above it (38 px) is not sticky. Between `md` and `lg` the sticky header is the logo's line and the search's line.
 
-What stays in view stops at one place, `top-header`: the theme token `--spacing-header`, 8.25 rem (132 px), which is the 115 px of the scrolled header and 17 px of air. The summaries of cart and checkout, the side column of the report page, the sidebar of the account and the bar of the tabs on the product page use it from `lg`, the box of the pictures on the product page from `md`. `html` sets `scroll-padding-top` to the same token, for an anchor or a field brought into view; the panels of the checkout add `scroll-mt-24`, the documents of an order `scroll-mt-28`.
+What stays in view stops at one place, `top-header`: the theme token `--spacing-header`, 8.25 rem (132 px), which is the 115 px of the scrolled header and 17 px of air. The summary of the cart, the side column of the report page, the sidebar of the account and the bar of the tabs on the product page use it from `lg`, the box of the pictures on the product page from `md`. `html` sets `scroll-padding-top` to the same token, for an anchor or a field brought into view; the panels of the checkout add `scroll-mt-24`, the documents of an order `scroll-mt-28`.
 
 An element with `backdrop-filter` holds its fixed children; what must be fixed to the window from inside a frosted panel renders on `document.body` ([liquid-glass.md](liquid-glass.md)).
 

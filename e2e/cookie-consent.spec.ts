@@ -4,7 +4,14 @@ import {
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
-import { MOCK, createAccount } from "./helpers";
+import {
+  MOCK,
+  checkoutStarts,
+  createAccount,
+  payOnPaymentPage,
+  toPaymentPage,
+  wayOn,
+} from "./helpers";
 
 // The cookie banner and the cookie settings (doc 33) and the record of a
 // visitor's cart (doc 34): what is asked, what each button records, what
@@ -295,28 +302,19 @@ test("a guest order takes the recorded cart with it", async ({
   const key = (await cartKey(page))?.key;
   expect(key).toMatch(UUID);
 
-  await page.goto("/en/checkout");
-  await page.getByRole("button", { name: "Continue as guest" }).click();
-  await page.getByLabel("First name").fill("Gita");
-  await page.getByLabel("Last name").fill("Guest");
-  await page.getByLabel("Street").fill("Hauptstraße");
-  await page.getByLabel("House number").fill("12a");
-  await page.getByLabel("Postcode").fill("60311");
-  await page.getByLabel("City").fill("Frankfurt am Main");
-  await page
-    .getByRole("textbox", { name: "Email address" })
-    .fill("gita@example.com");
-  await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-  await page.getByRole("button", { name: "Buy now" }).click();
-  await expect(page).toHaveURL(/__mock\/stripe\/RF-\d+$/);
-  // The order names the key: the record follows it.
+  // The start of the checkout names the key (store-api.md 37): the order
+  // is made after the payment, and the record follows it then.
+  const starts = await checkoutStarts(page);
+  await page.goto("/en/cart");
+  await toPaymentPage(page, "guest");
+  expect(starts[0].body).toMatchObject({ cartKey: key });
+  expect((await recorded(request)).carts[0].orderNumber).toBeNull();
+
+  await payOnPaymentPage(page);
   await expect
     .poll(async () => (await recorded(request)).carts[0]?.orderNumber)
     .toMatch(/^RF-\d+$/);
   expect((await recorded(request)).carts[0].cartKey).toBe(key);
-
-  await page.getByRole("link", { name: "Pay by card" }).click();
-  await expect(page.getByText("Thank you, your order is paid")).toBeVisible();
   // The cart did its work, and its key went with it.
   await expect.poll(() => cartKey(page)).toBeNull();
 });
@@ -349,15 +347,14 @@ test("where a visit came from is kept with a yes to analytics, goes with the car
     .poll(async () => (await recorded(request)).carts[0].previews)
     .toBeGreaterThan(0);
 
-  // The checkout page says once that it was opened, with the unchanged cart.
-  await page.goto("/en/checkout");
-  await expect
-    .poll(async () => (await recorded(request)).carts[0].checkoutViewed)
-    .toBe(true);
+  // The shop has no checkout page any more and says no step of its own
+  // (store-api.md 37): the start of a checkout is the API's to count. The
+  // way to the payment page and back leaves the cart as it was.
+  await toPaymentPage(page, "guest");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/cart$/);
   expect((await recorded(request)).carts[0].items).toHaveLength(1);
-  expect(
-    bodies.filter((body) => body.includes('"step":"checkout"')),
-  ).toHaveLength(1);
+  expect(bodies.filter((body) => body.includes('"step"'))).toEqual([]);
   // Nothing but the origin and the tags ever left the browser.
   for (const body of bodies) {
     expect(body).not.toContain("gclid");
@@ -378,16 +375,20 @@ test("without a yes to analytics nothing of the visit is kept or sent", async ({
   request,
 }) => {
   const bodies = cartBodies(page);
+  const starts = await checkoutStarts(page);
   await page.goto(TAGGED, { referer: CAME_FROM });
   await banner(page).getByRole("button", { name: "Decline all" }).click();
   await expect(banner(page)).toHaveCount(0);
   await addAtta(page);
   await page.goto("/en/cart");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.goto("/en/checkout");
-  await expect(
-    page.getByRole("button", { name: "Continue as guest" }),
-  ).toBeVisible();
+  // To the payment page and back: the start of the checkout names no key
+  // of a cart either.
+  await expect(wayOn(page, "guest")).toBeEnabled();
+  await toPaymentPage(page, "guest");
+  expect(starts[0].body).not.toHaveProperty("cartKey");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/cart$/);
   await page.waitForTimeout(1500);
 
   expect(await visitEntry(page)).toBeNull();
@@ -420,7 +421,7 @@ test("a yes that is given later in the visit begins with the page that is open",
   await expect.poll(() => visitEntry(page)).toEqual({ referrer: "" });
 });
 
-test("a signed-in customer's visit: the source once after the first product, the checkout step with or without a yes", async ({
+test("a signed-in customer's visit: the source once after the first product, and no step of the shop's own", async ({
   page,
   request,
 }) => {
@@ -452,17 +453,17 @@ test("a signed-in customer's visit: the source once after the first product, the
   // Nothing is sent to the record of visitors' carts for a customer.
   expect((await recorded(request)).carts).toEqual([]);
 
-  // Analytics taken back: the entry goes, and the checkout step is still
-  // said, without a source.
+  // Analytics taken back: the entry goes. The shop says no step of its
+  // own any more (store-api.md 37): the start of a checkout is the API's
+  // to count, with or without a yes, and nothing about the visit is sent
+  // on the way to the payment page.
   await page.getByRole("button", { name: "Cookie settings" }).click();
   await settings(page).getByRole("button", { name: "Decline all" }).click();
   await expect.poll(() => visitEntry(page)).toBeNull();
-  await page.goto("/en/checkout");
-  await expect
-    .poll(async () => (await recorded(request)).visits[0].checkoutViewed)
-    .toBe(true);
-  const steps = bodies.filter((body) => body.includes('"step":"checkout"'));
-  expect(steps).toEqual(['{"step":"checkout"}']);
+  await page.goto("/en/cart");
+  await toPaymentPage(page);
+  expect(bodies.filter((body) => body.includes('"step"'))).toEqual([]);
+  expect((await recorded(request)).visits[0].calls).toBe(1);
 });
 
 test("a new version of the settings asks again", async ({ page, request }) => {

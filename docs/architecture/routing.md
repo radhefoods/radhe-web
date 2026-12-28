@@ -46,6 +46,8 @@ All say `noindex`. None needs a signed-in customer.
 | File | English | German | The page | Who | Feature |
 | --- | --- | --- | --- | --- | --- |
 | `src/app/[locale]/(shop)/cart/page.tsx` | `/en/cart` | `/de/warenkorb` | The cart | Visitors and customers | [Cart](../features/cart.md) |
+| `src/app/[locale]/(shop)/checkout/page.tsx` | `/en/checkout` | `/de/kasse` | No page: the addresses of the checkout page that went on 2026-12-28 lead to the cart | Everyone | [Checkout](../features/checkout.md#the-old-addresses) |
+| `src/app/[locale]/(shop)/checkout/complete/page.tsx` | `/en/checkout/complete` | `/de/checkout/complete` | The page Stripe's payment page sends the customer back to (`?checkout=` and `?token=`) | Whoever holds the token | [Checkout](../features/checkout.md#the-page-after-the-payment) |
 | `src/app/[locale]/(shop)/wishlist/page.tsx` | `/en/wishlist` | `/de/merkliste` | The wishlist; for a customer inside the frame of the account, which the page draws itself | Visitors and customers | [Wishlist](../features/wishlist.md) |
 | `src/app/[locale]/(shop)/sign-in/page.tsx` | `/en/sign-in` | `/de/anmelden` | Sign-in; takes `?returnTo=` and `?email=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md) |
 | `src/app/[locale]/(shop)/sign-up/page.tsx` | `/en/sign-up` | `/de/registrieren` | Sign-up; takes `?returnTo=` and `?ref=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md), [Referrals](../features/referrals.md) |
@@ -74,11 +76,10 @@ Every page here needs a signed-in customer. `AccountShell` in `src/components/ac
 | `src/app/[locale]/(shop)/account/coins/page.tsx` | `/en/account/coins` | `/de/konto/coins` | Coins | [Rewards](../features/rewards.md) |
 | `src/app/[locale]/(shop)/account/notifications/page.tsx` | `/en/account/notifications` | `/de/konto/benachrichtigungen` | The pack sizes the customer waits for; the shop's "not found" page, shown in the browser, while the shop does not offer "Notify me" | [Back-in-stock emails](../features/back-in-stock.md) |
 
-### Checkout frame, plain frame, no frame
+### Plain frame, no frame
 
 | File | English | German | The page | Who | Feature |
 | --- | --- | --- | --- | --- | --- |
-| `src/app/[locale]/(checkout)/checkout/page.tsx` | `/en/checkout` | `/de/kasse` | The checkout | Customers; a visitor chooses sign-in, sign-up or the guest checkout on the page | [Checkout](../features/checkout.md) |
 | `src/app/[locale]/(plain)/unsubscribe/[token]/page.tsx` | `/en/unsubscribe/[token]` | `/de/unsubscribe/[token]` | Behind the unsubscribe link of an email | Whoever holds the token | [Email unsubscribe](../features/email-unsubscribe.md) |
 | `src/app/[locale]/(plain)/stock-alerts/confirm/page.tsx` | `/en/stock-alerts/confirm` | `/de/stock-alerts/confirm` | Behind the confirmation link of a "Notify me" email (`?token=`) | Whoever holds the token | [Back-in-stock emails](../features/back-in-stock.md) |
 | `src/app/[locale]/(plain)/stock-alerts/unsubscribe/page.tsx` | `/en/stock-alerts/unsubscribe` | `/de/stock-alerts/unsubscribe` | Behind the unsubscribe link of a "Notify me" email (`?token=`) | Whoever holds the token | [Back-in-stock emails](../features/back-in-stock.md) |
@@ -97,7 +98,7 @@ Every page here needs a signed-in customer. `AccountShell` in `src/components/ac
 | `src/app/manifest.ts` | `/manifest.webmanifest` | Name, colours and icons for a phone's home screen | [SEO](seo.md) |
 | `src/app/favicon.ico`, `src/app/icon.svg`, `src/app/icon.png`, `src/app/apple-icon.png` | Linked from every page by Next.js | The icons | [Icons and images](../design-system/icons-and-images.md) |
 | `src/app/[locale]/(shop)/not-found.tsx` | – | The localised "not found" page of the shop frame | [Error pages](../features/error-pages.md) |
-| `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(checkout)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | – | The error page of each frame (`PageError`) | [Error pages](../features/error-pages.md) |
+| `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | – | The error page of each frame (`PageError`) | [Error pages](../features/error-pages.md) |
 | `src/app/global-error.tsx` | – | The last resort when the frame itself fails, in both languages | [Error pages](../features/error-pages.md) |
 
 ## Route groups and layouts
@@ -109,7 +110,6 @@ A folder in round brackets groups pages under one layout and is not part of the 
 | – | `src/app/[locale]/layout.tsx` | The root layout: `<html lang>`, texts, providers, cookie banner. `generateStaticParams` names `en` and `de` |
 | `(shop)` | `src/app/[locale]/(shop)/layout.tsx` | Header, footer, tab bar, the cart bar of phones; reads categories, settings and the published legal pages |
 | `(shop)/account` | `src/app/[locale]/(shop)/account/layout.tsx` | The account's navigation and its guard, inside the shop frame |
-| `(checkout)` | `src/app/[locale]/(checkout)/layout.tsx` | The header of the shop, without footer, tab bar and cart bar; reads categories and settings for the header |
 | `(plain)` | `src/app/[locale]/(plain)/layout.tsx` | The logo only: no navigation, no cart, no language switch. The pages behind the links of emails that need no sign-in |
 | `styleguide` | none of its own | Under the root layout alone; the page writes its own `<main>` |
 

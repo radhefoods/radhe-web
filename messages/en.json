@@ -91,7 +91,7 @@
       "referrals": "Invite friends",
       "profile": "Profile",
       "coins": "{count, plural, one {# coin} other {# coins}}",
-      "coinsHint": "Redeem at the checkout",
+      "coinsHint": "Redeem in the cart",
       "signOut": "Sign out"
     }
   },
@@ -363,8 +363,6 @@
     "freeMissing": "Add <strong>{amount}</strong> more for free delivery",
     "freeReached": "Delivery is free for this order",
     "freeFromLabel": "Free delivery from {amount}",
-    "checkout": "Secure Checkout",
-    "signInHint": "Continue to checkout: sign in, create an account, or order as a guest.",
     "payNote": "You pay in the next step, by {methods}.",
     "payNotePlain": "You pay in the next step.",
     "fixIssues": "Please sort out the marked products first.",
@@ -373,7 +371,10 @@
     "barItems": "{count, plural, one {# item} other {# items}}",
     "barView": "View cart",
     "loadError": "We could not load the prices of your cart.",
-    "products": "{count, plural, one {# product} other {# products}}"
+    "products": "{count, plural, one {# product} other {# products}}",
+    "notCharged": "You have not been charged. Your cart is as you left it.",
+    "deliveryEstimate": "Delivery",
+    "barGo": "Continue"
   },
   "shipping": {
     "boxesTitle": "{count, plural, one {Your box} other {Your boxes}}",
@@ -501,7 +502,7 @@
     "startAgain": "Start again",
     "doneTitle": "Your account is ready.",
     "referralApplied": "Your invitation counted. Thank you!",
-    "welcomeCoins": "You received {coins} coins. Redeem them on the checkout page.",
+    "welcomeCoins": "You received {coins} coins. Redeem them in your cart.",
     "referralCode": "Referral code (optional)",
     "referralHaveCode": "Have a referral code?",
     "referralHint": "Enter the code from the invitation link you received.",
@@ -583,40 +584,6 @@
     "addCompany": "Add a company"
   },
   "checkout": {
-    "metaTitle": "Checkout",
-    "title": "Checkout",
-    "back": "Back to the cart",
-    "secure": "Secure checkout",
-    "addressTitle": "Delivery address",
-    "addressIntro": "We deliver within Germany.",
-    "addressMissing": "Please choose or add a delivery address.",
-    "billing": {
-      "same": "Billing address is the same as shipping address",
-      "title": "Billing address",
-      "fillFrom": "Fill in from a saved address:"
-    },
-    "guest": {
-      "chooseTitle": "How would you like to order?",
-      "chooseText": "With your account your cart, your addresses and your orders are in one place. Without one, we send everything about your order by email.",
-      "signIn": "Sign in",
-      "createAccount": "Create an account",
-      "continue": "Continue as guest",
-      "emailTitle": "Your email address",
-      "emailIntro": "The confirmation, the invoice and every update about your order go to this address.",
-      "email": "Email address",
-      "emailTaken": "This email address has an account. Sign in to order; your cart comes with you.",
-      "emailTakenSignIn": "Sign in with this address",
-      "emailInvalid": "Please enter a valid email address.",
-      "noAccount": "New here?",
-      "keyUsedText": "Your previous attempt went through. Please check the email about your order before ordering again.",
-      "haveAccount": "Already have an account?"
-    },
-    "consentText": "I have read and accept the <terms>Terms and Conditions</terms>, and I have read the <privacy>Privacy Policy</privacy>.",
-    "consentMissing": "Please accept the terms to place your order.",
-    "summaryTitle": "Your order",
-    "quantityTimes": "{quantity} ×",
-    "deliveryEstimate": "Delivery",
-    "scrollHint": "Scroll to see more items",
     "discount": {
       "label": "Discount code",
       "apply": "Apply",
@@ -655,13 +622,20 @@
         "submit": "Confirm",
         "sendAgain": "Send again",
         "sendAgainIn": "Send again ({seconds} s)",
-        "invalid": "The confirmation code is not right or no longer valid. Please request a new one."
+        "invalid": "The confirmation code is not right or no longer valid. Please request a new one.",
+        "other": "Use another address"
       },
       "removedTitle": "Your discount code {code} was removed",
       "removedText": "You can place the order without it or try another code.",
       "pendingTitle": "Your discount code {code} is not applied yet",
       "pendingText": "You can do that at the discount code, or remove the code to order without it.",
-      "add": "Add a discount code"
+      "add": "Add a discount code",
+      "alsoLater": "You can also enter a code on the payment page if you have not used one here.",
+      "email": {
+        "label": "Email address for this code",
+        "submit": "Continue",
+        "invalid": "Please enter a valid email address."
+      }
     },
     "rewards": {
       "label": "Redeem coins",
@@ -689,30 +663,53 @@
         "insufficient": "You do not have that many coins."
       }
     },
-    "place": "Buy now",
-    "placing": "Taking you to the payment page …",
-    "emptyTitle": "There is nothing to order",
-    "emptyText": "Your cart is empty.",
-    "continueShopping": "Back to the shop",
+    "note": {
+      "add": "Add a note to your order",
+      "label": "Note for Radhe (optional)",
+      "hint": "Up to {max} characters."
+    },
+    "way": {
+      "pay": "Continue to payment",
+      "signIn": "Sign in",
+      "guest": "Continue as guest",
+      "guestNote": "You enter your address on the next page.",
+      "stripe": "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there."
+    },
+    "start": {
+      "totalChangedTitle": "Prices have changed, please check your cart",
+      "totalChangedText": "The total was {before} and is now {after}.",
+      "tooLow": "The total is too low to be paid online.",
+      "unavailable": "The payment page cannot be opened right now. Please try again in a moment."
+    },
     "issuesTitle": "Some products cannot be ordered right now.",
-    "issuesText": "Please check your cart, then come back.",
+    "complete": {
+      "metaTitle": "Your order",
+      "confirmingTitle": "One moment, we are confirming your payment",
+      "confirmingText": "This usually takes a few seconds. Please keep this page open.",
+      "thanksTitle": "Thank you for your order",
+      "orderNumber": "Order {orderNumber}",
+      "thanksText": "We sent the confirmation and your invoice by email.",
+      "toOrder": "View your order",
+      "unpaidTitle": "Your order has not been paid yet",
+      "toPayment": "Back to the payment page",
+      "failedTitle": "We could not accept your order",
+      "notCharged": "You have not been charged.",
+      "reason": {
+        "discount_unavailable": "The discount code was no longer available.",
+        "rewards_unavailable": "Your coins were no longer available.",
+        "sold_out": "A product sold out before your payment was completed.",
+        "address_unusable": "We cannot deliver to the address you entered.",
+        "customer_blocked": "This account cannot place orders. Please contact us.",
+        "other": "The payment could not be completed."
+      },
+      "lateTitle": "We are still confirming your payment",
+      "lateText": "You get an email as soon as it is done.",
+      "missingTitle": "We cannot find this checkout",
+      "loadError": "We could not check your payment."
+    },
     "toCart": "To the cart",
-    "totalChangedTitle": "The total has changed",
-    "totalChangedText": "It was {before} and is now {after}. Please check the new total and confirm again.",
-    "legalChangedTitle": "Our terms were updated",
-    "legalChangedText": "Please read the current version and accept it again.",
-    "notAvailableTitle": "Checkout is not available right now",
-    "notAvailableText": "Online payment is not set up yet. Please try again later; your cart stays saved.",
-    "notPossibleTitle": "Ordering is not possible yet",
-    "notPossibleText": "Radhe is still completing the shop. Please try again later; your cart stays saved.",
-    "keyUsedTitle": "This order was already placed",
-    "keyUsedText": "Your previous attempt went through. Please check your orders before ordering again.",
     "toOrders": "To my orders",
-    "loadError": "We could not load your checkout.",
-    "accountTitle": "Your account",
-    "signedIn": "Signed in",
-    "totalBar": "Total, tax included",
-    "fieldsMissing": "Please fill in the marked fields."
+    "continueShopping": "Back to the shop"
   },
   "legal": {
     "version": "Version {version}, published on {date}",
@@ -760,7 +757,7 @@
       "addresses": "Addresses",
       "addressesHint": "For your deliveries",
       "coins": "Coins",
-      "coinsHint": "Redeem at the checkout",
+      "coinsHint": "Redeem in the cart",
       "defaultAddress": "Standard address",
       "noAddress": "No address saved yet.",
       "manageAddresses": "Manage addresses",
@@ -1266,9 +1263,9 @@
   "rewards": {
     "metaTitle": "Coins",
     "title": "Your coins",
-    "intro": "Collect coins with every delivered order and redeem them on the checkout page for money off the goods.",
+    "intro": "Collect coins with every delivered order and redeem them in the cart for money off the goods.",
     "publicTitle": "Collect coins",
-    "publicIntro": "With every delivered order you collect coins, and you redeem them on the checkout page for money off the goods. The rules:",
+    "publicIntro": "With every delivered order you collect coins, and you redeem them in the cart for money off the goods. The rules:",
     "publicLink": "Your coins",
     "balance": "Your balance",
     "balanceUnit": "coins",
@@ -1278,7 +1275,7 @@
     "expires": "Your coins expire on {date}.",
     "negative": "After a credit, {coins} coins more were taken back than you had. New coins make up for them first.",
     "paused": "The coins program is paused at the moment. Your balance stays.",
-    "redeemHint": "Redeem your coins on the checkout page.",
+    "redeemHint": "Redeem your coins in the cart.",
     "minCoinsHint": "You can redeem from {coins} coins on.",
     "rulesTitle": "How it works",
     "rules": {
@@ -1343,7 +1340,7 @@
       "a2": "At checkout, by {methods} on the secure page of Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
       "a2Plain": "At checkout, on the secure page of Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
       "q3": "When does my order arrive?",
-      "a3": "We pack paid orders and deliver them across Germany with our own driver or as a parcel with DHL or Hermes. You see the delivery time at checkout and on your order; for parcels you get a tracking link.",
+      "a3": "We pack paid orders and deliver them across Germany with our own driver or as a parcel with DHL or Hermes. You see the delivery time in your cart and on your order; for parcels you get a tracking link.",
       "q4": "Can I change or cancel my order?",
       "a4": "A placed order cannot be changed. You can cancel it in your account until it is on its way, and order again. What you paid is refunded.",
       "q5": "What if something is missing or damaged?",
@@ -1376,7 +1373,7 @@
       "boxNote": "Your cart shows the boxes of your order and the exact delivery fee before you order.",
       "timeTitle": "Delivery time",
       "timeText": "Paid orders are packed and on their way soon. Delivery time: {estimate}.",
-      "timeUnknown": "The delivery time is shown at checkout and on your order.",
+      "timeUnknown": "The delivery time is shown in your cart and on your order.",
       "timeNote": "The delivery time is an estimate. If your order is delayed, we tell you by email.",
       "payTitle": "Payment at checkout",
       "payText": "You pay when you order, on the secure payment page of Stripe:",
@@ -1754,6 +1751,8 @@
     "CART_EMPTY": "Your cart is empty.",
     "ORDER_ITEMS_NOT_ORDERABLE": "Some products in your cart cannot be ordered right now. Please check your cart.",
     "ORDER_TOTAL_CHANGED": "The total has changed. Please check the new total and confirm again.",
+    "ORDER_TOTAL_TOO_LOW": "The total is too low to be paid online.",
+    "CHECKOUT_NOT_FOUND": "We cannot find this checkout.",
     "DISCOUNT_NOT_APPLICABLE": "This discount code cannot be applied.",
     "DISCOUNT_EMAIL_CODE_INVALID": "The confirmation code is not right or no longer valid. Please request a new one.",
     "DELIVERY_COUNTRY_NOT_SERVED": "We do not deliver to this country yet.",

@@ -384,7 +384,7 @@ test("a signed-in customer switches the news of the account on with the same fie
     section.getByRole("heading", { name: "Subscribe to Radhe emails" }),
   ).toBeVisible();
   // The box carries the admin's sentence, the same as at the sign-up and
-  // at the checkout (`marketingConsent.text` of the settings).
+  // in the cart (`marketingConsent.text` of the settings).
   const news = section.getByRole("checkbox", {
     name: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
   });

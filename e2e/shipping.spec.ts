@@ -11,10 +11,16 @@ import {
   cartLines,
   createAccount,
   discountCode,
+  openPaidOrder,
+  payOnPaymentPage,
   settled,
+  toPaymentPage,
+  wayOn,
 } from "./helpers";
 
-// Delivery by the box in the cart, at the checkout and on the order page
+// Delivery by the box in the cart and on the order page (the shop has no
+// checkout page since 2026-12-28, store-api.md 37: the code and the coins
+// of the scenarios 7 to 9 are entered in the summary of the cart)
 // (doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md): the ten scenarios of its
 // section 12, with the rules of its section 1 (39 € of goods per free box,
 // 25 kg per box, 6.99 € per paid box up to 20 € of goods and 4.99 € above),
@@ -128,8 +134,6 @@ const NEXT = "more to unlock free shipping for the next box";
 
 const cartSummary = (page: Page) =>
   page.getByRole("complementary", { name: "Summary" });
-const orderSummary = (page: Page) =>
-  page.getByRole("complementary", { name: "Your order" });
 /** The bar of the free-delivery progress, by how full it is drawn. */
 const barAt = (summary: Locator, percent: number) =>
   summary.locator(`[style*="width: ${percent}%"]`);
@@ -192,10 +196,7 @@ async function expectNoSidewaysScroll(page: Page) {
 }
 
 test.describe("switched off (scenario 10)", () => {
-  test("the cart and the checkout are the ones of before", async ({
-    page,
-    request,
-  }) => {
+  test("the cart is the one of before", async ({ page, request }) => {
     const ids = await stockThePacks(request);
     await seedGuestCart(page, ids, [["light", 1]]);
     await page.goto("/en/cart");
@@ -210,12 +211,9 @@ test.describe("switched off (scenario 10)", () => {
     await expect(summary).not.toContainText("box");
     await expect(summary).not.toContainText("kg");
 
-    await page.goto("/en/checkout");
-    await page.getByRole("button", { name: "Continue as guest" }).click();
-    const order = orderSummary(page);
-    await expect(order).toContainText("€14.99");
-    await expect(order).not.toContainText("ships free");
-    await expect(order).not.toContainText("box");
+    // The payment page asks for the flat fee's total.
+    await toPaymentPage(page, "guest");
+    await expect(page.getByText("14.99 EUR")).toBeVisible();
   });
 
   test("a free-delivery code is named at the delivery, without a discount row", async ({
@@ -224,8 +222,8 @@ test.describe("switched off (scenario 10)", () => {
   }) => {
     const ids = await stockThePacks(request);
     await seedCustomer(page, ids, [["light", 1]]);
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
     await expect(order).toContainText("€14.99");
     await (await discountCode(page)).fill("freeship");
     await order.getByRole("button", { name: "Apply" }).click();
@@ -399,7 +397,7 @@ test.describe("two boxes (scenarios 4 to 6)", () => {
   });
 });
 
-test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
+test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
   test("7: a 10 % code on 78.00 € costs a free box, and its removal gives it back", async ({
     page,
     request,
@@ -409,9 +407,9 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
       ["sack", 2],
       ["small", 1],
     ]);
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
-    // The boxes of the order stand under the button here too.
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
+    // The boxes of the order stand under the button.
     const pills = order
       .getByRole("region", { name: "Your boxes" })
       .getByRole("listitem");
@@ -443,8 +441,8 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
   }) => {
     const ids = await boxRules(request);
     await seedCustomer(page, ids, [["sack", 2]]);
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
     await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
 
@@ -473,8 +471,8 @@ test.describe("codes and coins at the checkout (scenarios 7 to 9)", () => {
       data: { settings: { redemption: { percentPerCoin: 0.05 } } },
     });
     await seedCustomer(page, ids, [["full", 1]]);
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
     const pill = order
       .getByRole("region", { name: "Your box" })
       .getByRole("listitem");
@@ -541,25 +539,14 @@ test.describe("the order", () => {
   }) => {
     const ids = await boxRules(request);
     await seedGuestCart(page, ids, [["sack", 2]]);
-    await page.goto("/en/checkout");
-    await page.getByRole("button", { name: "Continue as guest" }).click();
-    const order = orderSummary(page);
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
     await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
-    await page.getByLabel("First name").fill("Gita");
-    await page.getByLabel("Last name").fill("Guest");
-    await page.getByLabel("Street").fill("Hauptstraße");
-    await page.getByLabel("House number").fill("12a");
-    await page.getByLabel("Postcode").fill("60311");
-    await page.getByLabel("City").fill("Frankfurt am Main");
-    await page
-      .getByRole("textbox", { name: "Email address" })
-      .fill("gita@example.com");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-    await page.getByRole("button", { name: "Buy now" }).click();
-    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await toPaymentPage(page, "guest");
     await expect(page.getByText("63.99 EUR")).toBeVisible();
-    await page.getByRole("link", { name: "Pay by card" }).click();
+    await payOnPaymentPage(page);
+    await openPaidOrder(page);
 
     await expect(page).toHaveURL(/\/en\/guest\/orders\/RF-1085\?token=/);
     await expect(
@@ -585,11 +572,10 @@ test.describe("the order", () => {
   }) => {
     const ids = await stockThePacks(request);
     await seedCustomer(page, ids, [["light", 1]]);
-    await page.goto("/en/checkout");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-    await page.getByRole("button", { name: "Buy now" }).click();
-    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
-    await page.getByRole("link", { name: "Pay by card" }).click();
+    await page.goto("/en/cart");
+    await toPaymentPage(page);
+    await payOnPaymentPage(page);
+    await openPaidOrder(page);
     await expect(
       page.getByRole("heading", { level: 1, name: "Order RF-1085" }),
     ).toBeVisible();
@@ -597,28 +583,30 @@ test.describe("the order", () => {
     await expect(page.getByText(/Delivery: \d+ box/)).toHaveCount(0);
   });
 
-  test("a bill that changed with the rules is shown again before the order is placed", async ({
+  test("a bill that changed with the rules is shown again before the payment page is opened", async ({
     page,
     request,
   }) => {
     const ids = await boxRules(request);
     await seedCustomer(page, ids, [["sack", 2]]);
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
+    await page.goto("/en/cart");
+    const order = cartSummary(page);
     await expect(order).toContainText("€63.99");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    await expect(wayOn(page)).toBeEnabled();
     // The admin changes the fee of a paid box while the customer looks.
     await request.post(`${MOCK}/__mock/shipping`, {
       data: { feeTiers: [{ upTo: null, fee: 599 }] },
     });
-    await page.getByRole("button", { name: "Buy now" }).click();
+    await wayOn(page).click();
     const changed = page
       .getByRole("alert")
-      .filter({ hasText: "The total has changed" });
-    await expect(changed).toContainText("It was €63.99 and is now €64.99.");
+      .filter({ hasText: "Prices have changed, please check your cart" });
+    await expect(changed).toContainText(
+      "The total was €63.99 and is now €64.99.",
+    );
     await expect(order).toContainText("€5.99");
     await expect(order).toContainText("€64.99");
-    await expect(page).toHaveURL(/\/en\/checkout$/);
+    await expect(page).toHaveURL(/\/en\/cart$/);
   });
 });
 
@@ -642,9 +630,7 @@ test.describe("heavy packs and many boxes", () => {
       ),
     ).toBeVisible();
     const summary = cartSummary(page);
-    await expect(
-      summary.getByRole("button", { name: "Secure Checkout" }),
-    ).toBeDisabled();
+    await expect(wayOn(page, "guest")).toBeDisabled();
     // The bill and the box are those of the line that can be ordered.
     await expect(summary).toContainText(
       "Add €29.00 more to unlock free shipping.",
@@ -737,7 +723,7 @@ test.describe("heavy packs and many boxes", () => {
 });
 
 test.describe("barriers", () => {
-  test("axe finds none in the cart and at the checkout with the boxes", async ({
+  test("axe finds none in the cart with the boxes, with and without a code", async ({
     page,
     request,
   }) => {
@@ -764,16 +750,12 @@ test.describe("barriers", () => {
     await expect(summary).toContainText("Weight is approximate.");
     await expectNoBarriers(page);
 
-    await page.goto("/en/checkout");
-    const order = orderSummary(page);
-    await expect(order).toContainText("ship");
     await (await discountCode(page)).fill("FREESHIP");
-    await order.getByRole("button", { name: "Apply" }).click();
-    await expect(order).toContainText("Free with code FREESHIP.");
+    await summary.getByRole("button", { name: "Apply" }).click();
+    await expect(summary).toContainText("Free with code FREESHIP.");
     // Applying the code scrolled the page. The scan is of the page at its
     // top: scrolled, the sticky header lies over whatever passes under it,
-    // and axe counts a control half under it ("Edit" of an address) as a
-    // target that is too small.
+    // and axe counts a control half under it as a target that is too small.
     await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoBarriers(page);
   });

@@ -402,6 +402,21 @@ export function linkCartToCustomer(
   if (cart) cart.customerId = customerId;
 }
 
+/**
+ * A checkout was started on Stripe's page (doc 37): that counts as the
+ * step "checkout viewed" of the cart's record, a visitor's by its key and
+ * a customer's by the account. The website sends no step of its own.
+ */
+export function noteCheckoutStarted(
+  cartKey: string | null,
+  customerId: string | null,
+): void {
+  const cart = cartKey ? state.carts.get(cartKey) : undefined;
+  if (cart) cart.checkoutViewed = true;
+  const visit = customerId ? state.visits.get(customerId) : undefined;
+  if (visit) visit.checkoutViewed = true;
+}
+
 /** At a guest checkout: the record follows the cart to its order. */
 export function linkCartToOrder(
   cartKey: string | null,

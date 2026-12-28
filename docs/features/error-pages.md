@@ -39,16 +39,15 @@ The answer has status 404. The page is `src/app/[locale]/(shop)/not-found.tsx`; 
 | A page that knows its content does not exist | It calls `notFound()` itself: an unknown product or category, a blog post that is a draft, a page number beyond the last, a legal page without a published text. Each feature document names its cases |
 | A first segment that is not a language and that the proxy leaves alone (an address with a file extension, such as `/missing.png`) | `localeOf` in `src/i18n/locale.ts` calls `notFound()` in the outermost layout. No `not-found.tsx` stands above the `(shop)` group, so the plain 404 of Next.js answers, without the frame of the shop |
 
-The checkout frame and the frame of the unsubscribe page have no "not found" page of their own: every unknown address under a language falls to the catch-all of the shop.
+The frame of the unsubscribe page has no "not found" page of its own: every unknown address under a language falls to the catch-all of the shop.
 
 ### A page that could not be loaded
 
-Each of the three frames has an `error.tsx`, and all three are the same component, `PageError` in `src/components/shell/page-error.tsx`:
+Each of the two frames has an `error.tsx`, and both are the same component, `PageError` in `src/components/shell/page-error.tsx`:
 
 | File | Frame around the message |
 | --- | --- |
 | `src/app/[locale]/(shop)/error.tsx` | Header and footer of the shop |
-| `src/app/[locale]/(checkout)/error.tsx` | The header of the shop, without the footer |
 | `src/app/[locale]/(plain)/error.tsx` | The logo header of the unsubscribe page |
 
 | Region | Content |
@@ -83,7 +82,7 @@ The server of the shop waits 10 seconds for an answer of the API (`API_TIMEOUT_M
 
 The rule behind the table: the frame of a page must never take the page down, its content may. How long the server reuses an answer of the API is in [rendering and caching](../architecture/rendering-and-caching.md).
 
-Everything that belongs to one visitor (the cart, the checkout, the account, the wishlist) is read in the browser. A failure there never reaches an `error.tsx`: the part that failed shows the sentence of the error code in place, with "Try again" where a retry makes sense and the reference of the request for an unexpected error (`ErrorAlert` in `src/components/ui/error-alert.tsx`). A change of the cart or the wishlist that failed is said in a message at the top of the window (`CartProblem`, `WishlistProblem`). The codes and their sentences are in [Error handling](../api/error-handling.md).
+Everything that belongs to one visitor (the cart, the page after the payment, the account, the wishlist) is read in the browser. A failure there never reaches an `error.tsx`: the part that failed shows the sentence of the error code in place, with "Try again" where a retry makes sense and the reference of the request for an unexpected error (`ErrorAlert` in `src/components/ui/error-alert.tsx`). A change of the cart or the wishlist that failed is said in a message at the top of the window (`CartProblem`, `WishlistProblem`). The codes and their sentences are in [Error handling](../api/error-handling.md).
 
 ### While the build runs
 
@@ -96,7 +95,7 @@ No route has a `loading.tsx`. Pages rendered by the server arrive complete, so t
 | Part | What it does |
 | --- | --- |
 | The line at the top (`NavigationProgress` in `src/components/shell/navigation-progress.tsx`) | A 3 px leaf-green line across the top of the window while the next page is on its way. It starts with a plain click on a link of the shop that leads to another path or query, appears after 150 ms (a quick change shows nothing), grows towards 92 % of the width over 8 seconds, and goes when the address has changed, or after 10 seconds at the latest. A click that opens a new tab, a download, a link to another site and a link to the address already shown do not start it. A change of page made by code (after a form, for example) does not start it either |
-| Skeletons (`Skeleton` in `src/components/ui/skeleton.tsx`) | Soft grey blocks that shimmer, in the place of content the browser is still reading: the cart, the checkout, the wishlist, the account and its pages, the page of a guest order, and the cards of a home page row while its next page loads. They are hidden from screen readers |
+| Skeletons (`Skeleton` in `src/components/ui/skeleton.tsx`) | Soft grey blocks that shimmer, in the place of content the browser is still reading: the cart, the wishlist, the account and its pages, the page of a guest order, and the cards of a home page row while its next page loads. They are hidden from screen readers |
 
 The line is hidden from screen readers too. For visitors who asked for less motion the shimmer and the growth of the line are cut short by the global rule in `src/app/globals.css`; see [Motion](../design-system/motion.md).
 
@@ -136,7 +135,7 @@ X-Robots-Tag: noindex
 | --- | --- |
 | `src/app/[locale]/(shop)/[...rest]/page.tsx` | The catch-all: calls `notFound()` for every address no page answers |
 | `src/app/[locale]/(shop)/not-found.tsx` | The "not found" page in the frame of the shop: the panel, the two buttons, the four tiles (`WAYS`) and the categories, which it reads through `getCategories` (the request of the header, an empty list on a failure) |
-| `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(checkout)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | The error page of each frame; each exports `PageError` |
+| `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | The error page of each frame; each exports `PageError` |
 | `src/components/shell/page-error.tsx` | The message, "Try again" and the reference |
 | `src/app/global-error.tsx` | The last resort when the outermost layout fails |
 | `src/components/shell/navigation-progress.tsx` | The line at the top while the next page loads |

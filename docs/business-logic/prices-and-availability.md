@@ -124,7 +124,7 @@ A pack size can be ordered when its `ordering.canOrder` is true. The API sets it
 
 The pill is plain text, not a disabled button. A list can be narrowed to what can be ordered with the switch "Orderable now" (`orderable=1`), which the API applies. An entry of the search dropdown says the same text in red after its price per unit ([search](../features/search.md)).
 
-What the cart does with a line that can no longer be ordered, and the refusals at the checkout (`409`), are in [Cart and bill](cart-and-bill.md) and [Error handling](../api/error-handling.md).
+What the cart does with a line that can no longer be ordered, and the refusals when the checkout starts (`409`), are in [Cart and bill](cart-and-bill.md) and [Error handling](../api/error-handling.md).
 
 ## "Only N left"
 
@@ -187,9 +187,9 @@ The cart itself has limits that mirror the API's: 100 lines and 10 000 units per
 | Further cards of a home-page row, the search dropdown | The browser asks the API | The API's own cache |
 | Product page: name, texts, prices, "Best value", the amount on the button | The cached page | 300 seconds |
 | Product page: the buying row, the stock, limits, pictures | The browser asks the API when the page opens | Fresh for 30 seconds in the tab |
-| Cart, checkout | The API prices every time | See [Cart and bill](cart-and-bill.md) |
+| Cart, the start of the checkout | The API prices every time | See [Cart and bill](cart-and-bill.md) |
 
-A price on a product page can therefore lag the admin's change by five minutes while its stock is current; the amount charged is always the API's at the checkout. More in [Rendering and caching](../architecture/rendering-and-caching.md).
+A price on a product page can therefore lag the admin's change by five minutes while its stock is current; the amount charged is always the API's, on the payment page. More in [Rendering and caching](../architecture/rendering-and-caching.md).
 
 ## Weights
 

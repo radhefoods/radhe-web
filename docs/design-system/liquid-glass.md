@@ -54,8 +54,8 @@ The footer is not glass. Since 2026-12-25 it has no pane: it stands on a ground 
 
 | Utility | Meant for | Used by |
 | --- | --- | --- |
-| `glass` | The default panel | The slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account only the summary beside the problem report (the account stands on the page without glass since 2026-12-25, design A01), the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the empty checkout (`src/components/checkout/checkout-view.tsx`; "Who orders" and "Delivery address" stand on the page itself, without glass, since 2026-12-24), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
-| `glass-strong` | Panels full of text and numbers, and everything that floats | The summaries of cart and checkout, the tab bar, `Sheet`, both toasts, the cookie banner, the phone bars of cart, checkout and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
+| `glass` | The default panel | The slab of the sign-in pages (`AuthPage` in `src/components/auth/auth-page.tsx`), in the account only the summary beside the problem report (the account stands on the page without glass since 2026-12-25, design A01), the cart list and the empty cart (`src/components/cart/cart-view.tsx`), the card of the page after the payment (`src/components/checkout/checkout-complete.tsx`), the card look of `Disclosure`, the empty product list, the `secondary` and `danger` buttons |
+| `glass-strong` | Panels full of text and numbers, and everything that floats | The summary of the cart, the tab bar, `Sheet`, both toasts, the cookie banner, the phone bars of cart and product page, the panel of a filter pill, the panels of the account, the legal pages, review cards |
 | `glass-soft` | Small controls that sit on the page | The outline `QuantityStepper`, the arrows and the pill link of `ProductRow`, filter pills, the menu button, the heart on a card, the pill of a size that cannot be ordered, chips, the row of pills of the account's navigation below `lg` |
 | `glass-dark` | White text on dark | `Tooltip`, the dots of `HeroCarousel` |
 | `glass-leaf` | A leaf tint: a reached goal, a chosen tile | The styleguide only; no page of the shop uses it |
@@ -80,7 +80,7 @@ A few surfaces are frosted by hand, because their values differ from the strengt
 | The dimmed page behind the search | `bg-ink/30`, no blur | `src/components/shell/search-form.tsx` |
 | The dimmed page behind a menu of the category bar and behind a panel of the header | `bg-ink/24`, no blur | `src/components/shell/category-nav.tsx`, `PageDim` in `src/components/shell/page-dim.tsx` |
 
-Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the account row of the checkout, the address tiles, the free-delivery tile, the figures of the account's overview and its pill of the order on its way, the round buttons of the footer (the way back to the top, the copy buttons of the contact details, the profiles), the pills of the boxes of an order in the summaries of cart and checkout).
+Inside a glass panel, quiet tiles are translucent white without a blur of their own: `bg-white/55` to `bg-white/70` with a one-pixel outline as a shadow (the free-delivery tile, the figures of the account's overview and its pill of the order on its way, the round buttons of the footer (the way back to the top, the copy buttons of the contact details, the profiles), the pills of the boxes of an order in the summaries of cart and checkout).
 
 ## What stays solid white
 
@@ -89,7 +89,7 @@ Inside a glass panel, quiet tiles are translucent white without a blur of their 
 | Product cards, category cards, post cards | `surface`: `background: var(--color-white)`, `--shadow-card`, squircle corners | No blur, so the picture, the name and the price stay crisp; the same edge and fall as the glass, so the two sit well together |
 | The pictures of the product page (`ProductGallery`) | `surface`, one card for the large picture and its thumbnails; a hairline on the thumbnails only | Packshots are shot on white, and a white tile inside a glass box framed the picture twice (owner, 2026-12-20) |
 | The picture tile inside a card | `bg-white` | The same |
-| Pictures inside glass panels (cart line, checkout line, search entry, a line of the header's cart) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
+| Pictures inside glass panels (cart line, search entry) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |
 | The thumb of a segmented control (the `pill` look of the language switch, the chosen pack size of the product page) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
 | The open page of the account's navigation, the chosen list of a customer's wishlist | `bg-leaf-50` with the word in `leaf-700`; the list also inside one leaf line of 1.5 px | The account has no frosted track: the chosen entry is a tint on the page |

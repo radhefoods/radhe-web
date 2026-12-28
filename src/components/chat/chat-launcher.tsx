@@ -29,8 +29,8 @@ const EDGE = 20;
  * right corner of every shop page, above the page and clear of whatever
  * stands at its foot (the tab bar and the bars above it on a phone, the
  * cookie banner while it asks). The shop layout draws it only while the
- * settings say the assistant is on; the checkout and the pages behind
- * email links have another frame and no button.
+ * settings say the assistant is on; the pages behind email links have
+ * another frame and no button.
  *
  * A press opens the chat window and loads it: until then nothing of the
  * chat is on the page but this button, and no call is made. The window

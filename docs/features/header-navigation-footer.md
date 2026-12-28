@@ -1,12 +1,12 @@
 # Header, navigation and footer
 
-The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie banner). Every visitor sees it. The checkout stands under the same header and leaves out the footer and the tab bar ([Checkout](checkout.md#the-frame)); the pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
+The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie banner). Every visitor sees it. Until the checkout page went (built 2026-12-28, not released) it stood under the same header without the footer and the tab bar; the page after the payment is a page of the shop frame like any other ([Checkout](checkout.md)). The pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
 | **Since** | The original plan, before 2026-10-11 (the log gives no day); the category groups since 2026-11-11; the header (the band, the frosted bar, the panel of the account, the menu of all categories) and the footer since 2026-11-30, with a contact column in the place of its categories and the newsletter field at its head since 2026-12-18, and the buttons of the shop's profiles and the newsletter call of the signed-in customer since 2026-12-20, the contact details and the profiles read from the API's settings since the evening of that day; the columns "About us" and "Support", three more legal links, YouTube among the profiles and the newsletter field with its button inside it since 2026-12-24, the column "About us & FAQ" with its five links and "Support" with the two details alone since the evening of that day; the category bar in the middle with "All categories" first and menus without counts, and the cart as a link to its page, since 2026-12-07; the footer without a pane, on a ground of leaf ("Soft Horizon", design F01 of the Footer lab), since 2026-12-25 |
-| **Pages** | Every page under `src/app/[locale]/(shop)`; the header also on `/en/checkout` · `/de/kasse` |
+| **Pages** | Every page under `src/app/[locale]/(shop)` |
 | **Code** | `src/app/[locale]/layout.tsx`, `src/app/[locale]/(shop)/layout.tsx`, `src/components/shell`, `src/components/catalogue/category-icon.tsx`, `src/components/catalogue/payment-marks.tsx`, `src/features/catalogue/navigation.ts`, `src/features/catalogue/category-icon.ts`, `src/features/footer`, `src/features/newsletter`, `src/features/session/sign-out.ts`, `src/lib/format/initials.ts`, `src/lib/legal/pages.ts`, `src/lib/navigation` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) (categories), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Account](../api/endpoints.md#account) (the overview, in the account's panel), [Newsletter and unsubscribe](../api/endpoints.md#newsletter-and-unsubscribe) (the sign-up of the footer) |
 | **State** | `localStorage` `rf.cookie-consent.v1` (the cookie choice, see [cookie consent](cookie-consent.md)); the folded band, the scrolled look, the open menu, panel and group, and the address and the answer of the newsletter field, in component state; the session and the counts of the cart and the wishlist from their stores |
@@ -33,7 +33,7 @@ From the top of the page to its foot:
 | Tab bar | `TabBar` in `src/components/shell/tab-bar.tsx` | Below `md` |
 | Cookie banner | `CookieConsent` in `src/components/shell/cookie-consent.tsx` | All, until a choice is made ([cookie consent](cookie-consent.md)) |
 
-`Header` is one server component for the band, the bar and the category bar. The layout of the shop and the layout of the checkout both render it, with the same categories and the same delivery promise.
+`Header` is one server component for the band, the bar and the category bar. The layout of the shop renders it.
 
 ### Announcement band
 
@@ -72,7 +72,7 @@ A press on the account opens a panel under it (`AccountMenuPanel` in `src/compon
 | Who | Content |
 | --- | --- |
 | A visitor | "Welcome to Radhe", "Sign in to see your orders, addresses and wishlists.", the buttons "Sign in" (to `/en/sign-in` · `/de/anmelden`) and "Create an account" (to `/en/sign-up` · `/de/registrieren`), and three lines on what an account is for: "Your orders and invoices in one place", "Your wishlists on every device", "Your addresses ready at checkout" |
-| A customer | The initials, the name and the email address; the coins as a card ("{n} coins" from `rewards.available`, "Redeem at the checkout") while the overview says `rewards.enabled`; the entries below; "Sign out" |
+| A customer | The initials, the name and the email address; the coins as a card ("{n} coins" from `rewards.available`, "Redeem in the cart") while the overview says `rewards.enabled`; the entries below; "Sign out" |
 
 The entries of a customer:
 
@@ -295,8 +295,8 @@ The API gives a category a picture, not an icon. The shop chooses the icon by th
 
 | Call | Where | Cached | On failure |
 | --- | --- | --- | --- |
-| `GET /v1/store/categories` | `src/app/[locale]/(shop)/layout.tsx` and `src/app/[locale]/(checkout)/layout.tsx`, on the server | 300 s, tag `catalogue` | Empty list: no category bar and an empty menu |
-| `GET /v1/store/settings` | The same two | 300 s, tag `settings` | The free-delivery promise is left out |
+| `GET /v1/store/categories` | `src/app/[locale]/(shop)/layout.tsx`, on the server | 300 s, tag `catalogue` | Empty list: no category bar and an empty menu |
+| `GET /v1/store/settings` | The same | 300 s, tag `settings` | The free-delivery promise is left out |
 | `GET /v1/store/legal` | `src/app/[locale]/(shop)/layout.tsx`, on the server | See [Legal pages](legal-pages.md) | The fallback of the rules |
 | `GET /v1/store/me/overview` | The account's panel, in the browser, while a customer has it open (`useOverview`) | 30 s, the entry of the account pages | No coins card and no "open" figure; the entries stay |
 | `POST /v1/store/auth/logout` | "Sign out" of the account's panel (`useSignOut`) | – | The error under the entry |

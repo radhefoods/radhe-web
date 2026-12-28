@@ -152,7 +152,7 @@ The texts themselves are unchanged. A line of text is long on a wide screen (abo
 | Which types fall back to a file | `imprint` and `withdrawal` only (`FILE_UNTIL_PUBLISHED`) | `src/lib/legal/pages.ts` |
 | An open placeholder in a file | Warning on the page, `noindex, follow` | `PLACEHOLDER` in `src/components/legal/legal-text.tsx` |
 | A contact detail named in a file (`{{email}}`, `{{phone}}`, `{{hours}}`, `{{address}}`) | Filled in from the settings; a line whose detail is not stated is left out | `fillContact` in `src/features/legal/contact-tokens.ts` |
-| Which texts are accepted at the checkout | Those the API marks `requiresConsent` | The API; see [Checkout](checkout.md) |
+| Which texts are accepted with an order | The API's: the box of the terms stands on Stripe's payment page since the checkout page went (built 2026-12-28, not released), and the API records what was accepted. The shop sends no consent | The API; see [Checkout](checkout.md) |
 
 ### The links of the footer
 
@@ -171,7 +171,7 @@ A page of the API is linked only when it is published, so the footer never leads
 
 | Where | Links to | Note |
 | --- | --- | --- |
-| The consent above the order button (`src/components/checkout/checkout-view.tsx`) | Terms and privacy, each in a new tab | "I have read and accept the Terms and Conditions, and I have read the Privacy Policy." The versions accepted travel with the order; a version republished meanwhile unticks the box. See [Checkout](checkout.md) |
+| The box of the terms on Stripe's payment page (not a page of the shop; built 2026-12-28, not released) | `/{language}/legal/terms`, `/legal/privacy`, `/legal/withdrawal` on the address of the shop, as the API writes them ([stripe-checkout.md](../reference/backend/stripe-checkout.md)) | These paths must keep answering in both languages: in German the proxy sends them on to `/de/rechtliches/agb`, `/datenschutz` and `/widerruf`. Until that day the shop's checkout page had the consent box itself, above "Buy now". See [Checkout](checkout.md) |
 | The sign-up form (`src/components/auth/sign-up-form.tsx`) | Privacy | "How we handle your data is explained in our privacy policy." Linked whether or not the page is published |
 | "Delivery and payment" | Right of withdrawal | See [Help and support](help-and-support.md) |
 | The cookie banner | Cookie page | "Details" |
@@ -191,13 +191,13 @@ A page from the API also carries Open Graph data and a `WebPage` block of struct
 
 ## The cookie page and the cookie banner
 
-The cookie banner (`CookieConsent` in `src/components/shell/cookie-consent.tsx`) is part of every page, the checkout and the unsubscribe page included. Since 2026-12-26 it is a consent banner: it asks which kinds of cookies the visitor allows ("Accept all", "Decline all", "Manage preferences"), and "Details" leads to the cookie page. What it asks, what each button records and what a choice switches is in [cookie consent](cookie-consent.md). Until that day it was a notice with "OK", because the shop stored only what it needs to work.
+The cookie banner (`CookieConsent` in `src/components/shell/cookie-consent.tsx`) is part of every page, the unsubscribe page included. Since 2026-12-26 it is a consent banner: it asks which kinds of cookies the visitor allows ("Accept all", "Decline all", "Manage preferences"), and "Details" leads to the cookie page. What it asks, what each button records and what a choice switches is in [cookie consent](cookie-consent.md). Until that day it was a notice with "OK", because the shop stored only what it needs to work.
 
 The cookie page is the detail behind the banner: a table of what is stored (name, kind, purpose, duration), the note that Stripe's own cookies apply on its payment page, and how to clear the storage. It has no placeholders.
 
 The table of the file lists `rf_customer_access`, `rf_customer_refresh`, `NEXT_LOCALE`, `rf.cart.v2`, `rf.session.v1`, `rf.checkout.key.v1` and `rf.cookie-notice.v1`. The code also writes `rf.wishlist.v1` and `rf.referral.v1` to `localStorage`, and `rf.checkout.for.v1` and `rf.referral-notice.v1` to `sessionStorage`; the file does not name these four. The file says of itself that it must follow the code.
 
-**The file is behind the code since 2026-12-26, and the owner has to change it.** It is a legal text, so the change of that day left it as it was. It says that the shop stores only what it needs, with "no tracking"; it names `rf.cookie-notice.v1`, which the shop no longer writes; and it does not name the cookie choice (`rf.cookie-consent.v1`), the key of the cart's record (`rf.cart-key.v1`, only with a yes to "Analytics"), the entry of where the visit came from (`rf.visit.v1` in session storage, since 2026-12-27, only with a yes to "Analytics": "to know how visitors came to the shop", kept until the browser tab is closed), the kinds a visitor can choose, or that a visitor's cart is recorded while analytics are allowed. The privacy policy (the admin's text) needs the same look. The live API offers the banner since 2026-12-26, so the difference shows from the release of that day.
+**The file is behind the code since 2026-12-26, and the owner has to change it.** It is a legal text, so the change of that day left it as it was. It says that the shop stores only what it needs, with "no tracking"; it names `rf.cookie-notice.v1`, which the shop no longer writes; and it does not name the cookie choice (`rf.cookie-consent.v1`), the key of the cart's record (`rf.cart-key.v1`, only with a yes to "Analytics"), the entry of where the visit came from (`rf.visit.v1` in session storage, since 2026-12-27, only with a yes to "Analytics": "to know how visitors came to the shop", kept until the browser tab is closed), the kinds a visitor can choose, or that a visitor's cart is recorded while analytics are allowed. The privacy policy (the admin's text) needs the same look. The live API offers the banner since 2026-12-26, so the difference shows from the release of that day. The checkout on Stripe's page (built 2026-12-28, not released) adds two entries the file does not name: `rf.cart-extras.v1` in session storage (a visitor's discount code with the email address confirmed for it, the note for the order and whether the box for news is ticked; until the order is paid or the tab is closed) and `rf.checkout.done.v1` in local storage (the id of the last paid checkout, so that its cart is emptied once).
 
 ## The content check
 
@@ -209,7 +209,6 @@ The table of the file lists `rf_customer_access`, `rf_customer_refresh`, `NEXT_L
 | --- | --- | --- | --- |
 | `GET /v1/store/legal/{type}` | The server, for a page and its metadata (`getLegalDocument`), with `?version=N` for an earlier version | 300 seconds (`REVALIDATE.legal`, tag `legal`) | Not published: 404 or the file. A version that does not exist: 404. Anything else: the error page; during a build the page is left to its first visit |
 | `GET /v1/store/legal` | The server, once per request for the footer (`getPublishedLegal`), asked in English for both languages | 300 seconds | `null`: the footer of the last row above |
-| `GET /v1/store/legal` | The browser, at the checkout, fresh | Not kept | See [Checkout](checkout.md) |
 | `GET /v1/store/legal` | The sitemap | An hour | The sitemap fails as a whole |
 
 The eight pages of the API read `?version=` from their address and are therefore rendered for each request; the answers of the API are kept for 300 seconds (`REVALIDATE.legal`), so a newly published version shows within five minutes. Until 2026-12-27 the pages themselves were kept for that time (`revalidate = 300`). The files are read from the disk of the server; `next.config.ts` adds `content/legal` to what a host deploys (`outputFileTracingIncludes`).

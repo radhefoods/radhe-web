@@ -131,14 +131,10 @@ test.describe("the chat button", () => {
     );
   });
 
-  test("is not on the checkout and not on a page behind an email link", async ({
-    page,
-    request,
-  }) => {
+  // The checkout page, which had no button either, is gone since
+  // 2026-12-28 (store-api.md 37); its old address leads to the cart.
+  test("is not on a page behind an email link", async ({ page, request }) => {
     await switchOn(request);
-    await page.goto("/en/checkout");
-    await expect(page.locator("main")).toBeVisible();
-    await expect(button(page)).toHaveCount(0);
     await page.goto("/en/unsubscribe/not-a-token");
     await expect(page.locator("main")).toBeVisible();
     await expect(button(page)).toHaveCount(0);

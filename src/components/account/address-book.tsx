@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { AddressForm } from "@/components/checkout/address-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -20,6 +19,7 @@ import { api } from "@/lib/api/browser";
 import type { Address, AddressList, Id } from "@/lib/api/types";
 import { AccountHeading } from "./account-heading";
 import { quietDanger, rows, RowsSkeleton, smallCaps } from "./account-ui";
+import { AddressForm } from "./address-form";
 import { AddressBlock } from "./order-addresses";
 
 const ADDRESS_LIMIT = 10;

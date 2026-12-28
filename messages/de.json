@@ -91,7 +91,7 @@
       "referrals": "Freunde einladen",
       "profile": "Profil",
       "coins": "{count, plural, one {# Coin} other {# Coins}}",
-      "coinsHint": "An der Kasse einlösen",
+      "coinsHint": "Im Warenkorb einlösen",
       "signOut": "Abmelden"
     }
   },
@@ -363,8 +363,6 @@
     "freeMissing": "Noch <strong>{amount}</strong> bis zur kostenlosen Lieferung",
     "freeReached": "Die Lieferung ist für diese Bestellung kostenlos",
     "freeFromLabel": "Kostenlose Lieferung ab {amount}",
-    "checkout": "Sicher zur Kasse",
-    "signInHint": "Weiter zur Kasse: anmelden, ein Konto anlegen oder als Gast bestellen.",
     "payNote": "Sie zahlen im nächsten Schritt, mit {methods}.",
     "payNotePlain": "Sie zahlen im nächsten Schritt.",
     "fixIssues": "Bitte klären Sie zuerst die markierten Produkte.",
@@ -373,7 +371,10 @@
     "barItems": "{count, plural, one {# Artikel} other {# Artikel}}",
     "barView": "Zum Warenkorb",
     "loadError": "Wir konnten die Preise Ihres Warenkorbs nicht laden.",
-    "products": "{count, plural, one {# Produkt} other {# Produkte}}"
+    "products": "{count, plural, one {# Produkt} other {# Produkte}}",
+    "notCharged": "Ihnen wurde nichts berechnet. Ihr Warenkorb ist so, wie Sie ihn verlassen haben.",
+    "deliveryEstimate": "Lieferung",
+    "barGo": "Weiter"
   },
   "shipping": {
     "boxesTitle": "{count, plural, one {Ihre Box} other {Ihre Boxen}}",
@@ -501,7 +502,7 @@
     "startAgain": "Von vorn beginnen",
     "doneTitle": "Ihr Konto ist bereit.",
     "referralApplied": "Ihre Einladung wurde gezählt. Danke!",
-    "welcomeCoins": "Sie haben {coins} Coins erhalten. Lösen Sie sie an der Kasse ein.",
+    "welcomeCoins": "Sie haben {coins} Coins erhalten. Lösen Sie sie im Warenkorb ein.",
     "referralCode": "Empfehlungscode (optional)",
     "referralHaveCode": "Haben Sie einen Empfehlungscode?",
     "referralHint": "Geben Sie den Code aus dem Einladungslink ein, den Sie erhalten haben.",
@@ -583,40 +584,6 @@
     "addCompany": "Firma hinzufügen"
   },
   "checkout": {
-    "metaTitle": "Kasse",
-    "title": "Kasse",
-    "back": "Zurück zum Warenkorb",
-    "secure": "Sichere Kasse",
-    "addressTitle": "Lieferadresse",
-    "addressIntro": "Wir liefern innerhalb Deutschlands.",
-    "addressMissing": "Bitte wählen Sie eine Lieferadresse oder fügen Sie eine hinzu.",
-    "billing": {
-      "same": "Rechnungsadresse entspricht der Lieferadresse",
-      "title": "Rechnungsadresse",
-      "fillFrom": "Aus einer gespeicherten Adresse übernehmen:"
-    },
-    "guest": {
-      "chooseTitle": "Wie möchten Sie bestellen?",
-      "chooseText": "Mit Ihrem Konto sind Warenkorb, Adressen und Bestellungen an einem Ort. Ohne Konto senden wir Ihnen alles zu Ihrer Bestellung per E-Mail.",
-      "signIn": "Anmelden",
-      "createAccount": "Konto anlegen",
-      "continue": "Als Gast fortfahren",
-      "emailTitle": "Ihre E-Mail-Adresse",
-      "emailIntro": "Die Bestätigung, die Rechnung und jede Neuigkeit zu Ihrer Bestellung gehen an diese Adresse.",
-      "email": "E-Mail-Adresse",
-      "emailTaken": "Zu dieser E-Mail-Adresse gibt es ein Konto. Melden Sie sich an, um zu bestellen; Ihr Warenkorb kommt mit.",
-      "emailTakenSignIn": "Mit dieser Adresse anmelden",
-      "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
-      "noAccount": "Neu hier?",
-      "keyUsedText": "Ihr vorheriger Versuch ist durchgegangen. Bitte sehen Sie in die E-Mail zu Ihrer Bestellung, bevor Sie erneut bestellen.",
-      "haveAccount": "Sie haben schon ein Konto?"
-    },
-    "consentText": "Ich habe die <terms>Allgemeinen Geschäftsbedingungen</terms> gelesen und akzeptiere sie, und ich habe die <privacy>Datenschutzerklärung</privacy> gelesen.",
-    "consentMissing": "Bitte akzeptieren Sie die Bedingungen, um Ihre Bestellung abzuschicken.",
-    "summaryTitle": "Ihre Bestellung",
-    "quantityTimes": "{quantity} ×",
-    "deliveryEstimate": "Lieferung",
-    "scrollHint": "Scrollen Sie für weitere Artikel",
     "discount": {
       "label": "Rabattcode",
       "apply": "Einlösen",
@@ -655,13 +622,20 @@
         "submit": "Bestätigen",
         "sendAgain": "Erneut senden",
         "sendAgainIn": "Erneut senden ({seconds} s)",
-        "invalid": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an."
+        "invalid": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
+        "other": "Andere Adresse verwenden"
       },
       "removedTitle": "Ihr Rabattcode {code} wurde entfernt",
       "removedText": "Sie können ohne ihn bestellen oder einen anderen Code eingeben.",
       "pendingTitle": "Ihr Rabattcode {code} ist noch nicht eingelöst",
       "pendingText": "Das geht beim Rabattcode. Oder Sie entfernen den Code und bestellen ohne ihn.",
-      "add": "Rabattcode hinzufügen"
+      "add": "Rabattcode hinzufügen",
+      "alsoLater": "Sie können einen Code auch auf der Zahlungsseite eingeben, wenn Sie hier keinen verwendet haben.",
+      "email": {
+        "label": "E-Mail-Adresse für diesen Code",
+        "submit": "Weiter",
+        "invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein."
+      }
     },
     "rewards": {
       "label": "Coins einlösen",
@@ -689,30 +663,53 @@
         "insufficient": "So viele Coins haben Sie nicht."
       }
     },
-    "place": "Zahlungspflichtig bestellen",
-    "placing": "Sie werden zur Zahlungsseite weitergeleitet …",
-    "emptyTitle": "Es gibt nichts zu bestellen",
-    "emptyText": "Ihr Warenkorb ist leer.",
-    "continueShopping": "Zurück zum Shop",
+    "note": {
+      "add": "Notiz zur Bestellung hinzufügen",
+      "label": "Notiz für Radhe (optional)",
+      "hint": "Bis zu {max} Zeichen."
+    },
+    "way": {
+      "pay": "Weiter zur Zahlung",
+      "signIn": "Anmelden",
+      "guest": "Als Gast fortfahren",
+      "guestNote": "Ihre Adresse geben Sie auf der nächsten Seite ein.",
+      "stripe": "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab."
+    },
+    "start": {
+      "totalChangedTitle": "Die Preise haben sich geändert, bitte prüfen Sie Ihren Warenkorb",
+      "totalChangedText": "Die Summe war {before} und ist jetzt {after}.",
+      "tooLow": "Die Summe ist zu niedrig, um online bezahlt zu werden.",
+      "unavailable": "Die Zahlungsseite kann gerade nicht geöffnet werden. Bitte versuchen Sie es gleich noch einmal."
+    },
     "issuesTitle": "Einige Produkte können gerade nicht bestellt werden.",
-    "issuesText": "Bitte prüfen Sie Ihren Warenkorb und kommen Sie dann zurück.",
+    "complete": {
+      "metaTitle": "Ihre Bestellung",
+      "confirmingTitle": "Einen Moment, wir bestätigen Ihre Zahlung",
+      "confirmingText": "Das dauert in der Regel nur wenige Sekunden. Bitte lassen Sie diese Seite geöffnet.",
+      "thanksTitle": "Vielen Dank für Ihre Bestellung",
+      "orderNumber": "Bestellung {orderNumber}",
+      "thanksText": "Wir haben Ihnen die Bestätigung und Ihre Rechnung per E-Mail gesendet.",
+      "toOrder": "Zur Bestellung",
+      "unpaidTitle": "Ihre Bestellung ist noch nicht bezahlt",
+      "toPayment": "Zurück zur Zahlungsseite",
+      "failedTitle": "Wir konnten Ihre Bestellung nicht annehmen",
+      "notCharged": "Ihnen wurde nichts berechnet.",
+      "reason": {
+        "discount_unavailable": "Der Rabattcode war nicht mehr verfügbar.",
+        "rewards_unavailable": "Ihre Coins waren nicht mehr verfügbar.",
+        "sold_out": "Ein Produkt war ausverkauft, bevor Ihre Zahlung abgeschlossen war.",
+        "address_unusable": "An die eingegebene Adresse können wir nicht liefern.",
+        "customer_blocked": "Mit diesem Konto kann nicht bestellt werden. Bitte kontaktieren Sie uns.",
+        "other": "Die Zahlung konnte nicht abgeschlossen werden."
+      },
+      "lateTitle": "Wir bestätigen Ihre Zahlung noch",
+      "lateText": "Sie erhalten eine E-Mail, sobald es so weit ist.",
+      "missingTitle": "Wir können diesen Bestellvorgang nicht finden",
+      "loadError": "Wir konnten Ihre Zahlung nicht prüfen."
+    },
     "toCart": "Zum Warenkorb",
-    "totalChangedTitle": "Der Gesamtbetrag hat sich geändert",
-    "totalChangedText": "Er war {before} und ist jetzt {after}. Bitte prüfen Sie die neue Summe und bestätigen Sie erneut.",
-    "legalChangedTitle": "Unsere Bedingungen wurden aktualisiert",
-    "legalChangedText": "Bitte lesen Sie die aktuelle Fassung und akzeptieren Sie sie erneut.",
-    "notAvailableTitle": "Die Kasse ist gerade nicht verfügbar",
-    "notAvailableText": "Die Online-Zahlung ist noch nicht eingerichtet. Bitte versuchen Sie es später noch einmal; Ihr Warenkorb bleibt gespeichert.",
-    "notPossibleTitle": "Bestellen ist noch nicht möglich",
-    "notPossibleText": "Radhe richtet den Shop noch ein. Bitte versuchen Sie es später noch einmal; Ihr Warenkorb bleibt gespeichert.",
-    "keyUsedTitle": "Diese Bestellung wurde bereits aufgegeben",
-    "keyUsedText": "Ihr vorheriger Versuch ist durchgegangen. Bitte prüfen Sie Ihre Bestellungen, bevor Sie erneut bestellen.",
     "toOrders": "Zu meinen Bestellungen",
-    "loadError": "Wir konnten Ihre Kasse nicht laden.",
-    "accountTitle": "Ihr Konto",
-    "signedIn": "Angemeldet",
-    "totalBar": "Gesamt inkl. MwSt.",
-    "fieldsMissing": "Bitte füllen Sie die markierten Felder aus."
+    "continueShopping": "Zurück zum Shop"
   },
   "legal": {
     "version": "Version {version}, veröffentlicht am {date}",
@@ -760,7 +757,7 @@
       "addresses": "Adressen",
       "addressesHint": "Für Ihre Lieferungen",
       "coins": "Coins",
-      "coinsHint": "An der Kasse einlösen",
+      "coinsHint": "Im Warenkorb einlösen",
       "defaultAddress": "Standardadresse",
       "noAddress": "Noch keine Adresse gespeichert.",
       "manageAddresses": "Adressen verwalten",
@@ -1266,9 +1263,9 @@
   "rewards": {
     "metaTitle": "Coins",
     "title": "Ihre Coins",
-    "intro": "Sammeln Sie mit jeder gelieferten Bestellung Coins und lösen Sie sie an der Kasse gegen einen Rabatt auf den Warenwert ein.",
+    "intro": "Sammeln Sie mit jeder gelieferten Bestellung Coins und lösen Sie sie im Warenkorb gegen einen Rabatt auf den Warenwert ein.",
     "publicTitle": "Coins sammeln",
-    "publicIntro": "Mit jeder gelieferten Bestellung sammeln Sie Coins und lösen sie an der Kasse gegen einen Rabatt auf den Warenwert ein. Die Regeln:",
+    "publicIntro": "Mit jeder gelieferten Bestellung sammeln Sie Coins und lösen sie im Warenkorb gegen einen Rabatt auf den Warenwert ein. Die Regeln:",
     "publicLink": "Ihre Coins",
     "balance": "Ihr Guthaben",
     "balanceUnit": "Coins",
@@ -1278,7 +1275,7 @@
     "expires": "Ihre Coins verfallen am {date}.",
     "negative": "Nach einer Gutschrift wurden {coins} Coins mehr zurückgenommen, als Sie hatten. Neue Coins gleichen das zuerst aus.",
     "paused": "Das Coins-Programm ist derzeit pausiert. Ihr Guthaben bleibt erhalten.",
-    "redeemHint": "Lösen Sie Ihre Coins an der Kasse ein.",
+    "redeemHint": "Lösen Sie Ihre Coins im Warenkorb ein.",
     "minCoinsHint": "Einlösen ist ab {coins} Coins möglich.",
     "rulesTitle": "So funktioniert es",
     "rules": {
@@ -1343,7 +1340,7 @@
       "a2": "An der Kasse, mit {methods} auf der sicheren Seite von Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
       "a2Plain": "An der Kasse, auf der sicheren Seite von Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
       "q3": "Wann kommt meine Bestellung?",
-      "a3": "Bezahlte Bestellungen packen wir und liefern sie in ganz Deutschland mit unserem eigenen Fahrer oder als Paket mit DHL oder Hermes. Die Lieferzeit sehen Sie an der Kasse und bei Ihrer Bestellung; bei Paketen erhalten Sie einen Link zur Sendungsverfolgung.",
+      "a3": "Bezahlte Bestellungen packen wir und liefern sie in ganz Deutschland mit unserem eigenen Fahrer oder als Paket mit DHL oder Hermes. Die Lieferzeit sehen Sie im Warenkorb und bei Ihrer Bestellung; bei Paketen erhalten Sie einen Link zur Sendungsverfolgung.",
       "q4": "Kann ich meine Bestellung ändern oder stornieren?",
       "a4": "Eine aufgegebene Bestellung kann nicht geändert werden. Sie können sie in Ihrem Konto stornieren, solange sie noch nicht unterwegs ist, und neu bestellen. Ihre Zahlung wird erstattet.",
       "q5": "Was ist, wenn etwas fehlt oder beschädigt ist?",
@@ -1376,7 +1373,7 @@
       "boxNote": "Im Warenkorb sehen Sie die Boxen Ihrer Bestellung und die genauen Lieferkosten, bevor Sie bestellen.",
       "timeTitle": "Lieferzeit",
       "timeText": "Bezahlte Bestellungen packen wir und bringen sie bald auf den Weg. Lieferzeit: {estimate}.",
-      "timeUnknown": "Die Lieferzeit sehen Sie an der Kasse und bei Ihrer Bestellung.",
+      "timeUnknown": "Die Lieferzeit sehen Sie im Warenkorb und bei Ihrer Bestellung.",
       "timeNote": "Die Lieferzeit ist eine Schätzung. Verzögert sich Ihre Bestellung, informieren wir Sie per E-Mail.",
       "payTitle": "Zahlung an der Kasse",
       "payText": "Sie zahlen bei der Bestellung, auf der sicheren Zahlungsseite von Stripe:",
@@ -1754,6 +1751,8 @@
     "CART_EMPTY": "Ihr Warenkorb ist leer.",
     "ORDER_ITEMS_NOT_ORDERABLE": "Einige Produkte in Ihrem Warenkorb können gerade nicht bestellt werden. Bitte prüfen Sie Ihren Warenkorb.",
     "ORDER_TOTAL_CHANGED": "Der Gesamtbetrag hat sich geändert. Bitte prüfen Sie die neue Summe und bestätigen Sie erneut.",
+    "ORDER_TOTAL_TOO_LOW": "Die Summe ist zu niedrig, um online bezahlt zu werden.",
+    "CHECKOUT_NOT_FOUND": "Wir können diesen Bestellvorgang nicht finden.",
     "DISCOUNT_NOT_APPLICABLE": "Dieser Rabattcode kann nicht eingelöst werden.",
     "DISCOUNT_EMAIL_CODE_INVALID": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
     "DELIVERY_COUNTRY_NOT_SERVED": "In dieses Land liefern wir noch nicht.",

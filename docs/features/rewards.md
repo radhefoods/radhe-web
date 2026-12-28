@@ -1,17 +1,17 @@
 # Coins
 
-The loyalty program: a signed-in customer collects coins (for delivered orders, the sign-up, invitations and published reviews) and redeems them on the checkout page for money off the goods. The admin sets every rule and can switch the program off; the API counts, prices and expires the coins. The shop shows the balance, the rules in words, the history, and the control that puts coins on a bill. Nothing about coins is calculated in the browser.
+The loyalty program: a signed-in customer collects coins (for delivered orders, the sign-up, invitations and published reviews) and redeems them in the cart for money off the goods (on the checkout page until that page went: built 2026-12-28, not released). The admin sets every rule and can switch the program off; the API counts, prices and expires the coins. The shop shows the balance, the rules in words, the history, and the control that puts coins on a bill. Nothing about coins is calculated in the browser.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-11-02 |
-| **Pages** | `/en/account/coins` · `/de/konto/coins`; a box on `/en/checkout` · `/de/kasse`; a section on `/en/how-it-works` · `/de/so-funktionierts`; a figure on `/en/account` · `/de/konto` |
-| **Code** | `src/components/account/rewards-view.tsx`, `src/components/rewards/rewards-rules.tsx`, `src/components/checkout/redeem-coins.tsx`, `src/features/account/rewards.ts`, `src/components/cart/bill-summary.tsx` (the bill row) |
+| **Since** | 2026-11-02. Redeeming in the cart: built 2026-12-28, not released |
+| **Pages** | `/en/account/coins` · `/de/konto/coins`; a box in the summary of `/en/cart` · `/de/warenkorb`; a section on `/en/how-it-works` · `/de/so-funktionierts`; a figure on `/en/account` · `/de/konto` |
+| **Code** | `src/components/account/rewards-view.tsx`, `src/components/rewards/rewards-rules.tsx`, `src/components/cart/redeem-coins.tsx`, `src/components/cart/cart-checkout.tsx`, `src/features/account/rewards.ts`, `src/components/cart/bill-summary.tsx` (the bill row) |
 | **API** | [Rewards](../api/endpoints.md#rewards) |
 | **State** | The API. TanStack Query entries `["account", "rewards"]` (fresh for 30 seconds) and `["account", "rewards", "history"]`; the coins chosen for an order are kept with the cart by the API |
 | **Texts** | `rewards`, `checkout.rewards`, `cart` (`coinsRedeemed`), `account` (`overview.coins`, `nav.coins`), `auth` (`welcomeCoins`), `shipping` (`lostByCoins`) |
-| **Tests** | `e2e/rewards.spec.ts`, `mocks/rewards.test.ts` |
+| **Tests** | `e2e/rewards.spec.ts` (rewritten on 2026-12-28 for the new flow, not run since), `mocks/rewards.test.ts`, `src/components/cart/cart-checkout.test.tsx` (the box in the cart), `mocks/hosted-checkout.test.ts` (`REWARDS_NOT_APPLICABLE` at the start of a checkout) |
 | **Backend reference** | [reference/backend/rewards.md](../reference/backend/rewards.md), [reference/backend/store-api.md](../reference/backend/store-api.md) (section 24) |
 
 The visible word is "Coins" in both languages.
@@ -20,12 +20,12 @@ The visible word is "Coins" in both languages.
 
 ### The coins page of the account
 
-`RewardsView` in `src/components/account/rewards-view.tsx`: "Your coins" with "Collect coins with every delivered order and redeem them on the checkout page for money off the goods."
+`RewardsView` in `src/components/account/rewards-view.tsx`: "Your coins" with "Collect coins with every delivered order and redeem them in the cart for money off the goods."
 
 | Region | Content |
 | --- | --- |
 | The balance | "Your balance" with `account.available` as a large figure (48 px) and "coins"; under it, as names beside their sums, "Earned in all" (`earnedTotal`), "Redeemed in all" (`redeemedTotal`) and "Held by an unpaid order" (`reserved`) while above zero. No card: the page stands without boxes (owner, 2026-12-25: design A01; [account.md](account.md)) |
-| Notes, each only in its case | "The coins program is paused at the moment. Your balance stays." (program off) · "Your coins expire on 2 May 2027." (`account.expiresAt`) · "After a credit, 12 coins more were taken back than you had. New coins make up for them first." (`account.balance` below zero) · "You can redeem from 200 coins on." (program on, `reason` is `below_min_coins`) · "Redeem your coins on the checkout page." (`canRedeem`) |
+| Notes, each only in its case | "The coins program is paused at the moment. Your balance stays." (program off) · "Your coins expire on 2 May 2027." (`account.expiresAt`) · "After a credit, 12 coins more were taken back than you had. New coins make up for them first." (`account.balance` below zero) · "You can redeem from 200 coins on." (program on, `reason` is `below_min_coins`) · "Redeem your coins in the cart." (`canRedeem`) |
 | "How it works" | While the program is on: the rules as two plain lists, "Collect" and "Redeem" (below), their points in leaf (`RewardsRules` with `look="plain"`; the public "How it works" page shows the same rules as two panes of glass) |
 | "History" | One row per movement, newest first, 20 at a time with "Load more": what it was, the day, "Held" while the coins are reserved by an unpaid order, and the coins with their sign (earned in green) |
 
@@ -73,9 +73,9 @@ A row that names an order links to it.
 
 The numbers above are examples; every one comes from the program.
 
-### Coins at the checkout
+### Coins in the cart
 
-`RedeemCoins` (`src/components/checkout/redeem-coins.tsx`) stands in the summary "Your order", under the discount code, for signed-in customers. What it shows follows `bill.rewards`:
+`RedeemCoins` (`src/components/cart/redeem-coins.tsx`) stands in the summary of the cart page, under the discount code, for signed-in customers ([cart](cart.md#the-summary)). Until the checkout page went (built 2026-12-28, not released) it stood in the summary of that page. What it shows follows `bill.rewards`:
 
 | `bill.rewards` | What shows |
 | --- | --- |
@@ -84,9 +84,9 @@ The numbers above are examples; every one comes from the program.
 | `applied: true` | One row: "300 coins redeemed", "You save €3.00." and "Remove" |
 | `maxCoins` 0 with a `reason` | One grey line with the reason; nothing for `no_coins` |
 
-The figures are examples; each is the bill's own. Once coins are on the bill, the totals carry the row "Coins redeemed (300)" with the amount as a minus (`BillTotals`; also on the cart page and on the order). Under the totals of the checkout, while `bill.rewards.earn` is above zero: "You will earn 26 coins with this order."
+The figures are examples; each is the bill's own. Once coins are on the bill, the totals carry the row "Coins redeemed (300)" with the amount as a minus (`BillTotals`; also on the order). Under the totals of the cart, while `bill.rewards.earn` is above zero: "You will earn 26 coins with this order."
 
-The reasons, as worded on the checkout:
+The reasons, as worded in the cart:
 
 | `reason` | Text |
 | --- | --- |
@@ -103,10 +103,10 @@ The reasons, as worded on the checkout:
 
 | Place | What shows |
 | --- | --- |
-| The account's overview | A fifth figure "Coins" with the balance and "Redeem at the checkout"; in the invitation box "A friend's first delivered order earns you coins." |
+| The account's overview | A fifth figure "Coins" with the balance and "Redeem in the cart"; in the invitation box "A friend's first delivered order earns you coins." |
 | The account's navigation | The entry "Coins", the first of the group "Rewards" |
-| The account's panel of the header | A card with "{n} coins" from `rewards.available` and "Redeem at the checkout", a link to the coins page ([header](header-navigation-footer.md#the-accounts-panel)) |
-| After the code of the sign-up | "You received 100 coins. Redeem them on the checkout page." ([authentication.md](authentication.md)) |
+| The account's panel of the header | A card with "{n} coins" from `rewards.available` and "Redeem in the cart", a link to the coins page ([header](header-navigation-footer.md#the-accounts-panel)) |
+| After the code of the sign-up | "You received 100 coins. Redeem them in your cart." ([authentication.md](authentication.md)) |
 | The referral page | "You receive 100 coins when a friend's first order is delivered." ([referrals.md](referrals.md)) |
 | "How it works" | The section "Collect coins" with the rules and the link "Your coins" |
 
@@ -121,7 +121,7 @@ The program is switched on and off in the admin panel. The shop has no setting o
 | The figure of the overview, the note of the invitation box, the coins card in the account's panel of the header | `rewards.enabled` of `GET /v1/store/me/overview` | No figure, no note, no card |
 | The entry "Coins" of the navigation | `rewards.enabled` or `rewards.available > 0` of the overview | Listed only while the customer still has coins |
 | The coins page | `program.enabled` of `GET /v1/store/me/rewards` | The balance and the history stay; "The coins program is paused at the moment. Your balance stays."; no rules |
-| The box of the checkout | `bill.rewards` | "Coins cannot be redeemed at the moment." when the bill says `disabled`; nothing when the bill has no `rewards` |
+| The box of the cart | `bill.rewards` | "Coins cannot be redeemed at the moment." when the bill says `disabled`; nothing when the bill has no `rewards` |
 | "You will earn …" | `bill.rewards.earn` | No line |
 | The referral page | `program.enabled` of `GET /v1/store/me/rewards` | No line about coins |
 | "How it works" | `program.enabled` of `GET /v1/store/rewards/program` | No coins section (also on `404` and when the API is away) |
@@ -141,7 +141,8 @@ An API that does not know coins at all leaves the fields out; every place then s
 | "Remove" | The bill comes back without coins | The API |
 | Coins and a discount code together | Only when the program allows it; otherwise the bill says `code_applied` | The API |
 | The coins lowered the goods so far that a box is no longer free | A note above the totals: "With these coins one box is no longer free. Add €4.20 more to get it free again." ([shipping.md](shipping.md)) | The API's bill; the browser compares the bill before and after |
-| The coins stopped applying when the order is placed | The API takes them off the cart and refuses the order (`REWARDS_NOT_APPLICABLE`); the page loads the bill again and says "Your coins were not redeemed", the reason, and "You can place the order without them." | The API |
+| The coins stopped applying when the checkout is started | The API takes them off the cart and refuses the start (`409 REWARDS_NOT_APPLICABLE`); the cart loads the bill again and says "Your coins were not redeemed", the reason, and "You can place the order without them." | The API |
+| The coins were gone while the customer was on Stripe's page (the checkout is `failed` with `rewards_unavailable`) | The page after the payment says "We could not accept your order", "You have not been charged." and "Your coins were no longer available." ([checkout](checkout.md#the-page-after-the-payment)) | The API |
 | When coins are held, spent, given back, earned and expired | [rewards.md](../reference/backend/rewards.md) | The API |
 
 ### What the browser formats
@@ -155,7 +156,7 @@ An API that does not know coins at all leaves the fields out; every place then s
 ```
 coins page     GET    /v1/store/me/rewards                         balance, totals, canRedeem, the program
                GET    /v1/store/me/rewards/transactions?page=1&limit=20   the history, page by page
-checkout       GET    /v1/store/cart                               the bill with its `rewards`
+cart           GET    /v1/store/cart                               the bill with its `rewards`
                GET    /v1/store/me/rewards                         only while the box is offered, for the balance
                PUT    /v1/store/checkout/rewards   { coins } | {}  -> the bill with the coins priced in
                DELETE /v1/store/checkout/rewards                   -> the bill without them
@@ -163,7 +164,7 @@ how it works   GET    /v1/store/rewards/program                    on the server
 overview       GET    /v1/store/me/overview                        `rewards.enabled`, `rewards.available`
 ```
 
-- Every answer of the two checkout calls is the whole bill; it replaces the bill on the page and in the cache, so the row and the total change at once.
+- Every answer of the two `checkout/rewards` calls is the whole bill; it replaces the bill on the page and in the cache (`replace` of `useBill`), so the row and the total change at once.
 - The history is read again at every visit; the balance is reused for 30 seconds.
 - An error that is not a refusal (network, rate limit) shows as an alert under the box.
 
@@ -171,14 +172,13 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 
 - The box is a small form: Enter in the field redeems. The field is a number input with the numeric keyboard; its refusal is announced and tied to the field (`aria-invalid`, `aria-describedby`).
 - "Remove" is named "Remove the coins" for screen readers.
-- The box and the discount code share one compact field style (`compactInput` in `src/components/checkout/discount-code.tsx`).
+- The box and the discount code share one compact field style (`compactInput` in `src/components/cart/discount-code.tsx`).
 - On the public page the two rule panes stand side by side from `sm`. In the account the two lists stand side by side once the page's column is 38.75 rem wide; from 56.25 rem the balance stands left of the rules and the history runs under both.
 
 ## Not built
 
 - Coins for guests: a guest order neither earns nor redeems.
-- Redeeming on the cart page: the cart shows the redeemed row, the control is at the checkout.
-- "You will earn …" on product cards, the product page, the cart and the order page.
+- "You will earn …" on product cards, the product page and the order page.
 - Levels or tiers, gifting coins to someone else, and redeeming for anything but money off the goods.
 - A setting in the shop to switch the program: the API's word is the only switch.
 
@@ -189,8 +189,8 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 | `src/app/[locale]/(shop)/account/coins/page.tsx` | The coins page |
 | `src/components/account/rewards-view.tsx` | The balance, the notes, the rules, the history |
 | `src/components/rewards/rewards-rules.tsx` | The rules of the program in words |
-| `src/components/checkout/redeem-coins.tsx` | The box of the checkout |
-| `src/components/checkout/checkout-view.tsx` | Places the box, the "You will earn" line and the note when coins stopped applying |
+| `src/components/cart/redeem-coins.tsx` | The box of the cart |
+| `src/components/cart/cart-checkout.tsx` | Places the box, the "You will earn" line and the note when coins stopped applying |
 | `src/components/cart/bill-summary.tsx` | The row "Coins redeemed" of every bill |
 | `src/features/account/rewards.ts` | `useMyRewards` and its cache key |
 | `src/app/[locale]/(shop)/how-it-works/page.tsx` | Reads the public program and shows the rules |

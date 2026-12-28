@@ -30,7 +30,7 @@ export default async function SignUpPage({ params, searchParams }: Props) {
     getSettings(),
   ]);
   const query = await searchParams;
-  // The same way back as the sign-in page: the checkout, an order, the account.
+  // The same way back as the sign-in page: the cart, an order, the account.
   const returnTo = parseReturnTo(query.returnTo);
   // A referral link may lead here directly (doc 21): `/sign-up?ref=<code>`.
   const linkCode = isReferralCode(query.ref) ? query.ref.toUpperCase() : null;
@@ -39,9 +39,7 @@ export default async function SignUpPage({ params, searchParams }: Props) {
     <AuthPage
       side="up"
       title={t("signUpTitle")}
-      intro={
-        returnTo === "/checkout" ? t("signUpCheckoutNote") : t("signUpIntro")
-      }
+      intro={returnTo === "/cart" ? t("signUpCheckoutNote") : t("signUpIntro")}
       // The way to "Sign in" keeps the page the customer wanted.
       switchHref={
         returnTo === DEFAULT_RETURN_TARGET

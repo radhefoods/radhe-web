@@ -51,8 +51,8 @@ interface StockAlertsValue {
   clearNotice: () => void;
 }
 
-// Outside the provider (the checkout, the pages behind email links) the
-// feature is simply not there.
+// Outside the provider (the pages behind email links) the feature is
+// simply not there.
 const StockAlertsContext = createContext<StockAlertsValue>({
   offered: false,
   switchOff: () => {},

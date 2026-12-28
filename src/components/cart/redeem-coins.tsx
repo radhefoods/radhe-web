@@ -15,7 +15,8 @@ import { formatMoney } from "@/lib/format/money";
 import { compactInput } from "./discount-code";
 
 /**
- * The coins of the checkout page (REWARDS 8), under the discount code and
+ * The coins of the cart (REWARDS 8; on the checkout page until the order
+ * moved to Stripe's page, store-api.md 37), under the discount code and
  * built like it: while the bill allows coins, a box with what the customer
  * has and the most this cart takes, a number field (the most, to begin
  * with), "Redeem" and "Redeem all"; once applied, the coins with what they

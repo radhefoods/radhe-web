@@ -1,6 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { MOCK, createAccount, settled } from "./helpers";
+import {
+  MOCK,
+  createAccount,
+  discountCode,
+  payOnPaymentPage,
+  settled,
+  signedInMark,
+  toPaymentPage,
+  wayOn,
+} from "./helpers";
 
 const DEMO = "demo@radhefoods.de";
 
@@ -13,9 +22,14 @@ test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
 });
 
-/** Signs the browser in through the API; the account is created when new. */
+/**
+ * Signs the browser in through the API; the account is created when new.
+ * The browser gets the mark that it signed in before: without it the shop
+ * asks for the session on the pages of the account only.
+ */
 async function signIn(page: Page, email = DEMO) {
   await createAccount(page.request, { email });
+  await signedInMark(page);
 }
 
 async function expectNoBarriers(page: Page) {
@@ -131,8 +145,10 @@ test.describe("public pages have no barriers axe can find", () => {
   });
 });
 
-test.describe("cart, checkout and account have no barriers axe can find", () => {
-  test("the cart with products, and the checkout", async ({ page }) => {
+test.describe("the cart, the way to the payment and the account have no barriers axe can find", () => {
+  test("the cart with products, with all it asks before the payment, and the page the customer comes back to", async ({
+    page,
+  }) => {
     await signIn(page);
     await open(page, "/en/products");
     await page
@@ -160,12 +176,63 @@ test.describe("cart, checkout and account have no barriers axe can find", () => 
       page.getByRole("group", { name: "Quantity of Chakki Atta (5kg)" }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+    await expect(wayOn(page)).toBeEnabled();
     await expectNoBarriers(page);
 
-    await open(page, "/en/checkout");
-    await expect(page.getByRole("button", { name: "Buy now" })).toBeVisible();
+    // The summary with everything open: the field of the code with a
+    // refusal, and the note.
+    const code = await discountCode(page);
+    await code.fill("nope");
+    await page
+      .getByRole("complementary", { name: "Summary" })
+      .getByRole("button", { name: "Apply" })
+      .click();
+    await expect(page.getByText("This code does not exist.")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Add a note to your order" })
+      .click();
+    await expect(page.getByLabel("Note for Radhe (optional)")).toBeVisible();
+    await expectNoBarriers(page);
+
+    // Back from the payment page without paying: the cart with its notice.
+    await toPaymentPage(page);
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(
+      page.getByText("You have not been charged. Your cart is as you left it."),
+    ).toBeVisible();
+    await expectNoBarriers(page);
+
+    // The page the customer comes back to: the thanks.
+    await toPaymentPage(page);
+    await payOnPaymentPage(page);
     await expectNoBarriers(page);
   });
+
+  test("a visitor's cart, with the sign-in and the way on as a guest", async ({
+    page,
+  }) => {
+    await open(page, "/en/products");
+    await page
+      .getByRole("button", { name: "Add to cart: Chakki Atta (5kg)" })
+      .click();
+    await open(page, "/en/cart");
+    await expect(wayOn(page, "guest")).toBeEnabled();
+    await expectNoBarriers(page);
+  });
+
+  for (const path of [
+    // The page the customer comes back to, without a checkout to show.
+    "/en/checkout/complete",
+    "/de/checkout/complete?checkout=abc&token=def",
+  ]) {
+    test(path, async ({ page }) => {
+      await open(page, path);
+      await expect(
+        page.getByRole("main").getByRole("link").first(),
+      ).toBeVisible();
+      await expectNoBarriers(page);
+    });
+  }
 
   for (const path of [
     "/en/account",

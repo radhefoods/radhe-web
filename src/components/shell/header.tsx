@@ -16,9 +16,8 @@ import { SearchForm } from "./search-form";
 import { WishlistLink } from "./wishlist-link";
 
 /**
- * The top of every page of the shop and of the checkout (owner,
- * 2026-11-30: "Frosted Bar", design 01 of the Glass System Lab, and one
- * header for the checkout too). Above it a band with the promises of the
+ * The top of every page of the shop (owner, 2026-11-30: "Frosted Bar",
+ * design 01 of the Glass System Lab). Above it a band with the promises of the
  * shop, which a customer can fold away (wide screens only). Then one bar
  * of frosted glass in two rows that stays at the top of the window: the
  * logo, the search in the middle (as wide as the row lets it be, up to

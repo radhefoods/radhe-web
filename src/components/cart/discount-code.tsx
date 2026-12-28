@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
+import { checkEmail, normalizeEmail } from "@/features/auth/validation";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
@@ -51,8 +52,8 @@ export interface EmailProof {
  * Why a code cannot be used, as a sentence: the API's text where it sent
  * one (`discount.message` of the bill, `details.messages` of the error),
  * else the shop's own for the reason. A code for customers with an account
- * is followed by the way to the sign-in, which comes back to the checkout;
- * a visitor's cart comes along (doc 20).
+ * is followed by the way to the sign-in, which comes back to the cart; a
+ * visitor's cart comes along (doc 20).
  */
 export function DiscountRefusal({
   reason,
@@ -71,7 +72,7 @@ export function DiscountRefusal({
         <>
           {" "}
           <Link
-            href={{ pathname: "/sign-in", query: { returnTo: "/checkout" } }}
+            href={{ pathname: "/sign-in", query: { returnTo: "/cart" } }}
             className={cn("rounded-xs", linkClassName)}
           >
             {t("signIn")}
@@ -83,7 +84,8 @@ export function DiscountRefusal({
 }
 
 /**
- * The discount code of the checkout page (doc 9.6): a field with "Apply"
+ * The discount code of the cart (doc 9.6; on the checkout page until the
+ * order moved to Stripe's page, store-api.md 37): a field with "Apply"
  * while no code is kept with the cart, both a size smaller than the
  * controls of a form (owner, 2026-10-28: compact, one line of the
  * summary); the code with what it saves and a "Remove" link once one is.
@@ -91,7 +93,7 @@ export function DiscountRefusal({
  * handed up, so the page shows the discount row and the new total at once.
  * One code per order. A code that was applied and stopped applying (the
  * cart shrank below its minimum, the code ran out) is shown with its reason
- * until it is removed; the checkout refuses it anyway.
+ * until it is removed; the start of the checkout refuses it anyway.
  *
  * A free-delivery code (doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md 9,
  * 2026-11-20) takes nothing off the goods: it says "Free delivery" and,
@@ -108,8 +110,10 @@ export function DiscountRefusal({
  * Who a code is for (discount-codes.md 2.2, 2026-12-24) is the API's to
  * say, and its text is shown: a code for customers with an account sends a
  * visitor to the sign-in; a code for some email addresses waits, for a
- * guest, until the address of the checkout is typed and confirmed with the
- * six digits the API emails (`ConfirmEmail`, section 5.1). A customer has
+ * guest, until an address is given and confirmed with the six digits the
+ * API emails (section 5.1). The cart has no email field of its own, so
+ * the field for that address shows under such a code, and only there
+ * (`AskEmail`); the confirmation follows (`ConfirmEmail`). A customer has
  * nothing to confirm: the address of the account counts. The shop never
  * learns which addresses a code is for.
  */
@@ -120,6 +124,7 @@ export function DiscountCode({
   apply: applyCode = (code) => api.applyDiscount(code),
   remove: removeCode = () => api.removeDiscount(),
   confirmEmail,
+  askEmail,
   collapsed = false,
   className,
 }: {
@@ -137,14 +142,25 @@ export function DiscountCode({
   apply?: (code: string) => Promise<Bill>;
   remove?: () => Promise<Bill>;
   /**
-   * A guest only: how the address of the checkout is confirmed for a code
-   * that is for some email addresses. `email` is the address the bill was
-   * priced with; the proof the API answers is handed up and travels with
-   * the next bill and with the order. `pending`: that bill is on its way.
+   * A guest only: how the address is confirmed for a code that is for
+   * some email addresses. `email` is the address the bill was priced
+   * with; the proof the API answers is handed up and travels with the
+   * next bill and with the start of the checkout. `pending`: that bill is
+   * on its way.
    */
   confirmEmail?: {
     email: string;
     onConfirmed: (proof: EmailProof) => void;
+    pending?: boolean;
+  };
+  /**
+   * A guest only: how the address for such a code is given. The API asks
+   * for it (`email_required`), and the field shows under the code;
+   * `onEmail` gets a whole address, trimmed and in lower case, or `""`
+   * when the guest wants to give another one.
+   */
+  askEmail?: {
+    onEmail: (email: string) => void;
     pending?: boolean;
   };
   /**
@@ -307,6 +323,12 @@ export function DiscountCode({
               {t("remove")}
             </button>
           </div>
+          {!applied && reason === "email_required" && askEmail && (
+            <AskEmail
+              onEmail={askEmail.onEmail}
+              pending={askEmail.pending ?? false}
+            />
+          )}
           {toConfirm && (
             // A new address starts the step again: the code that was sent
             // belongs to the address it was sent to.
@@ -316,6 +338,7 @@ export function DiscountCode({
               email={toConfirm.email}
               onConfirmed={toConfirm.onConfirmed}
               pending={toConfirm.pending ?? false}
+              onOther={askEmail ? () => askEmail.onEmail("") : undefined}
             />
           )}
         </div>
@@ -404,24 +427,108 @@ export function DiscountCode({
   );
 }
 
+/**
+ * The address a guest gives for a code that is for some email addresses
+ * (discount-codes.md 5.1): one field under the code, in the cart, which
+ * has no email field otherwise. A whole address is handed up; the bill is
+ * priced with it, and the API then asks for its confirmation or says that
+ * the code is not for it. Nothing is sent to anyone here.
+ */
+function AskEmail({
+  onEmail,
+  pending,
+}: {
+  onEmail: (email: string) => void;
+  pending: boolean;
+}) {
+  const t = useTranslations("checkout.discount.email");
+  const [email, setEmail] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const fieldId = "checkout-discount-email";
+  const invalidId = `${fieldId}-error`;
+  return (
+    <form
+      method="post"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (checkEmail(email)) {
+          setInvalid(true);
+          return;
+        }
+        onEmail(normalizeEmail(email));
+      }}
+      className="border-ink/8 animate-rise mt-2.5 flex flex-col gap-1.5 border-t pt-3"
+    >
+      <label
+        htmlFor={fieldId}
+        className="text-ink-subtle text-xs font-bold tracking-[0.1em] uppercase"
+      >
+        {t("label")}
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={fieldId}
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setInvalid(false);
+          }}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={invalid ? invalidId : undefined}
+          className={compactInput}
+        />
+        <Button
+          type="submit"
+          variant="secondary"
+          size="sm"
+          loading={pending}
+          disabled={email.trim() === ""}
+          className="min-h-10 shrink-0 px-4 text-sm"
+        >
+          {t("submit")}
+        </Button>
+      </div>
+      {invalid && (
+        <p
+          id={invalidId}
+          role="alert"
+          className="text-sm font-semibold text-red-800"
+        >
+          {t("invalid")}
+        </p>
+      )}
+    </form>
+  );
+}
+
 /** Six digits, as the email carries them. */
 const DIGITS = /^\d{6}$/;
 
 /**
  * The small step "Confirm your email address" of a guest, under a code that
  * is for some email addresses (discount-codes.md 5.1). "Send code" asks the
- * API to email six digits to the address of the checkout; the answer is the
+ * API to email six digits to the address the guest gave; the answer is the
  * same whether the code is for that address or not, and so is the sentence
  * of the page. The digits typed in are exchanged for the proof of the
- * address, which is handed up and kept in memory, nowhere else. A wrong or
- * dead code says so, and a new one can be asked for once the API's wait is
- * over ("Send again").
+ * address, which is handed up and kept with the cart until the order is
+ * paid (`cart-extras`). A wrong or dead code says so, and a new one can be
+ * asked for once the API's wait is over ("Send again"). "Use another
+ * address" leads back to the field of the address.
  */
 function ConfirmEmail({
   code,
   email,
   onConfirmed,
   pending,
+  onOther,
 }: {
   /** The discount code the address is confirmed for. */
   code: string;
@@ -429,6 +536,8 @@ function ConfirmEmail({
   onConfirmed: (proof: EmailProof) => void;
   /** The bill is priced again with the proof. */
   pending: boolean;
+  /** The guest wants to give another address. */
+  onOther?: () => void;
 }) {
   const t = useTranslations("checkout.discount.confirm");
   const locale = useLocale() as Locale;
@@ -594,6 +703,15 @@ function ConfirmEmail({
             {wait > 0 ? t("sendAgainIn", { seconds: wait }) : t("sendAgain")}
           </button>
         </form>
+      )}
+      {onOther && (
+        <button
+          type="button"
+          onClick={onOther}
+          className="text-leaf-700 min-h-10 self-start rounded-sm text-sm font-semibold underline underline-offset-4"
+        >
+          {t("other")}
+        </button>
       )}
       {error !== null && <ErrorAlert error={error} />}
     </section>

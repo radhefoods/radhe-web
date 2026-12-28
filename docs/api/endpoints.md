@@ -47,7 +47,7 @@ Section 2. `GET /v1/store/me` is how the shop learns who is signed in: `AUTH_TOK
 
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
-| `GET /v1/store/me/addresses` | `api.listAddresses` | – | `AddressList` | customer | `src/components/account/address-book.tsx`, `src/components/checkout/checkout-view.tsx` |
+| `GET /v1/store/me/addresses` | `api.listAddresses` | – | `AddressList` | customer | `src/components/account/address-book.tsx` |
 | `POST /v1/store/me/addresses` | `api.createAddress` | `AddressInput` | `AddressList` | customer | Same two files |
 | `PATCH /v1/store/me/addresses/{id}` | `api.updateAddress` | `Partial<AddressInput>` | `AddressList` | customer | Same two files |
 | `POST /v1/store/me/addresses/{id}/default` | `api.setDefaultAddress` | – | `AddressList` | customer | `src/components/account/address-book.tsx` |
@@ -60,7 +60,7 @@ Section 3. Every call answers the whole list, which is written into the cache un
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
 | `GET /v1/store/settings` | `serverApi.getSettings` | – | `ShopSettings` | none | `src/features/catalogue/data.ts` |
-| `GET /v1/store/legal` | `serverApi.listLegal`, `api.listLegal` | – | `{ items: LegalSummary[] }` | none | `src/features/legal/data.ts`, `src/app/sitemap.ts`, `src/components/checkout/checkout-view.tsx` |
+| `GET /v1/store/legal` | `serverApi.listLegal`, `api.listLegal` | – | `{ items: LegalSummary[] }` | none | `src/features/legal/data.ts`, `src/app/sitemap.ts` (`api.listLegal` has no caller since the checkout page went, 2026-12-28) |
 | `GET /v1/store/legal/{type}` | `serverApi.getLegal` | Query: `version` for an earlier published version (from the link of an order) | `{ document: LegalDocument }`, with `isCurrent`, `validFrom` and `validUntil` since 2026-12-26 | none | `src/features/legal/data.ts` |
 
 Section 6, and [legal-pages.md](../reference/backend/legal-pages.md). The settings are asked without a language; the server keeps all three for 300 seconds. Besides fees and times they carry three switches the shop follows: `shipping.boxBased` ([shipping](../features/shipping.md)), `stockAlerts.enabled` ([back-in-stock emails](../features/back-in-stock.md)) and `newsletter.enabled` (the field of the [footer](../features/header-navigation-footer.md#footer)). Since 2026-12-20 they also carry `footer` ([footer.md](../reference/backend/footer.md)): `company` (`name`, `email`, `phone`, `addressLines`), `openingDays` and `openingHours` (each `{ en, de }` or `null`) and `socialLinks` (`{ network, url }`, the links that are switched on, in display order). The footer of every shop page shows what it holds and nothing else (`footerContact` in `src/features/footer/contact.ts`): no further call is made for it, a value that is `null` or empty has no row, and settings that could not be read or carry no `footer` show neither the contact rows nor the profiles. The checkout asks `GET /v1/store/legal` afresh in the browser, because the versions it sends as consent must be the current ones. `{type}` is a `LegalType`; an unpublished text answers `LEGAL_DOCUMENT_NOT_FOUND`, and an older API answers `BAD_REQUEST` for the four types it does not know.
@@ -82,26 +82,29 @@ Section 7, and [product-display-order.md](../reference/backend/product-display-o
 
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
-| `POST /v1/store/cart/preview` | `api.previewCart` | `CartPreviewInput`, with `cartKey` while analytics are allowed and the browser holds one | `Bill` | none | `src/features/cart/use-bill.ts`, `src/components/checkout/checkout-view.tsx` |
-| `GET /v1/store/cart` | `api.getCart` | – | `Bill` | customer | `src/features/cart/cart.tsx`, `src/features/cart/use-bill.ts`, `src/components/checkout/checkout-view.tsx` |
+| `POST /v1/store/cart/preview` | `api.previewCart` | `CartPreviewInput`, with `cartKey` while analytics are allowed and the browser holds one | `Bill` | none | `src/features/cart/use-bill.ts`, `src/components/cart/cart-checkout.tsx` |
+| `GET /v1/store/cart` | `api.getCart` | – | `Bill` | customer | `src/features/cart/cart.tsx`, `src/features/cart/use-bill.ts` |
 | `POST /v1/store/cart/merge` | `api.mergeCart` | `{ items: CartItemInput[] }`, with `cartKey` while analytics are allowed and the browser holds one | `Bill` | customer | `src/features/cart/cart.tsx` |
 | `PUT /v1/store/cart/items/{variantId}` | `api.setCartItem` | `{ quantity }` | `Bill` | customer | `src/features/cart/cart.tsx` |
 | `DELETE /v1/store/cart/items/{variantId}` | `api.removeCartItem` | – | `Bill` | customer | Not called |
 | `DELETE /v1/store/cart` | `api.clearCart` | – | `Bill` | customer | Not called |
 | `GET /v1/store/cart-recovery/{token}` | `api.getCartRecovery` | The token of the link, in the path, as it came | `{ recovery: CartRecovery }`: `{ status, customerType, signInRequired, items[] }` | token | `src/components/public/cart-recover-view.tsx` |
 
-Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; the guest checkout sends `discountCode` with it to price a code, and for a code that is for some email addresses `email` and, once the address is confirmed, `discountEmailToken` ([discount codes](../features/discount-codes.md#who-a-code-is-for)). A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
+Section 8. Every call answers the whole bill. A visitor's cart lives in the browser and is priced by `cart/preview`, 350 ms after the last change; a visitor's cart that keeps a code sends `discountCode` with it to price the code, and for a code that is for some email addresses `email` and, once the address is confirmed, `discountEmailToken` ([discount codes](../features/discount-codes.md#who-a-code-is-for)). A customer's changes go out one after the other, 300 ms after the last tap on a pack size, and a line is removed with `quantity: 0`, which is why the two `DELETE` calls have no caller. `cart/merge` runs once after sign-in. `useBill` of `src/features/cart/use-bill.ts` serves the cart page, the cart bar of phones and the panel of the header's cart. Errors: `CART_FULL` (`details.maximum`), `CART_PRODUCT_NOT_FOUND`. See [features/cart.md](../features/cart.md).
 
 ## Orders and checkout
 
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
-| `PUT /v1/store/checkout/discount` | `api.applyDiscount` | `{ code }` | `Bill` | customer | `src/components/checkout/discount-code.tsx` |
-| `DELETE /v1/store/checkout/discount` | `api.removeDiscount` | – | `Bill` | customer | `src/components/checkout/discount-code.tsx` |
-| `POST /v1/store/checkout/discount/email-verification` | `api.requestDiscountEmailCode` | `DiscountEmailCodeInput` (`{ discountCode, email }`); the language as `Accept-Language` | `DiscountEmailCodeRequested` (`202`, always the same) | none | `src/components/checkout/discount-code.tsx` |
-| `POST /v1/store/checkout/discount/email-verification/confirm` | `api.confirmDiscountEmail` | `DiscountEmailConfirmInput` (`{ email, verificationCode }`) | `DiscountEmailConfirmed` (`{ discountEmailToken, expiresAt }`) | none | `src/components/checkout/discount-code.tsx` |
-| `POST /v1/store/checkout` | `api.checkout` | `CheckoutInput` (with `billingAddress` only while the box of the billing address is unticked; with `marketingOptIn: true` only when the box for news is ticked); header `Idempotency-Key` | `CheckoutResult`, with `newsletter` (`null` unless this call created the order with the box ticked) | customer | `src/components/checkout/checkout-view.tsx` |
-| `POST /v1/store/guest/checkout` | `api.guestCheckout` | `GuestCheckoutInput` (`billingAddress` and `marketingOptIn` as above; `cartKey` while analytics are allowed and the browser holds one); header `Idempotency-Key` | `GuestCheckoutResult`, with `newsletter` as above (`confirmationRequired: true` for a guest) | none | `src/components/checkout/checkout-view.tsx` |
+| `PUT /v1/store/checkout/discount` | `api.applyDiscount` | `{ code }` | `Bill` | customer | `src/components/cart/discount-code.tsx` |
+| `DELETE /v1/store/checkout/discount` | `api.removeDiscount` | – | `Bill` | customer | `src/components/cart/discount-code.tsx` |
+| `POST /v1/store/checkout/discount/email-verification` | `api.requestDiscountEmailCode` | `DiscountEmailCodeInput` (`{ discountCode, email }`); the language as `Accept-Language` | `DiscountEmailCodeRequested` (`202`, always the same) | none | `src/components/cart/discount-code.tsx` |
+| `POST /v1/store/checkout/discount/email-verification/confirm` | `api.confirmDiscountEmail` | `DiscountEmailConfirmInput` (`{ email, verificationCode }`) | `DiscountEmailConfirmed` (`{ discountEmailToken, expiresAt }`) | none | `src/components/cart/discount-code.tsx` |
+| `POST /v1/store/checkout/sessions` | `api.startCheckout` | `HostedCheckoutInput` (`{ expectedTotal, language, note?, marketingOptIn? }`; `marketingOptIn: true` only when the box for news is ticked); header `Idempotency-Key` | `HostedCheckoutStarted` (`{ checkout }`: `checkoutId`, `token`, `url`, `status`, `expiresAt`, `codeField`) | customer | `src/components/cart/cart-checkout.tsx` |
+| `POST /v1/store/guest/checkout/sessions` | `api.startGuestCheckout` | `GuestHostedCheckoutInput` (the same and `items`; `discountCode` when the cart keeps one; `email` and `discountEmailToken` for a code that needed the confirmation; `cartKey` while analytics are allowed and the browser holds one); header `Idempotency-Key`; the language as `Accept-Language` | `HostedCheckoutStarted` | none | `src/components/cart/cart-checkout.tsx` |
+| `GET /v1/store/checkout/sessions/{checkoutId}` | `api.getCheckout` | Query: `token` | `{ checkout: HostedCheckout }` (`status`, `order` once paid, `failure` once refused, `url` while open) | none (the token) | `src/components/checkout/checkout-complete.tsx` |
+| `POST /v1/store/checkout` | `api.checkout` | `CheckoutInput`; header `Idempotency-Key` | `CheckoutResult` | customer | No page since 2026-12-28 (the checkout page is gone); the tests of the mock API place their orders with it |
+| `POST /v1/store/guest/checkout` | `api.guestCheckout` | `GuestCheckoutInput`; header `Idempotency-Key` | `GuestCheckoutResult` | none | The same |
 | `GET /v1/store/orders` | `api.listOrders` | Query: `limit`, `cursor` | `CursorPage<OrderSummary>` | customer | `src/components/account/order-list.tsx` |
 | `GET /v1/store/orders/{orderNumber}` | `api.getOrder` | – | `{ order: OrderDetail }` | customer | `src/features/orders/order-access.ts`, `src/components/account/order-detail.tsx`, `src/components/account/return-request.tsx`, `src/components/account/report-problem-view.tsx` |
 | `POST /v1/store/orders/{orderNumber}/cancel` | `api.cancelOrder` | `{ reason: CustomerCancellationReason, text? }` | `{ order: OrderDetail }` | customer | `src/features/orders/order-access.ts` |
@@ -246,8 +249,8 @@ Section 23, and [customer-accounts.md](../reference/backend/customer-accounts.md
 | `GET /v1/store/rewards/program` | `serverApi.getRewardsProgram` | – | `{ program: RewardsProgram }` | none | `src/app/[locale]/(shop)/how-it-works/page.tsx` |
 | `GET /v1/store/me/rewards` | `api.getMyRewards` | – | `MyRewards` | customer | `src/features/account/rewards.ts` |
 | `GET /v1/store/me/rewards/transactions` | `api.listRewardTransactions` | Query: `page`, `limit` | `Page<RewardTransaction>` | customer | `src/components/account/rewards-view.tsx` |
-| `PUT /v1/store/checkout/rewards` | `api.redeemCoins` | `{ coins? }`; `{}` for as many as allowed | `Bill` | customer | `src/components/checkout/redeem-coins.tsx` |
-| `DELETE /v1/store/checkout/rewards` | `api.removeCoins` | – | `Bill` | customer | `src/components/checkout/redeem-coins.tsx` |
+| `PUT /v1/store/checkout/rewards` | `api.redeemCoins` | `{ coins? }`; `{}` for as many as allowed | `Bill` | customer | `src/components/cart/redeem-coins.tsx` |
+| `DELETE /v1/store/checkout/rewards` | `api.removeCoins` | – | `Bill` | customer | `src/components/cart/redeem-coins.tsx` |
 
 Section 24, and [rewards.md](../reference/backend/rewards.md). All five take the language as `Accept-Language`. The rules are kept for 300 seconds on the server and asked without a language; an API without coins, or one that does not answer, leaves the section of the page out. `redeemCoins` answers `400 REWARDS_NOT_APPLICABLE` with `details.reason`. See [features/rewards.md](../features/rewards.md).
 

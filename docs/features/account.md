@@ -9,11 +9,11 @@ The look of the whole account is the owner's choice of 2026-12-25: design A01 "H
 | **Status** | Implemented |
 | **Since** | 2026-11-01 (the overview with its figures, labels on addresses, closing the account); the look of every page as it is 2026-12-25 (design A01; from 2026-11-30 until then "Frosted Sidebar", panes of glass). The account area with orders, addresses and profile is older; the day is not recorded |
 | **Pages** | `/en/account` · `/de/konto`, `/en/account/profile` · `/de/konto/profil`, `/en/account/addresses` · `/de/konto/adressen` |
-| **Code** | `src/app/[locale]/(shop)/account`, `src/components/account`, `src/features/account`, `src/features/session/sign-out.ts`, `src/components/checkout/address-form.tsx`, `src/features/checkout/address-schema.ts` |
+| **Code** | `src/app/[locale]/(shop)/account`, `src/components/account`, `src/features/account`, `src/features/session/sign-out.ts`, `src/features/checkout/address-schema.ts` |
 | **API** | [Account](../api/endpoints.md#account), [Addresses](../api/endpoints.md#addresses) |
 | **State** | The API. TanStack Query entries `["session"]`, `["account", "overview"]` (fresh for 30 seconds), `["addresses"]`, `["orders", locale]` |
 | **Texts** | `account`, `profile`, `addressBook`, `address`, `language` |
-| **Tests** | `e2e/account.spec.ts`, `e2e/accessibility.spec.ts`, `e2e/newsletter.spec.ts` (the checkbox of the profile), `src/components/account/profile-view.test.tsx`, `mocks/overview.test.ts`, `mocks/account.test.ts`, `src/features/checkout/address-schema.test.ts`, `src/lib/format/initials.test.ts` |
+| **Tests** | `e2e/account.spec.ts`, `e2e/accessibility.spec.ts`, `e2e/newsletter.spec.ts` (the checkbox of the profile), `src/components/account/profile-view.test.tsx`, `mocks/overview.test.ts`, `mocks/account.test.ts`, `src/components/account/address-form.test.tsx`, `src/features/checkout/address-schema.test.ts`, `src/lib/format/initials.test.ts` |
 | **Backend reference** | [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (sections 3 and 4), [reference/backend/store-api.md](../reference/backend/store-api.md) (sections 2 and 3) |
 
 Who may open these pages and what a visitor without a session sees is in [authentication.md](authentication.md).
@@ -86,7 +86,7 @@ Every page of the account but the overview begins with `AccountHeading` (`src/co
 | Invoices | `counts.invoices` | "Download any time" | `/account/invoices` |
 | Wishlist | `counts.wishlistItems` | "2 lists" from `counts.wishlists` | `/wishlist` |
 | Addresses | `counts.addresses` | "For your deliveries" | `/account/addresses` |
-| Coins | `rewards.available` | "Redeem at the checkout" | `/account/coins` |
+| Coins | `rewards.available` | "Redeem in the cart" | `/account/coins` |
 
    The coins figure exists only while `rewards.enabled`.
 5. **"Your latest orders"**: the four newest as rows between hairlines (see [orders.md](orders.md)) with the link "All orders". Without any order: "No orders yet", "Your orders appear here as soon as you place one." and the button "Browse the range" to `/products`.
@@ -108,7 +108,7 @@ The way to the profile and "Sign out" are entries of the navigation; the greetin
 | Part | Content |
 | --- | --- |
 | "Your details" | "Email address" (read only, "You sign in with this address. It cannot be changed here."), "First name", "Last name", "Phone (optional)", "Language of our emails" (English or Deutsch), "Save" |
-| "Subscribe to Radhe emails" · "Radhe E-Mails abonnieren" | The headline is the title of the footer's band (`newsletter.title`). Under it the box for news (`MarketingConsentBox`, since 2026-12-27) with the same words as at the sign-up and at the checkout: the admin's sentence `marketingConsent.text` of the settings (version 2 since 2026-12-27: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time."). It shows `communication.marketingOptIn` of `GET /v1/store/me` and writes it with `PATCH /v1/store/me/communication` the moment it is toggled, without a dialog and without a reason. It is the one truth: a yes given in the footer, at the sign-up or at the checkout and a no given by an unsubscribe link show here after a reload. **A yes of before** (`marketingOptIn: true` with `marketingCoversCartReminders: false`): a line says that the emails can now also remind of products left in the cart, the box with the words of today stands **unticked**, and the text button "Unsubscribe from our emails" · "E-Mails abbestellen" stops the emails; only the tick of that box sends `marketingWordingVersion` ([email unsubscribe](email-unsubscribe.md#a-yes-of-before)). The shop has no sentence of its own for the box: the owner's checkbox sentence of 2026-12-25 (`profile.newsLabel`) with the band's line under it, which stood in while the settings carried no words, is gone since 2026-12-27, and without words the section says "This setting cannot be shown at the moment. Please try again later." |
+| "Subscribe to Radhe emails" · "Radhe E-Mails abonnieren" | The headline is the title of the footer's band (`newsletter.title`). Under it the box for news (`MarketingConsentBox`, since 2026-12-27) with the same words as at the sign-up and in the cart: the admin's sentence `marketingConsent.text` of the settings (version 2 since 2026-12-27: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time."). It shows `communication.marketingOptIn` of `GET /v1/store/me` and writes it with `PATCH /v1/store/me/communication` the moment it is toggled, without a dialog and without a reason. It is the one truth: a yes given in the footer, at the sign-up or in the cart and a no given by an unsubscribe link show here after a reload. **A yes of before** (`marketingOptIn: true` with `marketingCoversCartReminders: false`): a line says that the emails can now also remind of products left in the cart, the box with the words of today stands **unticked**, and the text button "Unsubscribe from our emails" · "E-Mails abbestellen" stops the emails; only the tick of that box sends `marketingWordingVersion` ([email unsubscribe](email-unsubscribe.md#a-yes-of-before)). The shop has no sentence of its own for the box: the owner's checkbox sentence of 2026-12-25 (`profile.newsLabel`) with the band's line under it, which stood in while the settings carried no words, is gone since 2026-12-27, and without words the section says "This setting cannot be shown at the moment. Please try again later." |
 | "Sign-in" | "Sign out" and "Sign out on all devices" as outlined buttons, a quiet line about the second, and "To change your password, request a link by email and choose a new one." with a link to `/forgot-password` |
 | "Delete account" | The headline in red, the warning, "Your password", the checkbox "I understand that my account is deleted for good.", the button "Delete my account" with a red outline |
 
@@ -197,7 +197,7 @@ addresses    GET    /v1/store/me/addresses
 - **Screen reader.** The navigation is a `nav` named "Account"; the current entry carries `aria-current="page"`, and "Sign out" is a button among its links. The trail of a page is a `nav` named "You are here" (`account.trail`). A figure of the overview is read number first ("6 Orders, 2 on the way") and drawn with its title above the number.
 - **Motion.** A figure of the overview, a row that is a link and an entry of the navigation change their ground in 200 ms under the pointer; nothing rises.
 - The edit, standard and delete actions of a row are named with the person ("Edit the address of Anna Example") for screen readers.
-- In the checkout the same address form is used with floating labels; see [checkout.md](checkout.md).
+- The address form is used by the address book alone since the checkout page went (built 2026-12-28, not released): Stripe's payment page asks for the addresses of an order ([checkout.md](checkout.md)). The form's uses `order` and `billing` and its look with floating labels are still in the file and used by nothing.
 
 ## Not built
 
@@ -226,7 +226,7 @@ addresses    GET    /v1/store/me/addresses
 | `src/components/account/profile-view.tsx` | The details form, the news and WhatsApp switches, the sign-in panel |
 | `src/components/account/delete-account.tsx` | Closing the account |
 | `src/components/account/address-book.tsx` | The list of addresses and its actions |
-| `src/components/checkout/address-form.tsx` | The address form, shared with the checkout |
+| `src/components/account/address-form.tsx` | The address form (`AddressForm`) |
 | `src/components/shell/success-toast.tsx` | The toast after a save |
 | `src/features/account/overview.ts` | `useOverview` and its cache key |
 | `src/lib/format/initials.ts` | `initialsOf`: the letters of the badge, here and in the header |

@@ -54,9 +54,9 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | [Back-in-stock emails](features/back-in-stock.md) | "Notify me" for a pack size that cannot be ordered, the two pages its emails link to, the list in the account |
 | [Cookie consent](features/cookie-consent.md) | The cookie banner and the cookie settings on the API, and the record of a visitor's cart while analytics are allowed |
 | [Cart](features/cart.md) | The cart page, the summary, the cart of the header with its panel |
-| [Checkout](features/checkout.md) | Ordering as a customer or as a guest, the address, the consent, "Buy now" |
+| [Checkout](features/checkout.md) | From the cart to Stripe's payment page as a customer or as a guest, and the page after the payment (built 2026-12-28, not released; the live shop keeps its checkout page until the owner says so) |
 | [Shipping](features/shipping.md) | The flat delivery fee with its free-delivery hint, and delivery by the box |
-| [Discount codes](features/discount-codes.md) | Codes at the checkout |
+| [Discount codes](features/discount-codes.md) | Codes in the cart |
 | [Payments](features/payments.md) | The way to Stripe Checkout and back |
 
 **The customer's account**
@@ -67,7 +67,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | [Account](features/account.md) | The sidebar and the head of every account page, the overview, the profile, saved addresses, closing the account |
 | [Orders](features/orders.md) | Order history, the order page with its progress, invoices, the guest's order page |
 | [Returns and problem reports](features/returns-and-reports.md) | Sending goods back; reporting what went wrong with a delivery |
-| [Rewards](features/rewards.md) | Loyalty coins: earning, the balance, redeeming at the checkout |
+| [Rewards](features/rewards.md) | Loyalty coins: earning, the balance, redeeming in the cart |
 | [Referrals](features/referrals.md) | The referral code and link |
 | [Reviews](features/reviews.md) | One review per delivered order, and what customers say |
 

@@ -46,6 +46,10 @@ import type {
   Faqs,
   GuestCheckoutInput,
   GuestCheckoutResult,
+  GuestHostedCheckoutInput,
+  HostedCheckout,
+  HostedCheckoutInput,
+  HostedCheckoutStarted,
   GuestOrder,
   Id,
   InvoiceDetail,
@@ -377,9 +381,11 @@ export function createStoreApi(request: Requester) {
       }),
     /**
      * What is known of the visit of a signed-in customer's cart (34):
-     * where it came from, once, and `step: "checkout"` when the checkout
-     * page is opened. `{ recorded: false }`: the customer has no recorded
-     * cart. The answer is of no use to the shop.
+     * where it came from, once. (`step: "checkout"` was sent when the
+     * checkout page opened, until that page went on 2026-12-28: the call
+     * that starts the checkout on Stripe's page records it, doc 37.)
+     * `{ recorded: false }`: the customer has no recorded cart. The answer
+     * is of no use to the shop.
      */
     recordCartVisit: (input: CartVisitInput, o?: CallOptions) =>
       request<{ recorded: boolean }>("/v1/store/cart/visit", {
@@ -562,6 +568,49 @@ export function createStoreApi(request: Requester) {
       localized<{ order: OrderDetail }>(
         `/v1/store/guest/orders/${seg(orderNumber)}/cancel`,
         { ...o, method: "POST", body: input, query: { token } },
+      ),
+
+    // --- 37 Checkout on Stripe's page ---------------------------------------
+    /**
+     * From the cart of a signed-in customer to Stripe's page (37): the
+     * API prices the stored cart again, with its code and its coins, and
+     * answers the address of the page. No order exists yet: it is made
+     * after the payment. The same key answers the same page while it is
+     * open.
+     */
+    startCheckout: (
+      input: HostedCheckoutInput,
+      idempotencyKey: string,
+      o?: CallOptions,
+    ) =>
+      request<HostedCheckoutStarted>("/v1/store/checkout/sessions", {
+        ...o,
+        method: "POST",
+        body: input,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+    /** The same for a visitor, from the cart of the browser (37). */
+    startGuestCheckout: (
+      input: GuestHostedCheckoutInput,
+      idempotencyKey: string,
+      o?: CallOptions,
+    ) =>
+      localized<HostedCheckoutStarted>("/v1/store/guest/checkout/sessions", {
+        ...o,
+        method: "POST",
+        body: input,
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+    /**
+     * How a checkout on Stripe's page stands (37), with or without a
+     * session. The token travels in the query, as the address Stripe sends
+     * the customer back to carries it. `404 CHECKOUT_NOT_FOUND` for an
+     * unknown checkout or a wrong token.
+     */
+    getCheckout: (checkoutId: string, token: string, o?: CallOptions) =>
+      localized<{ checkout: HostedCheckout }>(
+        `/v1/store/checkout/sessions/${seg(checkoutId)}`,
+        { ...o, query: { token } },
       ),
 
     // --- 33 Cookie consent --------------------------------------------------

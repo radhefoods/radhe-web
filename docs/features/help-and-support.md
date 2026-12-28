@@ -83,7 +83,7 @@ The page states nothing the shop cannot stand behind: no year of founding, no nu
 
 | State | What shows |
 | --- | --- |
-| The settings cannot be loaded | Fee: "The delivery fee is shown in your cart before you order." Time: "The delivery time is shown at checkout and on your order." Returns: "Please contact us if something is wrong with your delivery." The page never shows the error page |
+| The settings cannot be loaded | Fee: "The delivery fee is shown in your cart before you order." Time: "The delivery time is shown in your cart and on your order." Returns: "Please contact us if something is wrong with your delivery." The page never shows the error page |
 | No fee step in the settings | The same fee sentence |
 | A return window of 0 days | The same returns sentence |
 | No estimate in this language | The same time sentence |
@@ -124,7 +124,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | Return request | Built, for signed-in customers, within the return window. See [Returns and reports](returns-and-reports.md) |
 | Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it. The address a customer sees is the footer's, which is not this variable but the one the admin keeps in the panel (`footer.company.email` of the settings) |
 | WhatsApp | No button and no chat. `NEXT_PUBLIC_FEATURE_WHATSAPP=true` shows, in the profile of the account, a WhatsApp number and the consent "Yes, tell me by WhatsApp when my order is on its way." (`src/components/account/profile-view.tsx`). That is a choice about messages from Radhe Foods, not a way to write to it. See [Account](account.md) |
-| The footer | On every shop page, under "Support" (since 2026-12-24; "Help and contact" from 2026-12-18): the email address (a `mailto:` link) with "The fastest way to reach us.", and the phone number (a `tel:` link) with "Customer service hotline" and the times it is answered, each with a button that copies it ([footer](header-navigation-footer.md#footer)). Since 2026-12-20 the footer also leads to the shop's profiles on other sites, each in a new tab, and all of these details are the admin's: kept in the admin panel, read with the settings, and left out where the company states none. The postal address and the opening hours as rows of their own left the footer on 2026-12-24. The checkout has no footer |
+| The footer | On every shop page, under "Support" (since 2026-12-24; "Help and contact" from 2026-12-18): the email address (a `mailto:` link) with "The fastest way to reach us.", and the phone number (a `tel:` link) with "Customer service hotline" and the times it is answered, each with a button that copies it ([footer](header-navigation-footer.md#footer)). Since 2026-12-20 the footer also leads to the shop's profiles on other sites, each in a new tab, and all of these details are the admin's: kept in the admin panel, read with the settings, and left out where the company states none. The postal address and the opening hours as rows of their own left the footer on 2026-12-24 |
 | "About us" | The card "How to reach us": the same email address and phone number, the times of the customer service and the postal address |
 | The shop's own legal texts | The legal guarantee and the accessibility statement list the email address, the phone number with its times and the postal address, filled in from the same settings ([Legal pages](legal-pages.md)) |
 | "Withdraw from a contract" | A form that declares a withdrawal to the shop through the API, which confirms it by email ([Legal pages](legal-pages.md#withdraw-from-a-contract)) |
@@ -142,7 +142,7 @@ Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and
 - A contact page or contact form.
 - A chat with a person. Since 2026-12-28 the shop has the [AI chatbot](chatbot.md), while the admin has it switched on: an assistant of the API that answers questions and gives these contact details; its link "Contact customer support" leads to "How to reach us" on "About us" (`#about-contact`).
 - A WhatsApp button or link to a chat with Radhe Foods.
-- A phone number or an email address beside the texts that ask to "contact us", on an error page or in the checkout: they stand in the footer and on "About us".
+- A phone number or an email address beside the texts that ask to "contact us", on an error page or in the cart: they stand in the footer and on "About us".
 - On "About us": a team, a history with dates, pictures of the shop or its warehouse, figures about the shop (customers, products, years) and texts the admin can edit. The page is a text of the shop.
 - A problem report or a return request for an order placed as a guest, and a message to Radhe Foods that is not about a delivered order.
 - A search within the help pages, and help texts the admin can edit apart from the FAQ and the legal pages.

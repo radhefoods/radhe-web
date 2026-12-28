@@ -6,7 +6,7 @@ A chat window in which an AI assistant answers questions about products, deliver
 | --- | --- |
 | **Status** | Implemented, switched off in the live API: `GET /v1/store/settings` answered `chatbot.enabled: false` and `GET /v1/store/chat` answered `{ "chat": { "enabled": false } }` on 2026-12-28 |
 | **Since** | 2026-12-28 |
-| **Pages** | No page of its own. The button stands on every page under the shop layout (`src/app/[locale]/(shop)`): the home page, the lists, the product page, the cart, the account, the guest's order page, the content and legal pages, sign-in and sign-up. Not on the checkout (`(checkout)`, a layout of its own, from which the customer goes on to Stripe's payment page), not on the pages behind email links (`(plain)`), and not on the style guide |
+| **Pages** | No page of its own. The button stands on every page under the shop layout (`src/app/[locale]/(shop)`): the home page, the lists, the product page, the cart, the account, the guest's order page, the content and legal pages, sign-in and sign-up, and the page after the payment (`/checkout/complete`). Not on the pages behind email links (`(plain)`), and not on the style guide. Until the checkout page went (built 2026-12-28, not released) that page had a layout of its own without the button; Stripe's payment page is not the shop's |
 | **Code** | `src/components/chat`, `src/features/chat`, `src/app/[locale]/(shop)/layout.tsx`, `src/features/session/session.ts` (`customerFresh`, and the key that goes with the session) |
 | **API** | [AI chatbot](../api/endpoints.md#ai-chatbot) |
 | **State** | `sessionStorage` `rf.chat.v1`: the key of the conversation, nothing else. The conversation on the screen and whether the window is open live in the memory of the page. The texts of the window in the TanStack Query cache under `["chat", locale]` |
@@ -30,7 +30,7 @@ A chat window in which an AI assistant answers questions about products, deliver
 | While the window loads | A spinner in the button, `aria-busy` |
 | In print | Not printed |
 
-**Clear of what stands at the foot of the page.** The button measures the page instead of assuming it (`useFootRoom` in `src/features/chat/use-foot-clearance.ts`, the rule in `src/features/chat/clearance.ts`). Whatever carries one of the marks `data-tab-bar` (the tab bar of a phone), `data-foot-bar` (the line of the cart above the tab bar, the bar "To checkout" of the cart page, the buying bar of a product page) or `data-cookie-banner` (the banner while it asks) and stands within the 96 px at the right edge is stood clear of by 12 px. The measurement is repeated when a bar comes or goes, changes its size, or the window is resized, and the button moves with a short transition.
+**Clear of what stands at the foot of the page.** The button measures the page instead of assuming it (`useFootRoom` in `src/features/chat/use-foot-clearance.ts`, the rule in `src/features/chat/clearance.ts`). Whatever carries one of the marks `data-tab-bar` (the tab bar of a phone), `data-foot-bar` (the line of the cart above the tab bar, the pill of the cart page with the total and "Continue", the buying bar of a product page) or `data-cookie-banner` (the banner while it asks) and stands within the 96 px at the right edge is stood clear of by 12 px. The measurement is repeated when a bar comes or goes, changes its size, or the window is resized, and the button moves with a short transition.
 
 | Screen | Where the button stands |
 | --- | --- |

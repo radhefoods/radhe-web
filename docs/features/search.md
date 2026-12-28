@@ -6,7 +6,7 @@ The search field of the header and the page of results behind it. Every visitor 
 | --- | --- |
 | **Status** | Implemented |
 | **Since** | Phase 2 of the original plan, before 2026-10-11 (the log gives no day); the live dropdown since 2026-10-28; the dropdown as it looks since 2026-11-30 and 2026-12-13; **the search of the API, the corrections, and the field that keeps every letter since 2026-12-14** |
-| **Pages** | The field: every shop page and the checkout. The results: `/en/products?q=…` · `/de/produkte?q=…` |
+| **Pages** | The field: every shop page. The results: `/en/products?q=…` · `/de/produkte?q=…` |
 | **Code** | `src/components/shell/search-form.tsx`, `src/lib/format/highlight.ts`, `src/app/[locale]/(shop)/products/page.tsx`, `src/components/catalogue/product-listing.tsx`, `src/features/catalogue/listing-state.ts` |
 | **API** | [Catalogue](../api/endpoints.md#catalogue) |
 | **State** | The address bar (`q`) for the results; the text of the field in the field itself (it is not controlled), a tidied copy of it and the open dropdown in component state; answers in the TanStack Query cache of the tab. Nothing is stored in the browser |

@@ -65,6 +65,15 @@ import {
   resetFixtures,
 } from "./orders.ts";
 import {
+  checkoutRecord,
+  controlCheckout,
+  getCheckout,
+  payCheckout,
+  resetCheckouts,
+  startCheckout,
+  type CheckoutRecord,
+} from "./hosted-checkout.ts";
+import {
   blogCategoriesView,
   blogImageSvg,
   blogPostView,
@@ -92,6 +101,7 @@ import {
   createReturn,
   decideReturn,
   documentsOf,
+  ASYNC_SETTLE_MS,
   expirePaymentPage,
   failPayment,
   findInvoice,
@@ -2605,6 +2615,128 @@ route("POST", "/v1/store/guest/checkout", (ctx) => {
   return { ...result, body: { ...result.body, newsletter } };
 });
 
+// --- 37 Checkout on Stripe's page --------------------------------------------
+
+route("POST", "/v1/store/checkout/sessions", (ctx) => {
+  const key = ctx.headers["idempotency-key"];
+  const customer = requireCustomer(ctx);
+  const result = startCheckout(
+    customer,
+    typeof key === "string" ? key : undefined,
+    ctx.body,
+    ctx.locale,
+    mockBaseOf(ctx),
+    SHOP_URL,
+  );
+  // The box of a signed-in customer counts from the start call, and only
+  // when this call made the page.
+  if (
+    result.status === 201 &&
+    wantsNews(ctx.body) &&
+    settings.newsletter.enabled
+  ) {
+    subscribeAccount(customer, true, "checkout");
+  }
+  return result;
+});
+
+route("POST", "/v1/store/guest/checkout/sessions", (ctx) => {
+  const key = ctx.headers["idempotency-key"];
+  return startCheckout(
+    null,
+    typeof key === "string" ? key : undefined,
+    ctx.body,
+    ctx.locale,
+    mockBaseOf(ctx),
+    SHOP_URL,
+  );
+});
+
+route("GET", "/v1/store/checkout/sessions/:checkoutId", (ctx) => ({
+  body: getCheckout(
+    ctx.params.checkoutId,
+    ctx.url.searchParams.get("token"),
+    mockBaseOf(ctx),
+    SHOP_URL,
+  ),
+}));
+
+/**
+ * A visitor's address is known only after the payment: the box of the
+ * cart then gets the email that asks to confirm it (doc 29).
+ */
+function newsAfterPayment(
+  record: CheckoutRecord,
+  guestEmail: string | null,
+): void {
+  if (guestEmail && record.marketingOptIn && settings.newsletter.enabled) {
+    requestNewsletter(guestEmail, record.language);
+  }
+}
+
+/** Where Stripe sends the browser afterwards (doc 37): fixed by the API. */
+function backFromCheckout(
+  record: CheckoutRecord,
+  result: "complete" | "cancelled",
+): Result {
+  const location =
+    result === "complete"
+      ? `${SHOP_URL}/${record.language}/checkout/complete?checkout=${record.id}&token=${encodeURIComponent(record.token)}`
+      : `${SHOP_URL}/${record.language}/cart?checkout=cancelled`;
+  return { status: 302, headers: { Location: location } };
+}
+
+// The payment page of the mock for a checkout: stands in for Stripe
+// Checkout. Nothing is asked and nothing is charged; "pay" makes the
+// order the way Stripe's notification would.
+route("GET", "/__mock/checkout/:checkoutId", (ctx) => {
+  const record = checkoutRecord(ctx.params.checkoutId);
+  const base = `/__mock/checkout/${record.id}`;
+  const amount = `${(record.total / 100).toFixed(2)} EUR`;
+  const content =
+    record.status === "open"
+      ? `<p>Checkout: ${amount}</p><p><a href="${base}/pay">Pay by card</a></p><p><a href="${base}/pay?slow=1">Pay by card, the order takes a moment</a></p><p><a href="${base}/cancel">Back</a></p>`
+      : `<p>This payment page is no longer open.</p><p><a href="${base}/cancel">Back to the shop</a></p>`;
+  return {
+    raw: {
+      contentType: "text/html; charset=utf-8",
+      content: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mock payment page</title><body style="font-family:system-ui;max-width:28rem;margin:3rem auto;padding:0 1rem"><h1>Mock payment page</h1><p>This page stands in for Stripe Checkout. Nothing is charged.</p>${content}</body></html>`,
+    },
+  };
+});
+
+route("GET", "/__mock/checkout/:checkoutId/pay", (ctx) => {
+  const record = checkoutRecord(ctx.params.checkoutId);
+  if (record.status !== "open") return backFromCheckout(record, "cancelled");
+  const mockBase = mockBaseOf(ctx);
+  const pay = () =>
+    newsAfterPayment(record, payCheckout(record, mockBase).guestEmail);
+  if (ctx.url.searchParams.get("slow") === "1") {
+    // Paid, and the order is being made: the page the customer comes
+    // back to asks until it is there.
+    record.status = "processing";
+    setTimeout(() => {
+      if (record.status !== "processing") return;
+      record.status = "open";
+      pay();
+    }, ASYNC_SETTLE_MS).unref();
+  } else {
+    pay();
+  }
+  return backFromCheckout(record, "complete");
+});
+
+route("GET", "/__mock/checkout/:checkoutId/cancel", (ctx) =>
+  backFromCheckout(checkoutRecord(ctx.params.checkoutId), "cancelled"),
+);
+
+// Not part of the real API: puts a checkout into a state, or pays it.
+route("POST", "/__mock/checkout", (ctx) => {
+  const { record, guestEmail } = controlCheckout(ctx.body, mockBaseOf(ctx));
+  newsAfterPayment(record, guestEmail);
+  return { status: 204 };
+});
+
 /** The token of a guest order: `?token=` or the `X-Order-Token` header (doc 20). */
 function guestOrderOf(ctx: Context) {
   const header = ctx.headers["x-order-token"];
@@ -4337,6 +4469,7 @@ route("POST", "/__mock/reset", () => {
   resetPaymentMethods();
   resetCookieConsent();
   resetChat();
+  resetCheckouts();
   stripe.enabled = process.env.MOCK_STRIPE !== "off";
   return { status: 204 };
 });

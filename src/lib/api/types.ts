@@ -1441,6 +1441,92 @@ export interface GuestCheckoutResult extends CheckoutResult {
   token: string;
 }
 
+// --- 37 Checkout on Stripe's page --------------------------------------------
+
+/**
+ * How a checkout on Stripe's page stands (37). `open`: not paid;
+ * `processing`: paid, the order is being made; `completed`: the order
+ * exists and is paid; `failed`: the shop could not accept the order and
+ * nothing was charged; `expired`, `replaced`: the page closed unpaid, or a
+ * newer checkout took its place.
+ */
+export type HostedCheckoutStatus =
+  "open" | "processing" | "completed" | "failed" | "expired" | "replaced";
+
+/** Why the shop could not accept a paid checkout (37). The API may name more. */
+export type HostedCheckoutFailureReason =
+  | "discount_unavailable"
+  | "rewards_unavailable"
+  | "sold_out"
+  | "customer_blocked"
+  | "address_unusable"
+  | "email_mismatch"
+  | "terms_not_accepted"
+  | "amount_mismatch"
+  | "no_payment"
+  | "payment_failed"
+  | (string & {});
+
+/** The order a checkout on Stripe's page came to (37). */
+export interface HostedCheckoutOrder {
+  orderNumber: string;
+  /** `true`: opened with `token`, not with the session of an account. */
+  isGuest: boolean;
+  /** Guest orders only: what opens the order. */
+  token?: string | null;
+  /** The address the emails use; the shop builds its own from its routes. */
+  url?: string | null;
+}
+
+/** A checkout on Stripe's page: the answer of the start call and of the status call (37). */
+export interface HostedCheckout {
+  checkoutId: Id;
+  /** A signature of the id: what the status call is asked with. */
+  token: string;
+  status: HostedCheckoutStatus;
+  /** The page at Stripe while it is open; `null` once it was paid. */
+  url: string | null;
+  expiresAt: IsoDateTime;
+  /** Whether Stripe's page has a field for a discount code. */
+  codeField: boolean;
+  order: HostedCheckoutOrder | null;
+  failure: { reason: HostedCheckoutFailureReason } | null;
+}
+
+/** `created` is `false` when the same key came again. */
+export interface HostedCheckoutStarted {
+  created: boolean;
+  checkout: HostedCheckout;
+}
+
+/**
+ * Body of `POST /v1/store/checkout/sessions` (37); the `Idempotency-Key`
+ * travels as a header. No address, no phone number and no consent: Stripe
+ * asks for them.
+ */
+export interface HostedCheckoutInput {
+  /** `totals.total` of the bill the customer saw. */
+  expectedTotal: Cents;
+  /** The language of the website: Stripe's page, the order and its emails follow it. */
+  language?: Locale;
+  /** A note for Radhe Foods, up to 500 characters. */
+  note?: string;
+  /** The optional box "news and offers by email" (29), sent only when ticked. */
+  marketingOptIn?: true;
+}
+
+/** Body of `POST /v1/store/guest/checkout/sessions` (37). */
+export interface GuestHostedCheckoutInput extends HostedCheckoutInput {
+  /** The cart of the browser, as in the preview. */
+  items: CartItemInput[];
+  /** The key of the browser's recorded cart (34), only while analytics are allowed. */
+  cartKey?: string;
+  discountCode?: string;
+  /** Only with a code for some email addresses (9.6): the address and its proof. */
+  email?: string;
+  discountEmailToken?: string;
+}
+
 /** `GET /v1/store/guest/orders/{orderNumber}`: the order, its payment and documents in one. */
 export interface GuestOrder {
   order: OrderDetail;

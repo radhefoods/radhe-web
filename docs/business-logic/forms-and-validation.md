@@ -6,8 +6,8 @@ Every form of the shop, with the rules it checks in the browser and the message 
 
 | Form | Built with | Rules in |
 | --- | --- | --- |
-| The delivery address (account, checkout, guest checkout) and the billing address of the checkout | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
-| Sign-up, sign-in, forgot password, new password, the guest's email address | React state and four small functions; checked on submit | `src/features/auth/validation.ts` |
+| The delivery address (the address book of the account) | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
+| Sign-up, sign-in, forgot password, new password, a visitor's email address for a discount code | React state and four small functions; checked on submit | `src/features/auth/validation.ts` |
 | The referral code | React state and one function; checked on submit, looked up while typing | `src/lib/referral/referral-code.ts` |
 | Every other form (profile, closing the account, cancelling, return, report, review, discount code, coins, the name of a wishlist) | React state with the check written in the component; checked on submit | The component itself |
 
@@ -28,7 +28,7 @@ What all forms share:
 | `look` | Where | How it looks |
 | --- | --- | --- |
 | `plain` (the default) | The account, the sign-in pages | The label above a white field of 48 px; on the sign-in pages with a small icon at its start |
-| `float` | The checkout: the guest's email address and the address form | The label rests inside a field of 56 px and rises to its top edge, smaller, as soon as the field has the focus or a value; it is leaf-coloured while the field has the focus. It stays a real `label` of the input. The field keeps an invisible placeholder of one blank, by which the label knows whether the field is empty |
+| `float` | No page since the checkout page went on 2026-12-28 (it was the look of the guest's email address and of the address form there) | The label rests inside a field of 56 px and rises to its top edge, smaller, as soon as the field has the focus or a value; it is leaf-coloured while the field has the focus. It stays a real `label` of the input. The field keeps an invisible placeholder of one blank, by which the label knows whether the field is empty |
 
 A refused field has a red outline and a pale red ground in both looks.
 
@@ -55,7 +55,7 @@ A password may hold any characters, spaces included; no digit or capital is aske
 | Sign-in | Email: `checkEmail`. Password: `checkPasswordPresent` (the API knows the password's rules) |
 | Forgot password | Email: `checkEmail` |
 | New password | Password: `checkPassword`. Repetition: equal to the password, "The passwords do not match." The repetition is a check of the page alone; the API gets one password |
-| The guest's email at the checkout | `checkEmail`, with the checkout's own wording "Please enter a valid email address." (`checkout.guest.emailInvalid`) |
+| A visitor's email address for a discount code that is for some email addresses, in the cart | `checkEmail`, with the wording "Please enter a valid email address." (`checkout.discount.email.invalid`) |
 
 ## The referral code
 
@@ -82,13 +82,13 @@ A password may hold any characters, spaces included; no digit or capital is aske
 | `city` | Required; at most 80 characters | "Please fill in this field." · "This is too long." |
 | `phone` | Optional; with country code: `+`, a digit from 1 to 9, then 6 to 14 digits, after spaces, hyphens, brackets, slashes and dots are removed | "Enter the number with country code, for example +49 151 12345678." |
 | `isDefault` | A yes or no | – |
-| Country | Not a field of the schema: the plain form shows "Germany" read only (at the checkout the heading of the address panel carries "Germany" instead), and `toAddressInput` always sends `countryCode: "DE"` | – |
+| Country | Not a field of the schema: the plain form shows "Germany" read only (the `float` look left the country out), and `toAddressInput` always sends `countryCode: "DE"` | – |
 
 Examples: the postcode " 60311 " passes (trimmed), "6031" and "6O311" do not. The phone "+49 151 1234-5678" passes and is sent as `+4915112345678`; "0151 12345678" does not, because the country code is missing.
 
 What is sent (`toAddressInput`): empty optional fields as `null`, which clears them at the API; the phone without its spaces and signs. A guest's address (`toGuestAddressInput`) is the same without `label` and `isDefault`. A billing address (`toBillingAddressInput`) is the eight fields from the first name to the city with `countryCode` `"DE"`: never `phone`, `label` or `isDefault`, which the API refuses there, and an empty company or second line is left out.
 
-The form has three modes. `saved` (the address book, a customer at the checkout) has the label, the standard checkbox and "Save address". `order` (a guest at the checkout) has neither and no button: the checkout page asks the form to check itself when "Buy now" is pressed, and the first refused field takes the focus. `billing` (the billing address of the checkout, [checkout.md](../features/checkout.md#the-billing-address)) is `order` without the phone number and with the company shown from the start; the same rules check it, at the same moment.
+The form has three modes, of which one is in use. `saved` (the address book) has the label, the standard checkbox and "Save address". `order` and `billing` were the checkout page's (a guest's address, and the billing address of an order) and are used by nothing since that page went on 2026-12-28: Stripe's page asks for both addresses ([checkout](../features/checkout.md)).
 
 ## The profile
 
@@ -133,20 +133,18 @@ The five files named in the table are in `src/components/account`.
 
 The limits of the report and the review are constants (`ISSUE_TEXT_MIN`, `ISSUE_TEXT_MAX`, `ISSUE_PHOTOS_MAX`, `ISSUE_PHOTO_TYPES` in `src/features/issues/issues.ts`; `REVIEW_TEXT_MIN`, `REVIEW_TEXT_MAX` in `src/features/reviews/reviews.ts`). The size of a photo is not checked in the browser.
 
-## The checkout: discount code, coins, the guest's fields, the consent
+## The cart: discount code, coins, the note
 
 | Control | Rule in the browser | Message |
 | --- | --- | --- |
-| Discount code (`src/components/checkout/discount-code.tsx`) | Not empty after trimming ("Apply" is disabled until then); at most 40 characters. Shown in capitals, sent as typed | None of its own: whether a code exists and applies is the API's answer, shown by its reason ("This code does not exist.", "This code has been used up.", …; see [discount-codes.md](../features/discount-codes.md)) |
-| The confirmation code of a guest's email address, under a discount code that is for some email addresses (`ConfirmEmail` in `src/components/checkout/discount-code.tsx`) | Digits only, six of them ("Confirm" is disabled until then) | None of its own: a wrong or dead code is the API's answer (`400 DISCOUNT_EMAIL_CODE_INVALID`), shown in its words |
-| Coins to redeem (`src/components/checkout/redeem-coins.tsx`) | A whole number from 1 up. A number above the most allowed is sent and cut down by the API | "Enter a whole number of coins, 1 or more." (`checkout.rewards.invalid`); the API's reasons are in [rewards.md](../features/rewards.md) |
-| The guest's email address | `checkEmail` | "Please enter a valid email address." |
-| The guest's address | `addressSchema`, in the `order` mode | The messages of the address |
-| A customer's address | One saved address must be chosen and the address form closed | "Please choose or add a delivery address." |
-| The billing address, while "Billing address is the same as shipping address" is unticked | `addressSchema`, in the `billing` mode | The messages of the address |
-| The consent | Ticked | "Please accept the terms to place your order." |
+| Discount code (`src/components/cart/discount-code.tsx`) | Not empty after trimming ("Apply" is disabled until then); at most 40 characters. Shown in capitals, sent as typed | None of its own: whether a code exists and applies is the API's answer, shown by its reason ("This code does not exist.", "This code has been used up.", …; see [discount-codes.md](../features/discount-codes.md)) |
+| A visitor's email address, under a discount code that is for some email addresses (`AskEmail` in `src/components/cart/discount-code.tsx`) | `checkEmail` | "Please enter a valid email address." |
+| The confirmation code of that address (`ConfirmEmail` in the same file) | Digits only, six of them ("Confirm" is disabled until then) | None of its own: a wrong or dead code is the API's answer (`400 DISCOUNT_EMAIL_CODE_INVALID`), shown in its words |
+| Coins to redeem (`src/components/cart/redeem-coins.tsx`) | A whole number from 1 up. A number above the most allowed is sent and cut down by the API | "Enter a whole number of coins, 1 or more." (`checkout.rewards.invalid`); the API's reasons are in [rewards.md](../features/rewards.md) |
+| The note for the order (`#cart-note` in `src/components/cart/cart-checkout.tsx`) | At most 500 characters (the field takes no more; what the tab keeps is cut the same way); sent trimmed, and not at all when empty | None |
+| The box for news by email | Optional; never ticked by the shop | None |
 
-A guest who presses "Buy now" with a refused email address or address also sees "Please fill in the marked fields." above the button, because on a phone the button floats far from the fields; so does anyone with a refused billing field. The order of the checks is: the guest's address and email (or the customer's chosen address), then the billing address, then the consent. See [checkout.md](../features/checkout.md).
+Nothing of this stops the way to the payment page: the code, the coins, the note and the box are optional. The button itself follows the bill ([cart and bill](cart-and-bill.md#canorder)). The delivery address, the billing address, the email address of a guest and the acceptance of the terms are asked on Stripe's page, by its own rules. See [checkout.md](../features/checkout.md).
 
 ## Other forms
 
@@ -162,7 +160,7 @@ The API answers a refused request with a code ([api/error-handling.md](../api/er
 
 | The API answers | The form shows |
 | --- | --- |
-| `VALIDATION_FAILED` with the names of fields | `fieldProblems` in `src/lib/api/errors.ts` turns the answer into a list by field. A field the form knows gets a message under it and, in the address form, the focus; a field of the billing address is named `billingAddress.postalCode` by the checkout calls (`refusedBillingFields`). The message is the form's general one, not the API's English text: "Please check this field." (`auth.fieldInvalid`, `address.errors.invalid`); the sign-in uses its own two messages, the review its two, the referral code "A referral code has 6 to 12 letters or digits." |
+| `VALIDATION_FAILED` with the names of fields | `fieldProblems` in `src/lib/api/errors.ts` turns the answer into a list by field. A field the form knows gets a message under it and, in the address form, the focus; The message is the form's general one, not the API's English text: "Please check this field." (`auth.fieldInvalid`, `address.errors.invalid`); the sign-in uses its own two messages, the review its two, the referral code "A referral code has 6 to 12 letters or digits." |
 | A code the form has a place for | The place: `CUSTOMER_EMAIL_TAKEN` under the email address of the sign-up, `PASSWORD_TOO_WEAK` under the password, `SIGNUP_CODE_INVALID` under the code with the attempts left, `CUSTOMER_CREDENTIALS_INVALID` under the password of the delete panel, `DISCOUNT_NOT_APPLICABLE` and `REWARDS_NOT_APPLICABLE` under their fields with the reason, `WISHLIST_NAME_TAKEN` under the name |
 | Anything else, also `VALIDATION_FAILED` for a field the form does not have | One `ErrorAlert` in the form with the sentence of the code from the `errors` texts ("Please check the marked fields." for `VALIDATION_FAILED`); for a fault that is not the customer's, the request id is added for support |
 
@@ -185,7 +183,7 @@ After a refusal the form keeps what was typed. Secrets are the exception: a refu
 | --- | --- |
 | `src/features/auth/validation.test.ts` | Email, password and name checks; the email pattern against `zod`'s |
 | `src/features/checkout/address-schema.test.ts` | Every rule of the address, and what is sent, also as a billing address |
-| `src/components/checkout/address-form.test.tsx` | The fields of the address form in each of its three modes |
+| `src/components/account/address-form.test.tsx` | The fields of the address form in each of its three modes |
 | `src/lib/referral/referral-code.test.ts` | The shape of a referral code and how it is kept |
 | `src/features/issues/issues.test.ts` | The sums of the report page |
 | `e2e/checkout.spec.ts`, `e2e/account.spec.ts`, `e2e/guest.spec.ts`, `e2e/issues.spec.ts`, `e2e/reviews.spec.ts`, `e2e/referral.spec.ts`, `e2e/rewards.spec.ts` | The forms in the browser, with the messages above |

@@ -28,9 +28,11 @@ const AREAS = {
   catalogue: ["filters"],
   signIn: ["auth"],
   // `shipping`: the boxes of a bill (delivery by the box), where a bill is
-  // shown: the cart page, the checkout, an order.
-  cart: ["shipping"],
-  checkout: ["address", "checkout", "shipping"],
+  // shown: the cart page, an order. `checkout`: the code, the coins, the
+  // note and the way from the cart to the payment page (store-api.md 37),
+  // and the page the customer comes back to from it.
+  cart: ["checkout", "shipping"],
+  checkout: ["checkout"],
   account: [
     "account",
     "address",

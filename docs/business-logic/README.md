@@ -65,8 +65,8 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | The rows of the totals and the field each one prints | [cart-and-bill.md](cart-and-bill.md#the-rows-of-the-totals) |
 | **Everything the browser works out itself**, with the formulas | [cart-and-bill.md](cart-and-bill.md#what-the-browser-computes) |
 | Line issues and what the shop offers for each | [cart-and-bill.md](cart-and-bill.md#line-issues) |
-| When "Secure Checkout" and "Buy now" are allowed | [cart-and-bill.md](cart-and-bill.md#canorder) |
-| A bill that changed while the customer was at the checkout | [cart-and-bill.md](cart-and-bill.md#a-bill-that-is-refused-at-the-checkout) |
+| When the way from the cart to the payment page is open | [cart-and-bill.md](cart-and-bill.md#canorder) |
+| A bill that changed before the customer went on to the payment page | [cart-and-bill.md](cart-and-bill.md#a-bill-that-is-refused-when-the-checkout-starts) |
 
 ### Delivery
 
@@ -80,10 +80,10 @@ Every form is checked in the browser first, for the customer's convenience, and 
 
 | Rule | Document |
 | --- | --- |
-| What "Buy now" checks and sends, for a customer and for a guest; the key that keeps an order from being placed twice | [features/checkout.md](../features/checkout.md) |
-| A guest's address goes with the order alone | [features/checkout.md](../features/checkout.md) |
+| What the cart sends to start the checkout on Stripe's page, for a customer and for a visitor; the key that keeps a checkout from being started twice | [features/checkout.md](../features/checkout.md#what-is-sent) |
+| The shop asks for no address: Stripe's page does, and the order is made after the payment | [features/checkout.md](../features/checkout.md#the-way-of-an-order) |
 | How a code is applied, refused and removed; a customer's code and a guest's | [features/discount-codes.md](../features/discount-codes.md) |
-| Redeeming coins at the checkout | [features/rewards.md](../features/rewards.md) |
+| Redeeming coins in the cart | [features/rewards.md](../features/rewards.md) |
 | The way to Stripe and back; paying an open order again | [features/payments.md](../features/payments.md) |
 
 ### The account
@@ -108,7 +108,7 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | The delivery address | [forms-and-validation.md](forms-and-validation.md#the-delivery-address) |
 | The profile; closing the account | [forms-and-validation.md](forms-and-validation.md#the-profile) |
 | Cancelling, returning, reporting, reviewing | [forms-and-validation.md](forms-and-validation.md#orders-cancelling-returning-reporting-reviewing) |
-| The checkout: the code, the coins, the guest's fields, the consent | [forms-and-validation.md](forms-and-validation.md#the-checkout-discount-code-coins-the-guests-fields-the-consent) |
+| The cart: the code, the coins, the note | [forms-and-validation.md](forms-and-validation.md#the-cart-discount-code-coins-the-note) |
 | How an error of the API reaches a field | [forms-and-validation.md](forms-and-validation.md#how-errors-of-the-api-are-shown), [error handling](../api/error-handling.md) |
 
 ## 3. Adding a rule

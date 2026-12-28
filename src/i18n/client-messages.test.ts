@@ -27,9 +27,14 @@ const AREA_OF_FOLDER: Record<string, ClientArea> = {
 
 /** A client component that is rendered in another area than its folder says. */
 const AREA_OF_FILE: Record<string, ClientArea> = {
-  // The cart page. The bar and the toast of the same folder are on every
-  // page of the shop and get the basic namespaces only.
+  // The cart page: its view and what stands in its summary (the code,
+  // the coins and the way to the payment page, store-api.md 37). The bar
+  // and the toast of the same folder are on every page of the shop and get
+  // the basic namespaces only.
   "components/cart/cart-view.tsx": "cart",
+  "components/cart/cart-checkout.tsx": "cart",
+  "components/cart/discount-code.tsx": "cart",
+  "components/cart/redeem-coins.tsx": "cart",
   // The form of the page "Withdraw from a contract".
   "components/legal/withdraw-form.tsx": "withdraw",
 };
@@ -121,8 +126,16 @@ describe("translations sent to the browser", () => {
     expect(Object.keys(clientMessages(en, "account"))).toContain("orders");
     // The boxes of a bill travel with the pages that show a bill.
     expect(base).not.toContain("shipping");
-    for (const area of ["cart", "checkout", "account"] as const) {
+    for (const area of ["cart", "account"] as const) {
       expect(Object.keys(clientMessages(en, area))).toContain("shipping");
     }
+    // The way from the cart to the payment page, and the page the
+    // customer comes back to: with those two pages only.
+    for (const area of ["cart", "checkout"] as const) {
+      expect(Object.keys(clientMessages(en, area))).toContain("checkout");
+    }
+    expect(Object.keys(clientMessages(en, "account"))).not.toContain(
+      "checkout",
+    );
   });
 });

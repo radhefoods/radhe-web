@@ -1180,6 +1180,63 @@ function placeOrder(
   };
 }
 
+/**
+ * The order of a checkout on Stripe's page (doc 37), made once the page
+ * is paid: the cart as it was priced at the start, the address typed on
+ * Stripe's page and the terms accepted there. The order is made by the
+ * same checks as any other (a product may have sold out meanwhile, a code
+ * may have run out): the caller turns a refusal into the checkout's
+ * `failure`, and settles the payment of the order it gets.
+ */
+export function orderOfPaidCheckout(
+  customer: CustomerRecord,
+  paid: {
+    /** The key of the order: one per checkout. */
+    key: string;
+    items: CartItemInput[];
+    /** `undefined`: the code kept with the account's cart. */
+    discountCode?: string | null;
+    discountEmailToken?: string;
+    expectedTotal: number;
+    note: string | null;
+    language: Locale;
+    address: Address;
+    /** Set for the order of a guest: what opens it. */
+    guestToken: string | null;
+  },
+  mockBase: string,
+): OrderRecord {
+  // What Stripe's page had accepted: the texts in force.
+  const versions = Object.fromEntries(
+    legalDocuments
+      .filter(
+        (d) =>
+          d.published && (CONSENT_TYPES as readonly string[]).includes(d.type),
+      )
+      .map((d) => [d.type, d.version]),
+  ) as ConsentVersions;
+  const result = placeOrder(
+    customer,
+    paid.key,
+    {
+      expectedTotal: paid.expectedTotal,
+      versions,
+      note: paid.note,
+      language: paid.language,
+      address: paid.address,
+      items: paid.items,
+      ...(paid.discountCode !== undefined && {
+        discountCode: paid.discountCode,
+      }),
+      discountEmailToken: paid.discountEmailToken,
+      guestToken: paid.guestToken,
+    },
+    paid.language,
+    mockBase,
+  );
+  return db.orders.get(result.body.order.orderNumber)!;
+}
+
 export function listOrders(
   customer: CustomerRecord,
   locale: Locale,

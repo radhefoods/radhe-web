@@ -23,8 +23,9 @@ export default async function SignInPage({ params, searchParams }: Props) {
   // Only pages of the shop's own list are accepted as a way back.
   const { returnTo: wanted, email } = await searchParams;
   const returnTo = parseReturnTo(wanted);
-  // The guest checkout sends the address that turned out to have an
-  // account (doc 20); anything else that is not an address is ignored.
+  // A link may carry the address to sign in with (the guest checkout of
+  // the page that went on 2026-12-28 sent the one that turned out to have
+  // an account, doc 20); anything that is not an address is ignored.
   const initialEmail =
     typeof email === "string" && email.length <= 254 && email.includes("@")
       ? email
@@ -33,7 +34,8 @@ export default async function SignInPage({ params, searchParams }: Props) {
   return (
     <AuthPage
       title={t("title")}
-      intro={returnTo === "/checkout" ? t("checkoutNote") : t("intro")}
+      // From the cart: the sign-in is a step on the way to the payment.
+      intro={returnTo === "/cart" ? t("checkoutNote") : t("intro")}
       // The way to "Create an account" keeps the page the customer wanted.
       switchHref={
         returnTo === DEFAULT_RETURN_TARGET

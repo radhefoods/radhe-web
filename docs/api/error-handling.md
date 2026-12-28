@@ -154,7 +154,7 @@ The readers of the server decide per kind of data (`src/features/catalogue/data.
 
 | Page | File | Shows |
 | --- | --- | --- |
-| The error page | `src/components/shell/page-error.tsx`, used by `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` and `src/app/[locale]/(checkout)/error.tsx` | "That did not work", a "Try again" button that renders the page again, and the `digest` of the failure as the reference |
+| The error page | `src/components/shell/page-error.tsx`, used by `src/app/[locale]/(shop)/error.tsx` and `src/app/[locale]/(plain)/error.tsx` | "That did not work", a "Try again" button that renders the page again, and the `digest` of the failure as the reference |
 | The last resort | `src/app/global-error.tsx` | The same in both languages on a plain page, when the frame of the shop itself fails |
 | The 404 page | `src/app/[locale]/(shop)/not-found.tsx` | Also for a page number beyond the last page of a list |
 
@@ -166,7 +166,7 @@ A page built ahead of time must not stop the build when the API is away: `loadCa
 | --- | --- |
 | A query fails and nothing is on screen yet | `ErrorAlert` with a title of the page and "Try again", which asks again |
 | A query fails while an older answer is on screen | The older answer stays |
-| The account cannot tell who is here (`GET /v1/store/me` failed for another reason than "not signed in") | `src/components/account/account-shell.tsx` and the checkout show `ErrorAlert` with "Try again" instead of sending the customer to the sign-in |
+| The account cannot tell who is here (`GET /v1/store/me` failed for another reason than "not signed in") | `src/components/account/account-shell.tsx` shows `ErrorAlert` with "Try again" instead of sending the customer to the sign-in |
 | A change of the cart or the wishlist fails | The change on screen is taken back, the stored state is read again, and the sentence shows in a toast (on the cart page, in its own place) |
 | A further page of a row of the home page fails | Nothing is said; the next scroll asks again |
 | The suggestions of the search fail | One line in the dropdown (`searchError` of the `common` namespace). The recommended and popular products of the empty field just stay away |
@@ -177,7 +177,7 @@ Forms check their fields in the browser first ([business-logic/forms-and-validat
 
 | Form | File | Fields taken from the answer |
 | --- | --- | --- |
-| Address (account and checkout) | `src/components/checkout/address-form.tsx` | Every field of the form; the first one gets the focus |
+| Address (the address book of the account) | `src/components/account/address-form.tsx` | Every field of the form; the first one gets the focus |
 | Sign-in | `src/components/auth/sign-in-form.tsx` | `email`, `password`; the password is emptied after every failure |
 | Sign-up | `src/components/auth/sign-up-form.tsx` | `firstName`, `lastName`, `email`, `password`, `referralCode` |
 | Forgot password | `src/components/auth/forgot-password-form.tsx` | `email` |
@@ -198,7 +198,6 @@ Every other code is shown as its sentence.
 | `LEGAL_DOCUMENT_NOT_FOUND`, `BAD_REQUEST` | `src/features/legal/data.ts` | The page counts as not published |
 | `NOT_FOUND` (on the overview) | `src/components/account/overview.tsx` | An API without the overview: the figures and the side column are left out |
 | `CUSTOMER_EMAIL_TAKEN` | `src/components/auth/sign-up-form.tsx` | Says so at the email field, with a link to the sign-in |
-| `CUSTOMER_EMAIL_TAKEN` | `src/components/checkout/checkout-view.tsx` (guest) | Goes to the sign-in with the email filled in and the way back to the checkout |
 | `PASSWORD_TOO_WEAK` | `src/components/auth/sign-up-form.tsx`, `src/components/auth/reset-password-form.tsx` | A text at the password field, which is emptied and focused |
 | `SIGNUP_CODE_INVALID` | `src/components/auth/sign-up-form.tsx` | "Wrong code" with `details.attemptsLeft`; the field is emptied |
 | `SIGNUP_NOT_FOUND` | `src/components/auth/sign-up-form.tsx` | Back to the sign-up form, marked as expired |
@@ -208,19 +207,16 @@ Every other code is shown as its sentence.
 | `CUSTOMER_HAS_OPEN_ORDERS` | `src/components/account/delete-account.tsx` | Shows what is still open, from `details` |
 | `CUSTOMER_NOT_FOUND` | `src/components/public/unsubscribe-view.tsx` | The page says the link is not valid |
 | `WISHLIST_NAME_TAKEN` | `src/components/wishlist/wishlist-lists.tsx` | A text at the name field |
-| `DISCOUNT_NOT_APPLICABLE` (`400`) | `src/components/checkout/discount-code.tsx` | Under the field: the API's sentence for the reason (`details.messages` in the language of the page, since 2026-12-24), else the shop's own for `details.reason`; after `sign_in_required` the link to the sign-in |
+| `DISCOUNT_NOT_APPLICABLE` (`400`) | `src/components/cart/discount-code.tsx` | Under the field: the API's sentence for the reason (`details.messages` in the language of the page, since 2026-12-24), else the shop's own for `details.reason`; after `sign_in_required` the link to the sign-in |
 | `DISCOUNT_EMAIL_CODE_INVALID` | same | Under the field of the six digits: the API's sentence (`details.messages`), else the shop's own; the field is emptied, and a new code can be asked for |
-| `REWARDS_NOT_APPLICABLE` (`400`) | `src/components/checkout/redeem-coins.tsx` | The reason of `details.reason` under the field |
-| `ORDER_TOTAL_CHANGED` | `src/components/checkout/checkout-view.tsx` | A notice with the total before and after (`details.expectedTotal`, `details.total`); the bill is read again |
-| `LEGAL_VERSION_CHANGED` | same | A notice; the consent is unticked and the legal versions are read again |
-| `ORDER_ITEMS_NOT_ORDERABLE` | same | Names the refused lines with their issue (`details.lines`); the bill is read again |
-| `DISCOUNT_NOT_APPLICABLE` (`409`) | same | A notice that the code was removed, with the reason; a guest's code is dropped; the bill is read again. With `email_verification_required` for a guest: a notice that the code is not applied yet; the code stays, the proof of the address is dropped, and the discount code shows the step that confirms it |
-| `REWARDS_NOT_APPLICABLE` (`409`) | same | A notice that the coins were dropped, with the reason; the bill is read again |
-| `PAYMENTS_NOT_CONFIGURED` | same | "Not available" notice; the button is disabled |
-| `COMPANY_DETAILS_MISSING`, `LEGAL_DOCUMENTS_MISSING` | same | "Ordering is not possible" notice; the button is disabled |
-| `ORDER_NOT_PAYABLE` | same | The order of this idempotency key is paid or given up: the key is cleared, a notice shows, the button is disabled |
-| `ADDRESS_NOT_FOUND` | same | The sentence, and the addresses are read again (the bill is read again after any other refusal too) |
-| `PAYMENT_PROVIDER_ERROR` | same | The sentence with "Try again", which places the order again. The shop raises this code itself when the address of the payment page is not an accepted one |
+| `REWARDS_NOT_APPLICABLE` (`400`) | `src/components/cart/redeem-coins.tsx` | The reason of `details.reason` under the field |
+| `ORDER_TOTAL_CHANGED` | `src/components/cart/cart-checkout.tsx` (the start of the checkout on Stripe's page; `startProblemOf` in `src/features/checkout/start.ts`) | "Prices have changed, please check your cart", with the total before and after (`details.expectedTotal`, `details.total`); the cart is read again |
+| `ORDER_ITEMS_NOT_ORDERABLE`, `CART_EMPTY` | same | A notice; the cart is read again, and each line says what is wrong |
+| `DISCOUNT_NOT_APPLICABLE` (`409`) | same | A notice that the code was removed, with the reason; a visitor's code is dropped; the cart is read again. With `email_required` or `email_verification_required` for a visitor: a notice that the code is not applied yet; the code stays, the proof of the address is dropped, and the discount code shows the step that confirms it |
+| `REWARDS_NOT_APPLICABLE` (`409`) | same | A notice that the coins were dropped, with the reason; the cart is read again |
+| `ORDER_TOTAL_TOO_LOW` | same | "The total is too low to be paid online." |
+| `CHECKOUT_NOT_FOUND` | `src/components/checkout/checkout-complete.tsx` | "We cannot find this checkout", with the ways to the cart and to the orders |
+| `PAYMENTS_NOT_CONFIGURED`, `COMPANY_DETAILS_MISSING`, `LEGAL_DOCUMENTS_MISSING`, `PAYMENT_PROVIDER_ERROR`, no network | `src/components/cart/cart-checkout.tsx` | "The payment page cannot be opened right now. Please try again in a moment."; the cart stays, and the next press sends the same idempotency key. The same sentence shows when the address of the payment page is not an accepted one |
 | `ORDER_NOT_PAYABLE` | `src/components/account/order-payment.tsx` | The payment is read again, so the page shows the real state |
 | `STOCK_ALERT_NOT_NEEDED` | `src/features/stock-alerts/stock-alerts.tsx` | "Add to cart" takes the place of "Notify me": the product page asks for its pack sizes again, a card uses `details.ordering` |
 | `STOCK_ALERTS_DISABLED` | same | Every "Notify me" control of the page goes |

@@ -92,7 +92,7 @@ export interface Session {
 
 /**
  * The signed-in customer.
- * @param force ask the API even without the hint (account and checkout pages)
+ * @param force ask the API even without the hint (the account's pages)
  */
 export function useSession({ force = false } = {}): Session {
   const hinted = useSyncExternalStore(subscribeHint, readHint, () => false);

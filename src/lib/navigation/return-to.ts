@@ -1,12 +1,11 @@
 // Where to go after signing in. The value travels in the address
-// (`/sign-in?returnTo=/checkout`), so anyone can write anything into it:
+// (`/sign-in?returnTo=/cart`), so anyone can write anything into it:
 // only pages of this list, and the page of one order, are accepted, never an
 // address from outside.
 
 const STATIC_TARGETS = [
   "/",
   "/cart",
-  "/checkout",
   "/account",
   "/account/orders",
   "/account/invoices",
@@ -35,6 +34,9 @@ export function parseReturnTo(
   value: string | string[] | null | undefined,
 ): ReturnTarget {
   const candidate = (Array.isArray(value) ? value[0] : value) ?? "";
+  // The checkout page is gone (store-api.md 37): a link from before leads
+  // to the cart, where the way to the payment page starts.
+  if (candidate === "/checkout") return "/cart";
   if ((STATIC_TARGETS as readonly string[]).includes(candidate)) {
     return candidate as StaticTarget;
   }

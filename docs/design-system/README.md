@@ -82,7 +82,7 @@ Fills and big numerals only; `wheat-800` is the only wheat for text.
 | `wheat-50` | `#fbf8f1` | Styleguide only |
 | `wheat-100` | `#f7f0e0` | The `warn` alert, the `wheat` chip, the "only N left" badge, applied-filter chips, the text selection (`::selection`) |
 | `wheat-200` | `#f2e6cc` | The hover of an applied-filter chip |
-| `wheat-400` | `#ebd9b4` | The quantity on a checkout line, the `wheat` button, the eyebrow and the highlighted phrase on the dark band, the middle of the announcement band, the coins card of the header's account panel |
+| `wheat-400` | `#ebd9b4` | The `wheat` button, the eyebrow and the highlighted phrase on the dark band, the middle of the announcement band, the coins card of the header's account panel |
 | `wheat-500` | `#e2cca0` | The hover of the `wheat` button |
 | `wheat-800` | `#6e5630` | Text on white or on a wheat tint: warnings, "only N left", the stars of a rating |
 
@@ -118,7 +118,7 @@ One family for everything: Inter, loaded by `next/font/google` in `src/app/fonts
 | --- | --- | --- |
 | Body | `line-height: 1.5`, `font-optical-sizing: auto`, `font-feature-settings: "cv11" 1` (the single-storey "a"), antialiased | `body` in the base layer |
 | `font-display` | weight 700, `letter-spacing: -0.028em`, `hyphens: auto`, `text-wrap: balance` | Headlines, prices, big numbers |
-| `bill-total` | weight 700, the ink of a headline, `tabular-nums`; it sets no size, so a total is as large as the amounts beside it | The final amount of a bill and the word "Total": the summary of the cart, of the checkout and of an order, the pills of the cart and of the checkout on phones, the card of an order, a row of the invoices, the amount of a waiting payment |
+| `bill-total` | weight 700, the ink of a headline, `tabular-nums`; it sets no size, so a total is as large as the amounts beside it | The final amount of a bill and the word "Total": the summary of the cart and of an order, the pill of the cart on phones, the card of an order, a row of the invoices, the amount of a waiting payment |
 | `headline-no-hyphens` | `hyphens: manual` (a plain class outside the layers, so it wins over `font-display`) | The headline of the dark band on the home page |
 
 Sizes and weights in real use:
@@ -131,7 +131,7 @@ Sizes and weights in real use:
 | Title of a sign-in page (`h1`) | `font-display`, one size on every screen: `text-[1.8125rem]` (29 px) in `AuthPage` | `src/components/auth/auth-page.tsx` |
 | Product headline | `font-display text-[1.375rem] sm:text-2xl lg:text-[1.75rem] xl:text-[1.875rem]` (22, 24, 28 and 30 px), `leading-[1.2]` and from `lg` `leading-[1.15]`; smaller than the price under it (34 px) since 2026-12-25, when the owner found the 44 px it had too large; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 | Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
-| Panel title | `font-display text-xl` (20 px) | Cart summary, the sections and the summary of the checkout, the title of a `Sheet` |
+| Panel title | `font-display text-xl` (20 px) | Cart summary, the title of a `Sheet` |
 | Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom | `TextField` |
 | Product name, controls | `text-[0.9375rem]` (15 px), `font-semibold` | `ProductCard`, `Button` |
 | Secondary text | `text-sm` (14 px), `text-ink-muted` | Hints, notes |
@@ -149,7 +149,7 @@ The Tailwind scale applies (one step is 4 px, so `size-11` is the 44 px of an ic
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `--spacing-header` | `8.25rem` (132 px): the header of wide screens once the page is scrolled (115 px) and a breath of air | `top-header`: where something that stays in view under the header stops (the sidebar of the account, the summaries of cart and checkout, the side column of the problem report, the box of the pictures and the bar of the tabs on the product page). Also `scroll-padding-top` of `html` ([responsive-layout.md](responsive-layout.md#sticky-and-fixed-elements)) |
+| `--spacing-header` | `8.25rem` (132 px): the header of wide screens once the page is scrolled (115 px) and a breath of air | `top-header`: where something that stays in view under the header stops (the sidebar of the account, the summary of the cart, the side column of the problem report, the box of the pictures and the bar of the tabs on the product page). Also `scroll-padding-top` of `html` ([responsive-layout.md](responsive-layout.md#sticky-and-fixed-elements)) |
 
 | Radius | Value | Used for |
 | --- | --- | --- |

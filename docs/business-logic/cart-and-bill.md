@@ -2,7 +2,7 @@
 
 A cart is a list of pack sizes with a quantity each. A visitor's cart is kept in the browser, a customer's cart by the API. A bill is the API's answer to a cart: the lines with their prices, the delivery, the discounts and the total. **The browser adds nothing up that is charged**: every price, line total, fee, discount, VAT figure and total on a page is a field of the bill, printed as it came. The few things the browser does compute are listed in [What the browser computes](#what-the-browser-computes), each with its formula and an example. The rules behind the figures are the API's: [reference/backend/store-api.md](../reference/backend/store-api.md), section 8.
 
-The pages that show a bill: [the cart](../features/cart.md), [the checkout](../features/checkout.md) and, for an order, [the order page](../features/orders.md).
+The pages that show a bill: [the cart](../features/cart.md), from which the customer goes on to the payment page ([checkout](../features/checkout.md)), and, for an order, [the order page](../features/orders.md).
 
 ## The guest cart
 
@@ -90,7 +90,7 @@ tap  →  the wanted quantity is kept as "pending" and shown at once
 | The request fails | The error becomes the cart's `problem`, and the cart is read again from the API, so the number falls back to what is stored |
 | The customer changed the quantity again while a request travelled | The newer choice stays on the screen and is sent next |
 
-While the bill on the page is not the bill of the cart on the page (a line more or less, or another quantity) or a request is on its way, `useBill` reports `updating`: the totals dim, the region is `aria-busy`, a screen reader hears "Updating prices …", and the way to the checkout is switched off. A line the customer removed leaves the list at once.
+While the bill on the page is not the bill of the cart on the page (a line more or less, or another quantity) or a request is on its way, `useBill` reports `updating`: the totals dim, the region is `aria-busy`, a screen reader hears "Updating prices …", and the way to the payment page is switched off. A line the customer removed leaves the list at once.
 
 ## The bill
 
@@ -108,7 +108,7 @@ While the bill on the page is not the bill of the cart on the page (a line more 
 
 ### The rows of the totals
 
-`BillTotals` in `src/components/cart/bill-summary.tsx` prints the same rows on the cart page, at the checkout and on an order:
+`BillTotals` in `src/components/cart/bill-summary.tsx` prints the same rows on the cart page and on an order:
 
 | Row | Text | Shown | Amount |
 | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ Nothing in this list reaches the API or changes what is charged.
 | The length of the meter towards the next free box, under the pills of the boxes | `shippingProgressOf` in `src/features/cart/shipping.ts`, drawn by `src/components/cart/box-shipping.tsx` | `(orderValue mod freeThresholdPerBox) ÷ freeThresholdPerBox`; see [shipping](../features/shipping.md#the-bars-worked). The line along a pill is the API's `utilization`, not worked out |
 | The amount on the button of the product page, before a size is in the cart | `BuyControls` in `src/components/catalogue/product-purchase.tsx` | `pricing.price × number`; see [the product page](../features/product-page.md#the-amount-on-the-button) |
 | Boxes that stopped being free | `lostFreeBoxes` in `src/features/cart/shipping.ts` | `max(0, paidBoxes after − paidBoxes before)` |
-| Counts | `useCart`, `CartCount`, the checkout's head | The number of lines and the sum of the quantities |
+| Counts | `useCart`, `CartCount` | The number of lines and the sum of the quantities |
 
 **The rows, worked.** The API's example (section 2 of the backend's `invoices.md`), in cents: `regularSubtotal` `4329`, `productDiscount` `210`, `subtotal` `4119`, `discount` `300` with the code WELCOME3, `deliveryFee` `499`, `total` `4318`. The page prints "Subtotal" 43.29 €, "Product discount" −2.10 €, "Discount code WELCOME3" −3.00 €, "Delivery" 4.99 € and "Total" 43.18 €. `regularSubtotal − productDiscount = subtotal`: `subtotal` holds the reduced prices already, so the product discount is never taken off it a second time, and neither figure is worked out in the shop. Until 2026-12-26 the shop summed the difference between regular and reduced prices over the lines itself (`saleSavingsOf`) and called the row "Discount"; that sum is gone.
 
@@ -160,24 +160,23 @@ The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssu
 
 | Page | Rule in the browser |
 | --- | --- |
-| Cart | "Secure Checkout" is a link while `canOrder` is `true` and the bill is not `updating`; otherwise a switched-off button |
-| The panel of the header's cart | "Go to checkout" is shown while `canOrder` is `true`; otherwise "View cart" stands alone |
-| Checkout | "Buy now" is switched off while `canOrder` is `false`, while the bill is being read again, after the API said the shop cannot sell, and after it said the order was placed already |
+| Cart | "Continue to payment" (a visitor: "Continue as guest") works while `canOrder` is `true` and the bill is not `updating`; otherwise it is switched off. The pill of a phone follows the same rule |
 
-## A bill that is refused at the checkout
+## A bill that is refused when the checkout starts
 
-The checkout asks for the bill afresh every time it opens (`staleTime` 0) and sends `totals.total` of the bill on the screen as `expectedTotal`. When the API refuses the order, the page says why and reads the bill again:
+The button of the cart sends `totals.total` of the bill on the screen as `expectedTotal` (since 2026-12-28 to `POST /v1/store/checkout/sessions`; the checkout page did the same with the order until then). When the API refuses, the cart says why and is read again:
 
-| Answer | The page | The bill |
+| Answer | The cart | The bill |
 | --- | --- | --- |
-| `409 ORDER_TOTAL_CHANGED` | "The total has changed", with the two totals from the error's details | Read again |
-| `409 ORDER_ITEMS_NOT_ORDERABLE` | The refused lines by name, and the way to the cart | Read again |
-| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason | Read again; a guest's code is dropped first. A guest's code whose address has to be confirmed again stays ("Your discount code {code} is not applied yet"); its proof is dropped |
+| `409 ORDER_TOTAL_CHANGED` | "Prices have changed, please check your cart", with the two totals from the error's details | Read again |
+| `409 ORDER_ITEMS_NOT_ORDERABLE`, `409 CART_EMPTY` | A notice; the lines say what is wrong | Read again |
+| `409 DISCOUNT_NOT_APPLICABLE` | "Your discount code {code} was removed", with the reason | Read again; a visitor's code is dropped first. A visitor's code whose address has to be confirmed (again) stays ("Your discount code {code} is not applied yet"); its proof is dropped |
 | `409 REWARDS_NOT_APPLICABLE` | "Your coins were not redeemed", with the reason | Read again |
-| `409 LEGAL_VERSION_CHANGED` | "Our terms were updated"; the consent is unticked | Kept; the legal versions are read again |
-| Any other error | The text of the error | Read again; the addresses too after `ADDRESS_NOT_FOUND` |
+| `409 ORDER_TOTAL_TOO_LOW` | "The total is too low to be paid online." | Kept |
+| The page cannot be opened now (`LEGAL_DOCUMENTS_MISSING`, `COMPANY_DETAILS_MISSING`, `PAYMENTS_NOT_CONFIGURED`, `PAYMENT_PROVIDER_ERROR`, no network) | "The payment page cannot be opened right now. Please try again in a moment." | Kept |
+| Any other error | The text of the error | Read again |
 
-The customer then presses "Buy now" again with the bill that is on the screen. Applying or removing a code or coins needs no second read: the API answers the whole bill, and the page takes it over. The whole order of events is in [checkout](../features/checkout.md).
+The customer then presses the button again with the bill that is on the screen. Applying or removing a code or coins needs no second read: the API answers the whole bill, and the page takes it over (`replace` of `useBill`). Between the start and the payment the API checks once more, on its own: an order that cannot be made after all is refused and nothing is charged, which the page after the payment says. The whole order of events is in [checkout](../features/checkout.md).
 
 ## Code map
 

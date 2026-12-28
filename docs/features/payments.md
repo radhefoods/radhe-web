@@ -1,36 +1,37 @@
 # Payments
 
-An order is paid on Stripe's hosted payment page, with one of the ways of paying that are switched on in the Stripe account: cards, Apple Pay, Klarna, Google Pay, PayPal, Link. Which of them are offered now the API tells the shop, and every mark and every sentence about ways of paying in the shop is made from that answer ([below](#the-ways-of-paying)). The shop creates the order through the API, receives the address of the payment page, sends the browser there, and shows the outcome when the customer comes back to the order page. The shop holds no card data, loads no script of Stripe and has no key of Stripe; the API creates the payment page, hears from Stripe and confirms the order.
+An order is paid on Stripe's hosted payment page, with one of the ways of paying that are switched on in the Stripe account: cards, Apple Pay, Klarna, Google Pay, PayPal, Link. Which of them are offered now the API tells the shop, and every mark and every sentence about ways of paying in the shop is made from that answer ([below](#the-ways-of-paying)). The shop asks the API for the payment page, sends the browser there, and shows the outcome when the customer comes back. Since the checkout page went (built 2026-12-28 on the branch `feature/stripe-checkout`, not released) a new order starts in the cart and is made by the API after the payment ([checkout](checkout.md)); an order that waits for its payment is paid from its own page, as before. The shop holds no card data, loads no script of Stripe and has no key of Stripe; the API creates the payment page, hears from Stripe and confirms the order.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-16. For guest orders: 2026-11-01. The ways of paying from the API: 2026-12-25 |
-| **Pages** | The order page `/en/account/orders/{orderNumber}` · `/de/konto/bestellungen/{orderNumber}`; the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}`; "Buy now" on `/en/checkout` · `/de/kasse` |
-| **Code** | `src/components/account/order-payment.tsx`, `src/features/orders`, `src/features/payments`, `src/components/catalogue/payment-marks.tsx`, `public/payment-marks`, `src/components/checkout/checkout-view.tsx` |
+| **Since** | 2026-10-16. For guest orders: 2026-11-01. The ways of paying from the API: 2026-12-25. From the cart to Stripe's page, the order made after the payment: built 2026-12-28, not released |
+| **Pages** | The order page `/en/account/orders/{orderNumber}` · `/de/konto/bestellungen/{orderNumber}`; the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}`; the way to the payment page in the cart, `/en/cart` · `/de/warenkorb`; the page after the payment, `/en/checkout/complete` · `/de/checkout/complete` |
+| **Code** | `src/components/account/order-payment.tsx`, `src/features/orders`, `src/features/payments`, `src/components/catalogue/payment-marks.tsx`, `public/payment-marks`, `src/components/cart/cart-checkout.tsx`, `src/components/checkout/checkout-complete.tsx` |
 | **API** | [Payments](../api/endpoints.md#payments), [Orders and checkout](../api/endpoints.md#orders-and-checkout) |
 | **State** | The API. The address of the order page carries the outcome of the way back (`?payment=success`, `?payment=cancelled`, `?pay=1`); a guest's token is in the address and in `sessionStorage` |
-| **Texts** | `payment`; `checkout` (`place`, `placing`, `notAvailableTitle`, `notAvailableText`); `product.info` (`paymentText`, `paymentTextPlain`, `paymentMethods`); `cart` (`payNote`, `payNotePlain`); `common.listOr`; `orders.paymentStatus`; the sentences of the help pages ([below](#the-sentences)) |
-| **Tests** | `e2e/checkout.spec.ts`, `e2e/guest.spec.ts`, `e2e/account.spec.ts`, `src/features/orders/payment-url.test.ts`, `src/features/orders/orders.test.ts`, `mocks/orders.test.ts`; for the ways of paying `src/features/payments/payment-methods.test.ts`, `src/features/payments/payment-texts.test.ts`, `src/components/catalogue/payment-marks.test.tsx`, `mocks/payment-methods.test.ts` |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 10 (10.6 for the ways of paying; section 20 for guest orders); [reference/backend/payments-and-refunds.md](../reference/backend/payments-and-refunds.md), sections 1 and 6 |
+| **Texts** | `payment`; `checkout` (`way`, `start`, `complete`); `product.info` (`paymentText`, `paymentTextPlain`, `paymentMethods`); `cart` (`payNote`, `payNotePlain`); `common.listOr`; `orders.paymentStatus`; the sentences of the help pages ([below](#the-sentences)) |
+| **Tests** | `e2e/checkout.spec.ts`, `e2e/guest.spec.ts` (both rewritten on 2026-12-28 for the new flow, not run since), `e2e/account.spec.ts`, `mocks/hosted-checkout.test.ts`, `src/features/checkout/start.test.ts`, `src/features/checkout/complete.test.ts`, `src/features/orders/payment-url.test.ts`, `src/features/orders/orders.test.ts`, `mocks/orders.test.ts`; for the ways of paying `src/features/payments/payment-methods.test.ts`, `src/features/payments/payment-texts.test.ts`, `src/components/catalogue/payment-marks.test.tsx`, `mocks/payment-methods.test.ts` |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 10 (10.6 for the ways of paying; section 20 for guest orders; section 37 for the checkout on Stripe's page); [reference/backend/stripe-checkout.md](../reference/backend/stripe-checkout.md); [reference/backend/payments-and-refunds.md](../reference/backend/payments-and-refunds.md), sections 1 and 6 |
 
 ## What the customer sees
 
-### From "Buy now" to the payment page
+### From the cart to the payment page
 
 ```
-"Buy now"  →  POST /v1/store/checkout  (a guest: POST /v1/store/guest/checkout)
-           →  { created, order, checkout: { url, expiresAt } }   (a guest also: token)
-           →  the browser leaves the shop for checkout.url
-           →  Stripe's page, with the ways of paying switched on at Stripe
-           →  back to the order page with ?payment=success or ?payment=cancelled
+"Continue to payment"  →  POST /v1/store/checkout/sessions  (a guest: POST /v1/store/guest/checkout/sessions)
+                       →  { checkout: { checkoutId, token, url, status } }
+                       →  the browser leaves the shop for checkout.url
+                       →  Stripe's page: the addresses, the terms, the ways of paying switched on at Stripe
+                       →  paid: /{language}/checkout/complete?checkout=…&token=…   (the order is made by the API)
+                          back: /{language}/cart?checkout=cancelled
 ```
 
-While the browser is on its way, the button reads "Taking you to the payment page …". What "Buy now" checks and sends is in [checkout](checkout.md).
+While the browser is on its way, the button shows a spinner. What the cart sends, what the API can answer and what the page after the payment shows is in [checkout](checkout.md). Until 2026-12-28 the checkout page of the shop made the order with "Buy now" before the payment, and Stripe led back to the order page.
 
 ### Back on the order page
 
-Stripe sends the browser to the order page: for an account to `/account/orders/{orderNumber}?payment=…`, for a guest to `/guest/orders/{orderNumber}?token=…&payment=…`. Both addresses are the API's, built from its setting of where the shop lives. The page reads `payment` only when it is `success` or `cancelled`.
+This is the way back of "Pay now" on an order that waits for its payment ([below](#paying-an-unpaid-order-again)). Stripe sends the browser to the order page: for an account to `/account/orders/{orderNumber}?payment=…`, for a guest to `/guest/orders/{orderNumber}?token=…&payment=…`. Both addresses are the API's, built from its setting of where the shop lives. The page reads `payment` only when it is `success` or `cancelled`.
 
 At the top of the page stands the outcome (`PaymentOutcome`), the first case that fits:
 
@@ -75,7 +76,7 @@ At the top of the page stands the outcome (`PaymentOutcome`), the first case tha
 
 Since 2026-12-25 the shop writes no way of paying out by hand. The API answers which of the six ways of the shop are offered at this moment (`GET /v1/store/payment-methods`, section 10.6 of the reference: cards, Apple Pay, Klarna, Google Pay, PayPal, Link, as far as each is switched on in the Stripe account), and the shop shows and names exactly those, in the order of the answer. Link (`id: "link"`) is the sixth since 2026-12-26; the order of the answer is now card, Apple Pay, Klarna, Google Pay, PayPal, Link.
 
-**One source.** `getPaymentWays` (`src/features/payments/data.ts`) is the only place that makes the call: on the server, at most once per page, kept for the five minutes the API allows. The two layouts read it (`src/app/[locale]/(shop)/layout.tsx`, `src/app/[locale]/(checkout)/layout.tsx`) and hand the list to the footer and, through `PaymentWaysProvider`, to the parts that run in the browser (`usePaymentWays`, `usePaymentList`); the pages that write a sentence on the server read the same reader, which answers the same list within one request. `src/features/payments/payment-methods.ts` makes everything from the list: the marks (`paymentMarks`), the list of a sentence (`paymentList`), the names (`paymentNames`).
+**One source.** `getPaymentWays` (`src/features/payments/data.ts`) is the only place that makes the call: on the server, at most once per page, kept for the five minutes the API allows. The layout of the shop reads it (`src/app/[locale]/(shop)/layout.tsx`) and hands the list to the footer and, through `PaymentWaysProvider`, to the parts that run in the browser (`usePaymentWays`, `usePaymentList`); the pages that write a sentence on the server read the same reader, which answers the same list within one request. `src/features/payments/payment-methods.ts` makes everything from the list: the marks (`paymentMarks`), the list of a sentence (`paymentList`), the names (`paymentNames`).
 
 **When the call fails or answers nothing:** no marks, and every sentence names no way of paying. The shop has no list of its own to fall back to. An answer in another shape counts as no answer; an entry without an id or without a name in both languages is left out.
 
@@ -87,7 +88,6 @@ Since 2026-12-25 the shop writes no way of paying out by hand. The API answers w
 | --- | --- |
 | The foot of the footer, on every page of the shop (`src/components/shell/footer.tsx`), as chips | The spoken name "Accepted payment methods" |
 | "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`), as pills | "Secure payment at checkout" and the sentence of the table below |
-| The checkout's summary, under "Buy now" and under the boxes of an order priced by the box, as chips | The spoken name "Accepted payment methods" |
 
 #### The sentences
 
@@ -96,7 +96,7 @@ A sentence that lists ways of paying takes the list as `{methods}`: the names of
 | Where | With the whole answer | Without an answer |
 | --- | --- | --- |
 | The product page, "Secure payment at checkout" (`product.info.paymentText`) | "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, Klarna, Google Pay, PayPal oder Link auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
-| The cart, under "Secure Checkout" (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
+| The cart, at the foot of its summary (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
 | The order page, under "Pay now" (`payment.payMethods`) | "By credit or debit card, … or Google Pay, on the secure page of Stripe." | "On the secure page of Stripe." |
 | "How it works", step 2 (`home.step2Text`) and the answer to "How do I pay?" (`help.howItWorks.a2`, also in the structured data of the page) | "Pay securely at checkout by credit or debit card, … or Google Pay. …"; "At checkout, by … on the secure page of Stripe. …" | The same sentences without the list |
 | "About us", "Secure payment" (`about.value4Text`) and the answer to "How can I pay?" (`about.a3`) | "You pay at checkout by …, on the secure payment page of Stripe."; "By … at checkout, on the secure payment page of Stripe. All prices include tax." | The same sentences without the list |
@@ -123,7 +123,7 @@ Texts that cannot be made this way name no way of paying: the ticket card of the
 | "Still being confirmed" | After 40 answers the calm message with "Check again" replaces "We are confirming …" | The browser |
 | The order on the page after the payment changed | The order, the list of orders and the documents are read again as soon as the payment's answer differs from the order on the page | The browser |
 | Whether "Pay now" is offered | `payment.canPayOnline` | The API |
-| A guest's cart after paying | Emptied in the browser when the guest order page opens with `payment=success` and the order is paid | The browser ([cart-and-bill.md](../business-logic/cart-and-bill.md#signing-in-and-signing-out)) |
+| The cart after paying | Emptied in the browser by the page after the payment, once per paid checkout ([checkout](checkout.md#the-page-after-the-payment)); after "Pay now" on a guest's order, when the guest order page opens with `payment=success` and the order is paid | The browser ([cart-and-bill.md](../business-logic/cart-and-bill.md#signing-in-and-signing-out)) |
 
 The browser computes nothing about a payment. The amounts are `payment.amount`, `payment.creditedAmount` and `payment.refundedAmount` of the API, printed.
 
@@ -133,22 +133,23 @@ The browser computes nothing about a payment. The amounts are `payment.amount`, 
 | --- | --- |
 | No package of Stripe is installed | `package.json` names none |
 | No script of Stripe is loaded and none could be | The `Content-Security-Policy` of `next.config.ts` allows scripts from the shop itself only (and, on preview deployments, Vercel's toolbar), no frames in production, and forms that post to the shop only |
-| No field for a card number, an expiry date or a security code | The checkout has an email address (guests), an address and a checkbox |
+| No field for a card number, an expiry date or a security code | The cart has a discount code, a note and a checkbox for news; the addresses and the payment are asked on Stripe's page |
 | No key of Stripe | The shop has no secrets; see [configuration](../architecture/configuration.md) |
 
-The only things of Stripe the shop handles are two addresses the API hands it: the payment page (`checkout.url`) and the receipt (`payment.receiptUrl`).
+The only things of Stripe the shop handles are addresses the API hands it: the payment page (`checkout.url` of a started checkout, `url` of "Pay now") and the receipt (`payment.receiptUrl`).
 
 ## Data and API
 
 | When | Call | Answer used for |
 | --- | --- | --- |
-| "Buy now" | `POST /v1/store/checkout`, `POST /v1/store/guest/checkout` | `checkout.url`; the order is cached for the order page |
+| "Continue to payment" or "Continue as guest" in the cart | `POST /v1/store/checkout/sessions`, `POST /v1/store/guest/checkout/sessions` | `checkout.url` |
+| The page after the payment | `GET /v1/store/checkout/sessions/{checkoutId}?token=…` | `status`, `order`, `failure`, `url` ([checkout](checkout.md#the-page-after-the-payment)) |
 | The order page opens after a return, or the order waits | `GET /v1/store/orders/{orderNumber}/payment` | `status`, `payment`, `documents` |
 | The same for a guest | `GET /v1/store/guest/orders/{orderNumber}` with the token | The order, its payment and its documents in one answer; reads that start together share one request (`src/features/orders/order-access.ts`) |
 | "Pay now" without an open page | `POST /v1/store/orders/{orderNumber}/pay`, `POST /v1/store/guest/orders/{orderNumber}/pay` | `url` |
 | A page of the shop is rendered | `GET /v1/store/payment-methods`, by the server (`getPaymentWays` in `src/features/payments/data.ts`), kept 300 seconds (`REVALIDATE.payments`, tag `payments`) | `methods`: the marks and the sentences. On a failure: an empty list |
 
-Errors: a failed read of the payment while "confirming" shows the error with a retry; the order itself stays on the page. `503 PAYMENTS_NOT_CONFIGURED` at the checkout shows "Checkout is not available right now" and switches "Buy now" off ([checkout](checkout.md)).
+Errors: a failed read of the payment while "confirming" shows the error with a retry; the order itself stays on the page. `503 PAYMENTS_NOT_CONFIGURED` at the start of a checkout shows "The payment page cannot be opened right now. Please try again in a moment." in the cart ([checkout](checkout.md#what-the-api-can-answer-and-what-the-customer-sees)).
 
 ## In development: the mock
 
@@ -156,13 +157,14 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 
 | What | How |
 | --- | --- |
-| The payment page | `checkout.url` points at the mock's own page, `/__mock/stripe/{orderNumber}`: "Mock payment page", with one link per way of paying that is switched on ("Pay by card", "Pay with Apple Pay", "Pay with PayPal", "Pay with Klarna", "Pay with Google Pay", "Pay with Link") and "Cancel". Nothing is charged |
+| The payment page of a checkout started in the cart | `checkout.url` points at the mock's page `/__mock/checkout/{checkoutId}`: "Mock payment page" with "Pay by card" (the order is made at once; back to `/checkout/complete`), "Pay by card, the order takes a moment" (the checkout is `processing` for four seconds first, which plays "One moment, we are confirming your payment") and "Back" (to the cart with `?checkout=cancelled`). The mock asks for no address: the order gets the account's standard address or an address of its own making. `POST /__mock/checkout` puts a checkout into a state (`{ checkoutId, status, reason? }`) or pays it (`{ checkoutId, pay: true, email? }`), for the tests |
+| The payment page of "Pay now" on an order that waits | `url` points at the mock's own page, `/__mock/stripe/{orderNumber}`: "Mock payment page", with one link per way of paying that is switched on ("Pay by card", "Pay with Apple Pay", "Pay with PayPal", "Pay with Klarna", "Pay with Google Pay", "Pay with Link") and "Cancel". Nothing is charged |
 | Card, Klarna | Settles the order at once and returns with `payment=success`; `payment.method` is `card` or `klarna` |
 | Apple Pay, Google Pay, Link | As a card, with `payment.wallet` `apple_pay`, `google_pay` or `link` |
 | PayPal | Returns with `payment=success` and settles four seconds later, when the payment is asked for: this plays "We are confirming your payment …" |
 | Cancel, or a page that is no longer open | Returns with `payment=cancelled` |
 | The way back | To `/account/orders/{orderNumber}` or, for a guest order, to `/guest/orders/{orderNumber}` with its token |
-| `MOCK_STRIPE=off` | Set when the mock is started (`MOCK_STRIPE=off npm run dev:mock`): online payment counts as not set up. The checkout answers `503 PAYMENTS_NOT_CONFIGURED`, and an unpaid order has `canPayOnline: false` |
+| `MOCK_STRIPE=off` | Set when the mock is started (`MOCK_STRIPE=off npm run dev:mock`): online payment counts as not set up. The start of a checkout answers `503 PAYMENTS_NOT_CONFIGURED`, and an unpaid order has `canPayOnline: false` |
 | `POST /__mock/stripe` | `{ "enabled": true }` or `false` switches the same while the mock runs; `POST /__mock/reset` goes back to what `MOCK_STRIPE` says |
 | `POST /__mock/payment` | Settles, fails or expires the payment of an order, for the tests |
 | `GET /v1/store/payment-methods` | The six ways of the shop, as in section 10.6 of the reference, until they are switched |
@@ -172,7 +174,7 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 
 - **The outcome comes first.** It stands above everything else on the order page, and the payment panel moves to the top on small screens while something is to pay.
 - **Screen reader.** "Pay {amount} now" is described by the line on the methods under it. A row of marks is a list named "Accepted payment methods"; each mark is a picture with the name of the way of paying in the language of the page, a card network with its own name.
-- **No waiting screen in the shop.** Between "Buy now" and Stripe's page only the button changes.
+- **No waiting screen on the way out.** Between the button of the cart and Stripe's page only the button changes. On the way back the page after the payment waits, for up to a minute, until the API has made the order.
 
 ## Not built
 
@@ -197,7 +199,8 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 | `src/features/orders/payment-url.ts` | `isSafePaymentUrl` |
 | `src/features/orders/order-access.ts` | The calls of an order page for an account and for a guest's token |
 | `src/features/orders/orders.ts` | The query keys of an order, its payment and its documents |
-| `src/components/checkout/checkout-view.tsx` | "Buy now" and the hand-over to the payment page |
+| `src/components/cart/cart-checkout.tsx` | The button of the cart and the hand-over to the payment page |
+| `src/components/checkout/checkout-complete.tsx` | The page after the payment |
 | `src/features/payments/payment-methods.ts` | The rules of the ways of paying: `paymentWaysOf` (the answer, cleaned), `paymentMarks`, `paymentList`, `paymentNames`, `paidWith` |
 | `src/features/payments/data.ts` | `getPaymentWays`: the one place that reads `GET /v1/store/payment-methods` |
 | `src/features/payments/payment-ways.tsx` | `PaymentWaysProvider`, `usePaymentWays`, `usePaymentList`: the list for the parts of a page that run in the browser |
@@ -206,4 +209,5 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 | `mocks/payment-methods.ts` | The mock's ways of paying and their switch |
 | `src/app/[locale]/(shop)/account/orders/[orderNumber]/page.tsx` | Reads `payment` and `pay` from the address for an account's order |
 | `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx` | The same for a guest order, with `token` |
-| `mocks/payments.ts` | The mock's payment page, settlement and `MOCK_STRIPE` |
+| `mocks/payments.ts` | The mock's payment page of an order, settlement and `MOCK_STRIPE` |
+| `mocks/hosted-checkout.ts` | The mock's checkout started in the cart: the start calls, the status, paying |

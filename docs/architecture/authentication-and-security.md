@@ -59,7 +59,7 @@ The query keys of TanStack Query do not name the customer, so what one customer 
 | Present | either | `loading` | `customer`, or `guest` |
 | Absent | `true` | `loading` | `customer`, or `guest` |
 
-`force: true` is passed by the pages that need to know: the account (`src/components/account/account-shell.tsx`) and the checkout (`src/components/checkout/checkout-view.tsx`). With storage blocked the hint reads as absent, and those pages still ask. On the server and during hydration the hint counts as absent, so a prerendered page never shows a customer's state.
+`force: true` is passed by the pages that need to know: the account (`src/components/account/account-shell.tsx`). With storage blocked the hint reads as absent, and those pages still ask. On the server and during hydration the hint counts as absent, so a prerendered page never shows a customer's state.
 
 When `GET /v1/store/me` fails for another reason (network, a `500`), the state is `guest` with `error` set. "Not signed in" is an answer of the API; a failed request is not one, and the guards below treat the two differently.
 
@@ -80,7 +80,6 @@ There is no guard on the server: `src/proxy.ts` decides the language only, and t
 | Area | Guard | Guest | API could not be asked |
 | --- | --- | --- | --- |
 | `/en/account` · `/de/konto` and every page under it | `AccountShell`, rendered by `src/app/[locale]/(shop)/account/layout.tsx` | `router.replace` to `/sign-in?returnTo=` with the page; a skeleton until then | An error with "try again"; no redirect |
-| `/en/checkout` · `/de/kasse` | `CheckoutView` | The choice between signing in and ordering as a guest | An error with "try again"; the guest checkout is not offered |
 | `/en/sign-in` · `/de/anmelden` | `src/components/auth/sign-in-form.tsx` | The form | – |
 
 A signed-in customer who opens the sign-in page is sent on to `returnTo`. That value travels in the address, so `parseReturnTo` in `src/lib/navigation/return-to.ts` accepts only a fixed list of pages of the shop and the page of one order (`/account/orders/RF-…`); anything else becomes `/account`. An address from outside is never navigated to.
@@ -92,7 +91,7 @@ A signed-in customer who opens the sign-in page is sent on to `returnTo`. That v
 | Browse, search, read every public page | – |
 | Fill a cart, priced by `POST /v1/store/cart/preview` | `localStorage` `rf.cart.v2` (pack sizes and quantities, never prices) |
 | Keep a wishlist | `localStorage` `rf.wishlist.v1` |
-| Order as a guest (`POST /v1/store/guest/checkout`) | The address and the email are sent with the order and stored nowhere in the browser |
+| Order as a guest (`POST /v1/store/guest/checkout/sessions`) | The shop sends the cart and never an address or an email address: Stripe's page asks for them. The exception is a discount code that is for some email addresses: its address and the proof that it was confirmed are kept for the tab (`sessionStorage`, `rf.cart-extras.v1`) and sent with the start call |
 | Open, pay and cancel the guest order | The token of the link, in the query of the address and in `sessionStorage` `rf.guest-order.v1:<order number>` (`src/lib/orders/guest-token.ts`) |
 | Unsubscribe from news, choose a password by the link of an email | The token of the address |
 
@@ -137,7 +136,7 @@ The API's origin is taken from `NEXT_PUBLIC_API_URL`. Two environments widen the
 | To | What | With |
 | --- | --- | --- |
 | The shop's origin | Pages, scripts, styles, the font, the files of `public/brand` | The cookie `NEXT_LOCALE` of next-intl |
-| The API | `fetch` calls with `Accept: application/json`; JSON bodies, or `multipart/form-data` for the photos of a problem report | The session cookies; the language as `?locale=` or `Accept-Language`; `Idempotency-Key` on the two checkout calls |
+| The API | `fetch` calls with `Accept: application/json`; JSON bodies, or `multipart/form-data` for the photos of a problem report | The session cookies; the language as `?locale=` or `Accept-Language`; `Idempotency-Key` on the two calls that start a checkout |
 | The hosts of pictures | `GET` of `<img>` | Nothing |
 | Stripe | A navigation of the whole tab | Nothing of the shop |
 
@@ -151,10 +150,12 @@ Every `NEXT_PUBLIC_*` variable is built into the scripts and visible to anyone. 
 
 ## Payments
 
-The shop never sees a card. Placing an order answers the address of a payment page (`checkout.url`), and the browser goes there:
+The shop never sees a card, and since 2026-12-28 no address of an order either. Starting the checkout from the cart answers the address of Stripe's payment page (`checkout.url`), and the browser goes there; the order is made by the API once the payment is there:
 
 ```
-POST /v1/store/checkout (or /guest/checkout) ──▶ checkout.url ──▶ isSafePaymentUrl ──▶ window.location.assign
+POST /v1/store/checkout/sessions (or /guest/checkout/sessions) ──▶ checkout.url ──▶ isSafePaymentUrl ──▶ window.location.assign
+Stripe ──▶ /checkout/complete?checkout=…&token=… ──▶ GET /v1/store/checkout/sessions/{checkoutId}?token=…
+"Pay now" on an order that waits for its payment:
 Stripe ──▶ the order page with ?payment=success or ?payment=cancelled ──▶ GET …/payment
 ```
 
@@ -166,7 +167,7 @@ An order is made once: the idempotency key of a checkout is kept in `sessionStor
 
 | Measure | Where |
 | --- | --- |
-| Every form handled by a script carries `method="post"`: a submit before the scripts ran cannot put an email and a password into the address | The forms of `src/components/auth`, `src/components/account`, `src/components/checkout` |
+| Every form handled by a script carries `method="post"`: a submit before the scripts ran cannot put an email and a password into the address | The forms of `src/components/auth`, `src/components/account`, `src/components/cart` |
 | One message for a wrong password and an unknown address | `src/components/auth/sign-in-form.tsx` |
 | The forms check what the API checks, never more strictly | `src/features/auth/validation.ts` |
 | HTML inside Markdown of the API is not rendered (`skipHtml`) | `src/components/legal/legal-text.tsx` |

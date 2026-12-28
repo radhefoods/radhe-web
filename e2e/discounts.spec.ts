@@ -2,11 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   MOCK,
+  cartSummary,
   createAccount,
   discountCode,
   discountEmailCode,
   missingTexts,
+  openPaidOrder,
+  payOnPaymentPage,
   settled,
+  toPaymentPage,
+  wayOn,
 } from "./helpers";
 
 // The discounts of 2026-12-14 (docs/reference/backend/automatic-discounts.md
@@ -15,7 +20,8 @@ import {
 // the product page names the lowest price of the 30 days before where the
 // API says it was lower than the regular price; a code for some categories
 // or brands says what it is for; and a cart with none of its products is
-// told so.
+// told so. The code is entered in the summary of the cart (on the checkout
+// page until 2026-12-28, store-api.md 37).
 //
 // The shop keeps catalogue answers on its server for minutes. `next dev`
 // reads them afresh for a page that is asked for the way a hard reload asks
@@ -45,7 +51,7 @@ async function variantId(page: Page, slug: string): Promise<string> {
 
 /**
  * A signed-in customer with an address; the browser gets the session, and
- * the hint by which the shop knows to ask for it outside the checkout.
+ * the hint by which the shop knows to ask for it.
  */
 async function seedCustomer(page: Page, email = "priya@example.com") {
   const api = page.request;
@@ -67,9 +73,6 @@ async function seedCustomer(page: Page, email = "priya@example.com") {
 
 const put = (page: Page, id: string, quantity: number) =>
   page.request.put(`${MOCK}/v1/store/cart/items/${id}`, { data: { quantity } });
-
-const order = (page: Page) =>
-  page.getByRole("complementary", { name: "Your order" });
 
 /** The card of one pack size on a list. */
 const card = (page: Page, size: string) =>
@@ -176,7 +179,7 @@ test.describe("an automatic discount", () => {
     ).toBeVisible();
   });
 
-  test("is what the cart and the checkout charge, and the payment page asks for the total of the bill", async ({
+  test("is what the cart charges, and the payment page asks for the total of the bill", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -209,12 +212,8 @@ test.describe("an automatic discount", () => {
     await expect(plain).not.toContainText("Regular price");
     await expect(page.getByRole("main")).toContainText("€19.84");
 
-    await page.goto("/en/checkout");
-    await expect(order(page)).toContainText("€1.43");
-    await expect(order(page)).toContainText("€19.84");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-    await page.getByRole("button", { name: "Buy now" }).click();
-    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await expect(cartSummary(page)).toContainText("€19.84");
+    await toPaymentPage(page);
     await expect(page.getByText("19.84 EUR")).toBeVisible();
   });
 });
@@ -227,9 +226,9 @@ test.describe("a discount code for one category", () => {
     await seedCustomer(page);
     // Two bags of atta: 25.98 of goods, no rice.
     await put(page, await variantId(page, "chakki-atta-5kg"), 2);
-    await page.goto("/en/checkout");
+    await page.goto("/en/cart");
     const field = await discountCode(page);
-    const apply = order(page).getByRole("button", { name: "Apply" });
+    const apply = cartSummary(page).getByRole("button", { name: "Apply" });
 
     await field.fill("rice10");
     await apply.click();
@@ -243,15 +242,15 @@ test.describe("a discount code for one category", () => {
     await page.reload();
     await (await discountCode(page)).fill("rice10");
     await apply.click();
-    const summary = order(page);
+    const summary = cartSummary(page);
     await expect(summary).toContainText("Code RICE10 applied");
     await expect(summary).toContainText("You save €0.60.");
     await expect(summary).toContainText("Valid for: Rice");
     // 25.98 + 5.99 − 0.60 + 4.99.
     await expect(summary).toContainText("€36.36");
-    // No line of the checkout names the code (owner, 2026-12-26): it
-    // stands once, with its amount, in the rows of the bill.
-    await expect(summary.locator("[data-discount-tag]")).toHaveCount(0);
+    // No line of the cart names the code (owner, 2026-12-27): it stands
+    // once, with its amount, in the rows of the bill.
+    await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
     await expect(summary).toContainText(/Discount code\s*RICE10\s*−€0\.60/);
 
     // A code for a brand within a category: both must match.
@@ -264,7 +263,7 @@ test.describe("a discount code for one category", () => {
     await expect(summary).toContainText("You save €5.00.");
 
     // In German, with the names of the request's language.
-    await page.goto("/de/kasse");
+    await page.goto("/de/warenkorb");
     await expect(page.getByRole("main")).toContainText(
       "Gilt für India Gate in Reis",
     );
@@ -281,8 +280,8 @@ test.describe("a discount code for one category", () => {
     });
     await page.request.delete(`${MOCK}/v1/store/cart/items/${rice}`);
 
-    await page.goto("/en/checkout");
-    const summary = order(page);
+    await page.goto("/en/cart");
+    const summary = cartSummary(page);
     await expect(summary).toContainText("Code RICE10 no longer applies");
     await expect(summary).toContainText(
       "This code is not valid for the products in your cart.",
@@ -296,11 +295,13 @@ test.describe("a discount code for one category", () => {
 // 2026-12-24). MEMBERS10 is for customers with an account; VIP10 for
 // gita@example.com and priya@example.com; FRIENDS5 for anna@example.com.
 // The API decides and says why in the language of the page; the shop shows
-// that, leads a guest to the sign-in, or lets a guest confirm the address
-// of the checkout with the six digits the API emails.
+// that, leads a guest to the sign-in, or lets a guest give an address for
+// the code and confirm it with the six digits the API emails. The cart has
+// no email field of its own (Stripe's page asks for the address of the
+// order): the field shows under such a code, and only there.
 test.describe("who a discount code is for", () => {
-  /** Two bags of atta in a visitor's cart (25.98 of goods), and the guest checkout. */
-  async function asGuest(page: Page, path = "/en/checkout") {
+  /** Two bags of atta in a visitor's cart (25.98 of goods), on the cart page. */
+  async function asGuest(page: Page, path = "/en/cart") {
     const id = await variantId(page, "chakki-atta-5kg");
     await page.addInitScript(
       (cart) => {
@@ -309,17 +310,25 @@ test.describe("who a discount code is for", () => {
       [{ variantId: id, quantity: 2 }],
     );
     await page.goto(path);
-    await page
-      .getByRole("button", { name: /Continue as guest|Als Gast fortfahren/ })
-      .click();
   }
 
-  const guestEmail = (page: Page) => page.locator("#checkout-guest-email");
   const apply = (page: Page) =>
-    order(page).getByRole("button", { name: "Apply" });
-  /** The small step under a code that waits for the guest's address. */
+    cartSummary(page).getByRole("button", { name: "Apply" });
+  /** The field under a code that waits for the guest's address. */
+  const codeEmail = (page: Page) =>
+    cartSummary(page).getByLabel("Email address for this code");
+  /** Gives the address the code is priced with. */
+  async function giveEmail(page: Page, email: string) {
+    await codeEmail(page).fill(email);
+    await cartSummary(page)
+      .getByRole("button", { name: "Continue", exact: true })
+      .click();
+  }
+  /** The small step under a code that waits for the address's confirmation. */
   const step = (page: Page) =>
-    order(page).getByRole("region", { name: "Confirm your email address" });
+    cartSummary(page).getByRole("region", {
+      name: "Confirm your email address",
+    });
 
   /** Asks for the six digits, and types in the ones the mock "emailed". */
   async function confirm(page: Page, email: string) {
@@ -341,7 +350,7 @@ test.describe("who a discount code is for", () => {
     await asGuest(page);
     await (await discountCode(page)).fill("members10");
     await apply(page).click();
-    const refusal = order(page)
+    const refusal = cartSummary(page)
       .getByRole("alert")
       .filter({ hasText: "This code is for customers with an account." });
     await expect(refusal).toContainText("Please sign in to use it.");
@@ -350,22 +359,22 @@ test.describe("who a discount code is for", () => {
       "true",
     );
     // Nothing is kept, and nothing is taken off.
-    await expect(order(page)).toContainText("€30.97");
-    // The sign-in comes back to the checkout.
+    await expect(cartSummary(page)).toContainText("€30.97");
+    // The sign-in comes back to the cart.
     const signIn = refusal.getByRole("link", { name: "Sign in" });
     await expect(signIn).toHaveAttribute(
       "href",
-      "/en/sign-in?returnTo=%2Fcheckout",
+      "/en/sign-in?returnTo=%2Fcart",
     );
 
-    await asGuest(page, "/de/kasse");
-    await page.getByRole("button", { name: "Rabattcode hinzufügen" }).click();
-    await page.getByLabel("Rabattcode").fill("members10");
-    await page
-      .getByRole("complementary")
-      .getByRole("button", { name: "Einlösen" })
+    await asGuest(page, "/de/warenkorb");
+    const summary = page.getByRole("complementary", { name: "Übersicht" });
+    await summary
+      .getByRole("button", { name: "Rabattcode hinzufügen" })
       .click();
-    const abgelehnt = page.getByRole("alert").filter({
+    await summary.getByLabel("Rabattcode").fill("members10");
+    await summary.getByRole("button", { name: "Einlösen" }).click();
+    const abgelehnt = summary.getByRole("alert").filter({
       hasText: "Dieser Code gilt für Kundinnen und Kunden mit Konto.",
     });
     await expect(abgelehnt).toContainText(
@@ -384,19 +393,21 @@ test.describe("who a discount code is for", () => {
     // Priya's address is on VIP10.
     await seedCustomer(page);
     await put(page, await variantId(page, "chakki-atta-5kg"), 2);
-    await page.goto("/en/checkout");
+    await page.goto("/en/cart");
+    const summary = cartSummary(page);
     await (await discountCode(page)).fill("vip10");
     await apply(page).click();
-    await expect(order(page)).toContainText("Code VIP10 applied");
-    await expect(order(page)).toContainText("€28.37");
+    await expect(summary).toContainText("Code VIP10 applied");
+    await expect(summary).toContainText("€28.37");
     await expect(step(page)).toHaveCount(0);
+    await expect(codeEmail(page)).toHaveCount(0);
     // A code for customers with an account replaces it.
-    await order(page)
+    await summary
       .getByRole("button", { name: "Remove the code VIP10" })
       .click();
     await (await discountCode(page)).fill("members10");
     await apply(page).click();
-    await expect(order(page)).toContainText("Code MEMBERS10 applied");
+    await expect(summary).toContainText("Code MEMBERS10 applied");
   });
 
   test("an account whose address is not on the code is told so", async ({
@@ -405,40 +416,49 @@ test.describe("who a discount code is for", () => {
     test.setTimeout(180_000);
     await seedCustomer(page, "lakshmi@example.com");
     await put(page, await variantId(page, "chakki-atta-5kg"), 2);
-    await page.goto("/en/checkout");
+    await page.goto("/en/cart");
     const field = await discountCode(page);
     await field.fill("vip10");
     await apply(page).click();
     await expect(
-      order(page)
+      cartSummary(page)
         .getByRole("alert")
         .filter({ hasText: "This code is not valid for your email address." }),
     ).toBeVisible();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(step(page)).toHaveCount(0);
-    await expect(order(page)).toContainText("€30.97");
+    await expect(cartSummary(page)).toContainText("€30.97");
   });
 
-  test("a guest types the address, confirms it with the six digits, and orders with the discount", async ({
+  test("a guest gives the address for the code, confirms it with the six digits, and orders with the discount", async ({
     page,
   }) => {
     test.setTimeout(240_000);
     const missing = missingTexts(page);
     await asGuest(page);
-    const summary = order(page);
+    const summary = cartSummary(page);
     await (await discountCode(page)).fill("vip10");
     await apply(page).click();
 
-    // No address yet: the code waits, and nothing is taken off.
+    // No address yet: the code waits, nothing is taken off, and the field
+    // for the address shows under the code.
     await expect(summary).toContainText("Code VIP10 is not applied yet");
     await expect(summary).toContainText(
       "This code is for certain email addresses. Please enter your email address first.",
     );
     await expect(step(page)).toHaveCount(0);
     await expect(summary).toContainText("€30.97");
+    await expect(codeEmail(page)).toBeVisible();
 
-    // The address of the checkout form prices the code again.
-    await guestEmail(page).fill("Gita@Example.com");
+    // An address that is none says so at the field.
+    await giveEmail(page, "not-an-email");
+    await expect(
+      summary.getByText("Please enter a valid email address."),
+    ).toBeVisible();
+    await expect(codeEmail(page)).toHaveAttribute("aria-invalid", "true");
+
+    // The address prices the code again: now it wants the confirmation.
+    await giveEmail(page, "Gita@Example.com");
     await expect(step(page)).toBeVisible();
     await expect(summary).toContainText(
       "Please confirm your email address to use it.",
@@ -446,6 +466,7 @@ test.describe("who a discount code is for", () => {
     await expect(step(page)).toContainText(
       "We send a six-digit code to gita@example.com.",
     );
+    await expect(codeEmail(page)).toHaveCount(0);
 
     await step(page).getByRole("button", { name: "Send code" }).click();
     await expect(step(page)).toContainText(
@@ -473,7 +494,7 @@ test.describe("who a discount code is for", () => {
     // barrier axe can find (WCAG 2.2 A and AA, and the best practices).
     await settled(page);
     const { violations } = await new AxeBuilder({ page })
-      .include("[aria-labelledby='checkout-summary']")
+      .include("aside[aria-label='Summary']")
       .withTags([
         "wcag2a",
         "wcag2aa",
@@ -495,52 +516,48 @@ test.describe("who a discount code is for", () => {
     await expect(summary).toContainText("€28.37");
     await expect(step(page)).toHaveCount(0);
 
-    // The order carries the code and the proof of the address.
-    await page.getByLabel("First name").fill("Gita");
-    await page.getByLabel("Last name").fill("Guest");
-    await page.getByLabel("Street").fill("Hauptstraße");
-    await page.getByLabel("House number").fill("12a");
-    await page.getByLabel("Postcode").fill("60311");
-    await page.getByLabel("City").fill("Frankfurt am Main");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
+    // The start of the checkout carries the code, the address it was
+    // confirmed for and the proof; no address of a delivery, and no consent.
     const sent = page.waitForRequest(
       (request) =>
         request.method() === "POST" &&
-        request.url().includes("/v1/store/guest/checkout"),
+        new URL(request.url()).pathname === "/v1/store/guest/checkout/sessions",
     );
-    await page.getByRole("button", { name: "Buy now" }).click();
+    await wayOn(page, "guest").click();
     const body = (await sent).postDataJSON() as Record<string, unknown>;
     expect(body).toMatchObject({
       email: "gita@example.com",
       discountCode: "VIP10",
       expectedTotal: 2837,
+      language: "en",
     });
     expect(body.discountEmailToken).toMatch(
       /^[a-z0-9]{6,12}\.[A-Za-z0-9_-]{43}$/,
     );
-    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    expect(body).not.toHaveProperty("address");
+    expect(body).not.toHaveProperty("consent");
     await expect(page.getByText("28.37 EUR")).toBeVisible();
+
+    // The order is made with the discount after the payment.
+    await payOnPaymentPage(page);
+    await openPaidOrder(page);
+    await expect(page.getByText("Discount code VIP10")).toBeVisible();
     expect(missing).toEqual([]);
   });
 
-  test("another address has no proof, and a proof that ran out is asked for again at the order", async ({
+  test("another address has no proof, and a proof that ran out is asked for again at the start of the checkout", async ({
     page,
   }) => {
     test.setTimeout(240_000);
     await asGuest(page);
-    const summary = order(page);
-    await guestEmail(page).fill("gita@example.com");
+    const summary = cartSummary(page);
     await (await discountCode(page)).fill("vip10");
     await apply(page).click();
-    await confirm(page, "gita@example.com");
-    await expect(summary).toContainText("Code VIP10 applied");
-
-    // Another address: the proof is dropped, and the code waits again.
-    // The page says the same for an address the code is not for, and the
-    // API sends that address nothing.
-    await guestEmail(page).fill("stranger@example.com");
     await expect(summary).toContainText("Code VIP10 is not applied yet");
-    await expect(summary).toContainText("€30.97");
+
+    // An address the code is not for: the page says the same as for any
+    // other, and the API sends that address nothing.
+    await giveEmail(page, "stranger@example.com");
     await expect(step(page)).toContainText(
       "We send a six-digit code to stranger@example.com.",
     );
@@ -552,8 +569,15 @@ test.describe("who a discount code is for", () => {
       await discountEmailCode(page.request, "stranger@example.com"),
     ).toBeNull();
 
-    // Back to the first address: it is confirmed anew.
-    await guestEmail(page).fill("gita@example.com");
+    // "Use another address" leads back to the field, and the step starts
+    // again for the new address.
+    await step(page)
+      .getByRole("button", { name: "Use another address" })
+      .click();
+    await expect(step(page)).toHaveCount(0);
+    await expect(codeEmail(page)).toHaveValue("");
+    await expect(summary).toContainText("€30.97");
+    await giveEmail(page, "gita@example.com");
     await expect(step(page)).toContainText(
       "We send a six-digit code to gita@example.com.",
     );
@@ -561,17 +585,10 @@ test.describe("who a discount code is for", () => {
     await expect(summary).toContainText("Code VIP10 applied");
     await expect(summary).toContainText("€28.37");
 
-    // Two hours later the proof has run out: the order is not made, the
-    // code stays, and the page asks to confirm again.
+    // Two hours later the proof has run out: no payment page is opened,
+    // the code stays, and the cart asks to confirm again.
     await page.request.post(`${MOCK}/__mock/discount-email-proofs/expire`);
-    await page.getByLabel("First name").fill("Gita");
-    await page.getByLabel("Last name").fill("Guest");
-    await page.getByLabel("Street").fill("Hauptstraße");
-    await page.getByLabel("House number").fill("12a");
-    await page.getByLabel("Postcode").fill("60311");
-    await page.getByLabel("City").fill("Frankfurt am Main");
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-    await page.getByRole("button", { name: "Buy now" }).click();
+    await wayOn(page, "guest").click();
     const alert = page
       .getByRole("alert")
       .filter({ hasText: "Your discount code VIP10 is not applied yet" });
@@ -581,20 +598,20 @@ test.describe("who a discount code is for", () => {
     await expect(alert).toContainText(
       "You can do that at the discount code, or remove the code to order without it.",
     );
-    await expect(page).toHaveURL(/\/en\/checkout$/);
+    await expect(page).toHaveURL(/\/en\/cart$/);
     await expect(summary).toContainText("Code VIP10 is not applied yet");
     await expect(summary).toContainText("€30.97");
     await expect(
       step(page).getByRole("button", { name: "Send code" }),
     ).toBeVisible();
 
-    // Without the code the order goes through at the plain total.
+    // Without the code the cart goes on at the plain total.
     await summary
       .getByRole("button", { name: "Remove the code VIP10" })
       .click();
     await expect(alert).toHaveCount(0);
-    await page.getByRole("button", { name: "Buy now" }).click();
-    await expect(page).toHaveURL(/__mock\/stripe\/RF-1085$/);
+    await expect(summary).toContainText("€30.97");
+    await toPaymentPage(page, "guest");
     await expect(page.getByText("30.97 EUR")).toBeVisible();
   });
 
@@ -603,10 +620,10 @@ test.describe("who a discount code is for", () => {
   }) => {
     test.setTimeout(240_000);
     await asGuest(page);
-    const summary = order(page);
-    await guestEmail(page).fill("anna@example.com");
+    const summary = cartSummary(page);
     await (await discountCode(page)).fill("vip10");
     await apply(page).click();
+    await giveEmail(page, "anna@example.com");
     // Not confirmed: the page cannot tell whether the code is for Anna.
     await expect(summary).toContainText("Code VIP10 is not applied yet");
     await step(page).getByRole("button", { name: "Send code" }).click();
@@ -632,14 +649,18 @@ test.describe("who a discount code is for", () => {
     );
     await expect(step(page)).toHaveCount(0);
     await expect(summary).toContainText("€30.97");
+    // Nothing more to give or to confirm for this code: it can be removed.
+    await expect(codeEmail(page)).toHaveCount(0);
 
-    // Her own code takes the proof she has.
+    // Her own code asks for her address anew: an address and its proof
+    // belong to the code they were given for.
     await summary
       .getByRole("button", { name: "Remove the code VIP10" })
       .click();
     await (await discountCode(page)).fill("friends5");
     await apply(page).click();
-    await expect(summary).toContainText("Code FRIENDS5 applied");
-    await expect(summary).toContainText("You save €5.00.");
+    await expect(summary).toContainText("Code FRIENDS5 is not applied yet");
+    await expect(codeEmail(page)).toHaveValue("");
+    await expect(step(page)).toHaveCount(0);
   });
 });

@@ -160,12 +160,14 @@ test.describe("the ways of paying follow the API", () => {
     ]);
   });
 
-  test("the checkout shows the marks of the answer under its button, and the cart names them", async ({
+  test("the cart names the ways of paying of the answer, and no other", async ({
     page,
     request,
   }) => {
     await stripe(request, { methods: ["card", "klarna"] });
-    // A visitor's cart with one bag of atta, and the guest checkout.
+    // A visitor's cart with one bag of atta. The checkout page that showed
+    // the marks under its button is gone (store-api.md 37): the payment
+    // page of Stripe shows its own.
     const found = await page.request.get(
       `${MOCK}/v1/store/products/chakki-atta-5kg`,
     );
@@ -184,19 +186,11 @@ test.describe("the ways of paying follow the API", () => {
       "You pay in the next step, by credit or debit card or Klarna.",
     );
 
-    await page.goto("/en/checkout");
-    await page.getByRole("button", { name: "Continue as guest" }).click();
-    const order = page.getByRole("complementary", { name: "Your order" });
-    await expect(
-      order.getByRole("list", { name: "Accepted payment methods" }),
-    ).toBeVisible();
-    expect(await marksOf(page, "Accepted payment methods", "#main")).toEqual([
-      "Visa",
-      "Mastercard",
-      "American Express",
-      "Klarna",
-    ]);
-    expect(await page.locator("body").innerText()).not.toMatch(
+    // The sentence that names Stripe names no way of paying.
+    await expect(page.locator("#main")).toContainText(
+      "You enter your delivery address and pay on the secure page of our payment provider Stripe.",
+    );
+    expect(await page.locator("#main").innerText()).not.toMatch(
       /PayPal|Apple Pay|Google Pay/,
     );
   });

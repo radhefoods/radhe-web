@@ -2,14 +2,21 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   MOCK,
   PASSWORD,
+  cartSummary,
   createAccount,
   discountCode,
+  openPaidOrder,
+  payOnPaymentPage,
+  signedInMark,
   signupCode,
+  toPaymentPage,
+  wayOn,
 } from "./helpers";
 
-// The loyalty coins (doc/REWARDS.md 8): redeemed on the checkout page,
-// shown on the bill and the order, collected on the account's coins page,
-// given with the sign-up, explained on "How it works".
+// The loyalty coins (doc/REWARDS.md 8): redeemed in the summary of the
+// cart (on the checkout page until 2026-12-28, store-api.md 37), shown on
+// the bill and the order, collected on the account's coins page, given
+// with the sign-up, explained on "How it works".
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -24,10 +31,12 @@ async function variantId(page: Page, slug: string): Promise<string> {
  * A new customer (100 welcome coins) with an address and two bags of atta
  * in the stored cart: 25.98 of goods, 4.99 delivery. 100 coins at 0.01 %
  * take 26 cents off; 99 do the same, so 99 is the most the bill allows.
+ * The browser gets the session and the mark that it signed in before.
  */
 async function seedCustomer(page: Page, email = "priya@example.com") {
   const api = page.request;
   await createAccount(api, { email });
+  await signedInMark(page);
   await api.post(`${MOCK}/v1/store/me/addresses`, {
     data: {
       firstName: "Priya",
@@ -44,20 +53,19 @@ async function seedCustomer(page: Page, email = "priya@example.com") {
   );
 }
 
-const summary = (page: Page) =>
-  page.getByRole("complementary", { name: "Your order" });
+const summary = cartSummary;
 
-test.describe("coins on the checkout page", () => {
+test.describe("coins in the cart", () => {
   test("are offered with the balance, redeemed by number or all, shown on the bill and removed again", async ({
     page,
   }) => {
     await seedCustomer(page);
-    await page.goto("/en/checkout");
+    await page.goto("/en/cart");
     const box = summary(page);
     await expect(box).toContainText("You have 100 coins.");
     await expect(box).toContainText("Redeem up to 99 coins for €0.26.");
     await expect(box).toContainText("You will earn 26 coins with this order.");
-    const field = page.getByRole("spinbutton", { name: "Coins to redeem" });
+    const field = box.getByRole("spinbutton", { name: "Coins to redeem" });
     await expect(field).toHaveValue("99");
 
     // 59 coins would take 15 cents off; 56 do the same, 56 are taken.
@@ -93,7 +101,24 @@ test.describe("coins on the checkout page", () => {
     ).toBeVisible();
   });
 
-  test("give way to the reason while coins cannot be used, and are dropped at checkout when they stopped applying", async ({
+  test("are taken off the total the payment page asks for, and stand on the order", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    await page.goto("/en/cart");
+    const box = summary(page);
+    await box.getByRole("button", { name: "Redeem all" }).click();
+    await expect(box).toContainText("99 coins redeemed");
+    await expect(box).toContainText("€30.71");
+    await toPaymentPage(page);
+    await expect(page.getByText("30.71 EUR")).toBeVisible();
+    await payOnPaymentPage(page);
+    await openPaidOrder(page);
+    await expect(page.getByText("Coins redeemed (99)")).toBeVisible();
+    await expect(page.getByText("−€0.26")).toBeVisible();
+  });
+
+  test("give way to the reason while coins cannot be used, and are dropped at the start of the checkout when they stopped applying", async ({
     page,
     request,
   }) => {
@@ -103,42 +128,44 @@ test.describe("coins on the checkout page", () => {
         settings: { redemption: { combinableWithDiscountCodes: false } },
       },
     });
-    await page.goto("/en/checkout");
+    await page.goto("/en/cart");
+    const box = summary(page);
     await (await discountCode(page)).fill("DIWALI10");
-    await page.getByRole("button", { name: "Apply" }).click();
-    await expect(summary(page)).toContainText("Code DIWALI10 applied");
-    await expect(summary(page)).toContainText(
+    await box.getByRole("button", { name: "Apply" }).click();
+    await expect(box).toContainText("Code DIWALI10 applied");
+    await expect(box).toContainText(
       "Coins cannot be combined with a discount code.",
     );
-    await expect(page.getByRole("spinbutton")).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Remove the code DIWALI10" })
-      .click();
-    await expect(page.getByRole("spinbutton")).toBeVisible();
+    // The steppers of the cart's lines are no fields: the only number to
+    // type on this page is the one of the coins.
+    await expect(box.getByRole("spinbutton")).toHaveCount(0);
+    await box.getByRole("button", { name: "Remove the code DIWALI10" }).click();
+    await expect(box.getByRole("spinbutton")).toBeVisible();
 
-    // Redeemed, then the balance is gone before the order is placed: the
-    // API refuses the checkout, the bill is loaded again without the coins.
-    await page.getByRole("button", { name: "Redeem all" }).click();
-    await expect(summary(page)).toContainText("99 coins redeemed");
+    // Redeemed, then the balance is gone before the checkout is started:
+    // the API refuses the start, the bill is loaded again without the coins.
+    await box.getByRole("button", { name: "Redeem all" }).click();
+    await expect(box).toContainText("99 coins redeemed");
     await request.post(`${MOCK}/__mock/rewards`, {
       data: {
         adjust: { email: "priya@example.com", coins: -100, reason: "misuse" },
       },
     });
-    await page.getByRole("checkbox", { name: /Terms and Conditions/ }).check();
-    await page.getByRole("button", { name: "Buy now" }).click();
-    await expect(
-      page.getByText("Your coins were not redeemed", { exact: false }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(
-        "You have no coins to redeem. You can place the order without them.",
-      ),
-    ).toBeVisible();
-    await expect(summary(page)).not.toContainText("coins redeemed");
-    await expect(summary(page)).toContainText("€30.97");
+    await wayOn(page).click();
+    const alert = page
+      .getByRole("alert")
+      .filter({ hasText: "Your coins were not redeemed" });
+    await expect(alert).toContainText("You have no coins to redeem.");
+    await expect(alert).toContainText("You can place the order without them.");
+    await expect(page).toHaveURL(/\/en\/cart$/);
+    await expect(box).not.toContainText("coins redeemed");
+    await expect(box).toContainText("€30.97");
     // Without coins there is no box and no reason line.
-    await expect(page.getByRole("spinbutton")).toHaveCount(0);
+    await expect(box.getByRole("spinbutton")).toHaveCount(0);
+
+    // The next click goes on without them.
+    await toPaymentPage(page);
+    await expect(page.getByText("30.97 EUR")).toBeVisible();
   });
 });
 
@@ -167,7 +194,7 @@ test.describe("the coins in the account", () => {
           expectedTotal: bill.totals.total,
           consent: {
             accepted: true,
-            // Only the texts that are accepted at checkout (doc 6).
+            // Only the texts an order accepts (doc 6).
             versions: Object.fromEntries(
               legal.items
                 .filter((d: { requiresConsent: boolean }) => d.requiresConsent)
@@ -190,7 +217,7 @@ test.describe("the coins in the account", () => {
 
     await page.goto("/en/account");
     const tile = page.getByRole("link", {
-      name: /Coins Redeem at the checkout/,
+      name: /Coins Redeem in the cart/,
     });
     await expect(tile).toContainText("70");
     await page
@@ -245,7 +272,7 @@ test.describe("the coins in the account", () => {
     });
     await page.goto("/en/account");
     await expect(
-      page.getByRole("link", { name: /Redeem at the checkout/ }),
+      page.getByRole("link", { name: /Redeem in the cart/ }),
     ).toHaveCount(0);
     await page
       .getByRole("navigation", { name: "Account" })
@@ -280,13 +307,13 @@ test.describe("the welcome coins", () => {
     await expect(page.getByText("Ihr Konto ist bereit.")).toBeVisible();
     await expect(
       page.getByText(
-        "Sie haben 100 Coins erhalten. Lösen Sie sie an der Kasse ein.",
+        "Sie haben 100 Coins erhalten. Lösen Sie sie im Warenkorb ein.",
       ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Weiter" }).click();
     await expect(page).toHaveURL(/\/de\/konto$/);
     await expect(
-      page.getByRole("link", { name: /An der Kasse einlösen/ }),
+      page.getByRole("link", { name: /Im Warenkorb einlösen/ }),
     ).toContainText("100");
   });
 });

@@ -51,7 +51,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 
 | Rule | How | File |
 | --- | --- | --- |
-| One `h1` per page | Visible on nearly every page; `sr-only` where a picture or the layout is the headline (the home page with banners, the checkout) | `src/app/[locale]/(shop)/page.tsx` |
+| One `h1` per page | Visible on nearly every page; `sr-only` where a picture or the layout is the headline (the home page with banners) | `src/app/[locale]/(shop)/page.tsx` |
 | Cards follow the page | `ProductCard` takes `headingLevel`: `h3` by default (under the `h2` of a row), `h2` in the product lists, whose cards follow the page's `h1` | `src/components/catalogue/product-card.tsx` |
 | A folding section is a heading | `Disclosure` takes `headingLevel` (`h2` or `h3`) | `src/components/ui/disclosure.tsx` |
 | Texts written by the admin | `LegalText` can step every heading down one level (`demoteHeadings`), so a `#` in a text never becomes a second `h1`. A legal page renders its text with `noFirstLevel` (a `#` becomes an `h2`), and a text that begins with a title of its own gives the page its `h1` instead of adding one (`ownTitle`; until 2026-12-27 the terms and the privacy policy had two) | `src/components/legal/legal-text.tsx`, `src/components/legal/legal-document-page.tsx` |
@@ -119,8 +119,8 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Toggles | `aria-pressed` on the heart, the eye of a password field, the thumbnails and "Zoom" of the gallery, and the pill of "Notify me" on a card | `src/components/catalogue/product-gallery.tsx` |
 | Carousel | `aria-roledescription="carousel"` with slides as named groups; only the shown slide can be tabbed into (`inert` on the others); the dots are buttons; autoplay waits while the focus is inside and stands still under reduced motion; since 2026-12-26 it goes on after the visitor turned a slide (owner), so a pointer has no way to stop it | `src/components/home/hero-carousel.tsx` |
 | Pack sizes | Links with `aria-current="page"`, so a size opens in a new tab like any link | `src/components/catalogue/product-purchase.tsx` |
-| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the lines of the checkout, the pills of the boxes of an order once there are more than three (`src/components/cart/box-shipping.tsx`), wide tables of a legal text | `src/components/checkout/checkout-view.tsx` |
-| What stops an order | The first refused field takes the focus, or the missing part scrolls into view; the consent box is bound to its error | `src/components/checkout/checkout-view.tsx` |
+| A box that scrolls | `tabIndex={0}` and a name, so it can be scrolled without a mouse: the pills of the boxes of an order once there are more than three, wide tables of a legal text | `src/components/cart/box-shipping.tsx` |
+| What stops the way to the payment page | An alert in the summary of the cart, above the buttons, in the API's or the shop's words; the buttons are switched off while the cart cannot be ordered | `src/components/cart/cart-checkout.tsx` |
 
 ## Target sizes
 
@@ -206,7 +206,7 @@ The search is a plain form that leads to the list; the filters are a form of nat
 | --- | --- |
 | Public pages | 42 addresses: the home page in both languages; product lists (plain, searched, sorted, filtered, empty); a category; a product in both languages; the empty cart and wishlist; sign-in, sign-up, forgot and reset password; "How it works"; all categories; FAQ; the blog, an article, a blog category and a tag; delivery and payment; legal pages (among them a German text on an English page and an earlier version with its note); "About us"; the withdrawal form; the page of the newsletter confirmation link and the status page of a withdrawal (the three added on 2026-12-27 were not run yet); a page that does not exist; the styleguide |
 | First visit | The home page with the cookie banner shown, and with the cookie settings open |
-| Buying, signed in | A list with a stepper open on a card; the wishlist with a saved product; the cart with a product; the checkout |
+| Buying, signed in | A list with a stepper open on a card; the wishlist with a saved product; the cart with a product |
 | Account, signed in | Overview, orders, four order pages in different states, the return request, invoices, addresses, profile |
 | Open panels | The brand filter open on a wide screen; the filter sheet open on a phone |
 
@@ -228,7 +228,7 @@ The three keyboard tests run on the wide screen only.
 | Most open states | The menus of the category bar, the panels of the account and of the cart in the header, the search dropdown, the phone menu, tooltips, toasts and the sheets of the account are not scanned while open |
 | The cover of the sign-in pages | Its ground is a gradient with a reflection across it, which axe returns as needing review. By the values of the tokens white stands at 6.5 : 1 on the lightest green of the gradient and at 10.3 : 1 on `leaf-900`; the reflection lightens the upper left corner further |
 | The steps of a form | The code step of the sign-up and its note "Your account is ready." are not scanned; the sign-up page is scanned as it opens |
-| The guest checkout | The checkout is scanned signed in; the choice between sign-in and guest and the guest's forms are not |
+| The way to the payment page and back | The cart is scanned with a product; a visitor's two choices, the cancelled notice and the page after the payment are not |
 | Error and loading states | Refused forms, failed requests and skeletons are not scanned |
 | Some pages | The account's pages for reviews, reports, referrals and coins, the public reviews page, the order page of a guest and the unsubscribe page are not in the lists |
 | Keyboard paths | Only the three above; the arrow keys of the category bar and of the search, the focus trap of a sheet and the return of the focus are not tested here |

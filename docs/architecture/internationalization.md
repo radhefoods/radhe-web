@@ -64,7 +64,7 @@ Every page with both addresses is listed in [routing.md](routing.md).
 
 ## The language switch
 
-`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE in the header (`src/components/shell/header.tsx`), which the checkout shares: as two words, the current one on grey (`look="toggle"`). The footer shows it a second time, as a segmented control (`look="pill"`) and as a group instead of a navigation (`landmark={false}`), so a page has one navigation named "Switch language". It keeps the customer on the same page:
+`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE in the header (`src/components/shell/header.tsx`): as two words, the current one on grey (`look="toggle"`). The footer shows it a second time, as a segmented control (`look="pill"`) and as a group instead of a navigation (`landmark={false}`), so a page has one navigation named "Switch language". It keeps the customer on the same page:
 
 | Page | Where the other language's address comes from |
 | --- | --- |
@@ -82,7 +82,7 @@ Every endpoint answers in one language ([reference/backend/store-api.md](../refe
 | --- | --- |
 | `?locale=en` or `?locale=de` | The default (`localeAs: "query"`) |
 | The header `Accept-Language` | The calls made through `localized` in `src/lib/api/store-api.ts`: the routes whose validation refuses a query field they do not list (sign-up code, account overview and deletion, coins, guest checkout and guest order, the wishlists, referrals, reviews, problem reports), and the six calls of the back-in-stock emails |
-| A field of the body | `language` of the two checkout calls, `locale` of the forgot-password call and of the two "Notify me" requests: the language of the emails that follow |
+| A field of the body | `language` of the two calls that start a checkout, `locale` of the forgot-password call and of the two "Notify me" requests: the language of the emails that follow |
 
 | Caller | Which language |
 | --- | --- |
@@ -111,7 +111,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `wishlist` | The wishlist page and its lists |
 | `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields, the cover of their frame (`cover`) |
 | `address` | The address form |
-| `checkout` | The checkout |
+| `checkout` | The way from the cart to the payment page (the code, the coins, the note, the way on) and the page after the payment |
 | `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the eight legal pages |
 | `account` | The frame of the account with the groups of its navigation (`groups`) and the trail of a page (`trail`), its overview, the notifications page |
 | `orders` | Orders: list, detail, statuses, cancelling, the guest order (`guest`) |
@@ -149,8 +149,8 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | Base, with every page | `errors`, `language`, `common`, `nav`, `product`, `cart`, `cookieConsent`, `invitation`, `stockAlerts`, `newsletter` | `NextIntlClientProvider` of `src/app/[locale]/layout.tsx` with `clientMessages(messages)` |
 | `catalogue` | `filters` | `AreaMessages` in `src/components/catalogue/product-listing.tsx` |
 | `signIn` | `auth` | The sign-in, sign-up, forgot-password and reset-password pages |
-| `cart` | `shipping` | The cart page |
-| `checkout` | `address`, `checkout`, `shipping` | The layout of the checkout |
+| `cart` | `checkout`, `shipping` | The cart page |
+| `checkout` | `checkout` | The page after the payment (`src/app/[locale]/(shop)/checkout/complete/page.tsx`) |
 | `account` | `account`, `address`, `addressBook`, `documents`, `issues`, `orders`, `payment`, `profile`, `referral`, `returns`, `reviews`, `rewards`, `shipping`, `withdrawalStatus` | The layout of the account; the guest order page |
 | `emailLinks` | `unsubscribe`, `stockAlertLinks`, `newsletterConfirm`, `withdrawalStatus`, `cartRecover` | The layout of the plain pages |
 | `wishlist` | `wishlist`, `account` (a customer's lists stand in the frame of the account, with its navigation) | The wishlist page |
@@ -202,7 +202,7 @@ A page with a German address of its own gets a line in `pathnames` of `src/i18n/
 | File | Guards |
 | --- | --- |
 | `src/i18n/messages.test.ts` | Both files have the same keys; each text uses the same placeholders in both languages; no text is empty; every error code of the API has a sentence in both |
-| `src/i18n/client-messages.test.ts` | Reads the source: for every client component it collects the namespaces it and everything it imports use, and checks that its area sends them. Also that the base stays small (`orders`, `checkout` and `shipping` are not in it) |
+| `src/i18n/client-messages.test.ts` | Reads the source: for every client component it collects the namespaces it and everything it imports use, and checks that its area sends them. Also that the base stays small (`orders`, `checkout` and `shipping` are not in it), and that `checkout` travels with the cart page and the page after the payment alone |
 | `src/i18n/shipping-messages.test.ts` | The texts of delivery by the box written out in both languages with one and with several boxes: plurals, ordinals, the owner's wording |
 | `src/lib/format/money.test.ts`, `src/lib/format/weight.test.ts`, `src/lib/format/dates.test.ts`, `src/lib/format/product-name.test.ts` | The formats above |
 | `e2e/public.spec.ts` | In a real browser: German pages under their German addresses, the canonical and `hreflang` links of both languages, a text that exists in one language shown and marked in the other |

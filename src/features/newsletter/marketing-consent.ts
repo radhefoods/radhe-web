@@ -64,10 +64,11 @@ function sessionStore(): NoteStorage | null {
 const keyOf = (orderNumber: string) => `${PREFIX}${orderNumber.toUpperCase()}`;
 
 /**
- * A guest ticked the box at the checkout and the API sent the email that
- * confirms the address (`newsletter.confirmationRequired`). The browser
- * leaves for the payment page next, so the order's page says it on the
- * way back: kept for this tab, by the number of the order.
+ * A guest ticked the box in the cart and paid on Stripe's page: the API
+ * knows the address since the payment and sends the email that confirms
+ * it (stripe-checkout.md 3). The page the customer comes back to notes it
+ * for the order's page, which says so: kept for this tab, by the number
+ * of the order.
  */
 export function rememberNewsletterConfirmation(
   orderNumber: string,

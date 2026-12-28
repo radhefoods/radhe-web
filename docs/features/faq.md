@@ -119,7 +119,7 @@ The page exports `revalidate = 300`: a change in the admin panel shows within fi
 - "Was this answer helpful?" and any other feedback on an answer.
 - A form to ask a new question. The ways to reach Radhe Foods are in [Help and support](help-and-support.md).
 - Opening the question an address points at.
-- Questions on a product page or in the checkout: the FAQ is this one page.
+- Questions on a product page or in the cart: the FAQ is this one page.
 
 ## Code map
 

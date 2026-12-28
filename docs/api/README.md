@@ -154,11 +154,9 @@ One `QueryClient` per tab, made in `src/features/providers.tsx`.
 | Query key | Call | Stale after | Set in |
 | --- | --- | --- | --- |
 | `["session"]` | `getMe` | 5 min | `src/features/session/session.ts` |
-| `["cart", locale]` | `getCart` | 30 s; 0 on the checkout page | `src/features/cart/cart.tsx`, `src/features/cart/use-bill.ts`, `src/components/checkout/checkout-view.tsx` |
-| `["bill", "guest", locale, items]` | `previewCart` | 30 s | `src/features/cart/use-bill.ts` |
-| `["cart", "preview", locale, items, code]` | `previewCart` with a code | 0 | `src/components/checkout/checkout-view.tsx` |
+| `["cart", locale]` | `getCart` | 30 s | `src/features/cart/cart.tsx`, `src/features/cart/use-bill.ts` |
+| `["bill", "guest", locale, items, code, email, proven]` | `previewCart`, with the code a visitor's cart keeps (and the address and its proof for a code that needs them; of the proof only whether there is one) | 30 s | `src/features/cart/use-bill.ts` |
 | `["addresses"]` | `listAddresses` | 30 s | `src/features/orders/orders.ts` (key) |
-| `["legal", locale]` | `listLegal` | 0 | `src/components/checkout/checkout-view.tsx` |
 | `["wishlist", locale]` | `getWishlist` | 30 s | `src/features/wishlist/wishlist.tsx` |
 | `["wishlist", "preview", locale, entries]` | `previewWishlist` | 30 s | same |
 | `["wishlists"]`, `["wishlist", "named", id, locale]` | `listWishlists`, `getWishlistById` | 30 s | `src/features/wishlist/wishlists.ts` |

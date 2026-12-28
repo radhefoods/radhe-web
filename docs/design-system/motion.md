@@ -29,7 +29,7 @@ The `--animate-*` tokens of `@theme` become `animate-*` classes. All run once wi
 | `animate-overlay-in` | 220 ms, `ease-out` | `opacity` 0 to 1 | The dim behind a `Sheet`, behind an open menu of the category bar and behind a panel of the header (`PageDim`) |
 | `animate-dot-fill` | 6 s, `linear` (the carousel sets the duration inline to its own pace) | `scaleX(0)` to 1 | The dot of the shown slide of `HeroCarousel` |
 | `animate-tick` | 360 ms | `opacity`, `translateY(-6px)` to rest | An amount that changed: the total of a cart line, the total of the bill (`BillTotals`), the count beside the cart's title; the price of the product page when another pack size is chosen (`PackSizePrice`) |
-| `animate-rise` | 420 ms | `opacity`, `translateY(10px)` to rest | The panels of cart and checkout as they arrive: the summary of the cart after the list by `[animation-delay:60ms]`, the summary of the checkout after its panels by `[animation-delay:120ms]`; the title and the form of a sign-in page (`AuthPage`, after 120 ms); the field of a discount code as it opens; on the product page the pill "In your cart" when it takes the button's place; a topic of the FAQ that the customer chose (not the one the page opens with) |
+| `animate-rise` | 420 ms | `opacity`, `translateY(10px)` to rest | The panels of the cart as they arrive: the summary after the list by `[animation-delay:60ms]`; the card of the page after the payment; the title and the form of a sign-in page (`AuthPage`, after 120 ms); the field of a discount code as it opens; on the product page the pill "In your cart" when it takes the button's place; a topic of the FAQ that the customer chose (not the one the page opens with) |
 
 Five more are utilities with keyframes of their own, outside `@theme`:
 
@@ -125,7 +125,7 @@ A glide can be cut short at any moment by a hand that takes the track: the track
 | The title of a drawer of the product page (a `Disclosure` row) | The circle of the chevron darkens a little (`ink` at 6 % to 10 %), 200 ms; open, the chevron stands turned by half a turn | – |
 | The pill "In your cart" of the product page | Deeper leaf tint, 200 ms | `scale(0.98)` |
 | The link at the foot of "Delivery and payment" | Deeper leaf; its round arrow moves 3 px to the right, 200 ms | – |
-| An arrow beside a link ("Checkout", "All categories", "Choose in your profile", the link on the cover of the sign-in pages) | Slides right by 2 to 4 px | – |
+| An arrow beside a link or in a button ("Continue to payment", "All categories", "Choose in your profile", the link on the cover of the sign-in pages) | Slides right by 2 to 4 px | – |
 | The button of the footer's band | Deeper leaf, 200 ms | `scale(0.97)` |
 | The way back to the top of the footer | Whiter; its arrow lifts 3 px, 200 ms | `scale(0.95)` |
 | A link of the footer | Ink, and an underline fades in, 200 ms | – |

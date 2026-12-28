@@ -1,6 +1,6 @@
 # Cookie consent and the record of a visitor's cart
 
-A visitor chooses which kinds of cookies the shop may use: a banner asks on the first visit, the cookie settings can be opened at any time from the footer, and every choice is recorded by the API. Which kinds there are, their order, their names and their descriptions are the admin's and come from the API. The one optional thing the shop itself does today hangs on that choice: while "Analytics" is allowed and nobody is signed in, the shop sends the visitor's cart to the API after every change, so that the admin can see carts that were filled and not ordered. Since 2026-12-27 the shop also says, without anything a customer sees, where such a visit came from (only with a yes to "Analytics") and that the checkout page was opened.
+A visitor chooses which kinds of cookies the shop may use: a banner asks on the first visit, the cookie settings can be opened at any time from the footer, and every choice is recorded by the API. Which kinds there are, their order, their names and their descriptions are the admin's and come from the API. The one optional thing the shop itself does today hangs on that choice: while "Analytics" is allowed and nobody is signed in, the shop sends the visitor's cart to the API after every change, so that the admin can see carts that were filled and not ordered. Since 2026-12-27 the shop also says, without anything a customer sees, where such a visit came from (only with a yes to "Analytics"). That the checkout was reached is no longer said by the shop since the checkout page went (built 2026-12-28, not released): the call that starts the checkout on Stripe's page records it.
 
 | | |
 | --- | --- |
@@ -11,7 +11,7 @@ A visitor chooses which kinds of cookies the shop may use: a banner asks on the 
 | **API** | [Cookie consent and the record of carts](../api/endpoints.md#cookie-consent-and-the-record-of-carts) |
 | **State** | `localStorage` `rf.cookie-consent.v1` (the choice) and `rf.cart-key.v1` (the key of the cart's record, only while analytics are allowed); `sessionStorage` `rf.visit.v1` (where the visit came from, only while analytics are allowed); the banner's settings in the TanStack Query cache under `["cookie-consent"]`; the open sheet in the context of `ConsentProvider` |
 | **Texts** | `cookieConsent` (with every page), `footer.cookieSettings`. The names and descriptions of the kinds are the API's |
-| **Tests** | `src/features/consent/consent.test.ts`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `mocks/cookie-consent.test.ts`, `e2e/cookie-consent.spec.ts`, `e2e/public.spec.ts` ("the cookie banner"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts` |
+| **Tests** | `src/features/consent/consent.test.ts`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `mocks/cookie-consent.test.ts`, `e2e/cookie-consent.spec.ts` (changed on 2026-12-28 with the end of the checkout step, not run since), `e2e/public.spec.ts` ("the cookie banner"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts` |
 | **Backend reference** | [reference/backend/cookie-consent.md](../reference/backend/cookie-consent.md), [reference/backend/shopping-carts.md](../reference/backend/shopping-carts.md); sections 33 and 34 of the backend's `api/store-api.md` |
 
 **Nothing shows unless the API offers it.** While `GET /v1/store/cookie-consent` fails, or its answer is not the banner's settings, or it says `enabled: false`, the shop shows no banner and no "Cookie settings" link, sets nothing optional and sends no cart. The live API answered `404` for the call on the morning of 2026-12-26 and the settings with all four kinds that afternoon (`enabled: true`, `version: 1`, `renewAfterDays: 180`); the admin can switch the banner off there at any time, without a release of the shop.
@@ -81,9 +81,9 @@ What is recorded with each button: `action` (`accept_all`, `decline_all`, `custo
 | A customer is signed in | Nothing is sent: the server keeps that cart itself |
 | The call fails or answers `tracked: false` | Ignored. The cart is not slowed down and shows no error; the same cart is tried again with the next change or page |
 | Sign-in | `POST /v1/store/cart/merge` carries `cartKey`, so the record becomes the customer's; then the browser drops the key |
-| Guest checkout | `POST /v1/store/guest/checkout` carries `cartKey`, so the record follows the order; the key is dropped with the cart once the order is paid. The key is not part of the fingerprint of the idempotency key |
+| Guest checkout | `POST /v1/store/guest/checkout/sessions`, the call that starts the checkout from the cart, carries `cartKey`, so the record follows the order; the key is dropped with the cart once the order is paid (the page after the payment, [checkout](checkout.md#the-page-after-the-payment)). The key is not part of the fingerprint of the idempotency key |
 
-The key is sent with the merge, the guest checkout and (since 2026-12-27) the preview of a visitor's cart only while analytics are allowed at that moment (`cartKeyToShare` in `src/features/cart/cart-key-share.ts`).
+The key is sent with the merge, the start of a guest's checkout and (since 2026-12-27) the preview of a visitor's cart only while analytics are allowed at that moment (`cartKeyToShare` in `src/features/cart/cart-key-share.ts`).
 
 ## What the shop says of the visit
 
@@ -109,14 +109,11 @@ Never kept and never sent: the full address of the page the visitor came from, a
 | Who and when | Call | Sends |
 | --- | --- | --- |
 | A visitor, with every cart that is sent (see above) | `POST /v1/store/cart/track` | `visit: { referrer, utmSource?, utmMedium?, utmCampaign? }` beside `cartKey`, `consentId` and `items`, whenever the entry exists. The API keeps the first source it is told |
-| A visitor, when the checkout page opens with a cart, and only while analytics are allowed | `POST /v1/store/cart/track` | The unchanged cart once more, with `visit.step: "checkout"` and the fields above when the entry exists. Once per opening of the page |
 | A visitor, with every pricing of the cart, while analytics are allowed and the browser holds a key | `POST /v1/store/cart/preview` | `cartKey` beside what it sent before. The answer is the same |
 | A signed-in customer, once per visit, after the answer of the first cart call that put a product in (a quantity above 0, or the hand-over of the visitor's cart at a sign-in) | `POST /v1/store/cart/visit` | `{ referrer, utmSource?, utmMedium?, utmCampaign?, consentId }`, only when the entry exists and the API has given a `consentId`. That it was said is noted in the entry (`told`) |
-| A signed-in customer, when the checkout page opens with a cart | `POST /v1/store/cart/visit` | `{ step: "checkout" }`, **with or without a yes to analytics** (it reads and stores nothing on the device); with the fields of the source and `consentId` only when the entry exists |
 
 - **Fire and forget.** Every one of these calls starts after the page did its work (in an effect, or after the cart's answer is on the screen), is awaited by nothing, shows no message and is not sent again. A failure, `{ "tracked": false }` and `{ "recorded": false }` are swallowed. No call stands between the customer and the payment.
-- **Once per opening of the checkout page** (`useCheckoutOpened`): a visitor who signs in on the page is said once more as the customer, after the cart was handed over, because the record a customer already had would otherwise never learn of the step.
-- A visitor whose cart was never sent (the yes came a moment ago) gets the key of the cart with the checkout step; the tracker sends the cart under the same key.
+- **The step "checkout"** is not said by the shop any more. From 2026-12-27 the checkout page said once per opening that it was opened (`visit.step: "checkout"` with the unchanged cart for a visitor who allows analytics, `{ step: "checkout" }` for a customer; `useCheckoutOpened`). That page and those calls went on 2026-12-28 (not released): the start of the checkout on Stripe's page (`POST /v1/store/checkout/sessions`, `POST /v1/store/guest/checkout/sessions`) records the step in the API, and a visitor's call carries `cartKey` only while analytics are allowed ([checkout](checkout.md#what-is-sent)).
 
 ## Data and API
 
@@ -125,7 +122,7 @@ Never kept and never sent: the full address of the page the visitor came from, a
 | `GET /v1/store/cookie-consent` | On the server with every page (kept 300 seconds, tag `consent`), and again in the browser at every page load | `enabled`, `version`, `renewAfterDays`, `categories[]` (`id`, `required`, `title`, `description`). The `consent` of the answer is not used: the shop compares `version` and `expiresAt` itself, as section 4 of the backend's document allows |
 | `POST /v1/store/cookie-consent` | With every button | `consent`: `consentId`, `version`, `choices`, `expiresAt` |
 | `POST /v1/store/cart/track` | See above; since 2026-12-27 with `visit` | Ignored |
-| `POST /v1/store/cart/visit` | A signed-in customer: once after the first product of the visit, and when the checkout page opens | Ignored |
+| `POST /v1/store/cart/visit` | A signed-in customer: once after the first product of the visit | Ignored |
 | `POST /v1/store/cart/preview` | As before; since 2026-12-27 with `cartKey` while analytics are allowed | The bill, unchanged |
 
 `consentSettingsOf` reads the answer and keeps only what the shop can show: the four kinds the API knows (`required`, `personalization`, `marketing`, `analytics`), each once, each with an English title. Anything else in its place (an error page, an older API) counts as no answer.
@@ -158,5 +155,5 @@ What the browser keeps under `rf.cookie-consent.v1`: `{ consentId, version, choi
 | `src/components/shell/cookie-settings-link.tsx` | The footer's "Cookie settings" |
 | `src/lib/cart/cart-key.ts` | The key of the cart's record and what was sent last |
 | `src/features/cart/cart-tracker.tsx` | `CartTracker`: sends the cart |
-| `src/features/cart/cart-key-share.ts` | `cartKeyToShare`: the key for the merge and the guest checkout |
+| `src/features/cart/cart-key-share.ts` | `cartKeyToShare`: the key for the merge, the preview and the start of a guest's checkout |
 | `mocks/cookie-consent.ts` | The mock's side: the settings, the decisions, the recorded carts, and the switches of `POST /__mock/cookie-consent` |

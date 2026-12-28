@@ -2423,6 +2423,8 @@ Added on 2026-12-20.
 | Create your account | `marketingOptIn: true` in `POST /v1/store/auth/signup` | On when the account is created with the code. No extra email: the code proved the address |
 | Checkout, signed in | `marketingOptIn: true` in `POST /v1/store/checkout` | On at once; the answer has `newsletter { subscribed: true, … }` |
 | Checkout, guest | `marketingOptIn: true` in `POST /v1/store/guest/checkout` | Confirmation email to the address of the order; the answer has `newsletter { confirmationRequired: true, … }` |
+| Cart, signed in (checkout on Stripe's page, section 37) | `marketingOptIn: true` in `POST /v1/store/checkout/sessions` | On at once. The answer carries no `newsletter` object |
+| Cart, guest (checkout on Stripe's page, section 37) | `marketingOptIn: true` in `POST /v1/store/guest/checkout/sessions` | Confirmation email to the address typed at Stripe, once the order is paid |
 | My Account | `PATCH /v1/store/me/communication` `{ marketingOptIn }` | On or off at once |
 
 **Unsubscribing:** every marketing email links to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for an address as for a customer, without a sign-in. It takes effect at once, also for news that wait to be sent, and the switch in My Account shows it.
@@ -2992,3 +2994,112 @@ Thumb up or down under a reply: body `{ "conversation": "<key>", "messageId": "b
 6. English and German through the i18n of the website, light and dark mode, and the full screen on a phone.
 
 The key in session storage is needed for the chat to work, like the cart: it is set only when the customer sends a message.
+
+---
+
+## 37. Checkout on Stripe's page
+
+Added on 2026-12-28 ([stripe-checkout.md](../features/stripe-checkout.md) has the long version, with the rules and what Stripe cannot do). The checkout without a checkout page of the shop: the customer goes from the cart straight to Stripe, gives email, name, phone number, delivery and billing address there, ticks the box of the terms and pays, and comes back to a confirmation page. **The order is made after the payment.** The checkout of section 9 and section 20 (`POST /v1/store/checkout`, `POST /v1/store/guest/checkout`) is unchanged and works beside it.
+
+What stays in the cart, because Stripe's page cannot do it: the discount code of the shop (`PUT /v1/store/checkout/discount`, or `discountCode` in the preview of a visitor), the coins (`PUT /v1/store/checkout/rewards`), the box "send me news and offers by email", the note. The address, the phone number and the box of the terms are **not** asked for by the website any more.
+
+### `POST /v1/store/checkout/sessions`
+
+For a signed-in customer; the cart is the one on the server, with its code and its coins. 20 calls a minute.
+
+| Field | Location | Type | Required | Description |
+| ----- | -------- | ---- | -------- | ----------- |
+| `Idempotency-Key` | header | 8 to 64 of `[A-Za-z0-9_-]`, a UUID | yes | One attempt to order. Make it when the customer clicks, keep it for a retry of the same click. The same key answers the same page while it is open. |
+| `expectedTotal` | body | integer (cents) | yes | `totals.total` of the cart the customer saw. |
+| `language` | body | `en` \| `de` | no | The language of the website: Stripe's page, the order and its emails follow it. Default: the language of the account. |
+| `note` | body | string, up to 500 | no | A note for Radhe Foods. |
+| `marketingOptIn` | body | boolean | no | The box for news by email, never ticked for the customer. Left out or `false`: nothing changes. |
+
+`201` when a page was made, `200` when the same key came again:
+
+```json
+{
+  "created": true,
+  "checkout": {
+    "checkoutId": "6790a1b2c3d4e5f6a7b8c9d0",
+    "token": "p3q…",
+    "status": "open",
+    "url": "https://checkout.stripe.com/c/pay/cs_live_…",
+    "expiresAt": "2026-12-28T15:30:00.000Z",
+    "codeField": true,
+    "order": null,
+    "failure": null
+  }
+}
+```
+
+Send the browser to `url` (`window.location.assign`). `codeField` says whether Stripe's page has a field for a discount code: it has one only when the cart has no code and no coins, and only codes without special rules are accepted there, so the field of the cart stays the place for a code.
+
+**Errors**, all before Stripe is asked, the same as the checkout of section 9: `400 IDEMPOTENCY_KEY_REQUIRED`, `409 CART_EMPTY`, `409 ORDER_ITEMS_NOT_ORDERABLE` (`details.lines[]`), `409 ORDER_TOTAL_CHANGED` (`details { expectedTotal, total, totals }`: show the new bill and let the customer click again), `409 ORDER_TOTAL_TOO_LOW`, `409 DISCOUNT_NOT_APPLICABLE`, `409 REWARDS_NOT_APPLICABLE`, `403 CUSTOMER_BLOCKED`, `409 LEGAL_DOCUMENTS_MISSING`, `409 COMPANY_DETAILS_MISSING`, `503 PAYMENTS_NOT_CONFIGURED`, `502 PAYMENT_PROVIDER_ERROR`.
+
+### `POST /v1/store/guest/checkout/sessions`
+
+For a visitor; public. 10 calls a minute. The fields above, and:
+
+| Field | Location | Type | Required | Description |
+| ----- | -------- | ---- | -------- | ----------- |
+| `items` | body | 1 to 100 of `{ variantId, quantity }` | yes | The cart of the browser, as in `POST /v1/store/cart/preview`. |
+| `cartKey` | body | UUID | no | The key of `POST /v1/store/cart/track` (section 34), when the visitor allowed analytics. |
+| `discountCode` | body | string | no | The code of the cart, as in the preview. |
+| `email`, `discountEmailToken` | body | email, string | no | Only with a code for some email addresses (section 9.6): the address and its proof. Stripe's page then starts with the address and does not let it be changed. |
+| `language` | body | `en` \| `de` | no | Default: `Accept-Language`, then `en`. |
+
+The answer and the errors are the same. No email and no address are sent: the visitor types them at Stripe. A visitor whose email belongs to an account gets the order kept under that account; it is still opened with its token.
+
+### `GET /v1/store/checkout/sessions/{checkoutId}?token=…`
+
+Public, with or without a session; 60 calls a minute. How the checkout stands. `checkoutId` and `token` are in the answer of the start call and in the address Stripe sends the customer back to. When the news of the payment has not arrived yet, the API asks Stripe, so the answer is right the moment the customer is back.
+
+```json
+{
+  "checkout": {
+    "checkoutId": "6790a1b2c3d4e5f6a7b8c9d0",
+    "token": "p3q…",
+    "status": "completed",
+    "url": null,
+    "expiresAt": "2026-12-28T15:30:00.000Z",
+    "codeField": true,
+    "order": {
+      "orderNumber": "RF-1203",
+      "isGuest": true,
+      "token": "9fK…",
+      "url": "https://www.radhefoods.de/guest/orders/RF-1203?token=9fK…"
+    },
+    "failure": null
+  }
+}
+```
+
+| `status` | Meaning | What the page shows |
+| -------- | ------- | ------------------- |
+| `open` | Not paid; `url` is the page at Stripe | "Your order is not paid yet", with a button to `url` and a link to the cart |
+| `processing` | Paid; the order is being made | "One moment, we are confirming your order"; ask again |
+| `completed` | The order exists and is paid: `order.orderNumber`, `order.isGuest`, `order.token` (guest orders only) | The confirmation. The order itself: `GET /v1/store/orders/{orderNumber}` for an account order, `GET /v1/store/guest/orders/{orderNumber}?token=…` for a guest order |
+| `failed` | The shop could not accept the order; **nothing was charged** and the customer got an email. `failure.reason` | The sentence of the reason and a button to the cart |
+| `expired`, `replaced` | The page closed unpaid, or a newer checkout took its place | Go to the cart |
+
+`failure.reason` is one of `discount_unavailable`, `rewards_unavailable`, `sold_out`, `customer_blocked`, `address_unusable`, `email_mismatch`, `terms_not_accepted`, `amount_mismatch`, `no_payment`, `payment_failed`. `404 CHECKOUT_NOT_FOUND` for an unknown checkout or a wrong token.
+
+### Where Stripe sends the customer
+
+The API fixes both addresses; the website builds the two pages.
+
+| Address | When |
+| ------- | ---- |
+| `<shop>/<language>/checkout/complete?checkout=<checkoutId>&token=<token>` | After the payment. The page asks the status route: every second for the first ten seconds while `processing` or `open`, then every three seconds, for a minute at most; then "We are still confirming your payment; you get an email as soon as it is done" |
+| `<shop>/<language>/cart?checkout=cancelled` | The customer turned back on Stripe's page. The cart is as it was; show "You have not been charged" once |
+
+`<language>` is the `language` of the start call (`en` or `de`). The cart of a signed-in customer is emptied by the API when the order is paid; the cart of the browser is emptied by the confirmation page once `status` is `completed`.
+
+### What the website builds
+
+1. The cart gets what the checkout page had and Stripe cannot do: the discount code field, the coins, the box for news by email, the note, the summary with delivery and total. And two ways on: for a visitor "Sign in" and "Continue as guest"; signed in, one button.
+2. The button starts the checkout (the two routes above) and sends the browser to `url`. Its label is not the legally binding one: the order is placed on Stripe's page.
+3. The page `/<language>/checkout/complete` and the notice on the cart, as above.
+4. The checkout page of the shop, its address form and its consent box go. "Pay now" on an order that waits (section 10) stays: orders made by the old checkout can still wait for their payment.
+5. **Do not go live with it before the owner says so:** the legal adviser confirms the pay button of Stripe's page first.

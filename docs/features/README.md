@@ -32,10 +32,10 @@ Four features are built and wait for a switch in the admin panel: **delivery by 
 | [Back-in-stock emails](back-in-stock.md) ("Notify me") | Implemented, not offered by the live API yet | 2026-11-26 | For a pack size that cannot be ordered: one tap for a customer, an address and a confirmation link for a visitor. On a card the control is a pill with its words since 2026-11-30. `GET /v1/store/settings` had no `stockAlerts` field on 2026-11-26: the backend's release brings the switch, and the admin panel switches it on |
 | [AI chatbot](chatbot.md) | Implemented, switched off in the live API | 2026-12-28 | A round button in the corner of every shop page and a chat window in which the API's AI assistant answers, with product cards, contact details and thumbs. `GET /v1/store/settings` answered `chatbot.enabled: false` on 2026-12-28: the admin panel switches it on |
 | [Cart](cart.md) | Implemented | 2026-10 | The page in the owner's chosen design since 2026-11-24; the cart of the header is a link to it since 2026-12-07; the page behind the link of a reminder email (`/cart/recover`) since 2026-12-27 |
-| [Checkout](checkout.md) | Implemented | 2026-10 | Guest checkout since 2026-11-01; the page in the chosen design since 2026-11-24; under the header of the shop since 2026-11-30; a billing address apart from the shipping address since 2026-12-25 |
+| [Checkout](checkout.md) | Implemented (the new flow on the branch `feature/stripe-checkout`, not released) | 2026-10 | Guest checkout since 2026-11-01. Built 2026-12-28: no checkout page of the shop; the cart leads to Stripe's payment page, which asks for the addresses and the terms, and the order is made after the payment; the code, the coins, a note and the box for news stand in the cart; the page after the payment is `/checkout/complete`. The owner releases it after a test in Stripe's test mode and the word of their legal adviser; until then the live shop keeps the checkout page (address, consent, "Buy now") |
 | [Shipping](shipping.md): the flat fee | Implemented | 2026-10 | What the live shop charges while delivery by the box is off |
-| [Shipping](shipping.md): delivery by the box | Implemented, switched off in the live API | 2026-11-20 | The boxes as pills inside the summaries of cart and checkout since 2026-11-30. `GET /v1/store/settings` answered `shipping.boxBased: false` on 2026-11-25. Switched on in the admin panel (Settings → Shipping) |
-| [Discount codes](discount-codes.md) | Implemented | 2026-10-27 | At the checkout only; codes for some categories or brands say what they are for since 2026-12-15 |
+| [Shipping](shipping.md): delivery by the box | Implemented, switched off in the live API | 2026-11-20 | The boxes as pills inside the summary of the cart since 2026-11-30 (also of the checkout page, while there is one). `GET /v1/store/settings` answered `shipping.boxBased: false` on 2026-11-25. Switched on in the admin panel (Settings → Shipping) |
+| [Discount codes](discount-codes.md) | Implemented | 2026-10-27 | In the cart since 2026-12-28 (not released; at the checkout until then); codes for some categories or brands say what they are for since 2026-12-15 |
 | [Payments](payments.md) | Implemented | 2026-10-16 | Stripe Checkout by a redirect; the shop holds no card data and loads no script of Stripe. Since 2026-12-25 the marks and the names of the ways of paying come from the API (`GET /v1/store/payment-methods`), with no list of the shop's own |
 
 ### The customer's account
@@ -57,7 +57,7 @@ Four features are built and wait for a switch in the admin panel: **delivery by 
 | [Blog](blog.md) | Implemented | 2026-10-24 | |
 | [FAQ](faq.md) | Implemented | 2026-10-24 | Since 2026-12-25 as wide as the page; since 2026-12-26 every topic with its questions on the one page, under a row of topics with pictures that stays in view below the header and marks the topic that is being read |
 | [Legal pages](legal-pages.md) | Implemented | 2026-10 | Eight pages from the admin panel (six since 2026-11-11, the legal guarantee and the accessibility statement since 2026-12-27, with the shop's files until they are published); the cookie page from a file; earlier versions by `?version=N`; "Withdraw from a contract" sends the declaration to the API since 2026-12-27, with a page for its status |
-| [Cookie consent and the record of a visitor's cart](cookie-consent.md) | Implemented | 2026-12-26 | The banner ("Accept all", "Decline all", "Manage preferences"), the cookie settings with the kinds of the API, "Cookie settings" in the footer; a visitor's cart goes to the API only while "Analytics" is allowed; since 2026-12-27 with where the visit came from (kept in the browser only with that yes) and the step "checkout page opened". A notice with "OK" until then. The texts of the cookie page and of the privacy policy wait for the owner |
+| [Cookie consent and the record of a visitor's cart](cookie-consent.md) | Implemented | 2026-12-26 | The banner ("Accept all", "Decline all", "Manage preferences"), the cookie settings with the kinds of the API, "Cookie settings" in the footer; a visitor's cart goes to the API only while "Analytics" is allowed; since 2026-12-27 with where the visit came from (kept in the browser only with that yes); the step "checkout page opened" of that day is recorded by the start of the checkout itself once the checkout on Stripe's page is released. A notice with "OK" until then. The texts of the cookie page and of the privacy policy wait for the owner |
 | [Email unsubscribe](email-unsubscribe.md) | Implemented | 2026-10 | |
 | [Error pages](error-pages.md) | Implemented | 2026-10 | The health route since 2026-11-21 |
 
@@ -94,7 +94,8 @@ What the shop had and has no more. The reasons are in the [decision log](../deci
 | The first theme (white pages, two fonts) | 2026-10-31 | [Liquid Glass](../design-system/liquid-glass.md), Inter only |
 | Product reviews and order feedback (built 2026-11-01, never in production) | 2026-11-02 | [Order reviews](reviews.md) |
 | The sentence with a bar and the per-box bars of the first build of delivery by the box (`ShippingProgress`, `BoxCapacity`) | 2026-11-24 | A card of the boxes under the summary, itself replaced on 2026-11-30 (below) |
-| A guest's address card with "Save address" at the checkout | 2026-11-24 | The address typed into the page ([checkout](checkout.md)) |
+| A guest's address card with "Save address" at the checkout | 2026-11-24 | The address typed into the page |
+| The checkout page of the shop: the address chooser and form, the billing address box, the consent box, "Buy now", its own layout | 2026-12-28 (on the branch, not released) | Stripe's payment page, started from the cart ([checkout](checkout.md)) |
 | "Popular right now" under the list of the cart page (built 2026-11-24) | 2026-11-25 | Nothing: the [cart page](cart.md) suggests no products |
 | The card of the boxes under the summary of cart and checkout: a status line, two meters, a closing line and the folded list "Box by box" (built 2026-11-24) | 2026-11-30 | The boxes as pills inside the summary ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | On the product page: the chips above the name, the heart on the picture, the two cards that folded open ("About this product", "Product details"), the row "Shop by category" | 2026-11-30 | The [product page](product-page.md) as it is: the brand in "Product details", the heart in the buying row, tabs (drawers in the right column since 2026-12-25), the row "Popular categories" |
@@ -112,7 +113,6 @@ Each feature document ends its description with a section "Not built": what a re
 | A newsletter sign-up with a confirmation email, or anywhere but the footer | [Email unsubscribe](email-unsubscribe.md) |
 | Tracking inside the shop | [Orders](orders.md) |
 | Delivery outside Germany, a choice of delivery date | [Checkout](checkout.md) |
-| A header of its own for the checkout | [Checkout](checkout.md) |
 | Changing a quantity in the cart of the header; that cart on phones | [Cart](cart.md) |
 
 ## Adding a feature

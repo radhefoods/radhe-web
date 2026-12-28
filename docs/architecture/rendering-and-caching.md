@@ -72,14 +72,15 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 | `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal`, `/legal/shipping`, `/legal/refund-policy` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
 | `/how-it-works`, `/legal/cookies` | – | Built per language, renewed after 300 s | The rules of the coins; a file |
 | `/cart` | – | Built per language, renewed after 300 s | The settings; the cart itself is the browser's |
-| `/checkout` | – | Built per language, renewed after 300 s | Settings (the delivery estimate, whether delivery is by the box); its layout reads categories and settings for the header |
+| `/checkout/complete` | – | Built per language | Nothing of its own; the state of the checkout is asked in the browser |
+| `/checkout` | – | – | Nothing: it leads to the cart |
 | `/wishlist`, `/forgot-password`, `/account`, `/account/orders`, `/account/invoices`, `/account/addresses`, `/account/profile`, `/account/referrals`, `/account/reviews`, `/account/coins`, `/account/reports` | – | Built per language: the frame and an empty shell | Nothing of their own |
 | `/sign-in`, `/sign-up`, `/reset-password` | Reads `searchParams` | At every request | Nothing of their own |
 | `/account/orders/[orderNumber]`, `/guest/orders/[orderNumber]` | Reads `searchParams` | At every request | Settings (the delivery estimate) |
 | `/account/orders/[orderNumber]/return`, `/account/orders/[orderNumber]/report`, `/account/reports/[issueNumber]`, `/unsubscribe/[token]` | – (a placeholder without `generateStaticParams`) | When asked for | Nothing of their own |
 | `/styleguide` | – | Built per language, renewed after 300 s | A list of products for the sample cards |
 
-Every page inside the shop frame also carries what `src/app/[locale]/(shop)/layout.tsx` reads: categories, settings and the published legal pages. The checkout carries the categories and the settings its layout reads for the same header. Addresses and files are in [routing](routing.md).
+Every page inside the shop frame also carries what `src/app/[locale]/(shop)/layout.tsx` reads: categories, settings and the published legal pages. Addresses and files are in [routing](routing.md).
 
 The home page is rendered at every request on purpose: a page kept on top of kept data showed a price change later than the category pages did; rendered each time, both lag by the same 300 s at most ([decision log](../decisions/decision-log.md), "Home page, second look"). "Delivery and payment" is rendered at every request for the same reason: it states the delivery fee, and showed a box of 25 kg after the admin had set 30.
 
@@ -103,7 +104,7 @@ The session lives in httpOnly cookies of the API, and the refresh cookie travels
 | The quantities on every card, the cart badge | `useCart` in `src/features/cart/cart.tsx` | The browser's storage for a visitor, the API for a customer |
 | The bill of the cart | `useBill` in `src/features/cart/use-bill.ts` | Always the API |
 | Hearts, the wishlist count and page | `src/features/wishlist/wishlist.tsx` | The browser's storage and the API |
-| The checkout | `src/components/checkout/checkout-view.tsx` | The bill, the addresses and the legal versions, asked for again when the page opens |
+| The page after the payment | `src/components/checkout/checkout-complete.tsx` | The state of the checkout, asked again and again for up to a minute; never cached |
 | The account and the guest order | `src/components/account` | Everything, with the session or the order's token |
 | The unsubscribe page | `src/components/public/unsubscribe-view.tsx` | One call with the token of the address |
 | Suggestions of the search | `src/components/shell/search-form.tsx` | The answer of the API's search as the visitor types: terms, categories, brands and products in one call. The field also reads `q` of the address (`useSearchParams`, inside a `Suspense` boundary of its own, so no page gives up its static rendering for it) |
@@ -123,7 +124,7 @@ A change of filters, sorting or page on a list is not a call from the browser: `
 | --- | --- |
 | A link to another page | The line of `src/components/shell/navigation-progress.tsx`, after a short delay |
 | A change of filters on a list | The choice at once (`useTransition` with the state just chosen), the list dimmed until the next one arrives |
-| Cart page, checkout, wishlist page | `Skeleton` blocks of `src/components/ui/skeleton.tsx` in the shape of the page |
+| Cart page, wishlist page | `Skeleton` blocks of `src/components/ui/skeleton.tsx` in the shape of the page |
 | Account pages, the guest order | `Skeleton` blocks; the account shows them until the API said who is here |
 | A row of the home page | Four grey cards at the end of the row while its next page loads |
 | Cart badge, wishlist count | No number until `ready`; a card shows its basket button until the quantities are read |

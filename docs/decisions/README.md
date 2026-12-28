@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-28 | Night, built and not released: the checkout on Stripe's page, started from the cart (the code, the coins, a note and the box for news in the cart; "Continue to payment"; the page after the payment; the checkout page gone), on the branch `feature/stripe-checkout` until the owner releases it |
 | 2026-12-28 | After it: no link to the privacy policy after the newsletter line of the footer; the line stands alone |
 | 2026-12-28 | Last: the owner's line under the newsletter field of the footer again ("You can unsubscribe anytime, but we think you'll love staying with us!"), for visitors and signed-in customers alike; it replaces the API's words there (2026-12-27, late night) |
 | 2026-12-28 | Evening: the Bestseller tag without its icon, first of the badges in the top left corner of the picture, the others under it; a little smaller on a narrow card, to keep clear of the heart |

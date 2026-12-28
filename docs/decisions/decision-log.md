@@ -2,6 +2,30 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The checkout on Stripe's page, started from the cart (2026-12-28, night; built, not released)
+
+The brief of the API (`radhe-api/docs/integration/prompts/retail-website-stripe-checkout.md`): "the customer goes from the cart straight to Stripe's payment page … **The order is made after the payment.** Your work: move what Stripe cannot do into the cart, start the checkout from the cart, build the page the customer comes back to, and remove the checkout page." And: "**Release rule: build and test it, but do not put it live before the owner says so.** German law (§ 312j BGB) is about the button that places the order, and that button is now Stripe's; the owner's legal adviser confirms it first. Until then the live website keeps its checkout page."
+
+| Decision | Reason |
+| --- | --- |
+| Built on the branch `feature/stripe-checkout`; `main` (a push there is a release) and `production/vercel` are untouched | The release rule of the brief. The owner releases it after a test in Stripe's test mode and the word of their legal adviser |
+| The checkout page is gone with its layout, its address chooser and form, the billing address box, the consent box and "Buy now"; `/en/checkout` and `/de/kasse` lead to the cart; the sign-in comes back to the cart | The brief, part 4. Stripe's page asks for the addresses and the terms |
+| The discount code, the coins, a note (up to 500 characters), the box for news and the way on stand in the summary of the cart, in that order around the bill; the code and the coins are the components of the checkout page, moved | The brief, part 1: "reuse the components of the checkout page where they move into the cart" |
+| The cart's button reads "Continue to payment" · "Weiter zur Zahlung". **This replaces the owner's label of the same morning, "Secure Checkout" · "Sicher zur Kasse"**, and is to be confirmed by the owner | The brief names the label and says the button "must not say 'Buy now' or 'Order with obligation to pay'". The owner's label named the page that is gone; whether it may stand on the new button is theirs and their adviser's to say |
+| A visitor sees "Sign in" as the filled button and "Continue as guest" as the second one, with "You enter your address on the next page."; no "Create an account" beside them | The order of the chooser of the checkout page that went. The sign-in page links the sign-up. My choice, not confirmed |
+| The note stands behind the link "Add a note to your order" until it is wanted; on a phone the pill reads "Continue" · "Weiter" and leads down to the way on instead of starting the checkout | The summary stays short; a visitor's two choices, the code and the note do not fit a pill. My choices, not confirmed |
+| A visitor's code that is for some email addresses asks for the address under the code in the cart, then for the six digits | The brief: "ask for the code by email, type it in, keep `email` and `discountEmailToken`". The checkout page took the address from its email field, which is gone |
+| A visitor's code, the address confirmed for it, the note and the box are kept for the tab (`sessionStorage`, `rf.cart-extras.v1`) and forgotten once the order is paid | They must survive the way to Stripe and back ("Your cart is as you left it"), and no longer |
+| One `Idempotency-Key` per attempt: the same cart with the same wishes sends the same key again, a changed one a new key (`checkoutKey`, as the checkout page did) | The brief, part 2 |
+| The page after the payment empties the cart and forgets the extras once per checkout, remembered in `localStorage` (`rf.checkout.done.v1`) | A reload "asks again" (the brief) and must not empty a cart the customer filled since |
+| No purchase event is sent | The brief asks for "the purchase event of the website's analytics". The shop has no analytics of its own: no tag, no pixel, nothing to attach it to. Not invented |
+| The delivery estimate of the settings ("Delivery: …") stands in the cart's summary | The checkout page said it; the cart is the last page of the shop before the order now. My choice |
+| `api.checkout` and `api.guestCheckout`, the mock's two older routes, and the modes `order` and `billing` of the address form stay in the code, used by no page | The tests of the mock place their orders through the two calls. Kept until the release is decided; to be pruned afterwards |
+| The shop itself no longer says "checkout opened" for a cart | The brief: "the start call records it" |
+| The chat button stands on the page after the payment too | That page is in the frame of the shop; there is no checkout frame any more |
+| The browser tests were rewritten for the new way and **not run**; no test in Stripe's test mode was made from the development machine | Too little memory to run the shop and a browser there; Stripe's test mode needs the deployed API and the owner's account |
+| The cookie page and the privacy policy do not name the two new entries of the browser's storage yet | They are the owner's legal texts |
+
 ## No link to the privacy policy after the newsletter line (2026-12-28, after it)
 
 The owner: "Remove the **Privacy Policy** link displayed beside the newsletter unsubscribe text in the website footer.", "Keep only:" the line in English and in German, and "Preserve the Privacy Policy link in the Legal section of the footer and all required consent information elsewhere. Do not modify the newsletter functionality."
