@@ -15,6 +15,10 @@ const KEY = /^[A-Za-z0-9_-]{32,128}$/;
 const on = (rules: Record<string, unknown> = {}) =>
   mock.control("chatbot", { enabled: true, ...rules });
 
+// A list of calls that are all to be refused is a list of functions, each
+// called when its turn has come: a call that was already on its way would
+// be refused before anything waits for it, which Node reports as an
+// unhandled rejection (seen once in CI, 2026-12-28).
 async function refusal(call: Promise<unknown>): Promise<unknown> {
   return call.then(
     () => {
@@ -219,14 +223,15 @@ describe("whose a conversation is", () => {
     const { conversation } = await api.sendChatMessage({ message: "Hello" });
     const visitor = mock.guestApi();
     for (const call of [
-      visitor.getChatHistory(conversation.key),
-      visitor.sendChatMessage({
-        message: "Hello again",
-        conversation: conversation.key,
-      }),
-      visitor.endChat(conversation.key),
+      () => visitor.getChatHistory(conversation.key),
+      () =>
+        visitor.sendChatMessage({
+          message: "Hello again",
+          conversation: conversation.key,
+        }),
+      () => visitor.endChat(conversation.key),
     ]) {
-      const refused = await refusal(call);
+      const refused = await refusal(call());
       expect(hasErrorCode(refused, "CHAT_CONVERSATION_NOT_FOUND")).toBe(true);
       expect(isApiError(refused) && refused.status).toBe(404);
     }
@@ -344,11 +349,15 @@ describe("delete chat", () => {
     ).json()) as { items: unknown[] };
     expect(records.items).toEqual([]);
     for (const call of [
-      api.endChat(conversation.key),
-      api.getChatHistory(conversation.key),
-      api.sendChatMessage({ message: "Hello", conversation: conversation.key }),
+      () => api.endChat(conversation.key),
+      () => api.getChatHistory(conversation.key),
+      () =>
+        api.sendChatMessage({
+          message: "Hello",
+          conversation: conversation.key,
+        }),
     ]) {
-      const refused = await refusal(call);
+      const refused = await refusal(call());
       expect(hasErrorCode(refused, "CHAT_CONVERSATION_NOT_FOUND")).toBe(true);
     }
   });
@@ -403,11 +412,13 @@ describe("what is refused", () => {
     await on();
     const api = mock.guestApi();
     for (const call of [
-      api.sendChatMessage({ message: "   " }),
-      api.sendChatMessage({ message: "Hello", conversation: "short" }),
-      api.getChatHistory("not a key!"),
+      () => api.sendChatMessage({ message: "   " }),
+      () => api.sendChatMessage({ message: "Hello", conversation: "short" }),
+      () => api.getChatHistory("not a key!"),
     ]) {
-      expect(hasErrorCode(await refusal(call), "VALIDATION_FAILED")).toBe(true);
+      expect(hasErrorCode(await refusal(call()), "VALIDATION_FAILED")).toBe(
+        true,
+      );
     }
   });
 
@@ -440,16 +451,23 @@ describe("what is refused", () => {
     });
     await mock.control("chatbot", { enabled: false });
     for (const call of [
-      api.sendChatMessage({ message: "Hello", conversation: conversation.key }),
-      api.getChatHistory(conversation.key),
-      api.endChat(conversation.key),
-      api.rateChatReply({
-        conversation: conversation.key,
-        messageId: reply.id!,
-        helpful: true,
-      }),
+      () =>
+        api.sendChatMessage({
+          message: "Hello",
+          conversation: conversation.key,
+        }),
+      () => api.getChatHistory(conversation.key),
+      () => api.endChat(conversation.key),
+      () =>
+        api.rateChatReply({
+          conversation: conversation.key,
+          messageId: reply.id!,
+          helpful: true,
+        }),
     ]) {
-      expect(hasErrorCode(await refusal(call), "CHATBOT_DISABLED")).toBe(true);
+      expect(hasErrorCode(await refusal(call()), "CHATBOT_DISABLED")).toBe(
+        true,
+      );
     }
   });
 });
