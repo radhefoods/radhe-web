@@ -2,13 +2,14 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
-## The checkout on Stripe's page, started from the cart (2026-12-28, night; built, not released)
+## The checkout on Stripe's page, started from the cart (2026-12-28, night; released the same day at the owner's word)
 
 The brief of the API (`radhe-api/docs/integration/prompts/retail-website-stripe-checkout.md`): "the customer goes from the cart straight to Stripe's payment page … **The order is made after the payment.** Your work: move what Stripe cannot do into the cart, start the checkout from the cart, build the page the customer comes back to, and remove the checkout page." And: "**Release rule: build and test it, but do not put it live before the owner says so.** German law (§ 312j BGB) is about the button that places the order, and that button is now Stripe's; the owner's legal adviser confirms it first. Until then the live website keeps its checkout page."
 
 | Decision | Reason |
 | --- | --- |
-| Built on the branch `feature/stripe-checkout`; `main` (a push there is a release) and `production/vercel` are untouched | The release rule of the brief. The owner releases it after a test in Stripe's test mode and the word of their legal adviser |
+| Built on the branch `feature/stripe-checkout`, with `main` (a push there is a release) untouched at first | The release rule of the brief: the owner releases it after a test in Stripe's test mode and the word of their legal adviser |
+| Released to `main` on 2026-12-28, after the live API was seen to have the three calls (`GET /docs/openapi.json`); `production/vercel` not moved | The owner, asked whether their legal adviser had confirmed and whether to merge: "yes do it live". The browser tests of the new way had not been run and no test in Stripe's test mode was made from the development machine; the owner was told both before |
 | The checkout page is gone with its layout, its address chooser and form, the billing address box, the consent box and "Buy now"; `/en/checkout` and `/de/kasse` lead to the cart; the sign-in comes back to the cart | The brief, part 4. Stripe's page asks for the addresses and the terms |
 | The discount code, the coins, a note (up to 500 characters), the box for news and the way on stand in the summary of the cart, in that order around the bill; the code and the coins are the components of the checkout page, moved | The brief, part 1: "reuse the components of the checkout page where they move into the cart" |
 | The cart's button reads "Continue to payment" · "Weiter zur Zahlung". **This replaces the owner's label of the same morning, "Secure Checkout" · "Sicher zur Kasse"**, and is to be confirmed by the owner | The brief names the label and says the button "must not say 'Buy now' or 'Order with obligation to pay'". The owner's label named the page that is gone; whether it may stand on the new button is theirs and their adviser's to say |

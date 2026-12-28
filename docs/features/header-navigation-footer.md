@@ -1,6 +1,6 @@
 # Header, navigation and footer
 
-The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie banner). Every visitor sees it. Until the checkout page went (built 2026-12-28, not released) it stood under the same header without the footer and the tab bar; the page after the payment is a page of the shop frame like any other ([Checkout](checkout.md)). The pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
+The frame of every shop page: the band with the promises of the shop, the header with the search and the tools (language, wishlist, account, cart), the category bar with its menus, the menu and the tab bar of phones, the footer, and the small helpers that belong to every page (skip link, loading line, cookie banner). Every visitor sees it. Until the checkout page went (2026-12-28) it stood under the same header without the footer and the tab bar; the page after the payment is a page of the shop frame like any other ([Checkout](checkout.md)). The pages behind the links of emails have a frame of their own ([Email unsubscribe](email-unsubscribe.md)).
 
 | | |
 | --- | --- |

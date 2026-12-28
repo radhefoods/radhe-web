@@ -1,11 +1,11 @@
 # Discount codes
 
-A customer who has a promotional code enters it in the cart (on the checkout page until that page went: built 2026-12-28 on the branch `feature/stripe-checkout`, not released). The API checks the code against the cart and answers the bill with the discount; the shop shows what the code does and starts the checkout on Stripe's payment page with the total on the screen. A cart without a code and without coins can also take a code on Stripe's page. One code per order. Customers and guests can both use one; what a code is worth, whom it is for and when it stops applying is decided by the API.
+A customer who has a promotional code enters it in the cart (on the checkout page until that page went: 2026-12-28). The API checks the code against the cart and answers the bill with the discount; the shop shows what the code does and starts the checkout on Stripe's payment page with the total on the screen. A cart without a code and without coins can also take a code on Stripe's page. One code per order. Customers and guests can both use one; what a code is worth, whom it is for and when it stops applying is decided by the API.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15. Who a code is for (customers with an account, some email addresses, a guest who confirms the address) and the API's own sentences for a refusal: 2026-12-24. In the cart, a visitor's code kept for the tab: built 2026-12-28, not released |
+| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15. Who a code is for (customers with an account, some email addresses, a guest who confirms the address) and the API's own sentences for a refusal: 2026-12-24. In the cart, a visitor's code kept for the tab: 2026-12-28 |
 | **Pages** | `/en/cart` · `/de/warenkorb`; the row of an applied code also on the order pages |
 | **Code** | `src/components/cart/discount-code.tsx`, `src/components/cart/cart-checkout.tsx`, `src/features/cart/cart-extras.ts`, `src/features/cart/use-bill.ts`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts`, `src/lib/countdown.ts` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart) |

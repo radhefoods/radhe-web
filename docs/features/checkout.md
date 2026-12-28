@@ -2,11 +2,11 @@
 
 The checkout turns a cart into an order. Since 2026-12-28 the shop has no checkout page: the customer goes from the cart straight to Stripe's payment page, which asks for the email address, the delivery address, the billing address and the acceptance of the terms, and takes the payment. **The order is made after the payment**, by the API. The shop starts the checkout from the cart, and shows the page the customer comes back to. A signed-in customer orders the cart stored by the API; a visitor may order as a guest.
 
-> **Not released.** Built on 2026-12-28 on the branch `feature/stripe-checkout`. German law (§ 312j BGB) is about the button that places the order, and that button is now Stripe's: the owner releases this after a test in Stripe's test mode and the confirmation of their legal adviser. Until then the live shop keeps the checkout page this document described before (`/en/checkout` · `/de/kasse`, with the address, the consent and "Buy now").
+> **Released on 2026-12-28.** Built that day on the branch `feature/stripe-checkout` and held back at first: German law (§ 312j BGB) is about the button that places the order, and that button is now Stripe's, so the brief left the release to the owner, after a test in Stripe's test mode and the confirmation of their legal adviser. The owner released it the same day ("yes do it live"). Until then the shop had the checkout page this document described before (`/en/checkout` · `/de/kasse`, with the address, the consent and "Buy now"). The browser tests of the new way had not been run at the release ([testing](../development/testing.md)).
 
 | | |
 | --- | --- |
-| **Status** | Implemented (on the branch `feature/stripe-checkout`, not released) |
+| **Status** | Implemented |
 | **Since** | October 2026 (the day is not recorded) as a page of the shop. The guest checkout: 2026-11-01. On Stripe's page, started from the cart: built 2026-12-28 |
 | **Pages** | The cart `/en/cart` · `/de/warenkorb` (where it starts); `/en/checkout/complete` · `/de/checkout/complete` (the page after the payment, the same path in both languages); `/en/checkout` · `/de/kasse` (lead to the cart); the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}` (the same path in both languages) |
 | **Code** | `src/components/cart/cart-checkout.tsx`, `src/features/checkout`, `src/features/cart/cart-extras.ts`, `src/lib/checkout`, `src/app/[locale]/(shop)/checkout`, `src/components/checkout`, `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx`, `src/components/account/guest-order.tsx` |

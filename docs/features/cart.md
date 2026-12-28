@@ -1,11 +1,11 @@
 # Cart
 
-The cart collects the pack sizes a customer wants to order, lets them change the quantities, shows the bill the API works out for them, and leads to the payment page: since 2026-12-28 the shop has no checkout page, and the discount code, the coins, a note, the box for news and the way on stand in the cart's summary ([checkout](checkout.md); built on the branch `feature/stripe-checkout`, not released). Every visitor has one: a visitor's cart is kept in the browser, a signed-in customer's cart by the API.
+The cart collects the pack sizes a customer wants to order, lets them change the quantities, shows the bill the API works out for them, and leads to the payment page: since 2026-12-28 the shop has no checkout page, and the discount code, the coins, a note, the box for news and the way on stand in the cart's summary ([checkout](checkout.md); released 2026-12-28). Every visitor has one: a visitor's cart is kept in the browser, a signed-in customer's cart by the API.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25. The page behind the link of a reminder email: 2026-12-27. The code, the coins, the note, the box for news and the way to the payment page in the summary: built 2026-12-28, not released |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25. The page behind the link of a reminder email: 2026-12-27. The code, the coins, the note, the box for news and the way to the payment page in the summary: 2026-12-28 |
 | **Pages** | `/en/cart` · `/de/warenkorb`; `/en/cart/recover` · `/de/cart/recover` (the link of a reminder email) |
 | **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx`; `src/app/[locale]/(plain)/cart/recover/page.tsx`, `src/components/public/cart-recover-view.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |

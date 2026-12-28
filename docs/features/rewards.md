@@ -1,11 +1,11 @@
 # Coins
 
-The loyalty program: a signed-in customer collects coins (for delivered orders, the sign-up, invitations and published reviews) and redeems them in the cart for money off the goods (on the checkout page until that page went: built 2026-12-28, not released). The admin sets every rule and can switch the program off; the API counts, prices and expires the coins. The shop shows the balance, the rules in words, the history, and the control that puts coins on a bill. Nothing about coins is calculated in the browser.
+The loyalty program: a signed-in customer collects coins (for delivered orders, the sign-up, invitations and published reviews) and redeems them in the cart for money off the goods (on the checkout page until that page went: 2026-12-28). The admin sets every rule and can switch the program off; the API counts, prices and expires the coins. The shop shows the balance, the rules in words, the history, and the control that puts coins on a bill. Nothing about coins is calculated in the browser.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-11-02. Redeeming in the cart: built 2026-12-28, not released |
+| **Since** | 2026-11-02. Redeeming in the cart: 2026-12-28 |
 | **Pages** | `/en/account/coins` · `/de/konto/coins`; a box in the summary of `/en/cart` · `/de/warenkorb`; a section on `/en/how-it-works` · `/de/so-funktionierts`; a figure on `/en/account` · `/de/konto` |
 | **Code** | `src/components/account/rewards-view.tsx`, `src/components/rewards/rewards-rules.tsx`, `src/components/cart/redeem-coins.tsx`, `src/components/cart/cart-checkout.tsx`, `src/features/account/rewards.ts`, `src/components/cart/bill-summary.tsx` (the bill row) |
 | **API** | [Rewards](../api/endpoints.md#rewards) |
@@ -75,7 +75,7 @@ The numbers above are examples; every one comes from the program.
 
 ### Coins in the cart
 
-`RedeemCoins` (`src/components/cart/redeem-coins.tsx`) stands in the summary of the cart page, under the discount code, for signed-in customers ([cart](cart.md#the-summary)). Until the checkout page went (built 2026-12-28, not released) it stood in the summary of that page. What it shows follows `bill.rewards`:
+`RedeemCoins` (`src/components/cart/redeem-coins.tsx`) stands in the summary of the cart page, under the discount code, for signed-in customers ([cart](cart.md#the-summary)). Until the checkout page went (2026-12-28) it stood in the summary of that page. What it shows follows `bill.rewards`:
 
 | `bill.rewards` | What shows |
 | --- | --- |

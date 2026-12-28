@@ -42,7 +42,7 @@ Below `lg` the form stands above the cover, which is a short card there: its tit
 
 "Sign in" with "Welcome back. Sign in with your email address and your password."; with `returnTo=/cart` (the cart's "Sign in" on the way to the payment page; `returnTo=/checkout` of an older link counts as the cart) the introduction reads "Sign in to pay for your order. Your cart comes with you." The form holds "Email address", "Password" (with a button that shows or hides the characters), the button "Sign in" and, under it, "Forgot password?".
 
-`?email=` fills the address in. Nothing in the shop sends it since the checkout page went (2026-12-28, not released): the guest checkout of that page sent it when the address turned out to have an account. A value without `@` or longer than 254 characters is ignored.
+`?email=` fills the address in. Nothing in the shop sends it since the checkout page went (2026-12-28): the guest checkout of that page sent it when the address turned out to have an account. A value without `@` or longer than 254 characters is ignored.
 
 ### Create an account
 
