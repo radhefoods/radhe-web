@@ -134,12 +134,12 @@ export const cartSummary = (page: Page) =>
   page.getByRole("complementary", { name: "Summary" });
 
 /**
- * The button of the cart that leads to the payment page: "Continue to
- * payment" for a signed-in customer, "Continue as guest" for a visitor.
+ * The button of the cart that leads to the payment page: "Secure
+ * Checkout" for a signed-in customer, "Continue as guest" for a visitor.
  */
 export const wayOn = (page: Page, who: "customer" | "guest" = "customer") =>
   cartSummary(page).getByRole("button", {
-    name: who === "customer" ? "Continue to payment" : "Continue as guest",
+    name: who === "customer" ? "Secure Checkout" : "Continue as guest",
   });
 
 /** The address of the mock's payment page of a checkout. */

@@ -160,7 +160,7 @@ The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssu
 
 | Page | Rule in the browser |
 | --- | --- |
-| Cart | "Continue to payment" (a visitor: "Continue as guest") works while `canOrder` is `true` and the bill is not `updating`; otherwise it is switched off. The pill of a phone follows the same rule |
+| Cart | "Secure Checkout" (a visitor: "Continue as guest") works while `canOrder` is `true` and the bill is not `updating`; otherwise it is switched off. The pill of a phone follows the same rule |
 
 ## A bill that is refused when the checkout starts
 

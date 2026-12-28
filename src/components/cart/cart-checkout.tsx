@@ -65,9 +65,10 @@ function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
  * the delivery address and the acceptance of the terms. What Stripe cannot
  * ask stands here, in the summary of the cart, from top to bottom:
  *
- * - the discount code (9.6) and, for a customer, the coins (24), with the
- *   line that a code can also be entered on the payment page;
  * - the bill of the API (`BillTotals`): nothing is computed here;
+ * - under the total (owner, 2026-12-28; above the bill until then) the
+ *   discount code (9.6) and, for a customer, the coins (24), with the
+ *   line that a code can also be entered on the payment page;
  * - a note for Radhe, up to 500 characters;
  * - the box for news by email (29), never ticked for the customer, with
  *   the words of the settings, while the newsletter is offered and the
@@ -251,67 +252,6 @@ export function CartCheckout({
   const way = "min-h-14 text-[1.03125rem] font-bold";
   return (
     <>
-      <div className="flex flex-col gap-3">
-        {/* The discount code (doc 9.6): the bill it answers replaces the
-            one on the page, so the row and the total change at once. */}
-        <DiscountCode
-          collapsed
-          discount={bill.discount}
-          // What a free-delivery code saves; the API says it under the box rules.
-          deliverySaving={shipping?.freeByCode ? shipping.regularFee : 0}
-          onBill={(next) => {
-            setProblem(null);
-            // A code is taken off the goods before the boxes are counted:
-            // it can cost a free box, and its removal gives it back.
-            setBoxesLostByCode(lostFreeBoxes(bill, next));
-            replace(next);
-          }}
-          apply={isCustomer ? undefined : applyGuestCode}
-          remove={isCustomer ? undefined : removeGuestCode}
-          askEmail={
-            isCustomer
-              ? undefined
-              : {
-                  onEmail: (email) =>
-                    updateCartExtras({ email, emailToken: null }),
-                  pending: updating,
-                }
-          }
-          confirmEmail={
-            isCustomer
-              ? undefined
-              : {
-                  email: extras.email,
-                  onConfirmed: (proof) => {
-                    setProblem(null);
-                    if (proof.email === extras.email) {
-                      updateCartExtras({ emailToken: proof.token });
-                    }
-                  },
-                  pending: updating,
-                }
-          }
-        />
-        {/* The coins (REWARDS 8), for customers: the bill it answers
-            replaces the one on the page the same way. */}
-        {isCustomer && (
-          <RedeemCoins
-            rewards={bill.rewards}
-            onBill={(next) => {
-              setProblem(null);
-              // Coins come off the goods too, and can cost a free box.
-              setBoxesLostByCoins(lostFreeBoxes(bill, next));
-              replace(next);
-            }}
-          />
-        )}
-        {!bill.discount && (
-          <p className="text-ink-muted text-[0.8125rem] leading-snug">
-            {t("discount.alsoLater")}
-          </p>
-        )}
-      </div>
-
       <div
         className={cn(
           "border-ink/8 border-t pt-4 transition-opacity duration-200",
@@ -358,8 +298,70 @@ export function CartCheckout({
         {updating ? tCart("updating") : ""}
       </p>
 
-      {/* What Stripe's page cannot ask: a note, and the box for news. */}
+      {/* Under the total (owner, 2026-12-28): the code and the coins,
+          then what Stripe's page cannot ask, a note and the box for
+          news. */}
       <div className="border-ink/8 flex flex-col gap-3.5 border-t pt-4">
+        <div className="flex flex-col gap-3">
+          {/* The discount code (doc 9.6): the bill it answers replaces the
+              one on the page, so the row and the total change at once. */}
+          <DiscountCode
+            collapsed
+            discount={bill.discount}
+            // What a free-delivery code saves; the API says it under the box rules.
+            deliverySaving={shipping?.freeByCode ? shipping.regularFee : 0}
+            onBill={(next) => {
+              setProblem(null);
+              // A code is taken off the goods before the boxes are counted:
+              // it can cost a free box, and its removal gives it back.
+              setBoxesLostByCode(lostFreeBoxes(bill, next));
+              replace(next);
+            }}
+            apply={isCustomer ? undefined : applyGuestCode}
+            remove={isCustomer ? undefined : removeGuestCode}
+            askEmail={
+              isCustomer
+                ? undefined
+                : {
+                    onEmail: (email) =>
+                      updateCartExtras({ email, emailToken: null }),
+                    pending: updating,
+                  }
+            }
+            confirmEmail={
+              isCustomer
+                ? undefined
+                : {
+                    email: extras.email,
+                    onConfirmed: (proof) => {
+                      setProblem(null);
+                      if (proof.email === extras.email) {
+                        updateCartExtras({ emailToken: proof.token });
+                      }
+                    },
+                    pending: updating,
+                  }
+            }
+          />
+          {/* The coins (REWARDS 8), for customers: the bill it answers
+              replaces the one on the page the same way. */}
+          {isCustomer && (
+            <RedeemCoins
+              rewards={bill.rewards}
+              onBill={(next) => {
+                setProblem(null);
+                // Coins come off the goods too, and can cost a free box.
+                setBoxesLostByCoins(lostFreeBoxes(bill, next));
+                replace(next);
+              }}
+            />
+          )}
+          {!bill.discount && (
+            <p className="text-ink-muted text-[0.8125rem] leading-snug">
+              {t("discount.alsoLater")}
+            </p>
+          )}
+        </div>
         {noteOpen || extras.note !== "" ? (
           <div className="flex flex-col gap-1.5">
             <label

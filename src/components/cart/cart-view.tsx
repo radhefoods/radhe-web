@@ -424,7 +424,7 @@ export function CartView({
             </p>
           )}
 
-          {/* The code, the coins, the bill, the note, the box for news
+          {/* The bill, the code, the coins, the note, the box for news
               and the way to the payment page (store-api.md 37). */}
           <CartCheckout
             bill={bill}

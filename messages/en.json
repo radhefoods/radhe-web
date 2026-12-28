@@ -669,7 +669,7 @@
       "hint": "Up to {max} characters."
     },
     "way": {
-      "pay": "Continue to payment",
+      "pay": "Secure Checkout",
       "signIn": "Sign in",
       "guest": "Continue as guest",
       "guestNote": "You enter your address on the next page.",

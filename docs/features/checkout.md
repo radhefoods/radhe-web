@@ -19,8 +19,8 @@ The checkout turns a cart into an order. Since 2026-12-28 the shop has no checko
 ## The way of an order
 
 ```
-the cart            the code, the coins, a note, the box for news, the bill
-  →  "Continue to payment"  (a visitor: "Sign in" or "Continue as guest")
+the cart            the bill, the code, the coins, a note, the box for news
+  →  "Secure Checkout"  (a visitor: "Sign in" or "Continue as guest")
   →  POST /v1/store/checkout/sessions          (a visitor: /v1/store/guest/checkout/sessions)
   →  { checkout: { checkoutId, token, url, status } }
   →  the browser leaves the shop for checkout.url   (Stripe's page)
@@ -39,25 +39,27 @@ The summary of the cart page ([cart](cart.md#the-summary)) holds what Stripe's p
 
 | Order | Part | Content |
 | --- | --- | --- |
-| 1 | Discount code | "Add a discount code" opens the field, with "Apply"; an applied code is a tile with "Remove" ([discount codes](discount-codes.md)). A visitor's code that is for some email addresses asks for the address under the code, then for the six digits sent to it ([who a code is for](discount-codes.md#who-a-code-is-for)) |
-| 2 | Coins | For signed-in customers ([rewards](rewards.md)) |
-| 3 | A line under them | "You can also enter a code on the payment page if you have not used one here." · "Sie können einen Code auch auf der Zahlungsseite eingeben, wenn Sie hier keinen verwendet haben.", while the cart has no code |
-| 4 | Notes on free boxes | When a code or coins cost a free box ([shipping](shipping.md)) |
-| 5 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0 |
+| 1 | Notes on free boxes | When a code or coins cost a free box ([shipping](shipping.md)) |
+| 2 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0 |
+| 3 | Discount code | "Add a discount code" opens the field, with "Apply"; an applied code is a tile with "Remove" ([discount codes](discount-codes.md)). A visitor's code that is for some email addresses asks for the address under the code, then for the six digits sent to it ([who a code is for](discount-codes.md#who-a-code-is-for)) |
+| 4 | Coins | For signed-in customers ([rewards](rewards.md)) |
+| 5 | A line under them | "You can also enter a code on the payment page if you have not used one here." · "Sie können einen Code auch auf der Zahlungsseite eingeben, wenn Sie hier keinen verwendet haben.", while the cart has no code |
 | 6 | A note | "Add a note to your order" opens the field "Note for Radhe (optional)", three lines high, at most 500 characters ("Up to 500 characters."). It stays open once something is typed |
 | 7 | News by email | The box for news (`MarketingConsentBox`, `id="cart-news"`) with the admin's sentence, `marketingConsent.text` of the settings. Never ticked by default, never required. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
 | 8 | Alerts | Whatever stops or changed the order (the table below) |
 | 9 | The way on | See below |
 
+The code, the coins and the line under them stand under the total and directly above the note since 2026-12-28 (owner: "Place this section below the Total amount and directly above 'Add a note to your order'"); until then they opened the summary, above the totals. Rows 3 to 7 share one hairline above them.
+
 **The way on** (`id="cart-way-on"`):
 
 | Who | What shows |
 | --- | --- |
-| A signed-in customer | One button: "Continue to payment" · "Weiter zur Zahlung", with an arrow |
+| A signed-in customer | One button: "Secure Checkout" · "Sicher zur Kasse" (the owner's label, 2026-12-28), with an arrow |
 | A visitor | "Sign in" · "Anmelden" (the filled button; the sign-in page, which comes back to the cart), "Continue as guest" · "Als Gast fortfahren" (the same call as a guest), and "You enter your address on the next page." · "Ihre Adresse geben Sie auf der nächsten Seite ein." |
 | Both, under the buttons | "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." · "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab." |
 
-The button of the cart does not place an order, and does not say so: no "Buy now", no "Order with obligation to pay". That button is Stripe's. "Continue to payment" and "Continue as guest" are switched off while `bill.canOrder` is `false` and while the bill on the page is not the latest; pressed, they show the spinner until the browser has left. A page the browser brings back from its cache (the back button on Stripe's page) shows the button at rest again.
+The button of the cart does not place an order, and does not say so: no "Buy now", no "Order with obligation to pay". That button is Stripe's. "Secure Checkout" and "Continue as guest" are switched off while `bill.canOrder` is `false` and while the bill on the page is not the latest; pressed, they show the spinner until the browser has left. A page the browser brings back from its cache (the back button on Stripe's page) shows the button at rest again.
 
 A visitor who signs in comes back to the cart (`returnTo=/cart`); the cart of the browser is handed to the account as always ([cart and bill](../business-logic/cart-and-bill.md#signing-in-and-signing-out)).
 

@@ -37,7 +37,7 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 
 ### Delivery by the box: the pills
 
-`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary of the cart page, under the way to the payment page ("Continue to payment", or a visitor's two choices). It has no card of its own. Until the checkout page went (2026-12-28) it stood there too, under "Buy now". A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
+`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary of the cart page, under the way to the payment page ("Secure Checkout", or a visitor's two choices). It has no card of its own. Until the checkout page went (2026-12-28) it stood there too, under "Buy now". A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
 
 1. **The pills**: one per box of `boxes`.
 2. **"… and {count} more"**, when `requiredBoxes` is larger than the list. The API lists the first 50 boxes.

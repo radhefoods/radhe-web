@@ -125,7 +125,7 @@ A glide can be cut short at any moment by a hand that takes the track: the track
 | The title of a drawer of the product page (a `Disclosure` row) | The circle of the chevron darkens a little (`ink` at 6 % to 10 %), 200 ms; open, the chevron stands turned by half a turn | – |
 | The pill "In your cart" of the product page | Deeper leaf tint, 200 ms | `scale(0.98)` |
 | The link at the foot of "Delivery and payment" | Deeper leaf; its round arrow moves 3 px to the right, 200 ms | – |
-| An arrow beside a link or in a button ("Continue to payment", "All categories", "Choose in your profile", the link on the cover of the sign-in pages) | Slides right by 2 to 4 px | – |
+| An arrow beside a link or in a button ("Secure Checkout", "All categories", "Choose in your profile", the link on the cover of the sign-in pages) | Slides right by 2 to 4 px | – |
 | The button of the footer's band | Deeper leaf, 200 ms | `scale(0.97)` |
 | The way back to the top of the footer | Whiter; its arrow lifts 3 px, 200 ms | `scale(0.95)` |
 | A link of the footer | Ink, and an underline fades in, 200 ms | – |

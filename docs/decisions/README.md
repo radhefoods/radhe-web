@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-28 | After the release: in the cart's summary the code and the coins stand under the total, above the note; the button reads "Secure Checkout" · "Sicher zur Kasse" again |
 | 2026-12-28 | Night: the checkout on Stripe's page, started from the cart (the code, the coins, a note and the box for news in the cart; "Continue to payment"; the page after the payment; the checkout page gone), built on the branch `feature/stripe-checkout` and released the same day at the owner's word |
 | 2026-12-28 | After it: no link to the privacy policy after the newsletter line of the footer; the line stands alone |
 | 2026-12-28 | Last: the owner's line under the newsletter field of the footer again ("You can unsubscribe anytime, but we think you'll love staying with us!"), for visitors and signed-in customers alike; it replaces the API's words there (2026-12-27, late night) |

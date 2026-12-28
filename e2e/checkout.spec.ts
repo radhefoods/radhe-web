@@ -228,7 +228,7 @@ test.describe("from the cart to the paid order", () => {
     await expect(page.getByRole("button", { name: ORDER_BUTTON })).toHaveCount(
       0,
     );
-    await summary.getByRole("button", { name: "Weiter zur Zahlung" }).click();
+    await summary.getByRole("button", { name: "Sicher zur Kasse" }).click();
     await expect(page).toHaveURL(PAYMENT_PAGE);
     await page.getByRole("link", { name: "Pay by card", exact: true }).click();
 
@@ -840,7 +840,7 @@ test.describe("back from the payment page without paying", () => {
     await page.goto("/de/warenkorb");
     await page
       .getByRole("complementary", { name: "Übersicht" })
-      .getByRole("button", { name: "Weiter zur Zahlung" })
+      .getByRole("button", { name: "Sicher zur Kasse" })
       .click();
     await expect(page).toHaveURL(PAYMENT_PAGE);
     await page.getByRole("link", { name: "Back", exact: true }).click();

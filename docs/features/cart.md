@@ -28,7 +28,7 @@ The page is not for search engines (`robots: noindex, nofollow`). Its regions, i
 | Back from the payment page | Above the list, once: "You have not been charged. Your cart is as you left it." ([checkout](checkout.md#back-from-stripe-without-paying)) |
 | A failed change | Above the list: "Your cart is full. Remove a product to add another." or the text of the API's error |
 | The list | One frosted panel, named "Your cart" for assistive technology, one row per pack size |
-| The summary | A frosted card beside the list from `lg`, under it below. It holds the code, the coins, the bill, the note, the box for news and the way to the payment page; for a bill priced by the box also the boxes of the order, under its button |
+| The summary | A frosted card beside the list from `lg`, under it below. It holds the bill, the code, the coins, the note, the box for news and the way to the payment page; for a bill priced by the box also the boxes of the order, under its button |
 | The pill | Below `md`: the total and "Continue" · "Weiter", fixed above the tab bar; the button leads down to the way on in the summary |
 
 Below `lg` the order is list, summary. The page suggests no other products.
@@ -56,17 +56,17 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | 1 | "Summary" | Always |
 | 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free delivery from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
 | 3 | "Delivery: …" with `delivery.estimate` of the settings, behind a van | While the settings have an estimate (the checkout page said it until 2026-12-28) |
-| 4 | The discount code, and for a signed-in customer the coins; under them "You can also enter a code on the payment page if you have not used one here." while the cart has no code | Always ([discount codes](discount-codes.md), [rewards](rewards.md)) |
-| 5 | The totals: Subtotal, Product discount, Discount code, Coins redeemed, Delivery, Total with "Tax included."; "You will earn {coins} coins with this order." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
+| 4 | The totals: Subtotal, Product discount, Discount code, Coins redeemed, Delivery, Total with "Tax included."; "You will earn {coins} coins with this order." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
+| 5 | The discount code, and for a signed-in customer the coins; under them "You can also enter a code on the payment page if you have not used one here." while the cart has no code. Under the total and above the note (owner, 2026-12-28; above the totals until then) | Always ([discount codes](discount-codes.md), [rewards](rewards.md)) |
 | 6 | "Add a note to your order", which opens "Note for Radhe (optional)", up to 500 characters | Always |
 | 7 | The box for news by email, with the sentence of the settings, never ticked | While the newsletter is offered and the customer has not said yes already ([checkout](checkout.md#in-the-cart)) |
 | 8 | "Please sort out the marked products first.", and whatever the API answered to the button | While a line has an issue; after a refusal ([checkout](checkout.md#what-the-api-can-answer-and-what-the-customer-sees)) |
-| 9 | The way on. A signed-in customer: "Continue to payment" · "Weiter zur Zahlung". A visitor: "Sign in", "Continue as guest" and "You enter your address on the next page.". Under them: "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." | The buttons work while the bill can be ordered and is up to date; otherwise they are switched off |
+| 9 | The way on. A signed-in customer: "Secure Checkout" · "Sicher zur Kasse". A visitor: "Sign in", "Continue as guest" and "You enter your address on the next page.". Under them: "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." | The buttons work while the bill can be ordered and is up to date; otherwise they are switched off |
 | 10 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 11 | "You pay in the next step, by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
 | 12 | "Keep shopping", a link to all products | Always |
 
-Rows 4 to 9 are `CartCheckout`; what they send and what the API can answer is in [checkout](checkout.md). Until 2026-12-28 the summary ended in the button "Secure Checkout" · "Sicher zur Kasse" (the owner's label of that morning), which led to the checkout page; the brief of the API for the checkout on Stripe's page names the button "Continue to payment" · "Weiter zur Zahlung", and the button may not say that it places an order.
+Rows 4 to 9 are `CartCheckout`; what they send and what the API can answer is in [checkout](checkout.md). The button reads "Secure Checkout" · "Sicher zur Kasse", the owner's label (2026-12-28): in the morning for the button that led to the checkout page, and again after the release of the checkout on Stripe's page, where "Continue to payment" · "Weiter zur Zahlung" of the API's brief had stood for some hours. The button may not say that it places an order.
 
 The boxes take the place of the free-delivery hint; the two never show together.
 

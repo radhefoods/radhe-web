@@ -8,7 +8,7 @@ import type { Bill } from "@/lib/api/types";
 import { CartCheckout } from "./cart-checkout";
 
 // The cart's way to the payment page (store-api.md 37), as the server
-// sends it: the code, the coins, the bill, the note, the box for news and
+// sends it: the bill, the code, the coins, the note, the box for news and
 // the way on, for a customer and for a visitor. No call is made here; what
 // the button sends is `start.test.ts`, what the API answers
 // `mocks/hosted-checkout.test.ts`.
@@ -143,7 +143,7 @@ beforeEach(() => {
 describe("the way on of a signed-in customer", () => {
   it("is one button that leads to the payment, and the sentence that names Stripe", () => {
     const markup = summary();
-    expect(buttons(markup)).toContain("Continue to payment");
+    expect(buttons(markup)).toContain("Secure Checkout");
     expect(markup).toContain(
       "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there.",
     );
@@ -153,9 +153,9 @@ describe("the way on of a signed-in customer", () => {
     expect(markup).not.toContain("/sign-in");
   });
 
-  it("is in German as the brief words it", () => {
+  it("is in German", () => {
     const markup = summary({}, "de");
-    expect(buttons(markup)).toContain("Weiter zur Zahlung");
+    expect(buttons(markup)).toContain("Sicher zur Kasse");
     expect(markup).toContain(
       "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab.",
     );
@@ -174,10 +174,10 @@ describe("the way on of a signed-in customer", () => {
 
   it("is disabled while the cart cannot be ordered or its bill is on its way", () => {
     expect(buttons(summary({ bill: { ...BILL, canOrder: false } }))).toContain(
-      "Continue to payment (disabled)",
+      "Secure Checkout (disabled)",
     );
     expect(buttons(summary({ updating: true }))).toContain(
-      "Continue to payment (disabled)",
+      "Secure Checkout (disabled)",
     );
     // With the reason the cart already shows.
     expect(
@@ -197,7 +197,7 @@ describe("the way on of a visitor", () => {
       /<a href="\/sign-in\?returnTo=%2Fcart"[^>]*>Sign in<\/a>/,
     );
     expect(buttons(markup)).toContain("Continue as guest");
-    expect(buttons(markup)).not.toContain("Continue to payment");
+    expect(buttons(markup)).not.toContain("Secure Checkout");
     expect(markup).toContain("You enter your address on the next page.");
     expect(markup).toContain("Your order is placed there.");
   });
@@ -223,6 +223,19 @@ describe("the way on of a visitor", () => {
 });
 
 describe("the discount code in the cart", () => {
+  it("stands under the total and above the note (owner, 2026-12-28)", () => {
+    const markup = summary();
+    const places = [
+      "Tax included.",
+      "Add a discount code",
+      "You can also enter a code on the payment page",
+      "Add a note to your order",
+      "Secure Checkout",
+    ].map((text) => markup.indexOf(text));
+    expect(places.every((place) => place >= 0)).toBe(true);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
   it("starts as one line, with the note that Stripe's page takes a code too", () => {
     const markup = summary();
     expect(buttons(markup)).toContain("Add a discount code");

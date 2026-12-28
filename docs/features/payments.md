@@ -19,7 +19,7 @@ An order is paid on Stripe's hosted payment page, with one of the ways of paying
 ### From the cart to the payment page
 
 ```
-"Continue to payment"  →  POST /v1/store/checkout/sessions  (a guest: POST /v1/store/guest/checkout/sessions)
+"Secure Checkout"  →  POST /v1/store/checkout/sessions  (a guest: POST /v1/store/guest/checkout/sessions)
                        →  { checkout: { checkoutId, token, url, status } }
                        →  the browser leaves the shop for checkout.url
                        →  Stripe's page: the addresses, the terms, the ways of paying switched on at Stripe
@@ -142,7 +142,7 @@ The only things of Stripe the shop handles are addresses the API hands it: the p
 
 | When | Call | Answer used for |
 | --- | --- | --- |
-| "Continue to payment" or "Continue as guest" in the cart | `POST /v1/store/checkout/sessions`, `POST /v1/store/guest/checkout/sessions` | `checkout.url` |
+| "Secure Checkout" or "Continue as guest" in the cart | `POST /v1/store/checkout/sessions`, `POST /v1/store/guest/checkout/sessions` | `checkout.url` |
 | The page after the payment | `GET /v1/store/checkout/sessions/{checkoutId}?token=…` | `status`, `order`, `failure`, `url` ([checkout](checkout.md#the-page-after-the-payment)) |
 | The order page opens after a return, or the order waits | `GET /v1/store/orders/{orderNumber}/payment` | `status`, `payment`, `documents` |
 | The same for a guest | `GET /v1/store/guest/orders/{orderNumber}` with the token | The order, its payment and its documents in one answer; reads that start together share one request (`src/features/orders/order-access.ts`) |
