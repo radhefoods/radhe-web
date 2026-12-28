@@ -46,7 +46,7 @@ function LegalVersionList({
               href={{ pathname: LEGAL_HREF[type], query: { version } }}
               className={textLink}
             >
-              {t("item", { name: t(`names.${type}`), version })}
+              {t(`names.${type}`)}
             </Link>
           </li>
         ))}
@@ -58,8 +58,10 @@ function LegalVersionList({
 /**
  * The legal texts an order was placed under (doc 9.2, `acceptedTerms`):
  * the two the customer accepted at the checkout, and the other pages in
- * the versions that were in force at that moment. Each links to its legal
- * page with `?version=N`, which shows the text as it was on that day. An
+ * the versions that were in force at that moment. Each is named by its
+ * title alone (owner, 2026-12-28: no version numbers on the page) and
+ * links to its legal page with `?version=N`, which shows the text as it
+ * was on that day. An
  * order of before 2026-12-26 has no second list; a type this shop has no
  * page for is left out.
  */

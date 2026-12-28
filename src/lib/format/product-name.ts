@@ -57,3 +57,45 @@ export function brandOf(brand: string | null | undefined): string | null {
   const trimmed = (brand ?? "").trim();
   return NO_BRAND.has(trimmed.toLowerCase()) ? null : trimmed;
 }
+
+/** A text as it is compared: without regard to case and spacing. */
+const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The description of a product picture (`alt`; owner, 2026-12-28), made
+ * from what the shop knows of the product: its name as the shop writes it
+ * with the pack size, and the brand before it where the name does not
+ * carry it already ("Akash Basmati Rice (1kg)", "TRS Chana Dal (500g)").
+ * The name and the size are the API's in the language of the page, so the
+ * description is too. It says what is on the picture once, and is no list
+ * of search words.
+ */
+export function productImageAlt(product: {
+  name: string;
+  packSize: PackSize;
+  brand?: string | null;
+}): string {
+  const title = productTitle(product.name, product.packSize);
+  const brand = brandOf(product.brand);
+  return brand && !plain(title).includes(plain(brand))
+    ? `${brand} ${title}`
+    : title;
+}
+
+/**
+ * The description the admin wrote for one picture of a product, or `null`
+ * when the API sent its stand-in: without words of the admin it answers
+ * the name of the product, alone or with the pack size in brackets.
+ */
+export function ownImageAlt(
+  alt: string | null | undefined,
+  product: { name: string; packSize: PackSize },
+): string | null {
+  const own = (alt ?? "").replace(/\s+/g, " ").trim();
+  if (!own) return null;
+  const given = plain(own);
+  return given === plain(product.name) ||
+    given === plain(`${product.name} (${product.packSize.label})`)
+    ? null
+    : own;
+}

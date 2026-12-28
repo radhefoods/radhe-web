@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink } from "lucide-react";
+import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -425,24 +425,13 @@ export function PaymentPanel({
           })}
         </p>
       )}
-      {(payment.invoice || payment.receiptUrl) && (
+      {/* Radhe's own invoice alone: the receipt of Stripe
+          (`payment.receiptUrl`) is not linked (owner, 2026-12-28). */}
+      {payment.invoice && (
         <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {payment.invoice && (
-            <a href="#order-documents" className={link}>
-              {t("invoice", { number: payment.invoice.number })}
-            </a>
-          )}
-          {payment.receiptUrl && (
-            <a
-              href={payment.receiptUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={link}
-            >
-              {t("receipt")}
-              <ExternalLink aria-hidden="true" className="size-4" />
-            </a>
-          )}
+          <a href="#order-documents" className={link}>
+            {t("invoice", { number: payment.invoice.number })}
+          </a>
         </p>
       )}
     </Block>

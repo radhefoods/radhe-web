@@ -57,6 +57,7 @@ import {
   brandOf,
   formatPackSize,
   formatProductName,
+  productImageAlt,
 } from "@/lib/format/product-name";
 
 /** How long typing is left alone before the API is asked (doc 28.1). */
@@ -1001,10 +1002,14 @@ export function SearchForm({
           cn(rowLook(index), "min-h-[4.375rem] py-[0.4375rem] pl-2"),
         )}
       >
-        <span className="block size-14 shrink-0 overflow-hidden rounded-sm bg-white p-0.5 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.07)]">
+        {/* Not read aloud: the name of the product follows in the row. */}
+        <span
+          aria-hidden="true"
+          className="block size-14 shrink-0 overflow-hidden rounded-sm bg-white p-0.5 shadow-[inset_0_0_0_1px_rgb(23_33_27/0.07)]"
+        >
           <ProductImage
             image={product.image}
-            alt=""
+            alt={productImageAlt(product)}
             sizes="56px"
             fallbackLabel=""
           />

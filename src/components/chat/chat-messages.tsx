@@ -12,7 +12,11 @@ import { locales, type Locale } from "@/i18n/routing";
 import type { ChatProduct, ChatReply, ChatSupport } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDiscount, formatMoney } from "@/lib/format/money";
-import { formatProductName, productTitle } from "@/lib/format/product-name";
+import {
+  formatProductName,
+  productImageAlt,
+  productTitle,
+} from "@/lib/format/product-name";
 import { isPlainLink, shopLink } from "@/lib/navigation/shop-link";
 
 // What stands in the chat window of the AI assistant (doc 36): the
@@ -109,13 +113,16 @@ export function ChatProductCard({
         className="group/card ease-glass flex h-full flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgb(23_33_27/0.07)] transition-shadow duration-200 hover:shadow-[0_0_0_1px_rgb(23_33_27/0.14),0_6px_14px_-8px_rgb(23_33_27/0.3)]"
       >
         <span className="relative block aspect-square overflow-hidden rounded-xl bg-white">
-          <ProductImage
-            image={product.image}
-            alt=""
-            sizes="144px"
-            fallbackLabel=""
-            className={cn(!product.canOrder && "opacity-60")}
-          />
+          {/* Not read aloud: the name of the product stands under it. */}
+          <span aria-hidden="true" className="block size-full">
+            <ProductImage
+              image={product.image}
+              alt={productImageAlt(product)}
+              sizes="144px"
+              fallbackLabel=""
+              className={cn(!product.canOrder && "opacity-60")}
+            />
+          </span>
           {!product.canOrder && (
             <span className="bg-ink/80 absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold text-white">
               {t("soldOut")}

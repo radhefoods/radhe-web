@@ -142,6 +142,7 @@
     "gallery": {
       "label": "Bilder",
       "picture": "Bild {index} von {count}",
+      "alt": "{name}, Bild {index} von {count}",
       "previous": "Vorheriges Bild",
       "next": "Nächstes Bild",
       "zoom": "Vergrößern"
@@ -278,6 +279,7 @@
     "carousel": {
       "label": "Angebote und Neuigkeiten",
       "slide": "Folie {index} von {count}",
+      "picture": "Radhe-Banner {index} von {count}",
       "goTo": "Zu Folie {index} von {count}",
       "pause": "Pause",
       "play": "Abspielen"
@@ -711,9 +713,9 @@
     "continueShopping": "Zurück zum Shop"
   },
   "legal": {
-    "version": "Version {version}, veröffentlicht am {date}",
-    "oldVersion": "Version {version}, gültig vom {from} bis {to}. Dies ist nicht die aktuelle Fassung.",
-    "oldVersionOpen": "Version {version}, gültig ab {from}. Dies ist nicht die aktuelle Fassung.",
+    "published": "Veröffentlicht am {date}",
+    "oldVersion": "Gültig vom {from} bis {to}. Dies ist nicht die aktuelle Fassung.",
+    "oldVersionOpen": "Gültig ab {from}. Dies ist nicht die aktuelle Fassung.",
     "toCurrent": "Aktuelle Fassung lesen",
     "notPublished": "Dieser Text ist noch nicht veröffentlicht.",
     "table": "Tabelle",
@@ -909,10 +911,9 @@
       "title": "Rechtstexte dieser Bestellung",
       "accepted": "Beim Bestellen akzeptiert",
       "applicable": "Am Tag der Bestellung gültig",
-      "item": "{name} (Version {version})",
       "names": {
         "terms": "AGB",
-        "privacy": "Datenschutz",
+        "privacy": "Datenschutzerklärung",
         "withdrawal": "Widerrufsbelehrung",
         "shipping": "Versandinformationen",
         "refund": "Rückerstattung",
@@ -991,7 +992,6 @@
       "google_pay": "Google Pay",
       "link": "Link"
     },
-    "receipt": "Beleg",
     "invoice": "Rechnung {number}",
     "refunded": "Erstattet: {amount}",
     "credited": "Gutgeschrieben: {amount}"

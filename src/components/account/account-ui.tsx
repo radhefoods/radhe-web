@@ -117,22 +117,26 @@ const tile =
 
 /**
  * The picture of a product, small: it stands on white, as every product
- * picture of the shop does. Without a picture, a parcel.
+ * picture of the shop does. Without a picture, a parcel. It always stands
+ * beside the name of its product, so it is not read aloud; `alt` says
+ * what it shows all the same (`productImageAlt`).
  */
 export function Thumb({
   src,
+  alt = "",
   className,
 }: {
   src: string | null | undefined;
+  alt?: string;
   className?: string;
 }) {
   return (
-    <span className={cn(tile, className)}>
+    <span aria-hidden="true" className={cn(tile, className)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt=""
+          alt={alt}
           width={88}
           height={88}
           loading="lazy"

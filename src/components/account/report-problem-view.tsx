@@ -40,6 +40,7 @@ import { formatMoney } from "@/lib/format/money";
 import {
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 import { AccountHeading, BackLink } from "./account-heading";
@@ -296,7 +297,7 @@ export function ReportProblemView({ orderNumber }: { orderNumber: string }) {
                           setQuantity(item, event.target.checked ? 1 : 0)
                         }
                       />
-                      <Thumb src={item.imageUrl} />
+                      <Thumb src={item.imageUrl} alt={productImageAlt(item)} />
                       <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                         <span className="font-bold">
                           {formatProductName(item.name)}

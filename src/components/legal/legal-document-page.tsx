@@ -142,8 +142,9 @@ export async function LegalDocumentPage({
             {own ? own.title : document.title}
           </h1>
           <p className="text-ink-muted text-sm">
-            {t("version", {
-              version: document.version,
+            {/* The day alone: the number of a version is not shown
+                anywhere in the shop (owner, 2026-12-28). */}
+            {t("published", {
               date: formatDate(document.publishedAt, locale),
             })}
           </p>
@@ -153,12 +154,10 @@ export async function LegalDocumentPage({
             <p>
               {document.validFrom && document.validUntil
                 ? t("oldVersion", {
-                    version: document.version,
                     from: formatDate(document.validFrom, locale),
                     to: formatDate(document.validUntil, locale),
                   })
                 : t("oldVersionOpen", {
-                    version: document.version,
                     from: formatDate(
                       document.validFrom ?? document.publishedAt,
                       locale,

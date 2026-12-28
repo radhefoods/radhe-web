@@ -7,6 +7,7 @@ import {
   brandOf,
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 import { AddToCart } from "./add-to-cart";
@@ -111,7 +112,7 @@ export function ProductCard({
         >
           <ProductImage
             image={product.image}
-            alt=""
+            alt={productImageAlt(product)}
             sizes={imageSizes}
             priority={priority}
             fallbackLabel={t("noPicture")}

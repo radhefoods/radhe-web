@@ -53,6 +53,8 @@ import { productPageTitle, titleOnce } from "@/lib/seo/title";
 import {
   brandOf,
   formatProductName,
+  ownImageAlt,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 
@@ -129,7 +131,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             url: image.url,
             width: image.width,
             height: image.height,
-            alt: picture?.alt,
+            alt: ownImageAlt(picture?.alt, product) ?? productImageAlt(product),
           },
         ],
       }),

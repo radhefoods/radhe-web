@@ -242,6 +242,11 @@ export function PackSizeGallery({
   return (
     <ProductGallery
       sizeId={variant.id}
+      product={{
+        name: product.name,
+        packSize: variant.packSize,
+        brand: product.brand,
+      }}
       images={pictures}
       fallbackLabel={fallbackLabel}
       className={className}

@@ -34,6 +34,7 @@ export function BrandCard({
     >
       <PictureTile
         picture={brand.image}
+        alt={brand.name}
         packshot
         sizes={sizes}
         eager={eager}

@@ -4,6 +4,8 @@ import {
   brandOf,
   formatPackSize,
   formatProductName,
+  ownImageAlt,
+  productImageAlt,
   productTitle,
 } from "./product-name";
 
@@ -85,5 +87,81 @@ describe("brandOf", () => {
     }
     expect(brandOf(null)).toBeNull();
     expect(brandOf(undefined)).toBeNull();
+  });
+});
+
+describe("productImageAlt", () => {
+  it("names the product as the shop writes it, with its size", () => {
+    expect(
+      productImageAlt({
+        name: "Akash Basmati Rice",
+        packSize: size(1, "kg", "1 kg"),
+        brand: "Akash",
+      }),
+    ).toBe("Akash Basmati Rice (1kg)");
+    expect(
+      productImageAlt({
+        name: "Guava (Jamfal)",
+        packSize: size(500, "g", "500 g"),
+      }),
+    ).toBe("Guava / Jamfal (500g)");
+  });
+
+  it("puts the brand first where the name does not carry it", () => {
+    expect(
+      productImageAlt({
+        name: "Chana Dal",
+        packSize: size(500, "g", "500 g"),
+        brand: "TRS",
+      }),
+    ).toBe("TRS Chana Dal (500g)");
+  });
+
+  it("never says a brand twice, and never a placeholder", () => {
+    expect(
+      productImageAlt({
+        name: "india gate Brown Basmati Rice",
+        packSize: size(1, "kg", "1 kg"),
+        brand: "India Gate",
+      }),
+    ).toBe("india gate Brown Basmati Rice (1kg)");
+    expect(
+      productImageAlt({
+        name: "Mango (Keri)",
+        packSize: size(1, "pcs", "1 pcs"),
+        brand: "N/A",
+      }),
+    ).toBe("Mango / Keri (1 pcs)");
+  });
+
+  it("is in the language of the name it is given", () => {
+    expect(
+      productImageAlt({
+        name: "Akash Basmati-Reis",
+        packSize: size(0.5, "kg", "0,5 kg"),
+        brand: "Akash",
+      }),
+    ).toBe("Akash Basmati-Reis (0,5kg)");
+  });
+});
+
+describe("ownImageAlt", () => {
+  const product = {
+    name: "Akash Basmati Rice",
+    packSize: size(1, "kg", "1 kg"),
+  };
+
+  it("keeps the words the admin wrote for a picture", () => {
+    expect(
+      ownImageAlt("  Back of the pack with the  cooking steps ", product),
+    ).toBe("Back of the pack with the cooking steps");
+  });
+
+  it("reads the stand-in of the API as no words of the admin", () => {
+    expect(ownImageAlt("Akash Basmati Rice (1 kg)", product)).toBeNull();
+    expect(ownImageAlt("akash basmati rice", product)).toBeNull();
+    expect(ownImageAlt("", product)).toBeNull();
+    expect(ownImageAlt(null, product)).toBeNull();
+    expect(ownImageAlt(undefined, product)).toBeNull();
   });
 });

@@ -42,8 +42,8 @@ Three old addresses redirect permanently (`next.config.ts`): `/legal/preorder-te
 `LegalDocumentPage` in `src/components/legal/legal-document-page.tsx`, one glass panel as wide as the content of every other page (`container-page`, at most 84 rem; see "The width of a legal page" below):
 
 1. The title (the `h1`): the title the admin gave the text. A text that begins with a title of its own (`# Terms and Conditions`) brings it: that line is the `h1` and is taken out of the text, so the page has one first-level heading (`ownTitle` in `src/lib/legal/pages.ts`; accessibility audit of 2026-12-26: the terms and the privacy policy had two).
-2. The line "Version 2, published on 11 November 2026".
-3. For an earlier version only (`?version=N`, `isCurrent: false`), a notice: "Version 2, valid from 11 November 2026 to 3 December 2026. This is not the current version." and the link "Read the current version". Without a `validUntil`: "Version 2, valid from … . This is not the current version."
+2. The line "Published on 11 November 2026". The number of the version is not shown, here or anywhere else in the shop (owner, 2026-12-28); the page still reads it from the address (`?version=N`).
+3. For an earlier version only (`?version=N`, `isCurrent: false`), a notice: "Valid from 11 November 2026 to 3 December 2026. This is not the current version." and the link "Read the current version". Without a `validUntil`: "Valid from … . This is not the current version."
 4. The text.
 
 **Earlier versions.** `/en/legal/terms?version=2` shows the terms as they were in version 2: the page passes the number to `GET /v1/store/legal/{type}?version=N` (`legalVersionOf` takes whole numbers from 1 only; anything else shows the current text). The page of an order links there for every text of the order ([orders](orders.md#the-legal-texts-of-an-order)). Such a page says `noindex` (`follow` stays), and its canonical address is the page without the query. A number that was never published answers 404, also on a page with a file of the shop: the file stands in for the current text only.

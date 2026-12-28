@@ -25,6 +25,7 @@ import {
   brandOf,
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 import { AccountHeading } from "./account-heading";
@@ -130,7 +131,7 @@ function WaitedFor({
       >
         <ProductImage
           image={product.image}
-          alt=""
+          alt={productImageAlt(product)}
           // A column is some 10 to 16 rem wide, whatever the screen.
           sizes="(min-width: 640px) 256px, 46vw"
           priority={priority}

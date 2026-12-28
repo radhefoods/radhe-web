@@ -96,7 +96,7 @@ Every page here needs a signed-in customer. `AccountShell` in `src/components/ac
 | `src/app/sitemap.ts` | `/sitemap.xml` | Every indexable address in both languages, written at each request | [SEO](seo.md) |
 | `src/app/robots.ts` | `/robots.txt` | Allows everything but the addresses that carry a token | [SEO](seo.md) |
 | `src/app/manifest.ts` | `/manifest.webmanifest` | Name, colours and icons for a phone's home screen | [SEO](seo.md) |
-| `src/app/favicon.ico`, `src/app/icon.svg`, `src/app/icon.png`, `src/app/apple-icon.png` | Linked from every page by Next.js | The icons | [Icons and images](../design-system/icons-and-images.md) |
+| `src/app/favicon.ico`, `src/app/icon.png`, `src/app/apple-icon.png` | Linked from every page by Next.js | The icons | [Icons and images](../design-system/icons-and-images.md) |
 | `src/app/[locale]/(shop)/not-found.tsx` | – | The localised "not found" page of the shop frame | [Error pages](../features/error-pages.md) |
 | `src/app/[locale]/(shop)/error.tsx`, `src/app/[locale]/(plain)/error.tsx` | – | The error page of each frame (`PageError`) | [Error pages](../features/error-pages.md) |
 | `src/app/global-error.tsx` | – | The last resort when the frame itself fails, in both languages | [Error pages](../features/error-pages.md) |

@@ -20,7 +20,7 @@ A solid white card with soft corners. Its parts from top to bottom:
 
 | # | Part | Content | Shown when |
 | --- | --- | --- | --- |
-| 1 | Picture tile | The main picture of the pack size on white, square; a link to the product page of that size | Always; without a picture the Radhe mark with "coming soon" |
+| 1 | Picture tile | The main picture of the pack size on white, square; a link to the product page of that size. The picture is described by the product (`productImageAlt`: "Akash Basmati Rice (1kg)"; [picture descriptions](../design-system/icons-and-images.md#picture-descriptions)) and the tile is not read aloud, since the name follows | Always; without a picture the Radhe mark with "coming soon" |
 | 2 | Badges, top left of the tile | The deal badge of a reduced price: a deep red pill with a flame, "Deal" (German: "Angebot") and the discount ("−20%"), crossed by a band of light every few seconds; "Only N left" in wheat, one under the other, and both under the Bestseller tag where the card carries one (row 4a) | See the rules |
 | 3 | Heart, top right of the tile | Saves the product to the wishlist | Always |
 | 4 | Pill, bottom right of the tile | "Sold out" or "Currently not available" with an icon | The size cannot be ordered |

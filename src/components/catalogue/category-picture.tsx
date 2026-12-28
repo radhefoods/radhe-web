@@ -18,11 +18,17 @@ type Picture = Pick<ApiImage, "sizes">;
  * The tile takes its size, its proportions and its corners from
  * `className`; what is laid over the picture (an arrow) comes as children.
  *
+ * The picture says what it shows (`alt`; owner, 2026-12-28), and the tile
+ * is not read aloud: the card names the group right under it, and a
+ * screen reader would say the name twice.
+ *
+ * @param alt what the picture stands for: the category, the brand
  * @param sizes how wide the tile is shown, as for `<img sizes>`
  * @param eager the picture loads at once: it is among the first of the page
  */
 export function PictureTile({
   picture,
+  alt,
   packshot = false,
   sizes,
   eager = false,
@@ -31,6 +37,7 @@ export function PictureTile({
   children,
 }: {
   picture: Picture | null;
+  alt: string;
   packshot?: boolean;
   sizes: string;
   eager?: boolean;
@@ -40,6 +47,7 @@ export function PictureTile({
 }) {
   return (
     <span
+      aria-hidden="true"
       className={cn(
         "relative block overflow-hidden",
         // A product picture is a packshot on white; a picture of its own
@@ -57,7 +65,7 @@ export function PictureTile({
           sizes={sizes}
           width={picture.sizes.medium.width}
           height={picture.sizes.medium.height}
-          alt=""
+          alt={alt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           className={cn(
@@ -122,6 +130,9 @@ export function CategoryPicture({
   return (
     <PictureTile
       picture={image ?? standIn}
+      // The admin's words for the picture of the category; else, and for
+      // the product that stands in, the name of the category.
+      alt={image?.alt?.trim() || category.name}
       packshot={!image}
       sizes={sizes}
       eager={eager}

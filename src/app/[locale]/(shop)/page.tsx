@@ -187,6 +187,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   count: banners.length,
                 }),
               ),
+              pictures: banners.map((_, index) =>
+                t("carousel.picture", {
+                  index: index + 1,
+                  count: banners.length,
+                }),
+              ),
               goTo: banners.map((_, index) =>
                 t("carousel.goTo", {
                   index: index + 1,

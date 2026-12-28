@@ -415,7 +415,9 @@ test.describe("help and legal pages", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Shipping information" }),
     ).toBeVisible();
-    await expect(page.getByText(/^Version 2, published on/)).toBeVisible();
+    // The day alone: no number of a version is shown (owner, 2026-12-28).
+    await expect(page.getByText(/^Published on \d/)).toBeVisible();
+    await expect(page.getByText(/Version \d/)).toHaveCount(0);
     await expect(page.locator('main [lang="de"]')).toContainText(
       "Wir liefern innerhalb Deutschlands.",
     );
@@ -1452,7 +1454,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     const main = page.getByRole("main");
     await expect(
       main.getByText(
-        /^Version 2, valid from .+ to .+\. This is not the current version\.$/,
+        /^Valid from .+ to .+\. This is not the current version\.$/,
       ),
     ).toBeVisible();
     await expect(

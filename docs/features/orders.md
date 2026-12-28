@@ -56,7 +56,7 @@ While the order loads, three grey blocks stand in its place. When the API has no
 
 | Line | Content |
 | --- | --- |
-| "Accepted at the checkout" | `acceptedTerms.documents`: the texts the customer accepted, each as a link "Terms and Conditions (version 3)" |
+| "Accepted at the checkout" | `acceptedTerms.documents`: the texts the customer accepted, each as a link named by its title alone ("Terms and Conditions", "Privacy Policy"). No number of a version is shown (owner, 2026-12-28: "Display only the document names") |
 | "In force on the day of the order" | `acceptedTerms.applicable`: the versions of the other legal pages at that moment (the right of withdrawal, shipping, refunds and the rest). Empty on an order of before 2026-12-26 and absent from an older API: the line is left out then |
 
 Each link leads to the legal page with `?version=N`, the text as it was on the day of the purchase; the page says so when that is no longer the current version ([legal pages](legal-pages.md#a-text-published-in-the-admin-panel)). The names are the shop's short ones (`orders.legalTexts.names`).
@@ -110,7 +110,7 @@ Delivered        open                           "Estimated delivery: …"
 
 While the status is `pending_payment` the "Payment" panel shows "Amount" with the sum, a sentence that the order waits for its payment, the button "Pay €23.45 now" and under it the ways of paying the API names now ("By credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link, on the secure page of Stripe."; "On the secure page of Stripe." while it names none, see [payments.md](payments.md#the-sentences)). The button opens the order's open payment page, or asks the API for one. Without online payment (`payment.canPayOnline` false) the panel says "Online payment is not available at the moment. Please try again later." A link with `?pay=1` (the payment-failed email) opens the payment page at once. The alerts after the way back from Stripe are in [payments.md](payments.md).
 
-A paid order shows "Paid on …" with what it was paid with: the wallet when the card came from one ("Apple Pay", "Google Pay", "Link"), else "Card", "PayPal" or "Klarna", and a way of paying the shop has no word for as the API wrote it ([payments.md](payments.md#what-an-order-was-paid-with)), "Credited: …" and "Refunded: …" when there are such amounts, "Invoice …" (jumps to the documents) and "Receipt" (Stripe's page, new tab). A cancelled order that cost nothing says "Nothing was charged for this order."
+A paid order shows "Paid on …" with what it was paid with: the wallet when the card came from one ("Apple Pay", "Google Pay", "Link"), else "Card", "PayPal" or "Klarna", and a way of paying the shop has no word for as the API wrote it ([payments.md](payments.md#what-an-order-was-paid-with)), "Credited: …" and "Refunded: …" when there are such amounts, and "Invoice …" (jumps to the documents). The receipt of Stripe is not linked (owner, 2026-12-28): the API still sends `payment.receiptUrl`, the page does not show it, and Radhe's own invoices stay as they are. A cancelled order that cost nothing says "Nothing was charged for this order."
 
 ### Cancelling
 

@@ -9,9 +9,10 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import type { ApiImage } from "@/lib/api/types";
+import type { ApiImage, PackSize } from "@/lib/api/types";
 import { srcSetOf } from "@/lib/catalogue/pictures";
 import { cn } from "@/lib/cn";
+import { ownImageAlt, productImageAlt } from "@/lib/format/product-name";
 import { ProductImage } from "./product-image";
 
 /**
@@ -109,15 +110,23 @@ const arrow =
  * The first picture is the page's main picture and loads at once; the tile
  * carries `data-gallery-tile` for the tests. A size without a picture shows the
  * Radhe mark and no thumbnails, never the picture of another size.
+ *
+ * Every picture says what it shows (`alt`; owner, 2026-12-28): the words
+ * the admin wrote for it, else the product with its size, and from the
+ * second picture on which one of how many it is, so that no two pictures
+ * of a page are described alike.
  */
 export function ProductGallery({
   sizeId,
+  product,
   images,
   fallbackLabel,
   className,
 }: {
   /** The pack size the pictures belong to. */
   sizeId: string;
+  /** What the pictures show: the product with the chosen size. */
+  product: { name: string; packSize: PackSize; brand: string | null };
   /** Its gallery, main picture first; empty when it has no picture. */
   images: ApiImage[];
   /** The caption under the mark when the size has no picture. */
@@ -136,6 +145,12 @@ export function ProductGallery({
   const zoomed = chosen.sizeId === sizeId && chosen.zoomed;
   const count = images.length;
   const shown = images[index] ?? images[0] ?? null;
+  const name = productImageAlt(product);
+  const altOf = (image: ApiImage, position: number) =>
+    ownImageAlt(image.alt, product) ??
+    (position === 0
+      ? name
+      : t("gallery.alt", { name, index: position + 1, count }));
   const show = (position: number) =>
     setChosen({ sizeId, index: (position + count) % count, zoomed: false });
   const zoom = (next: boolean) => setChosen({ sizeId, index, zoomed: next });
@@ -194,6 +209,7 @@ export function ProductGallery({
         <ProductImage
           key={shown?.id ?? "none"}
           image={shown}
+          alt={shown ? altOf(shown, images[index] ? index : 0) : ""}
           sizes={zoomed ? ZOOM_SIZES : GALLERY_SIZES}
           priority={shown !== null && shown === images[0]}
           fallbackLabel={fallbackLabel}
@@ -291,9 +307,10 @@ export function ProductGallery({
                     )}
                   >
                     <span className="block aspect-square">
+                      {/* Not read aloud: the button has its own name. */}
                       <ProductImage
                         image={image}
-                        alt=""
+                        alt={altOf(image, position)}
                         sizes="76px"
                         fallbackLabel=""
                       />

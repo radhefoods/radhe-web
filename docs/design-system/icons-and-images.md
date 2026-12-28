@@ -81,16 +81,24 @@ The sources are in `logo/`, outside what the shop serves:
 
 ## The brand icon
 
-The icon of the shop is a peacock feather, computed by `scripts/make-icons.mjs` (run by hand after a change of the drawing; the results are committed).
+The icon of the shop is the owner's peacock feather, the one of the logo (owner, 2026-12-28: "Implement the newly added favicon file `feather-64.webp`. Replace the existing favicon throughout the webshop."). The owner's files are in `public/brand`: `feather-64.webp`, and the same picture in 128, 256 and 442 px. `scripts/make-icons.mjs` makes every icon from the largest of them (run by hand after a change of the feather; the results are committed), because a file of 64 px drawn larger would lose its sharpness. Until that day the icon was a feather the script computed, and the files included an SVG of it beside `icon.png`; that file is deleted, since a browser prefers an SVG icon to every other.
 
 | File | Size | For |
 | --- | --- | --- |
 | `src/app/favicon.ico` | 16, 32 and 48 px | Browser tabs |
-| `src/app/icon.svg` | The drawing itself | Any size |
-| `src/app/icon.png` | 192 px | Search engines |
+| `src/app/icon.png` | 192 px | Browser tabs on sharp screens, search engines |
 | `src/app/apple-icon.png` | 180 px, on the shop's ground | iOS home screen |
 | `public/brand/icon-192.png`, `public/brand/icon-512.png` | On the shop's ground | The web manifest (`src/app/manifest.ts`) |
 | `public/brand/icon-maskable-512.png` | Smaller in its square | Android's masks |
+
+| Rule | How |
+| --- | --- |
+| The feather is as large as its square allows (owner: "slightly larger within the favicon area, if possible, without cropping or reducing image quality") | The script cuts the empty margin of the picture away and fits the feather into the square whole, in its own proportions. It is taller than wide, so it stands as tall as the square (16 of 16 px; in the owner's 64 px file 61 of 64, in the larger files nine tenths) and cannot grow further without being cut |
+| Nothing is redrawn | The colours and the shape are the picture's; every size is the 442 px file made smaller, never a small file made larger |
+| It shows on a light and on a dark tab | The icons of a tab are transparent. The gold rim and the turquoise eye of the feather stand out on white, on the grey of an unselected tab and on the dark grounds of Chrome and Firefox (looked at on `#ffffff`, `#dee1e6`, `#35363a`, `#202124` and `#1c1b22` at 16, 32 and 48 px), so there is one icon and no second one for a dark theme |
+| The icons for a home screen stand on a ground | iOS paints a transparent icon black: `apple-icon.png` and the manifest's icons carry the canvas, with the feather at 84 % of the square, and at 66 % in the maskable one, inside the circle Android may cut out |
+
+The browsers are not handed the WebP file itself: Next.js makes its `<link>` tags from `.ico`, `.png`, `.jpg` and `.svg` files only, and an iOS home screen and the web manifest need PNG.
 
 The ground is the canvas (`#f1f6f1`), which is also the manifest's `background_color` and `theme_color`. The picture for links shared on social media is `public/brand/radhe-social-1200x630.jpg` (`src/lib/seo/open-graph.ts`); pages with a picture of their own replace it, see [architecture/seo.md](../architecture/seo.md).
 
@@ -129,6 +137,28 @@ The rules of Apple and Google were read on their guideline pages on 2026-12-25; 
 
 `SocialLinks` (`src/components/shell/social-links.tsx`) draws the official marks of Instagram, Facebook, X, Reddit and YouTube as inline SVGs, since `lucide-react` carries no brand marks: one path each on a field of 24 by 24, taken from Simple Icons (version 15), so no file of a network is hosted and no package was added. Unlike the payment marks they are filled with the colour of the text (`fill="currentColor"`): `ink-muted` at rest, leaf green under the pointer, and the system's colour in a forced-colours mode. Each stands in a round button of glass of 42 px. Their sizes even them out to the eye: Instagram 19 px, Facebook and Reddit (discs) 21 px, YouTube (a wide tile that leaves the top and the bottom of its field empty) 21 px, X (which fills its field to the corners) 17 px. The mark is `aria-hidden`; the link carries the name.
 
+## Picture descriptions
+
+Every picture of the shop has an `alt` attribute (owner, 2026-12-28: "Ensure all images throughout the webshop have appropriate alt attributes", "Use empty alt attributes for purely decorative images", "Avoid keyword stuffing and unnecessary repetition"). A picture that means something says once what it shows, in the language of the page; a picture that only decorates has `alt=""`.
+
+| Picture | Its description | Where it comes from |
+| --- | --- | --- |
+| A product (cards, the cart, search entries, the chat, order lines, "Notify me") | The product as the shop names it with its size, the brand first where the name does not carry it: "Akash Basmati Rice (1kg)", "TRS Chana Dal (500g)" | `productImageAlt` in `src/lib/format/product-name.ts`, from the API's `name`, `packSize` and `brand`, which come in the language of the page. Never the API's `displayName` |
+| The pictures of the product page | The words the admin wrote for the picture; else the product as above, and from the second picture on "…, picture 2 of 4" · „…, Bild 2 von 4“, so that no two pictures of a page are described alike | `ownImageAlt` tells the admin's words from the API's stand-in (the name, alone or with the size); `product.gallery.alt` |
+| The picture of a shared link to a product (`og:image:alt`) | The same as the first picture of the page | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
+| A category | The words the admin wrote for the category's picture; else, and for the product that stands in, the name of the category | `CategoryPicture` |
+| A brand | The name of the brand | `BrandCard` |
+| A banner | The words the admin wrote for it; without them "Radhe banner 1 of 3" · „Radhe-Banner 1 von 3“ | `image.alt` of the banner, `home.carousel.picture` |
+| The logo | "Radhe" | `Logo` |
+| A picture of a blog article | The words the admin wrote; without them the API sends the title of the article | `image.alt` of the post |
+| A payment mark | The name of the way of paying, as the API sends it | `PaymentMarks` |
+| A photo of a report | "Photo 1"; a photo not yet sent, the name of its file | `issues.photoAlt` |
+| The Radhe mark that stands in for a missing picture; an order's stack of small pictures | `alt=""` | Decoration: the caption or the text beside it says what there is to say |
+
+**Not read twice.** Where a picture stands beside the name of what it shows (a card, a cart line, a search entry, an order line, a category or brand tile), its tile is `aria-hidden`: the description is in the page for search engines and for a picture that is saved or shared, and a screen reader says the name once, from the text. A thumbnail of the gallery is a button with a name of its own ("Picture 2 of 3"). The large picture of the product page, a banner, the logo and a blog picture are read aloud.
+
+What only the admin can write: the words on a banner, and a product picture that shows something other than the pack (the back of it, a serving). The admin panel has a field for the description of every picture, in English and German.
+
 ## Product pictures
 
 `ProductImage` (`src/components/catalogue/product-image.tsx`) renders a picture of the API. The API delivers three WebP sizes (320, 800 and 1600 px wide) with their dimensions; `srcSetOf` (`src/lib/catalogue/pictures.ts`) builds the `srcset`, the medium size is the `src`, and the addresses are used exactly as given.
@@ -136,7 +166,7 @@ The rules of Apple and Google were read on their guideline pages on 2026-12-25; 
 | Prop | Meaning |
 | --- | --- |
 | `image` | The API's picture, or `null` |
-| `alt` | Overrides the picture's own description; `""` where the name stands beside it |
+| `alt` | What is on the picture; required. For a product `productImageAlt` ([picture descriptions](#picture-descriptions)) |
 | `sizes` | How wide the picture is shown, as for `<img sizes>`; required |
 | `priority` | `true`: `loading="eager"` and `fetchPriority="high"` (the main picture of a page). `"eager"`: at once, but not ahead of another picture that heads the page. Default: lazy |
 | `fallbackLabel` | The caption under the mark when there is no picture; `""` for none (small tiles) |

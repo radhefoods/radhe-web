@@ -47,6 +47,7 @@ import { OrderLegalTexts, OrderWithdrawal } from "./order-withdrawal";
 import {
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 import {
@@ -617,7 +618,7 @@ export function OrderBody({
                   key={item.variantId}
                   className="flex items-center gap-3 py-2"
                 >
-                  <Thumb src={item.imageUrl} />
+                  <Thumb src={item.imageUrl} alt={productImageAlt(item)} />
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <p className="font-bold">{formatProductName(item.name)}</p>
                     <p className="text-ink-muted text-sm tabular-nums">

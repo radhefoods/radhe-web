@@ -78,9 +78,9 @@ Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the pro
 
 | File | Serves |
 | --- | --- |
-| `src/app/favicon.ico` (16, 32, 48 px), `src/app/icon.svg`, `src/app/icon.png` (192 px), `src/app/apple-icon.png` (180 px) | The icon of the tab, of a search result and of an iOS home screen. Next.js writes the `<link>` tags from the files |
+| `src/app/favicon.ico` (16, 32, 48 px), `src/app/icon.png` (192 px), `src/app/apple-icon.png` (180 px) | The icon of the tab, of a search result and of an iOS home screen. Next.js writes the `<link>` tags from the files |
 | `src/app/manifest.ts` | `/manifest.webmanifest`: name, `display: "browser"`, the colours, and three icons of `public/brand` (192, 512 and a maskable 512) |
-| `scripts/make-icons.mjs` | Draws all of them, the peacock feather, from code |
+| `scripts/make-icons.mjs` | Makes all of them from the owner's peacock feather (`public/brand/feather-442.webp`) |
 
 ## Canonical addresses and `hreflang`
 

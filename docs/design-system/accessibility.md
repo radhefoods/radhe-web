@@ -172,7 +172,7 @@ The backend's audit of that day ([reference/backend/accessibility.md](../referen
 
 | Point | State |
 | --- | --- |
-| Text alternatives in the carousel; a slide that is in the page twice | Done: `alt` is the admin's `image.alt`; the two copies of the loop are `aria-hidden` and `inert` (they were already) |
+| Text alternatives in the carousel; a slide that is in the page twice | Done: `alt` is the admin's `image.alt`, and "Radhe banner 1 of 3" without one (since 2026-12-28); the two copies of the loop are `aria-hidden` and `inert` (they were already) |
 | A way to stop the carousel | Done: a "Pause" · "Play" button with a changing name; the slide controls say which slide of how many ([home](../features/home.md#behaviour)). Open: the brief says "Keep the pause on hover"; there is none since the owner had it taken out on 2026-12-25, and none was added |
 | The border of fields at 3 : 1 | Done for inputs, selects and textareas by one token (`field-line`). Checkboxes and radios are the browser's own, tinted by `accent-color`, and keep the browser's edge. **Open:** the search field of the header and the pill of the newsletter field keep their hairlines (designs the owner chose), which are below 3 : 1; the unchosen pills of "What is wrong?" on the problem report and the outlined buttons keep `line-strong` |
 | One `h1` per page | Done for the legal pages and the account (the table of headings above) |

@@ -26,6 +26,7 @@ import {
   brandOf,
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 
@@ -74,7 +75,10 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
 
   return (
     <li className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 py-3.5 sm:col-span-full sm:grid-cols-subgrid sm:gap-x-4">
+      {/* The picture says what it shows, and is not read aloud: the name
+          of the product stands right beside it. */}
       <div
+        aria-hidden="true"
         className={cn(
           "row-span-2 aspect-square self-start overflow-hidden rounded-md bg-white p-1 shadow-[0_0_0_1px_rgb(23_33_27/0.06),0_10px_20px_-14px_rgb(15_92_56/0.5)] sm:row-span-1 sm:self-center",
           issue && "opacity-60",
@@ -82,7 +86,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
       >
         <ProductImage
           image={product?.image ?? null}
-          alt=""
+          alt={product ? productImageAlt(product) : ""}
           sizes="80px"
           fallbackLabel=""
         />

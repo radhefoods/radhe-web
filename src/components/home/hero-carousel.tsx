@@ -44,6 +44,8 @@ export interface CarouselLabels {
   region: string;
   /** "Slide 1 of 3", one per banner. */
   slides: string[];
+  /** "Radhe banner 1 of 3": a picture the admin gave no description. */
+  pictures: string[];
   /** "Go to slide 1 of 3", one per banner. */
   goTo: string[];
   /** The button that stops the slideshow, and the one that starts it again. */
@@ -88,7 +90,7 @@ function Slide({
   first: boolean;
   /** Fetch the picture now, before the slide is on its way into view. */
   ahead: boolean;
-  /** The name of the link when the picture has no words of its own. */
+  /** What the picture is called when the admin gave it no description. */
   label: string;
 }) {
   const { image, linkUrl, isExternal } = banner;
@@ -106,7 +108,9 @@ function Slide({
         sizes={SIZES}
         width={image.width}
         height={image.height}
-        alt={image.alt ?? ""}
+        // The admin's words for the picture; without them it is at least
+        // named, and a linked picture is never a link without a name.
+        alt={image.alt?.trim() || label}
         // A picture that waited for the slide to come into view was not
         // there yet when it did: the slide glided in as empty ground.
         loading={first || ahead ? "eager" : "lazy"}
@@ -119,8 +123,6 @@ function Slide({
   );
   // The outline of a focused link stays inside the rounded box.
   const link = "block focus-visible:outline-offset-[-4px]";
-  // A linked picture without a description would be a link without a name.
-  const name = image.alt ? undefined : label;
   if (!linkUrl) return picture;
   if (isExternal) {
     return (
@@ -129,7 +131,6 @@ function Slide({
         target="_blank"
         rel="noopener noreferrer"
         draggable={false}
-        aria-label={name}
         className={link}
       >
         {picture}
@@ -138,17 +139,12 @@ function Slide({
   }
   const href = shopHref(linkUrl);
   return href ? (
-    <Link href={href} draggable={false} aria-label={name} className={link}>
+    <Link href={href} draggable={false} className={link}>
       {picture}
     </Link>
   ) : (
     // A path the shop does not know by name: the proxy adds the language.
-    <NextLink
-      href={linkUrl}
-      draggable={false}
-      aria-label={name}
-      className={link}
-    >
+    <NextLink href={linkUrl} draggable={false} className={link}>
       {picture}
     </NextLink>
   );
@@ -439,7 +435,7 @@ export function HeroCarousel({
         banner={banner}
         first={!copy && position === 0}
         ahead={loaded && nearShown(position, index, count)}
-        label={labels.slides[position]}
+        label={labels.pictures[position]}
       />
     </div>
   );

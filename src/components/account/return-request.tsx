@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import {
   formatPackSize,
   formatProductName,
+  productImageAlt,
   productTitle,
 } from "@/lib/format/product-name";
 import { AccountHeading, BackLink } from "./account-heading";
@@ -195,7 +196,7 @@ export function ReturnRequestView({ orderNumber }: { orderNumber: string }) {
                   {/* The picture of the product beside its name and size
                       (owner, 2026-11-02), as on the order's page. */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-                    <Thumb src={item.imageUrl} />
+                    <Thumb src={item.imageUrl} alt={productImageAlt(item)} />
                     <div className="min-w-0 flex-1 basis-44 [overflow-wrap:anywhere]">
                       <p className="font-bold">
                         {formatProductName(item.name)}

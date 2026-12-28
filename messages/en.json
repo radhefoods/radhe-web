@@ -142,6 +142,7 @@
     "gallery": {
       "label": "Pictures",
       "picture": "Picture {index} of {count}",
+      "alt": "{name}, picture {index} of {count}",
       "previous": "Previous picture",
       "next": "Next picture",
       "zoom": "Zoom"
@@ -278,6 +279,7 @@
     "carousel": {
       "label": "Offers and news",
       "slide": "Slide {index} of {count}",
+      "picture": "Radhe banner {index} of {count}",
       "goTo": "Go to slide {index} of {count}",
       "pause": "Pause",
       "play": "Play"
@@ -711,9 +713,9 @@
     "continueShopping": "Back to the shop"
   },
   "legal": {
-    "version": "Version {version}, published on {date}",
-    "oldVersion": "Version {version}, valid from {from} to {to}. This is not the current version.",
-    "oldVersionOpen": "Version {version}, valid from {from}. This is not the current version.",
+    "published": "Published on {date}",
+    "oldVersion": "Valid from {from} to {to}. This is not the current version.",
+    "oldVersionOpen": "Valid from {from}. This is not the current version.",
     "toCurrent": "Read the current version",
     "notPublished": "This text is not published yet.",
     "table": "Table",
@@ -909,10 +911,9 @@
       "title": "Legal texts of this order",
       "accepted": "Accepted at the checkout",
       "applicable": "In force on the day of the order",
-      "item": "{name} (version {version})",
       "names": {
         "terms": "Terms and Conditions",
-        "privacy": "Privacy",
+        "privacy": "Privacy Policy",
         "withdrawal": "Right of withdrawal",
         "shipping": "Shipping information",
         "refund": "Refund policy",
@@ -991,7 +992,6 @@
       "google_pay": "Google Pay",
       "link": "Link"
     },
-    "receipt": "Receipt",
     "invoice": "Invoice {number}",
     "refunded": "Refunded: {amount}",
     "credited": "Credited: {amount}"

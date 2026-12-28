@@ -21,6 +21,9 @@ import { cn } from "@/lib/cn";
  * page of the last five minutes, a cart or a search of before may still
  * name it.
  *
+ * @param alt what is on the picture (`productImageAlt`). Every caller
+ *   says it: a picture beside the name of its product is hidden from
+ *   screen readers by the caller, so that the name is not read twice.
  * @param sizes how wide the picture is shown, as for `<img sizes>`
  * @param priority load at once and first: the main picture of a page
  */
@@ -33,7 +36,7 @@ export function ProductImage({
   className,
 }: {
   image: ApiImage | null;
-  alt?: string;
+  alt: string;
   sizes: string;
   priority?: boolean | "eager";
   /** The caption under the mark when there is no picture; "" for none (small tiles). */
@@ -89,7 +92,7 @@ export function ProductImage({
       sizes={sizes}
       width={medium.width}
       height={medium.height}
-      alt={alt ?? image.alt}
+      alt={alt}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority === true ? "high" : undefined}
       decoding="async"
