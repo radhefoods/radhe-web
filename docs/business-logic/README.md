@@ -65,7 +65,7 @@ Every form is checked in the browser first, for the customer's convenience, and 
 | The rows of the totals and the field each one prints | [cart-and-bill.md](cart-and-bill.md#the-rows-of-the-totals) |
 | **Everything the browser works out itself**, with the formulas | [cart-and-bill.md](cart-and-bill.md#what-the-browser-computes) |
 | Line issues and what the shop offers for each | [cart-and-bill.md](cart-and-bill.md#line-issues) |
-| When "Go to checkout" and "Buy now" are allowed | [cart-and-bill.md](cart-and-bill.md#canorder) |
+| When "Secure Checkout" and "Buy now" are allowed | [cart-and-bill.md](cart-and-bill.md#canorder) |
 | A bill that changed while the customer was at the checkout | [cart-and-bill.md](cart-and-bill.md#a-bill-that-is-refused-at-the-checkout) |
 
 ### Delivery

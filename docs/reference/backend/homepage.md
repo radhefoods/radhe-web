@@ -5,12 +5,12 @@ The homepage of the shop as the admin arranges it: any number of sections of pro
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-12-19; the display layout of a section since 2026-12-20 |
+| **Since** | 2026-12-19; the display layout of a section since 2026-12-20; the bestseller tag since 2026-12-27 |
 | **Code** | `src/modules/homepage` |
 | **Collection** | `homepageSections`; the switch is the setting `homepage` |
 | **Permissions** | `catalog.read`, `catalog.manage` |
 | **Admin panel** | Built ([prompt](../integration/prompts/admin-panel-homepage-management.md)); the display layout is to follow ([prompt](../integration/prompts/admin-panel-homepage-layout-and-footer.md)) |
-| **Retail website** | Built ([prompt](../integration/prompts/retail-website-homepage-sections.md)); the display layout is to follow ([prompt](../integration/prompts/retail-website-homepage-layout-and-footer.md)) |
+| **Retail website** | Built ([prompt](../integration/prompts/retail-website-homepage-sections.md)); the display layout is to follow ([prompt](../integration/prompts/retail-website-homepage-layout-and-footer.md)), and so is the bestseller tag ([prompt](../integration/prompts/retail-website-homepage-bestseller-tag.md)) |
 | **Tests** | `test/homepage.e2e-spec.ts`, `src/modules/homepage/homepage-rules.spec.ts` |
 
 ## 1. The model
@@ -38,6 +38,7 @@ So the homepage the shop has today stays until the new one is ready, and switchi
 | `salesPeriodDays` | The days of sales the source `bestsellers` counts, 1 to 365, default 30 |
 | `maxItems` | The most entries the shop shows, 1 to 100, default 8 |
 | `displayLayout` | How the shop lays the entries out: `horizontal_scroll` (default) or `full_grid` (section 1.4) |
+| `bestsellerTag` | `true`: the shop marks the products of the section as bestsellers. Default `false`; only a `products` section can switch it on (section 1.5) |
 | `hideSoldOut` | `true`: products that cannot be ordered at the moment are left out. `false` (default): they are shown as every list of the shop shows them, marked as sold out |
 | `showSeeAll`, `seeAllUrl` | Whether the section offers "See all", and where it leads: a path of the shop (`/categories/rice`) or an `https://` address. Without an address: the list behind the section (section 4.2) |
 | `isActive` | The switch of the section. A new section starts switched off unless the request says otherwise |
@@ -88,6 +89,23 @@ Each section carries `displayLayout`, chosen by the admin for that section alone
 - **A section stored before 2026-12-20 carries no layout and is `horizontal_scroll`**, which is how the shop showed every section until then. Nothing is written to such a section: the value is filled in when it is read.
 - **How it looks is the shop's.** The API stores the choice and answers it; the number of columns, the width of a card and the movement of the row are the website's design.
 - A request with another value answers `400 VALIDATION_FAILED`.
+
+### 1.5 The bestseller tag
+
+`bestsellerTag` is a switch of a section of products: with it the shop marks the products of that section as bestsellers.
+
+| Section | `bestsellerTag` the admin is answered | `bestsellerTag` the shop is answered |
+| --- | --- | --- |
+| `products`, the switch off (default) | `false` | `false` |
+| `products`, the switch on | `true` | `true` |
+| `products` with `source: "bestsellers"` | The switch as it was stored | Always `true`, whatever the switch says |
+| `categories`, `brands` | `false` | `false` |
+
+- **Only a section of products can switch it on.** `bestsellerTag: true` on a `categories` or `brands` section, when it is created or changed, answers `400 HOMEPAGE_SECTION_INVALID` with `details: { type, bestsellerTag: true }`, and nothing of that request is written. `false` is what such a section is and is accepted, so that a form which sends every field of the section is not refused.
+- **Only the tag changes.** The items of the section, their order, `maxItems`, "See all" and every product in the answer are what they are without it. The tag belongs to the section: a product that also stands in another section is marked only where the section says so.
+- **A section stored before 2026-12-27 carries no switch and reads as `false`.** Nothing is written to such a section and nothing is migrated.
+- **How the mark looks is the shop's**: the text, the colour and the place on the card are the website's design.
+- A value that is not a boolean answers `400 VALIDATION_FAILED`.
 
 The examples of the brief map like this: Top Categories → `categories` + `manual`; Bestsellers → `products` + `manual` or `bestsellers`; Deals & Offers → `products` + `manual` or `deals`; See All Categories → `categories` + `all`; New Arrivals → `products` + `manual` or `new_arrivals`; Featured Brands → `brands` + `manual`; Trending, Recommended and any custom section → `manual`. The sources `featured` and `category` rebuild the two product rows of the built-in homepage ("Popular right now" and one row per category).
 
@@ -155,6 +173,7 @@ Products and categories to pick from are read with the calls the panel has: `GET
   "salesPeriodDays": 30,
   "maxItems": 8,
   "displayLayout": "horizontal_scroll",
+  "bestsellerTag": false,
   "hideSoldOut": false,
   "showSeeAll": true,
   "seeAllUrl": null,
@@ -168,7 +187,7 @@ Products and categories to pick from are read with the calls the panel has: `GET
 }
 ```
 
-`items` of a categories section are `{ "categoryId" }`, of a brands section `{ "brand" }`. `status` says whether the shop would show the section right now; it reaches the shop once the homepage is switched on.
+`items` of a categories section are `{ "categoryId" }`, of a brands section `{ "brand" }`. `status` says whether the shop would show the section right now; it reaches the shop once the homepage is switched on. `bestsellerTag` is the switch of the admin as it is stored (section 1.5); what the shop is answered is in the preview.
 
 ### 3.2 `GET /v1/admin/homepage`
 
@@ -214,11 +233,12 @@ Every brand a product names, by name: `{ "items": [ { "name": "Balaji", "product
 | `salesPeriodDays` | integer 1 to 365, default 30 |
 | `maxItems` | integer 1 to 100, default 8 |
 | `displayLayout` | `horizontal_scroll` (default) or `full_grid`; every type takes both |
+| `bestsellerTag` | boolean, default `false`; `true` only with `type: "products"` (section 1.5) |
 | `hideSoldOut`, `showSeeAll`, `isActive` | booleans, default `false` |
 | `seeAllUrl` | a path starting with one `/`, or an `https://` address; no spaces; at most 2000 characters. `http://`, `javascript:` and `//host` are refused |
 | `startsAt`, `endsAt` | ISO 8601 instants; the end must come after the start |
 
-The section starts last in the order. **Success:** `201 { "section": { … } }` (with `entries`, section 3.3). **Errors:** `400 VALIDATION_FAILED`, `400 HOMEPAGE_SECTION_INVALID` (`details: { type, source }` or `{ source, categoryId }`), `400 HOMEPAGE_ITEMS_INVALID` (below), `400 HOMEPAGE_SCHEDULE_INVALID`, `400 HOMEPAGE_SECTION_LIMIT_REACHED` (`details: { maximum: 100 }`).
+The section starts last in the order. **Success:** `201 { "section": { … } }` (with `entries`, section 3.3). **Errors:** `400 VALIDATION_FAILED`, `400 HOMEPAGE_SECTION_INVALID` (`details: { type, source }`, `{ source, categoryId }` or `{ type, bestsellerTag }`), `400 HOMEPAGE_ITEMS_INVALID` (below), `400 HOMEPAGE_SCHEDULE_INVALID`, `400 HOMEPAGE_SECTION_LIMIT_REACHED` (`details: { maximum: 100 }`).
 
 `HOMEPAGE_ITEMS_INVALID` carries the reason in `details`:
 
@@ -272,7 +292,7 @@ A product of any status can be picked: a draft is simply not shown until it is a
 
 ### `PATCH /v1/admin/homepage/sections/{id}`
 
-Any of the fields of the creation but `type` and `items`; the others stay. `null` removes `categoryId`, `seeAllUrl`, `startsAt` or `endsAt`. **Success:** `200 { "section": { … } }`. **Errors:** `400 VALIDATION_FAILED` (also for `type`), `400 HOMEPAGE_SECTION_INVALID`, `400 HOMEPAGE_SCHEDULE_INVALID`, `404 HOMEPAGE_SECTION_NOT_FOUND`.
+Any of the fields of the creation but `type` and `items`; the others stay. `null` removes `categoryId`, `seeAllUrl`, `startsAt` or `endsAt`. **Success:** `200 { "section": { … } }`. **Errors:** `400 VALIDATION_FAILED` (also for `type`), `400 HOMEPAGE_SECTION_INVALID` (also for `bestsellerTag: true` on a section of categories or brands), `400 HOMEPAGE_SCHEDULE_INVALID`, `404 HOMEPAGE_SECTION_NOT_FOUND`.
 
 ### `PUT /v1/admin/homepage/sections/{id}/items`
 
@@ -289,7 +309,7 @@ Any of the fields of the creation but `type` and `items`; the others stay. `null
 ### Panel workflow
 
 1. Page "Homepage" under the catalogue: the switch of the page (`PUT …/status`) with the sentence "Off: the shop shows its built-in homepage", and the sections from `GET /v1/admin/homepage` as a list that is dragged into order (`PUT …/sections/order` with all ids after a drop). Per row: title, type and source, `status` as a badge, the switch `isActive`, edit and delete.
-2. "New section": title in both languages, type, source (only the ones of the type), the fields of the source (`categoryId`, `salesPeriodDays`), `maxItems`, "Display layout" with the two choices "Horizontal Scroll" (`horizontal_scroll`, preselected) and "Full Grid" (`full_grid`), `hideSoldOut`, "See all" with an optional address, the period. The layout is sent with the other fields of the form (`POST …/sections`, `PATCH …/sections/{id}`); the row of the list may show it beside type and source.
+2. "New section": title in both languages, type, source (only the ones of the type), the fields of the source (`categoryId`, `salesPeriodDays`), `maxItems`, "Display layout" with the two choices "Horizontal Scroll" (`horizontal_scroll`, preselected) and "Full Grid" (`full_grid`), for a section of products the switch "Bestseller tag" (`bestsellerTag`; not offered for categories and brands, and shown as always on while the source is `bestsellers`), `hideSoldOut`, "See all" with an optional address, the period. The layout is sent with the other fields of the form (`POST …/sections`, `PATCH …/sections/{id}`); the row of the list may show it beside type and source.
 3. Entries of a manual section: a picker over the existing lists (products with their pack sizes, categories, brands), the picked entries as a list that is dragged into order, each with `issue` as a note and removed with one click. Every change sends the whole list with `PUT …/items`.
 4. Preview: `GET …/preview?locale=…` rendered as the shop would, sections that are not live marked with their `status`.
 
@@ -317,6 +337,7 @@ No authentication. `?locale=en|de`, else `Accept-Language`. `Cache-Control: publ
       "source": "manual",
       "title": "Top Categories",
       "displayLayout": "full_grid",
+      "bestsellerTag": false,
       "seeAll": { "linkUrl": null, "isExternal": false, "target": "categories" },
       "category": null,
       "items": [ { "…": "a category as GET /v1/store/categories answers it, without children" } ]
@@ -327,6 +348,7 @@ No authentication. `?locale=en|de`, else `Accept-Language`. `Cache-Control: publ
       "source": "category",
       "title": "Rice",
       "displayLayout": "horizontal_scroll",
+      "bestsellerTag": true,
       "seeAll": { "linkUrl": null, "isExternal": false, "target": "category" },
       "category": { "id": "66a1…", "slug": "rice", "name": "Rice" },
       "items": [ { "…": "a product as GET /v1/store/products answers it" } ]
@@ -337,6 +359,7 @@ No authentication. `?locale=en|de`, else `Accept-Language`. `Cache-Control: publ
       "source": "manual",
       "title": "Featured Brands",
       "displayLayout": "horizontal_scroll",
+      "bestsellerTag": false,
       "seeAll": null,
       "category": null,
       "items": [
@@ -358,6 +381,7 @@ No authentication. `?locale=en|de`, else `Accept-Language`. `Cache-Control: publ
 | `type`, `source` | As in section 1; `source` is for the shop's choice of a layout, the items are ready |
 | `title` | In the language of the answer |
 | `displayLayout` | `horizontal_scroll`: one row that moves sideways, with arrows. `full_grid`: every item at once in rows, without arrows (section 1.4). Always present |
+| `bestsellerTag` | `true`: mark the products of this section as bestsellers. `true` when the admin switched it on and always for `source: "bestsellers"`; `false` for every other section, also for categories and brands (section 1.5). Always present |
 | `seeAll` | `null`: no "See all". Otherwise where it leads (section 4.2) |
 | `category` | The category of a `category` section, `{ id, slug, name }`; else `null` |
 | `items` | In the order to show them, never more than `maxItems`. Products exactly as an entry of `GET /v1/store/products` (with `variantId`, `pricing`, `ordering`, `image`, `variants`); categories as an entry of `GET /v1/store/categories` without `children`; brands as `{ name, productCount, image }` |
@@ -389,9 +413,10 @@ A brand leads to the product list filtered by it: `brand=<name>`.
 2. `enabled` false or no section: render the built-in homepage as today, unchanged.
 3. Otherwise render, between the hero (the banners, unchanged) and the reviews (unchanged), one region per section in the order given: the `title` as the heading, "See all" when `seeAll` is not `null`, and the `items` in their order. Render every item of the answer: the limit and the order are applied already. Do not sort, filter, cut or fill up.
 4. By `displayLayout`: `horizontal_scroll` as the row the shop has, `full_grid` as a grid of all items (section 1.4). A value the shop does not know is laid out as `horizontal_scroll`.
-5. By `type`: `products` with the product card of the lists (the card of `variantId`: an item is the same object as in `GET /v1/store/products`); `categories` with the category card; `brands` with a tile of `image` (or the placeholder) and `name`, linked to the product list filtered by the brand.
-6. The built-in rows are not rendered beside the sections: once the page is switched on, the sections are the page.
-7. Nothing of a section is asked for again in the browser: a section has no further pages.
+5. By `bestsellerTag`: `true` marks every product card of that section as a bestseller; `false`, or a field that is missing, marks none. The shop does not decide it from `source` or from the title.
+6. By `type`: `products` with the product card of the lists (the card of `variantId`: an item is the same object as in `GET /v1/store/products`); `categories` with the category card; `brands` with a tile of `image` (or the placeholder) and `name`, linked to the product list filtered by the brand.
+7. The built-in rows are not rendered beside the sections: once the page is switched on, the sections are the page.
+8. Nothing of a section is asked for again in the browser: a section has no further pages.
 
 ## 5. Kept answers
 
@@ -420,7 +445,7 @@ The retail website keeps the answers of the catalogue for five minutes under its
 4. Switch the homepage on. The website shows the sections from its next read.
 5. To go back: switch the homepage off.
 
-The display layout (2026-12-20) goes live the same way: a section stored before it carries no layout and is answered as `horizontal_scroll`, which is what the shop shows today, so the API can be deployed first and nothing is written to a stored section.
+The display layout (2026-12-20) goes live the same way: a section stored before it carries no layout and is answered as `horizontal_scroll`, which is what the shop shows today, so the API can be deployed first and nothing is written to a stored section. The bestseller tag (2026-12-27) likewise: a stored section reads as `false`, and a `bestsellers` section answers `true` from the day the API is deployed.
 
 No data is migrated and no record of the catalogue is changed. The collection `homepageSections` comes into being with the first section. `npm run db:indexes` creates its one index (the order of the page); a list of at most 100 sections is sorted fast without it, so nothing waits for that command.
 
@@ -438,7 +463,7 @@ No data is migrated and no record of the catalogue is changed. The collection `h
 | --- | --- | --- |
 | `src/modules/homepage/admin-homepage.controller.ts` | Controller | 10 routes under `/v1/admin/homepage`. |
 | `src/modules/homepage/homepage-content.service.ts` | Service | Puts the homepage together. |
-| `src/modules/homepage/homepage-rules.spec.ts` | Unit tests | 9 tests |
+| `src/modules/homepage/homepage-rules.spec.ts` | Unit tests | 12 tests |
 | `src/modules/homepage/homepage-rules.ts` | Rules and helpers | The rules of the homepage sections that need no database. |
 | `src/modules/homepage/homepage-section.schema.ts` | Schema | One entry the admin picked for a section. |
 | `src/modules/homepage/homepage-sections.service.ts` | Service | The sections of the homepage as the admin keeps them, and the switch that shows them in the shop. |

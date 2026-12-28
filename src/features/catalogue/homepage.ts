@@ -10,8 +10,8 @@ import { shopLink, type ShopLink } from "@/lib/navigation/shop-link";
 type Href = ComponentProps<typeof Link>["href"];
 
 // The home page as the admin arranges it (doc 30): which sections the page
-// renders, where "View all" and a brand lead, and which products are the
-// bestsellers. What a section holds, in which order and how much of it, is
+// renders, where "View all" and a brand lead, and whether its cards carry
+// the mark of a bestseller. What a section holds, in which order and how much of it, is
 // the API's: nothing here sorts, filters, cuts or fills up the items.
 
 const TYPES: readonly string[] = ["products", "categories", "brands"];
@@ -112,23 +112,20 @@ export function viewAllLink(
 }
 
 /**
- * The products that carry the "Bestseller" tag (owner, 2026-12-27): those
- * of the live sections whose content the admin set to "Bestsellers"
- * (`source: "bestsellers"`, homepage.md 1.3), which the API fills with
- * what sold most. By product, as the API counts the sales: every pack
- * size of such a product carries the tag. A section picked by hand is not
- * one of them whatever its title says, and while the homepage is switched
- * off or holds no such section, no product carries the tag.
+ * Whether every product card of the section carries the mark of a
+ * bestseller (homepage.md 1.5; owner, 2026-12-28): the API says so with
+ * `bestsellerTag`, and the shop decides nothing. Neither the source of
+ * the section nor its title nor a field of a product makes a mark, and a
+ * section without the field (an API older than 2026-12-27), or with
+ * anything but `true` in it, has none.
+ *
+ * The mark is the section's: the same product in another section, in a
+ * list of the shop or on its own page carries none because of it.
  */
-export function bestsellerIds(homepage: Homepage | null | undefined): string[] {
-  const ids = new Set<string>();
-  for (const section of homepageSections(homepage)) {
-    if (section.type !== "products" || section.source !== "bestsellers") {
-      continue;
-    }
-    for (const product of section.items) ids.add(product.id);
-  }
-  return [...ids];
+export function marksBestsellers(
+  section: Pick<HomepageSection, "bestsellerTag">,
+): boolean {
+  return section.bestsellerTag === true;
 }
 
 /** The product list filtered by a brand, by the name the products carry. */

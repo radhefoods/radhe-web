@@ -37,7 +37,9 @@ const badge =
  * (`DealBadge`: a deep red pill with a flame and the discount, crossed by
  * a band of light; owner, 2026-12-07) and "only N left", in its top right
  * corner the heart of the wishlist (doc 16), in its bottom left corner
- * the tag of a bestseller (`BestsellerTag`; owner, 2026-12-27); under the
+ * the mark of a bestseller (`BestsellerTag`) when the section the card
+ * stands in says so (`bestseller`; owner, 2026-12-28: the API's
+ * `bestsellerTag` of a homepage section, and nothing else); under the
  * tile the brand as a
  * small tracked line (owner, 2026-10-19; nothing when the admin left
  * none), the name with the size (the size in a quieter tone), then the
@@ -66,6 +68,7 @@ export function ProductCard({
   // The page is at most 84 rem wide: beyond it a card stays as it is.
   imageSizes = "(min-width: 1344px) 268px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 46vw",
   priority = false,
+  bestseller = false,
 }: {
   product: ProductSummary;
   headingLevel?: "h2" | "h3";
@@ -76,6 +79,12 @@ export function ProductCard({
    * not ahead of that one.
    */
   priority?: boolean | "eager";
+  /**
+   * The card carries the mark of a bestseller: the section of the admin's
+   * homepage it stands in is marked by the API (`bestsellerTag`). The
+   * mark is the section's, so no list of the shop sets it.
+   */
+  bestseller?: boolean;
 }) {
   const t = useTranslations("product");
   const href = {
@@ -128,14 +137,19 @@ export function ProductCard({
           name={title}
           className="absolute top-2 right-2"
         />
-        {/* The tag of a bestseller, in the corner the others leave free.
-            Not on a size that cannot be ordered: its pill stands there,
-            and the product page says both. A tap on it is a tap on the
-            picture under it. */}
-        {!unorderable && (
+        {/* The mark of a bestseller, in a corner the others leave free:
+            the lower left one, and on a size that cannot be ordered the
+            upper left one, since the pill of that size has the lower edge
+            and such a card shows neither an offer nor "only N left" up
+            there. It covers no other mark, and a tap on it is a tap on
+            the picture under it. Outside the picture's link, which is
+            hidden from screen readers, so its word is read. */}
+        {bestseller && (
           <BestsellerTag
-            productId={product.id}
-            className="pointer-events-none absolute bottom-2 left-2"
+            className={cn(
+              "pointer-events-none absolute left-2",
+              unorderable ? "top-2" : "bottom-2",
+            )}
           />
         )}
         {/* The pill of a size that cannot be ordered, on the greyed

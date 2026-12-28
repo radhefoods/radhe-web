@@ -28,7 +28,7 @@ The page is not for search engines (`robots: noindex, nofollow`). Its regions, i
 | A failed change | Above the list: "Your cart is full. Remove a product to add another." or the text of the API's error |
 | The list | One frosted panel, named "Your cart" for assistive technology, one row per pack size |
 | The summary | A frosted card beside the list from `lg`, under it below. For a bill priced by the box it holds the boxes of the order, under its button |
-| The pill | Below `md`: the total and "Go to checkout", fixed above the tab bar |
+| The pill | Below `md`: the total and "Secure Checkout" · "Sicher zur Kasse", fixed above the tab bar |
 
 Below `lg` the order is list, summary. The page suggests no other products.
 
@@ -56,7 +56,7 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free delivery from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
 | 3 | The totals: Subtotal, Product discount, Discount code, Coins redeemed, Delivery, Total with "Tax included." | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
 | 4 | "Please sort out the marked products first." | While a line has an issue |
-| 5 | "Go to checkout" | A link while the bill can be ordered and is up to date; otherwise switched off |
+| 5 | "Secure Checkout" · "Sicher zur Kasse" (`cart.checkout`; owner, 2026-12-28: "Go to checkout" · "Zur Kasse" until then) | A link while the bill can be ordered and is up to date; otherwise switched off |
 | 6 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
 | 7 | "Continue to checkout: sign in, create an account, or order as a guest." | For a visitor whose bill can be ordered |
 | 8 | "You pay in the next step, by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
@@ -137,7 +137,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 
 - **Layout.** From `lg` two columns: the list, and the summary 380 px wide beside it, which stays in view while the page scrolls. From `sm` the list is one grid of four columns (picture, texts, stepper, bin) and every row a subgrid of it, so the steppers and the bins of all rows stand under each other. On phones the texts take the first row beside the picture; the stepper stands under them and the bin at the right end of that second row.
 - **The total.** "Total" and its amount are bold and exactly as large as the rows above them (16 px; owner, 2026-12-25: the amount stood at 28 px and the word at 18 px until then). One utility, `bill-total` in `src/app/globals.css`, sets every final amount of the shop: this summary, the pill on phones, the summary of the checkout, the bill, the card and the payment of an order, a row of the invoices ([typography](../design-system/README.md#typography)).
-- **The pill on phones.** Below `md` the total and "Go to checkout" float above the tab bar. The pill follows the same rule as the button of the summary.
+- **The pill on phones.** Below `md` the total and "Secure Checkout" float above the tab bar. The pill follows the same rule as the button of the summary.
 - **Keyboard and screen reader.** The stepper is a group named "Quantity of {name}" with the buttons "One less" and "One more"; the number is announced when it changes. A reduced price is read as "Price: …" and "Regular price: …". The summary is a landmark named "Summary".
 - **Motion.** The panels rise as they arrive, one after the other. An amount that changed drops into place (the total, the count beside the title); the bar runs to its length. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
 

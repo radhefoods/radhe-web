@@ -643,7 +643,7 @@ test.describe("heavy packs and many boxes", () => {
     ).toBeVisible();
     const summary = cartSummary(page);
     await expect(
-      summary.getByRole("button", { name: "Go to checkout" }),
+      summary.getByRole("button", { name: "Secure Checkout" }),
     ).toBeDisabled();
     // The bill and the box are those of the line that can be ordered.
     await expect(summary).toContainText(

@@ -11,7 +11,7 @@ The first page of the shop for every visitor: the banners of the admin (or, whil
 | **API** | [Catalogue](../api/endpoints.md#catalogue), [Homepage sections](../api/endpoints.md#homepage-sections), [Banners](../api/endpoints.md#banners), [Settings](../api/endpoints.md#settings-and-legal-texts), [Order reviews](../api/endpoints.md#order-reviews) |
 | **State** | None of its own: the API, read on the server; the further cards of a row are kept in the row's component |
 | **Texts** | `home`, `reviews`, `product`, `site` |
-| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `e2e/homepage-sections.spec.ts`, `src/features/catalogue/home.test.ts`, `src/features/catalogue/carousel-track.test.ts`, `src/features/catalogue/homepage.test.ts`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts`, `mocks/homepage.test.ts` |
+| **Tests** | `e2e/catalogue.spec.ts` ("the shop at a glance"), `e2e/homepage-sections.spec.ts`, `src/features/catalogue/home.test.ts`, `src/features/catalogue/carousel-track.test.ts`, `src/features/catalogue/homepage.test.ts`, `src/components/home/section-cards.test.tsx`, `src/features/catalogue/categories.test.ts`, `src/features/catalogue/delivery-promise.test.ts`, `src/lib/navigation/shop-link.test.ts`, `mocks/homepage.test.ts` |
 | **Backend reference** | [store-api.md](../reference/backend/store-api.md) (sections 7, 17 and 30), [homepage.md](../reference/backend/homepage.md), [banners.md](../reference/backend/banners.md), [product-display-order.md](../reference/backend/product-display-order.md) |
 
 ## What the customer sees
@@ -125,7 +125,16 @@ The id in the address is the section's id of the API: the API gives a section no
 
 #### The Bestseller tag
 
-The products of the live sections whose content the admin set to "Bestsellers" (`source: "bestsellers"`) carry the tag "Bestseller" on their cards and on their product pages ([product card](product-card.md#the-bestseller-tag)). The shop frame reads them from the same answer (`bestsellerIds`).
+Every section of the answer carries `bestsellerTag` (since 2026-12-27; built on 2026-12-28 after the backend's brief `radhe-api/docs/integration/prompts/retail-website-homepage-bestseller-tag.md`). The API decides, the shop draws:
+
+| The section answers | What its cards show |
+| --- | --- |
+| `bestsellerTag: true` (the admin switched the tag on for the section, or the section has `source: "bestsellers"`, which the API always answers with `true`) | Every product card of the section carries the mark "Bestseller" ([product card](product-card.md#the-bestseller-tag)), in a row and in a grid alike |
+| `bestsellerTag: false` | No card of the section carries it |
+| No such field (an API older than 2026-12-27), or anything that is not `true` | As `false` |
+| A section of categories or of brands | Never: the API answers `false` there, and the cards of a category and of a brand have no such mark |
+
+The mark belongs to the section (`marksBestsellers`, handed to the cards by `SectionCards`). The same product in a section without the tag, in the list of all products, in a search, on a category page, in the wishlist or on its own page is not marked because of it. The page of one section (`/selection/[id]`) is that section with all its items, so its cards are marked as on the home page. Nothing is read from the source of the section, from its title or from a field of a product.
 
 ### 2. Popular categories
 
@@ -173,7 +182,7 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 | Whether a section carries "View all" | A row does, a grid does not (`viewAllLink`; owner, 2026-12-27). The admin's switch for "See all" is not asked | The shop, by the layout the admin chose |
 | "View all" with an address of the admin that is no `https://` address (external) or no path of the shop (internal) | The address is passed over, and the link leads where it would without one. The API refuses such addresses already | The shop, as a second guard |
 | A "View all" path of the admin the shop does not know by name, or one with `#` | Used as it is; the proxy adds the language, as for a banner | The shop |
-| Which products carry the Bestseller tag | Those of the live sections with `source: "bestsellers"` (`bestsellerIds`). A section picked by hand is none, whatever its title | The API fills such a section with what sold most; the shop only reads which products it holds |
+| Which cards carry the Bestseller tag | Every product card of a section that answers `bestsellerTag: true`, and no other card (`marksBestsellers`). A missing field is `false`. The source, the title and the products of a section are not asked | The API, by the admin's switch of the section and always for `source: "bestsellers"`; the look of the mark is the shop's |
 | Which products are popular | The featured ones; while none is featured, the first of the catalogue (`popularProducts`) | The API marks, the shop picks the fallback |
 | Which categories get a row, and their order | Parent categories with `productCount > 0`, in the API's order | The API; the filter is `shopCategories` |
 | The cards of a row and their order | `view=variants_by_size`, eight per page | The API ([product-display-order.md](../reference/backend/product-display-order.md)) |
@@ -183,6 +192,8 @@ The heading row with the average as stars and as the text `reviews.summary` ("{a
 **Worked example, a banner link.** `linkUrl: "/categories/rice"` on the German page becomes the link `/de/kategorie/rice`; the category page then moves to its German slug. `"/products/basmati-rice-1kg"` becomes `/de/produkte/basmati-rice-1kg`. `"/some/other/path"` is not known by name and stays as it is.
 
 **Worked example, "View all" of five sections.** A row "Angebote" with `source: "deals"` links to `/de/produkte?onSale=1` on the German page, with `seeAll: null` as well as with the admin's switch on. A row with `seeAll.linkUrl: "/products?brand=MDH"` links to `/de/produkte?brand=MDH`: the path is translated, the query string kept. One with `linkUrl: "https://example.com/recipes", isExternal: true` opens that address in a new tab. A row "Bestsellers" picked by hand (`source: "manual"`, `seeAll: null`, id `6b2f…47d`) links to `/de/auswahl/6b2f…47d`, the page with its twelve products as a grid. The grid "See All Categories" has no link.
+
+**Worked example, the Bestseller tag.** The live homepage of 2026-12-28 answers five sections. "Bestsellers" is picked by hand (`source: "manual"`) and answers `bestsellerTag: true`: all twelve of its cards carry the mark. "Deals & Offers" and "New Arrivals" answer `false`: none of their cards carries it, also not the card of a product that stands in "Bestsellers" too. The two sections of categories answer `false` and show category cards. The product page of a product of "Bestsellers" shows no mark.
 
 **Worked example, one card per press.** At 1280 px a row shows five cards of 230.4 px, 16 px apart, so card `n` begins 246.4 px times `n` from the row's start. The row stands at its start. "Scroll forward" scrolls it to 246.4 px: the second card is now the first in view. Pressed again while the row is still on its way, at 200 px, the row counts from the card it is nearest to (card 1) and goes to card 2, 492.8 px: a press always lands on the edge of a card (`rowTurn`). "Scroll back" at the start does nothing; the button is dimmed there. At 800 px the same row shows three cards of 240 px: a press moves it by 256 px, one card, and two cards stay in view from before.
 
@@ -275,10 +286,9 @@ The fault of 2026-12-26 ("After manually switching banners two or three times, t
 | `src/components/catalogue/brand-card.tsx` | `BrandCard`: one brand as a card in the same look |
 | `src/components/catalogue/category-picture.tsx` | `PictureTile`, the picture tile of both cards, and `CategoryPicture` |
 | `src/features/catalogue/home.ts` | `ROW_SIZE`, the three queries, `nextRowPage`, `moreRowCards`, `popularProducts`, `rowTurn` (where a press on an arrow scrolls a row to) |
-| `src/features/catalogue/homepage.ts` | `homepageSections` (which sections show, or none for the built-in page), `sectionLayout` (row or grid), `viewAllLink` and `sectionHref` (where "View all" leads), `bestsellerIds` (the products with the Bestseller tag), `brandLink` |
-| `src/components/home/section-cards.tsx` | `SectionCards`: the items of a section as cards, for the home page and for the page of one section |
+| `src/features/catalogue/homepage.ts` | `homepageSections` (which sections show, or none for the built-in page), `sectionLayout` (row or grid), `viewAllLink` and `sectionHref` (where "View all" leads), `marksBestsellers` (whether the cards of a section carry the Bestseller tag), `brandLink` |
+| `src/components/home/section-cards.tsx` | `SectionCards`: the items of a section as cards, for the home page and for the page of one section; tells a product card whether its section carries the Bestseller tag |
 | `src/app/[locale]/(shop)/selection/[id]/page.tsx` | The page of one section |
-| `src/features/catalogue/bestsellers.tsx` | `BestsellersProvider`, `useIsBestseller`: the bestsellers for the cards and the product page |
 | `src/features/catalogue/categories.ts` | `shopCategories`, `standInPictures` |
 | `src/features/catalogue/delivery-promise.ts` | `deliveryPromiseOf`: free-delivery amount and box capacity from the settings |
 | `src/features/catalogue/data.ts` | The server's readers of the catalogue, with their caching and fallbacks; `getHomepage` and `HOMEPAGE_OFF` |

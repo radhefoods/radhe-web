@@ -3387,7 +3387,10 @@ route("POST", "/__mock/banners", (ctx) => {
 // `{ en, de }`) and `type`, and takes `source`, `items`, `categoryId` or
 // `category` (a slug), `salesPeriodDays`, `maxItems`, `displayLayout`
 // (`horizontal_scroll` unless said, `full_grid`, or any other text, to
-// play an API that knows a later layout), `hideSoldOut`, `showSeeAll`,
+// play an API that knows a later layout), `bestsellerTag` (the admin's
+// switch of the mark of a bestseller: off unless said, `true` only for a
+// section of products as in the API, or `null` to play an API that does
+// not send the field yet), `hideSoldOut`, `showSeeAll`,
 // `seeAllUrl` and `isActive` (on unless said). `failing` lets the call
 // answer an error, as an API that is away would. `sold` says how many
 // units of which product were sold, by product id (`{ "<id>": 3 }`),
@@ -3431,6 +3434,7 @@ route("POST", "/__mock/homepage", (ctx) => {
         "salesPeriodDays",
         "maxItems",
         "displayLayout",
+        "bestsellerTag",
         "hideSoldOut",
         "showSeeAll",
         "seeAllUrl",
@@ -3439,6 +3443,21 @@ route("POST", "/__mock/homepage", (ctx) => {
       const { title, type, category, ...fields } = input;
       if (type !== "products" && type !== "categories" && type !== "brands") {
         throw validationFailed("type", "unknown type of a section");
+      }
+      const tag = fields.bestsellerTag;
+      if (tag !== undefined && tag !== null && typeof tag !== "boolean") {
+        throw validationFailed(
+          "bestsellerTag",
+          "bestsellerTag must be true, false or null",
+        );
+      }
+      // As the API (homepage.md 1.5): only a section of products can
+      // switch the mark on.
+      if (tag === true && type !== "products") {
+        throw validationFailed(
+          "bestsellerTag",
+          "only a section of products can carry the bestseller tag",
+        );
       }
       const named =
         typeof title === "string" ? { en: title } : (title as { en: string });

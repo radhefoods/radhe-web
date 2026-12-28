@@ -1835,6 +1835,17 @@ function sectionView(
     title: s.title[locale] || s.title.en,
     // Filled in when read: a section stored before the layout carries none.
     displayLayout: s.displayLayout || "horizontal_scroll",
+    // The mark of a bestseller (homepage.md 1.5): the admin's switch of a
+    // section of products, and always on for the source `bestsellers`;
+    // never on for categories and brands. `null` is the mock's own way to
+    // play an API older than 2026-12-27: the field is then left out.
+    ...(s.bestsellerTag === null
+      ? {}
+      : {
+          bestsellerTag:
+            s.type === "products" &&
+            (s.bestsellerTag === true || s.source === "bestsellers"),
+        }),
     seeAll: s.showSeeAll
       ? {
           linkUrl: s.seeAllUrl,

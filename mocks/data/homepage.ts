@@ -49,6 +49,14 @@ export interface HomepageSectionRecord {
    * text, so a test can play an API that knows a later layout.
    */
   displayLayout?: string;
+  /**
+   * The admin's switch "Bestseller tag" (homepage.md 1.5): the shop marks
+   * the products of the section. Only a section of products has it; a
+   * section stored before 2026-12-27 carries none and reads as `false`.
+   * `null` is the mock's own: the answer then leaves the field out, as an
+   * API older than that day does.
+   */
+  bestsellerTag?: boolean | null;
   hideSoldOut: boolean;
   showSeeAll: boolean;
   /** A path of the shop, an `https://` address, or the list behind the section. */
@@ -64,6 +72,7 @@ export const HOMEPAGE_SECTION_DEFAULTS = {
   salesPeriodDays: 30,
   maxItems: 8,
   displayLayout: "horizontal_scroll",
+  bestsellerTag: false,
   hideSoldOut: false,
   showSeeAll: false,
   seeAllUrl: null,

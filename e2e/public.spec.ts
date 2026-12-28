@@ -78,7 +78,7 @@ test.describe("help and legal pages", () => {
     ).toHaveText([
       "Terms and Conditions",
       "Right of withdrawal",
-      "Withdraw from a contract",
+      "Withdraw from contract",
       "Legal Guarantee",
       "Shipping information",
       "Privacy",
@@ -111,7 +111,7 @@ test.describe("help and legal pages", () => {
       ).toHaveCount(1);
     }
     await expect(
-      footer.getByRole("link", { name: "Withdraw from a contract" }),
+      footer.getByRole("link", { name: "Withdraw from contract" }),
     ).toHaveAttribute("href", "/en/withdraw-from-contract");
     for (const gone of ["How it works", "Delivery and payment"]) {
       await expect(footer.getByRole("link", { name: gone })).toHaveCount(0);

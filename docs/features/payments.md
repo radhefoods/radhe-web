@@ -96,7 +96,7 @@ A sentence that lists ways of paying takes the list as `{methods}`: the names of
 | Where | With the whole answer | Without an answer |
 | --- | --- | --- |
 | The product page, "Secure payment at checkout" (`product.info.paymentText`) | "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, Klarna, Google Pay, PayPal oder Link auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
-| The cart, under "Go to checkout" (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
+| The cart, under "Secure Checkout" (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
 | The order page, under "Pay now" (`payment.payMethods`) | "By credit or debit card, … or Google Pay, on the secure page of Stripe." | "On the secure page of Stripe." |
 | "How it works", step 2 (`home.step2Text`) and the answer to "How do I pay?" (`help.howItWorks.a2`, also in the structured data of the page) | "Pay securely at checkout by credit or debit card, … or Google Pay. …"; "At checkout, by … on the secure page of Stripe. …" | The same sentences without the list |
 | "About us", "Secure payment" (`about.value4Text`) and the answer to "How can I pay?" (`about.a3`) | "You pay at checkout by …, on the secure payment page of Stripe."; "By … at checkout, on the secure payment page of Stripe. All prices include tax." | The same sentences without the list |

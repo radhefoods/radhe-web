@@ -37,7 +37,7 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 
 ### Delivery by the box: the pills
 
-`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary, under its button: under "Go to checkout" on the cart page, and under "Buy now" and above the payment marks at the checkout. It has no card of its own. A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
+`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary, under its button: under "Secure Checkout" on the cart page, and under "Buy now" and above the payment marks at the checkout. It has no card of its own. A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
 
 1. **The pills**: one per box of `boxes`.
 2. **"… and {count} more"**, when `requiredBoxes` is larger than the list. The API lists the first 50 boxes.
@@ -208,7 +208,7 @@ Nothing about delivery is sent by the shop: the order is placed with `expectedTo
 | --- | --- |
 | `src/features/cart/shipping.ts` | `shippingMessageOf`, `shippingProgressOf`, `FULL_BOX_GRAMS`, `isBoxFull`, `freeDeliveryCodeOf`, `lostFreeBoxes` |
 | `src/components/cart/box-shipping.tsx` | `BoxShipping`: the pills of the boxes, the sentence under them and the meter |
-| `src/components/cart/cart-view.tsx` | Puts `BoxShipping` under "Go to checkout" |
+| `src/components/cart/cart-view.tsx` | Puts `BoxShipping` under "Secure Checkout" |
 | `src/components/cart/bill-summary.tsx` | `BillTotals`: the row "Delivery" and its line |
 | `src/components/cart/free-delivery-progress.tsx` | `FreeDeliveryProgress`: the flat fee's hint |
 | `src/components/checkout/checkout-view.tsx` | Puts `BoxShipping` under "Buy now"; the notes on a lost free box |

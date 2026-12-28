@@ -543,52 +543,76 @@ test.describe("the page of one section", () => {
 });
 
 test.describe("the Bestseller tag", () => {
-  /** The tag over the name of a product page; the rows below have cards. */
-  const overName = (page: Page) => page.locator("[data-bestseller] + h1");
+  // The mark follows `bestsellerTag` of the section a card stands in
+  // (homepage.md 1.5; owner, 2026-12-28), and nothing else.
+  const marks = (page: Page, title: string) =>
+    region(page, title).locator("[data-bestseller]");
 
-  test("marks the products of the live Bestsellers section, on cards and on the product page", async ({
+  test("marks every card of a section the API marks, in a row and in a grid, and no other card", async ({
     page,
     request,
   }) => {
     const [first, second] = await picked(request);
+    const items = [first.entry, second.entry];
     await arrange(request, {
       enabled: true,
       sold: { [first.entry.productId]: 3 },
       sections: [
-        { title: "Bestsellers", type: "products", source: "bestsellers" },
+        // Picked by hand and switched on by the admin, as on the live shop.
+        { title: "Favourites", type: "products", items, bestsellerTag: true },
         {
-          title: "Picked for you",
+          title: "Grid of favourites",
           type: "products",
-          items: [first.entry, second.entry],
+          items,
+          bestsellerTag: true,
+          displayLayout: "full_grid",
         },
+        // The same products without the switch: not marked here.
+        { title: "Picked for you", type: "products", items },
+        // The API answers such a section with `true` by itself.
+        { title: "Top sellers", type: "products", source: "bestsellers" },
+        {
+          title: "Top Categories",
+          type: "categories",
+          source: "main",
+        },
+        { title: "Our brands", type: "brands", items: [{ brand: "MDH" }] },
       ],
     });
     await page.goto("/en");
-    // In any list: the card of the product that sold carries the tag.
-    const cards = region(page, "Picked for you").getByRole("article");
-    await expect(cards.nth(0).locator("[data-bestseller]")).toHaveText(
-      "Bestseller",
+    for (const title of ["Favourites", "Grid of favourites"]) {
+      await expect(region(page, title).getByRole("article")).toHaveCount(2);
+      await expect(marks(page, title)).toHaveCount(2, COMPILED);
+      await expect(marks(page, title).first()).toHaveText("Bestseller");
+    }
+    await expect(marks(page, "Picked for you")).toHaveCount(0);
+    await expect(region(page, "Top sellers").getByRole("article")).toHaveCount(
+      1,
     );
-    await expect(cards.nth(1).locator("[data-bestseller]")).toHaveCount(0);
-    await expect(
-      region(page, "Bestsellers").locator("[data-bestseller]"),
-    ).toHaveCount(1);
+    await expect(marks(page, "Top sellers")).toHaveCount(1);
+    await expect(marks(page, "Top Categories")).toHaveCount(0);
+    await expect(marks(page, "Our brands")).toHaveCount(0);
 
+    // The page of the section is the section: marked there too.
+    await page.goto(`/en/selection/${await sectionId(page, "Favourites")}`);
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await expect(page.locator("[data-bestseller]")).toHaveCount(2);
+
+    // The mark is the section's: none on the product's own page, in the
+    // product list or in the search.
     await page.goto(first.href);
-    await expect(overName(page)).toHaveCount(1, COMPILED);
-    await page.goto(second.href);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(overName(page)).toHaveCount(0);
+    await expect(page.locator("[data-bestseller]")).toHaveCount(0);
+    await page.goto("/en/products");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await expect(page.locator("[data-bestseller]")).toHaveCount(0);
 
     // The German page says it in German (the same word).
-    await page.goto(first.href.replace("/en/products/", "/de/produkte/"));
-    await expect(overName(page)).toHaveCount(1);
-    await expect(page.locator("[data-bestseller]").first()).toHaveText(
-      "Bestseller",
-    );
+    await page.goto("/de");
+    await expect(marks(page, "Favourites").first()).toHaveText("Bestseller");
   });
 
-  test("goes when the section goes, and a section picked by hand gives none", async ({
+  test("gives none where the API does not say so: the source, the title and an older API", async ({
     page,
     request,
   }) => {
@@ -597,25 +621,78 @@ test.describe("the Bestseller tag", () => {
       enabled: true,
       sold: { [first.entry.productId]: 3 },
       sections: [
-        // Named like one, but picked by hand: the API does not call it one.
+        // Named like one, but not switched on.
         { title: "Bestsellers", type: "products", items: [first.entry] },
+        // An API that does not send the field yet, also for this source.
+        {
+          title: "Top sellers",
+          type: "products",
+          source: "bestsellers",
+          bestsellerTag: null,
+        },
       ],
     });
     await page.goto("/en");
     await expect(region(page, "Bestsellers").getByRole("article")).toHaveCount(
       1,
     );
+    await expect(region(page, "Top sellers").getByRole("article")).toHaveCount(
+      1,
+    );
     await expect(page.locator("[data-bestseller]")).toHaveCount(0);
+  });
 
-    // The real one, then switched off: the tag comes and goes with it.
-    const real = { title: "Top", type: "products", source: "bestsellers" };
-    await arrange(request, { sections: [real] });
-    await page.goto(first.href);
-    await expect(overName(page)).toHaveCount(1, COMPILED);
-    await arrange(request, { sections: [{ ...real, isActive: false }] });
-    await page.goto(first.href);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(overName(page)).toHaveCount(0);
+  test("stands beside the badge of an offer and the pill of a sold-out size without covering them", async ({
+    page,
+    request,
+  }) => {
+    const [first, second] = await picked(request);
+    await arrange(request, {
+      enabled: true,
+      sections: [
+        {
+          title: "Offers",
+          type: "products",
+          source: "deals",
+          bestsellerTag: true,
+        },
+        {
+          title: "Favourites",
+          type: "products",
+          items: [first.entry, second.entry],
+          bestsellerTag: true,
+        },
+      ],
+    });
+    await request.post(`${MOCK}/__mock/stock`, {
+      data: { variantId: first.entry.variantId, quantity: 0 },
+    });
+    await page.goto("/en");
+
+    /** Whether two boxes of the page lie over one another. */
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number },
+    ) =>
+      a.x < b.x + b.width &&
+      b.x < a.x + a.width &&
+      a.y < b.y + b.height &&
+      b.y < a.y + a.height;
+
+    // A reduced card: the offer's badge above, the mark below.
+    const reduced = region(page, "Offers").getByRole("article").first();
+    const mark = await reduced.locator("[data-bestseller]").boundingBox();
+    const offer = await reduced.locator(".deal-shimmer").boundingBox();
+    expect(mark && offer && !overlap(mark, offer)).toBe(true);
+
+    // A sold-out card: its pill below, the mark above, the heart beside.
+    const soldOut = region(page, "Favourites").getByRole("article").first();
+    await expect(soldOut.getByText("Sold out").first()).toBeVisible();
+    const tag = await soldOut.locator("[data-bestseller]").boundingBox();
+    const pill = await soldOut.getByText("Sold out").first().boundingBox();
+    const heart = await soldOut.getByRole("button").first().boundingBox();
+    expect(tag && pill && !overlap(tag, pill)).toBe(true);
+    expect(tag && heart && !overlap(tag, heart)).toBe(true);
   });
 });
 

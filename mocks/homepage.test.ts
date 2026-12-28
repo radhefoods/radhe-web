@@ -297,6 +297,107 @@ describe("the rules of a section", () => {
   });
 });
 
+describe("the bestseller tag of a section", () => {
+  async function picked() {
+    const { items } = await mock.guestApi().listProducts({ limit: 3 });
+    return items.map((p) => ({ productId: p.id, variantId: p.variantId }));
+  }
+
+  it("is false unless the admin switched it on", async () => {
+    const [a] = await picked();
+    const plain = await only({
+      title: "Picked",
+      type: "products",
+      items: [a],
+    });
+    expect(plain.bestsellerTag).toBe(false);
+    const off = await only({
+      title: "Picked",
+      type: "products",
+      items: [a],
+      bestsellerTag: false,
+    });
+    expect(off.bestsellerTag).toBe(false);
+  });
+
+  it("is true for a section of products the admin switched it on for", async () => {
+    const [a, b] = await picked();
+    const on = await only({
+      title: "Favourites",
+      type: "products",
+      items: [a, b],
+      bestsellerTag: true,
+    });
+    expect(on.bestsellerTag).toBe(true);
+    // Nothing else of the answer changes with it.
+    const off = await only({
+      title: "Favourites",
+      type: "products",
+      items: [a, b],
+    });
+    expect({ ...on, bestsellerTag: false }).toEqual(off);
+  });
+
+  it("is always true for a Bestsellers section, whatever the switch says", async () => {
+    const [a] = await picked();
+    await mock.control("homepage", { sold: { [a.productId]: 2 } });
+    for (const bestsellerTag of [undefined, false, true]) {
+      const section = await only({
+        title: "Top",
+        type: "products",
+        source: "bestsellers",
+        ...(bestsellerTag === undefined ? {} : { bestsellerTag }),
+      });
+      expect(section.bestsellerTag).toBe(true);
+    }
+  });
+
+  it("is false for categories and brands, which cannot switch it on", async () => {
+    const categories = await only({
+      title: "All of the shop",
+      type: "categories",
+      source: "main",
+    });
+    expect(categories.bestsellerTag).toBe(false);
+    const brands = await only({
+      title: "Brands",
+      type: "brands",
+      items: [{ brand: "MDH" }],
+    });
+    expect(brands.bestsellerTag).toBe(false);
+    for (const type of ["categories", "brands"]) {
+      const refused = await fetch(`${mock.base()}/__mock/homepage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sections: [{ title: "No", type, bestsellerTag: true }],
+        }),
+      });
+      expect(refused.status).toBe(400);
+    }
+  });
+
+  it("is left out when a test plays an API that does not send it yet", async () => {
+    const [a] = await picked();
+    const old = await only({
+      title: "Picked",
+      type: "products",
+      items: [a],
+      bestsellerTag: null,
+    });
+    expect("bestsellerTag" in old).toBe(false);
+  });
+
+  it("stands on every section of the fixtures", async () => {
+    await mock.control("homepage", { enabled: true });
+    const { sections } = await mock.guestApi().getHomepage();
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      expect(section.bestsellerTag).toBe(section.source === "bestsellers");
+    }
+  });
+});
+
 describe("the display layout of a section", () => {
   it("is answered with every section: the row unless the admin chose the grid", async () => {
     await mock.control("homepage", { enabled: true });

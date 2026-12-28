@@ -24,7 +24,7 @@ A solid white card with soft corners. Its parts from top to bottom:
 | 2 | Badges, top left of the tile | The deal badge of a reduced price: a deep red pill with a flame, "Deal" (German: "Angebot") and the discount ("−20%"), crossed by a band of light every few seconds; "Only N left" in wheat, one under the other | See the rules |
 | 3 | Heart, top right of the tile | Saves the product to the wishlist | Always |
 | 4 | Pill, bottom right of the tile | "Sold out" or "Currently not available" with an icon | The size cannot be ordered |
-| 4a | Tag, bottom left of the tile | "Bestseller": a pill of deep leaf green with a small medal in wheat ([the Bestseller tag](#the-bestseller-tag)) | The product is in a live "Bestsellers" section of the admin's homepage, and the size can be ordered |
+| 4a | Tag, bottom left of the tile (top left on a size that cannot be ordered) | "Bestseller": a pill of deep leaf green with a small medal in wheat ([the Bestseller tag](#the-bestseller-tag)) | The card stands in a section of the admin's homepage that the API answers with `bestsellerTag: true` |
 | 5 | Brand | A small tracked line in capitals | The product has a brand |
 | 6 | Name | The product's name and, in a quieter tone, the pack size in brackets: "Guava / Jamfal (500g)". A link to the product page. Two lines, kept even when one would do | Always |
 | 7 | Price row | The price, the regular price struck through when reduced, the price per unit under it; at the right end the add button, or the stepper in its place | The add button and the stepper only when the size can be ordered. For a size that cannot, the pill of "Notify me" stands in the button's place while the shop offers it ([back-in-stock emails](back-in-stock.md#on-a-product-card)); otherwise nothing stands there |
@@ -99,25 +99,27 @@ The badge shares the top of the tile with the heart (36 px, 8 px from the edge),
 
 ### The Bestseller tag
 
-Since 2026-12-27 (owner): "Add a premium, modern Bestseller tag to products included in the active Bestsellers section", on product cards, search results, category pages and product pages, added and removed "based on the existing Bestsellers configuration".
+Since 2026-12-27 (owner): "Add a premium, modern Bestseller tag". Since 2026-12-28 the tag follows the field `bestsellerTag` of the section a card stands in (owner: "true = every card of that section is marked, false or missing = none"; the backend's brief `radhe-api/docs/integration/prompts/retail-website-homepage-bestseller-tag.md`). Until then the shop marked the products of the sections with `source: "bestsellers"` on every card of the shop and on the product page; the live section "Bestsellers" is picked by hand, so no card was ever marked.
 
 | Case | What happens |
 | --- | --- |
-| Which products | Those of the live sections of the admin's homepage whose content is set to "Bestsellers" (`source: "bestsellers"`; `bestsellerIds` in `src/features/catalogue/homepage.ts`). The API fills such a section with what sold most in the days the admin set, so the tag follows the sales and the section's switch, period and limit by itself |
-| A section picked by hand, also one titled "Bestsellers" | No tag: the API's answer does not say that such a section is one, and a title is the admin's free text |
-| The homepage is switched off, holds no such section, or cannot be read | No product carries the tag |
-| By product | Every pack size of a bestseller carries the tag, as the API counts the units of all sizes together |
-| Where | Every `ProductCard`: the lists of all products and of a search, the category pages, the rows of the home page and of the product page, the wishlist, the page of one section. And over the name on the product page |
-| A size that cannot be ordered | No tag on the card: the pill "Sold out" stands in the bottom of the tile. The product page shows the tag |
-| How fresh | The shop frame reads the homepage with the page, from the catalogue's cache of five minutes, and hands the list down (`BestsellersProvider`). A page that stays open keeps the list it was loaded with |
+| Which cards | Every product card of a section of the admin's homepage that answers `bestsellerTag: true`, on the home page and on the page of that section. `SectionCards` tells the card (`bestseller`), by `marksBestsellers` in `src/features/catalogue/homepage.ts` |
+| Who decides | The API: `true` when the admin switched the tag on for the section, and always for a section with `source: "bestsellers"`. The shop reads neither the source nor the title of a section nor a tag of a product |
+| `false`, or no such field (an API older than 2026-12-27) | No card of the section is marked |
+| The same product elsewhere | Not marked: in a section without the tag, in the lists of all products and of a search, on a category page, in the built-in rows of the home page, in the rows of the product page and of the cart, in the wishlist. The product page shows no tag |
+| Categories and brands | Never marked: their cards are other cards |
+| A row or a grid | The same mark in both |
+| Beside a reduced price | The deal badge has the top left corner, the tag the bottom left one |
+| A size that cannot be ordered | The tag stands in the top left corner: the pill "Sold out" has the bottom edge, and such a card shows neither the deal badge nor "only N left" up there. The heart keeps the top right corner |
+| How fresh | With the homepage's answer: the catalogue's cache of five minutes |
 | Words | "Bestseller" in English and in German (`product.badge.bestseller`) |
-| Screen readers | The tag is text after the picture's link, so it is read with the card |
+| Screen readers | The tag is text outside the picture's link (which is hidden from them), so it is read with the card |
 
-The pill has the size and the weight of the deal badge and does not move: only an offer shimmers. It stands in the corner the deal badge, the heart and the pill of a sold-out size leave free, so it never meets them and needs no shorter form on a narrow card. The dropdown of the search field lists products as plain rows and shows no tag.
+The pill has the size and the weight of the deal badge and does not move: only an offer shimmers. It stands in a corner the deal badge, the heart and the pill of a sold-out size leave free, so it never covers them and needs no shorter form on a narrow card.
 
 ## Data and API
 
-The card makes no request to show itself: it renders the entry of the list (`ProductSummary`) it is given, and asks the frame whether the product is a bestseller (`useIsBestseller`). Its controls call the stores:
+The card makes no request to show itself: it renders the entry of the list (`ProductSummary`) it is given, and carries the Bestseller tag when the section it stands in tells it to (`bestseller`). Its controls call the stores:
 
 | Control | Store | Leads to |
 | --- | --- | --- |
@@ -155,7 +157,7 @@ Both links of a card (the tile and the name) are `IntentLink`: the product page 
 - A choice of pack size on the card: each size is a card of its own, or is chosen on the product page.
 - Stars or a rating: reviews are about orders ([Reviews](reviews.md)).
 - A quick view, a comparison, or a second picture on hover.
-- Storage badges ("Chilled", "Frozen") or tag badges ("New", "Bestseller") on the card; storage and tags are filters of the lists.
+- Storage badges ("Chilled", "Frozen") or badges from the tags of a product ("New", "Bestseller") on the card; storage and tags are filters of the lists. The Bestseller tag above is a section's, not a product's.
 - A quantity field to type into: the stepper moves one by one.
 - A word on the add button ("Add"): the button of 2026-11-25 opened to the left and said so; the trolley of 2026-12-07 is an icon alone.
 - The flight of the picture into the cart: replaced by the leaves on 2026-12-07.
@@ -167,8 +169,8 @@ Both links of a card (the tile and the name) are `IntentLink`: the product page 
 | `src/components/catalogue/product-card.tsx` | `ProductCard`: the layout, the badges, the name, the price row with its slot |
 | `src/components/catalogue/add-to-cart.tsx` | `AddToCart`: the round trolley (`look="card"`), the full button of the product page's phone bar, the stepper, the pill |
 | `src/components/catalogue/deal-badge.tsx` | `DealBadge`: the badge of a reduced price, on the card and beside the price of the product page |
-| `src/components/catalogue/bestseller-tag.tsx` | `BestsellerTag`: the tag of a bestseller, on the card and over the name of the product page |
-| `src/features/catalogue/bestsellers.tsx` | `BestsellersProvider`, `useIsBestseller`: which products are bestsellers, from the shop frame |
+| `src/components/catalogue/bestseller-tag.tsx` | `BestsellerTag`: the tag of a bestseller on the picture of a card |
+| `src/components/home/section-cards.tsx` | `SectionCards`: the cards of a section of the admin's homepage; the only place that sets `bestseller` |
 | `src/components/catalogue/card-slot.ts` | `cardSlot`: the classes of the slot at the end of the price row; `notifySlot`: those of the slot of the pill of "Notify me" |
 | `src/components/catalogue/notify-me.tsx` | `NotifyMeBell`: the pill of "Notify me" in the add button's place ([back-in-stock emails](back-in-stock.md)) |
 | `src/components/catalogue/price.tsx` | `Price`: price, regular price, price per unit |

@@ -1982,6 +1982,14 @@ interface HomepageSectionBase {
    * row (`sectionLayout`).
    */
   displayLayout?: string;
+  /**
+   * `true`: every product card of this section carries the mark of a
+   * bestseller (homepage.md 1.5, since 2026-12-27): the admin switched it
+   * on, or the section has `source: "bestsellers"`. `false` for every
+   * other section, always for categories and brands. Absent from an API
+   * older than that day, which reads as `false` (`marksBestsellers`).
+   */
+  bestsellerTag?: boolean;
   /** `null`: the section offers no "See all". */
   seeAll: HomepageSeeAll | null;
   /** The category of a section with `source: "category"`, else `null`. */

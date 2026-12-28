@@ -160,7 +160,7 @@ The API marks a line that cannot be ordered as it is with `issue` (`CartLineIssu
 
 | Page | Rule in the browser |
 | --- | --- |
-| Cart | "Go to checkout" is a link while `canOrder` is `true` and the bill is not `updating`; otherwise a switched-off button |
+| Cart | "Secure Checkout" is a link while `canOrder` is `true` and the bill is not `updating`; otherwise a switched-off button |
 | The panel of the header's cart | "Go to checkout" is shown while `canOrder` is `true`; otherwise "View cart" stands alone |
 | Checkout | "Buy now" is switched off while `canOrder` is `false`, while the bill is being read again, after the API said the shop cannot sell, and after it said the order was placed already |
 

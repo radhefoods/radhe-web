@@ -86,7 +86,7 @@ The file of the accessibility statement says only what [the design system's acce
 
 | Part | Content |
 | --- | --- |
-| Head | The `h1` "Withdraw from a contract" · "Vertrag widerrufen", that no reason is needed, and a link to the right of withdrawal for the period, the exceptions and the refund |
+| Head | The `h1` "Withdraw from a contract" · "Vertrag widerrufen" (the footer's link to the page reads "Withdraw from contract" in English since 2026-12-28, owner; the page's own words did not change), that no reason is needed, and a link to the right of withdrawal for the period, the exceptions and the refund |
 | "Your withdrawal" (`WithdrawForm`, a client component), on a card of strong glass | Four fields: full name and order number side by side from `sm` (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: the whole order; at most 2,000 characters). No field for a reason. The button "Confirm withdrawal" · "Widerruf bestätigen" (as wide as the form on a phone), and under it one line that says what the button does (`withdraw.sendNote`) |
 | Under the card | One line: "A letter is a valid withdrawal too. Our postal address is in the legal notice.", with the link to the legal notice |
 

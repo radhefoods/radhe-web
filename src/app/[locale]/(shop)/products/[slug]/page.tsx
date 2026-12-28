@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { BestsellerTag } from "@/components/catalogue/bestseller-tag";
 import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
 import { CategoryTiles } from "@/components/catalogue/category-tiles";
 import { ProductCard } from "@/components/catalogue/product-card";
@@ -375,9 +374,6 @@ export default async function ProductPage({ params }: Props) {
               price, the sizes, the buying row, delivery and payment, and
               then the texts of the product as drawers. */}
           <div className="flex min-w-0 flex-col gap-4 md:gap-[1.125rem] md:self-start">
-            {/* The tag of a bestseller, over the name; nothing for a
-                product that is none. */}
-            <BestsellerTag productId={product.id} className="self-start" />
             {/* A name, not a banner (owner, 2026-12-25): smaller than the
                 price under it, with the room between its lines that type
                 of this size needs. */}

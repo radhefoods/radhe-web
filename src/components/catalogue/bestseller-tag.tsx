@@ -1,34 +1,21 @@
-"use client";
-
 import { Award } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useIsBestseller } from "@/features/catalogue/bestsellers";
-import type { Id } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
 /**
- * The tag of a bestseller (owner, 2026-12-27): a pill of deep leaf green
+ * The mark of a bestseller (owner, 2026-12-27): a pill of deep leaf green
  * with a line of light along its upper edge, a small medal in wheat and
- * the word in white. The same pill wherever a product is shown: in the
- * lower left corner of the picture of a card (the upper corners are the
- * offer's and the heart's), and over the name on the product page. Of the
- * size and the weight of the badge of an offer (`DealBadge`), which it can
- * stand beside, and still: only an offer moves.
+ * the word in white, on the picture of a product card. Of the size and
+ * the weight of the badge of an offer (`DealBadge`), which it can stand
+ * beside, and still: only an offer moves. Its word is text, so a screen
+ * reader says it.
  *
- * It shows for the products of the admin's live "Bestsellers" sections
- * (`BestsellersProvider`) and for no other, so it comes and goes with
- * that section; a product that is not one renders nothing.
+ * Whether a card carries it is not decided here: the card of a section of
+ * the admin's homepage is told so by its section (`bestsellerTag` of the
+ * API, `marksBestsellers`), and no other card has it.
  */
-export function BestsellerTag({
-  productId,
-  className,
-}: {
-  /** The product, not the pack size: every size of a bestseller carries it. */
-  productId: Id;
-  className?: string;
-}) {
+export function BestsellerTag({ className }: { className?: string }) {
   const t = useTranslations("product");
-  if (!useIsBestseller(productId)) return null;
   return (
     <span
       data-bestseller

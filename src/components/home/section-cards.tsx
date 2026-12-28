@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import { BrandCard } from "@/components/catalogue/brand-card";
 import { CategoryCard } from "@/components/catalogue/category-card";
 import { ProductCard } from "@/components/catalogue/product-card";
+import { marksBestsellers } from "@/features/catalogue/homepage";
 import type { HomepageSection } from "@/lib/api/types";
 
 /**
@@ -11,6 +12,11 @@ import type { HomepageSection } from "@/lib/api/types";
  * same card with the brand's name, linked to the product list of the
  * brand. One card per item of the answer: nothing is sorted, filtered,
  * cut or filled up, and no picture stands in for a category without one.
+ *
+ * Every product card of a section the API marks (`bestsellerTag`,
+ * homepage.md 1.5) carries the mark of a bestseller, in a row as in a
+ * grid, and no card of any other section does; the cards of categories
+ * and of brands have no such mark.
  *
  * Used by a section of the home page (`HomepageSections`) and by the page
  * of one section (`/selection/[id]`), so a card is the same in both.
@@ -34,7 +40,8 @@ export function SectionCards({
   headingLevel?: "h2" | "h3";
 }) {
   switch (section.type) {
-    case "products":
+    case "products": {
+      const bestseller = marksBestsellers(section);
       return section.items.map((product, index) => (
         // Two cards of a section can be one product (doc 7); the size is unique.
         <Item key={product.variantId}>
@@ -43,9 +50,11 @@ export function SectionCards({
             imageSizes={imageSizes}
             headingLevel={headingLevel}
             priority={index < eager ? "eager" : false}
+            bestseller={bestseller}
           />
         </Item>
       ));
+    }
     case "categories":
       return section.items.map((category, index) => (
         <Item key={category.id}>

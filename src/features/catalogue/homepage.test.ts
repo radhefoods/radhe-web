@@ -7,9 +7,9 @@ import type {
   ProductSummary,
 } from "@/lib/api/types";
 import {
-  bestsellerIds,
   brandLink,
   homepageSections,
+  marksBestsellers,
   sectionLayout,
   viewAllLink,
 } from "./homepage";
@@ -245,72 +245,41 @@ describe("viewAllLink", () => {
   });
 });
 
-describe("bestsellerIds", () => {
-  const bestsellers = (id: string, ...ids: string[]) =>
-    section(id, { source: "bestsellers", items: ids.map(product) });
-
-  it("names the products of the live Bestsellers sections, each once", () => {
-    expect(
-      bestsellerIds({
-        enabled: true,
-        sections: [
-          section("hand", { items: [product("h1")] }),
-          bestsellers("b1", "p1", "p2"),
-          section("deals", { source: "deals", items: [product("d1")] }),
-          bestsellers("b2", "p2", "p3"),
-        ],
-      }),
-    ).toEqual(["p1", "p2", "p3"]);
+describe("marksBestsellers", () => {
+  it("is what the API says of the section", () => {
+    expect(marksBestsellers({ bestsellerTag: true })).toBe(true);
+    expect(marksBestsellers({ bestsellerTag: false })).toBe(false);
   });
 
-  it("names a product once however many of its sizes the section shows", () => {
-    expect(
-      bestsellerIds({
-        enabled: true,
-        sections: [
-          section("b", {
-            source: "bestsellers",
-            items: [
-              { id: "p1", variantId: "v1" },
-              { id: "p1", variantId: "v2" },
-            ] as ProductSummary[],
-          }),
-        ],
-      }),
-    ).toEqual(["p1"]);
+  it("reads a section without the field as not marked", () => {
+    // An API older than 2026-12-27.
+    expect(marksBestsellers({})).toBe(false);
+    expect(marksBestsellers(section("old"))).toBe(false);
   });
 
-  it("takes no section picked by hand for one, whatever its title", () => {
+  it("is not derived from the source or from the title", () => {
+    expect(marksBestsellers(section("b", { source: "bestsellers" }))).toBe(
+      false,
+    );
+    expect(marksBestsellers(section("t", { title: "Bestsellers" }))).toBe(
+      false,
+    );
+    // A section picked by hand that the admin marked.
+    expect(marksBestsellers(section("hand", { bestsellerTag: true }))).toBe(
+      true,
+    );
+    // A Bestsellers section, as the API answers it.
     expect(
-      bestsellerIds({
-        enabled: true,
-        sections: [section("hand", { title: "Bestsellers" })],
-      }),
-    ).toEqual([]);
+      marksBestsellers(
+        section("b", { source: "bestsellers", bestsellerTag: true }),
+      ),
+    ).toBe(true);
   });
 
-  it("takes no categories or brands for products", () => {
-    expect(
-      bestsellerIds({
-        enabled: true,
-        sections: [
-          section("c", {
-            type: "categories",
-            source: "bestsellers",
-            items: [{ id: "z" }] as CategoryEntry[],
-          }),
-        ],
-      }),
-    ).toEqual([]);
-  });
-
-  it("names none while the homepage is off, empty or could not be read", () => {
-    expect(
-      bestsellerIds({ enabled: false, sections: [bestsellers("b", "p1")] }),
-    ).toEqual([]);
-    expect(bestsellerIds({ enabled: true, sections: [] })).toEqual([]);
-    expect(bestsellerIds(null)).toEqual([]);
-    expect(bestsellerIds(undefined)).toEqual([]);
+  it("takes nothing but true for a yes", () => {
+    for (const other of [null, undefined, "true", 1, {}, []]) {
+      expect(marksBestsellers({ bestsellerTag: other as never })).toBe(false);
+    }
   });
 });
 

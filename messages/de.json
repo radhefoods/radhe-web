@@ -363,7 +363,7 @@
     "freeMissing": "Noch <strong>{amount}</strong> bis zur kostenlosen Lieferung",
     "freeReached": "Die Lieferung ist für diese Bestellung kostenlos",
     "freeFromLabel": "Kostenlose Lieferung ab {amount}",
-    "checkout": "Zur Kasse",
+    "checkout": "Sicher zur Kasse",
     "signInHint": "Weiter zur Kasse: anmelden, ein Konto anlegen oder als Gast bestellen.",
     "payNote": "Sie zahlen im nächsten Schritt, mit {methods}.",
     "payNotePlain": "Sie zahlen im nächsten Schritt.",

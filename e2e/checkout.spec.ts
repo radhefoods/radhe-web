@@ -86,7 +86,7 @@ test.describe("from the cart to the paid order", () => {
 
     // A visitor at the checkout chooses: a new customer creates an
     // account from the sign-in page and comes back to the checkout.
-    await summary.getByRole("link", { name: "Go to checkout" }).click();
+    await summary.getByRole("link", { name: "Secure Checkout" }).click();
     await expect(page).toHaveURL(/\/en\/checkout$/);
     await expect(
       page.getByRole("heading", { name: "How would you like to order?" }),
@@ -785,7 +785,7 @@ test.describe("the cart", () => {
     ).toBeVisible();
     const summary = page.getByRole("complementary", { name: "Summary" });
     await expect(
-      summary.getByRole("button", { name: "Go to checkout" }),
+      summary.getByRole("button", { name: "Secure Checkout" }),
     ).toBeDisabled();
 
     await page.getByRole("button", { name: "Set to 2" }).click();
@@ -793,7 +793,7 @@ test.describe("the cart", () => {
       page.getByText("The minimum order for this product is 2."),
     ).toHaveCount(0);
     await expect(
-      summary.getByRole("link", { name: "Go to checkout" }),
+      summary.getByRole("link", { name: "Secure Checkout" }),
     ).toBeVisible();
     await expect(summary).toContainText("€5.98");
   });
@@ -813,7 +813,7 @@ test.describe("the cart", () => {
     // Only what can be ordered is in the total.
     await expect(summary).toContainText("€4.49");
     await expect(
-      summary.getByRole("button", { name: "Go to checkout" }),
+      summary.getByRole("button", { name: "Secure Checkout" }),
     ).toBeDisabled();
 
     await page
@@ -822,7 +822,7 @@ test.describe("the cart", () => {
       })
       .click();
     await expect(
-      summary.getByRole("link", { name: "Go to checkout" }),
+      summary.getByRole("link", { name: "Secure Checkout" }),
     ).toBeVisible();
   });
 
