@@ -236,11 +236,12 @@ test("the band says what is agreed to, and needs no account", async ({
 }) => {
   await page.goto("/en");
   const { footer, field } = band(page);
-  // Under the field the owner's line and, at its end, the privacy
-  // policy: nothing else. The words of the API's box for news stood here
-  // from 2026-12-27 to 2026-12-28; the owner took their line back.
+  // Under the field the owner's line and nothing else: no link to the
+  // privacy policy after it (owner, 2026-12-28). The words of the API's
+  // box for news stood here from 2026-12-27 to 2026-12-28; the owner took
+  // their line back.
   await expect(footer.locator("#newsletter-consent")).toHaveText(
-    "You can unsubscribe anytime, but we think you'll love staying with us! Privacy Policy",
+    "You can unsubscribe anytime, but we think you'll love staying with us!",
   );
   await expect(
     footer.getByText("reminders of products left in my cart"),
@@ -262,6 +263,10 @@ test("the band says what is agreed to, and needs no account", async ({
   );
   await expect(
     footer.locator("#newsletter-consent").getByRole("link"),
+  ).toHaveCount(0);
+  // The privacy policy keeps its link among the legal pages of the footer.
+  await expect(
+    footer.getByRole("link", { name: "Privacy", exact: true }),
   ).toHaveAttribute("href", "/en/legal/privacy");
   // The band of before sent the visitor to the profile, with a line of
   // the design's sample under its button.
@@ -277,13 +282,14 @@ test("the band says what is agreed to, and needs no account", async ({
   await page.goto("/de");
   const german = band(page, "de");
   await expect(german.footer.locator("#newsletter-consent")).toHaveText(
-    "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben! Datenschutzerklärung",
+    "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!",
   );
   await expect(german.footer.getByText("Mit dem Abonnieren")).toHaveCount(0);
   await expect(
-    german.footer.locator("#newsletter-consent").getByRole("link", {
-      name: "Datenschutzerklärung",
-    }),
+    german.footer.locator("#newsletter-consent").getByRole("link"),
+  ).toHaveCount(0);
+  await expect(
+    german.footer.getByRole("link", { name: "Datenschutz", exact: true }),
   ).toHaveAttribute("href", "/de/rechtliches/datenschutz");
 });
 

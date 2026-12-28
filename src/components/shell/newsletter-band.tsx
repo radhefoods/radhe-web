@@ -12,13 +12,11 @@ import {
   type NewsletterOutcome,
 } from "@/features/newsletter/sign-up";
 import { SESSION_QUERY_KEY } from "@/features/session/session";
-import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { useErrorText } from "@/lib/api/error-text";
 import type { Customer } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { LEGAL_HREF } from "@/lib/legal/pages";
 
 /**
  * The emails of the shop, at the head of the footer (owner, 2026-12-18,
@@ -27,8 +25,7 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * is "Soft Horizon", 2026-12-25): on the left what they are, on the right
  * one pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
- * the pill, small, what the press agrees to and, at its end, the privacy
- * policy. A
+ * the pill, small, the owner's line about leaving. A
  * visitor's address is not subscribed by the press (since 2026-12-26):
  * the API sends one email with a link, and the answer, said in place,
  * asks to confirm the address with it (`POST /v1/store/newsletter`). The
@@ -37,9 +34,11 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
  * nothing else sends it. Under the field stands one line of small print,
- * the owner's own (2026-12-25: "You can unsubscribe anytime, …"), with
- * the privacy policy at its end. It is the same line for a visitor and
- * for a signed-in customer (owner, 2026-12-28). From 2026-12-27 until
+ * the owner's own (2026-12-25: "You can unsubscribe anytime, …"), and
+ * nothing after it: the link to the privacy policy that stood at its end
+ * is gone at the owner's word (2026-12-28, "Keep only" the line); the
+ * policy is linked under "Legal" in the footer. It is the same line for
+ * a visitor and for a signed-in customer (owner, 2026-12-28). From 2026-12-27 until
  * then the words of the API's box for news (`marketingConsent.text` of
  * the settings, version 2, which names reminders of products left in the
  * cart) stood in its place; the owner took their line back, so the band
@@ -60,11 +59,8 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * The footer shows the band only while the settings say
  * `newsletter.enabled`. When the sign-up was switched off after the page
  * was made (409), the band goes.
- *
- * @param privacy whether the privacy policy is published: an unpublished
- *                page answers 404 and gets no link
  */
-export function NewsletterBand({ privacy }: { privacy: boolean }) {
+export function NewsletterBand() {
   const t = useTranslations("newsletter");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -208,24 +204,12 @@ export function NewsletterBand({ privacy }: { privacy: boolean }) {
             </p>
           )}
         </div>
-        {/* The small print: the owner's line and, at its end, the privacy
-            policy. */}
+        {/* The small print: the owner's line, and no link after it. */}
         <p
           id="newsletter-consent"
           className="text-ink-subtle mt-2 px-4 text-xs leading-normal"
         >
           {t("anytime")}
-          {privacy && (
-            <>
-              {" "}
-              <Link
-                href={LEGAL_HREF.privacy}
-                className="hover:text-ink rounded-xs font-semibold underline underline-offset-[3px] transition-colors duration-200"
-              >
-                {t("privacy")}
-              </Link>
-            </>
-          )}
         </p>
       </form>
     </div>

@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import de from "../../../messages/de.json";
@@ -8,31 +7,14 @@ import en from "../../../messages/en.json";
 import { NewsletterBand } from "./newsletter-band";
 
 // The band of the footer as the server sends it: what stands under the
-// field (the owner's line, for a visitor and for a signed-in customer;
-// not the words of the API's box for news, which stood there from
-// 2026-12-27 to 2026-12-28), and what the field is described by. No call
-// is made.
+// field (the owner's line alone, for a visitor and for a signed-in
+// customer: no link after it since 2026-12-28, and not the words of the
+// API's box for news, which stood there from 2026-12-27 to 2026-12-28),
+// and what the field is described by. No call is made.
 
 vi.mock("@/lib/api/browser", () => ({ api: {} }));
-// The shop's link puts the language before a path; here the path stands
-// as the band names it.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({
-    href,
-    children,
-    className,
-  }: {
-    href: string;
-    children: ReactNode;
-    className?: string;
-  }) => (
-    <a href={href} className={className}>
-      {children}
-    </a>
-  ),
-}));
 
-function band(locale: "en" | "de" = "en", privacy = true): string {
+function band(locale: "en" | "de" = "en"): string {
   const messages = locale === "en" ? en : de;
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
@@ -40,7 +22,7 @@ function band(locale: "en" | "de" = "en", privacy = true): string {
         locale={locale}
         messages={{ newsletter: messages.newsletter, errors: messages.errors }}
       >
-        <NewsletterBand privacy={privacy} />
+        <NewsletterBand />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -70,23 +52,25 @@ const JEDERZEIT =
   "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!";
 
 describe("the small print under the field (owner, 2026-12-25 and 2026-12-28)", () => {
-  it("is the owner's line, with the privacy policy at its end", () => {
-    const print = element(band(), "p", "newsletter-consent");
-    expect(words(print)).toBe(`${ANYTIME} Privacy Policy`);
-    expect(print.match(/<a /g)).toHaveLength(1);
-    expect(print).toContain('<a href="/legal/privacy"');
+  it("is the owner's line and nothing else", () => {
+    expect(words(element(band(), "p", "newsletter-consent"))).toBe(ANYTIME);
   });
 
   it("is the same in German", () => {
-    const print = element(band("de"), "p", "newsletter-consent");
-    expect(words(print)).toBe(`${JEDERZEIT} Datenschutzerklärung`);
-    expect(print).toContain('<a href="/legal/privacy"');
+    expect(words(element(band("de"), "p", "newsletter-consent"))).toBe(
+      JEDERZEIT,
+    );
   });
 
-  it("has no link while the privacy policy is not published", () => {
-    const print = element(band("en", false), "p", "newsletter-consent");
-    expect(words(print)).toBe(ANYTIME);
-    expect(print).not.toContain("<a ");
+  it("has no link to the privacy policy: the band holds no link at all", () => {
+    for (const locale of ["en", "de"] as const) {
+      const html = band(locale);
+      expect(html).not.toContain("<a ");
+      expect(words(html)).not.toContain("Privacy Policy");
+      expect(words(html)).not.toContain("Datenschutzerklärung");
+    }
+    expect(en.newsletter).not.toHaveProperty("privacy");
+    expect(de.newsletter).not.toHaveProperty("privacy");
   });
 
   it("is one line, and not the words of the API's box for news", () => {

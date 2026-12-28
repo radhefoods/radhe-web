@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## No link to the privacy policy after the newsletter line (2026-12-28, after it)
+
+The owner: "Remove the **Privacy Policy** link displayed beside the newsletter unsubscribe text in the website footer.", "Keep only:" the line in English and in German, and "Preserve the Privacy Policy link in the Legal section of the footer and all required consent information elsewhere. Do not modify the newsletter functionality."
+
+| Decision | Reason |
+| --- | --- |
+| The small print under the footer's field is the owner's line and nothing else; the link "Privacy Policy" · "Datenschutzerklärung" at its end is gone, with its text `newsletter.privacy` and the `privacy` of `NewsletterBand` | "Keep only" the line. The link had been my choice of 2026-12-25, kept "on the owner's word"; this is that word |
+| The band holds no link at all | Nothing else in it was one |
+| "Privacy" · "Datenschutz" in the column "Legal" of the footer is untouched, as are the links to the privacy policy at the sign-up, above the order button and in the cookie banner | "Preserve the Privacy Policy link in the Legal section of the footer and all required consent information elsewhere" |
+| No call, field or condition changed; the field is still described by the line beside it and by the small print for a screen reader | "Do not modify the newsletter functionality." |
+
 ## The owner's line under the newsletter field again (2026-12-28, last)
 
 The owner, with a screenshot of the footer's small print: "why you can change text, do you know what is the text before it?" Told that it had been their line of 2026-12-25 and that the words of the API's box for news had taken its place with the cart reminders (2026-12-27, late night, below), they asked "if i want this then i need to changes in backend ?" and, offered the line for everyone or for visitors only, answered: "Yes do it for both".

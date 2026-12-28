@@ -228,9 +228,7 @@ export async function Footer({
           row that is too long for a phone then wraps or shrinks inside it
           and cannot widen the footer. */}
       <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-9">
-        {newsletter && (
-          <NewsletterBand privacy={legalPages.includes("privacy")} />
-        )}
+        {newsletter && <NewsletterBand />}
 
         {/* From `xl` five columns. "Legal" is the widest: its ten links
             stand in two columns, so the footer is five links tall. */}
