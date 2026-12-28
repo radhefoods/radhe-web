@@ -9,7 +9,7 @@ Every feature of the shop, with the state it is in. One document per feature say
 | **Planned** | Wanted by the owner or offered by the API, and not built in the shop |
 | **Deprecated** | Still in the code, replaced or switched off |
 
-Three features are built and wait for a switch in the admin panel: **delivery by the box**, **loyalty coins** and **back-in-stock emails** ("Notify me"). The shop shows them the moment the API says they are on, without a release; while they are off, customers see the flat delivery fee, no coins and no "Notify me".
+Four features are built and wait for a switch in the admin panel: **delivery by the box**, **loyalty coins**, **back-in-stock emails** ("Notify me") and the **AI chatbot**. The shop shows them the moment the API says they are on, without a release; while they are off, customers see the flat delivery fee, no coins, no "Notify me" and no chat button.
 
 ## Implemented
 
@@ -30,6 +30,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 | --- | --- | --- | --- |
 | [Wishlist](wishlist.md) | Implemented | 2026-10-19 | Several named lists for customers since 2026-11-01 |
 | [Back-in-stock emails](back-in-stock.md) ("Notify me") | Implemented, not offered by the live API yet | 2026-11-26 | For a pack size that cannot be ordered: one tap for a customer, an address and a confirmation link for a visitor. On a card the control is a pill with its words since 2026-11-30. `GET /v1/store/settings` had no `stockAlerts` field on 2026-11-26: the backend's release brings the switch, and the admin panel switches it on |
+| [AI chatbot](chatbot.md) | Implemented, switched off in the live API | 2026-12-28 | A round button in the corner of every shop page and a chat window in which the API's AI assistant answers, with product cards, contact details and thumbs. `GET /v1/store/settings` answered `chatbot.enabled: false` on 2026-12-28: the admin panel switches it on |
 | [Cart](cart.md) | Implemented | 2026-10 | The page in the owner's chosen design since 2026-11-24; the cart of the header is a link to it since 2026-12-07; the page behind the link of a reminder email (`/cart/recover`) since 2026-12-27 |
 | [Checkout](checkout.md) | Implemented | 2026-10 | Guest checkout since 2026-11-01; the page in the chosen design since 2026-11-24; under the header of the shop since 2026-11-30; a billing address apart from the shipping address since 2026-12-25 |
 | [Shipping](shipping.md): the flat fee | Implemented | 2026-10 | What the live shop charges while delivery by the box is off |
@@ -64,7 +65,7 @@ Three features are built and wait for a switch in the admin panel: **delivery by
 
 | Feature | Built | Missing |
 | --- | --- | --- |
-| [Help and support](help-and-support.md) | The pages "How it works", "Delivery and payment" and, since 2026-12-24, "About us"; the email address and the phone number of the settings in the footer and on "About us" | A form to write to Radhe Foods and a chat. The messages a customer can send from the shop are a problem report and a return |
+| [Help and support](help-and-support.md) | The pages "How it works", "Delivery and payment" and, since 2026-12-24, "About us"; the email address and the phone number of the settings in the footer and on "About us" | A form to write to Radhe Foods and a chat with a person (the [AI chatbot](chatbot.md) answers questions and gives the contact details). The messages a customer can send from the shop are a problem report and a return |
 | WhatsApp ([account](account.md)) | The switch `NEXT_PUBLIC_FEATURE_WHATSAPP` and, when it is on, an opt-in for messages in the profile | Everything else: there is no WhatsApp button or chat. The switch is off in production |
 
 ## Planned
@@ -107,7 +108,7 @@ Each feature document ends its description with a section "Not built": what a re
 | --- | --- |
 | Brand pages, a brand index | [Catalogue](catalogue.md) |
 | Product reviews and stars | [Reviews](reviews.md) |
-| A contact form, a chat | [Help and support](help-and-support.md) |
+| A contact form, a chat with a person | [Help and support](help-and-support.md) |
 | A newsletter sign-up with a confirmation email, or anywhere but the footer | [Email unsubscribe](email-unsubscribe.md) |
 | Tracking inside the shop | [Orders](orders.md) |
 | Delivery outside Germany, a choice of delivery date | [Checkout](checkout.md) |

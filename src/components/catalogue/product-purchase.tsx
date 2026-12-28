@@ -746,7 +746,11 @@ export function ProductPurchase({ className }: { className?: string }) {
       )}
 
       {/* On phones the same control stays in reach above the tab bar. */}
-      <div className="glass-strong shadow-float fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-t-2xl px-4 py-2.5 md:hidden">
+      <div
+        // Named for what must stand clear of it (the chat button).
+        data-foot-bar=""
+        className="glass-strong shadow-float fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-t-2xl px-4 py-2.5 md:hidden"
+      >
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{name}</p>
           <p className="font-display text-lg tabular-nums">

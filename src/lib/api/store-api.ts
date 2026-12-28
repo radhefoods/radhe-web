@@ -17,6 +17,11 @@ import type {
   CartItemInput,
   CartPreviewInput,
   CartRecovery,
+  ChatAnswer,
+  ChatFeedbackInput,
+  ChatHistory,
+  ChatMessageInput,
+  ChatTexts,
   CartTrackInput,
   CartVisitInput,
   Category,
@@ -984,6 +989,51 @@ export function createStoreApi(request: Requester) {
         `/v1/store/orders/${seg(orderNumber)}/withdrawals`,
         { ...o, method: "POST", body: input },
       ),
+
+    // --- 36 AI chatbot ------------------------------------------------------
+    // Five public calls. A signed-in customer is recognised by the session
+    // as everywhere; the key of a conversation travels in the body, never
+    // in an address. The four `POST` routes list no query field, so the
+    // language of the page goes as `Accept-Language`.
+    /**
+     * What the chat window shows before the first message, in the
+     * language of the page. `{ enabled: false }`: no chat.
+     */
+    getChat: (o?: CallOptions) =>
+      request<{ chat: ChatTexts }>("/v1/store/chat", o),
+    /**
+     * Sends a message and answers with the reply, in one piece and after
+     * 30 seconds at the latest. `409 CHATBOT_DISABLED`, `400
+     * CHAT_MESSAGE_TOO_LONG` (`details.max`), `404
+     * CHAT_CONVERSATION_NOT_FOUND`, `429`.
+     */
+    sendChatMessage: (input: ChatMessageInput, o?: CallOptions) =>
+      localized<ChatAnswer>("/v1/store/chat/messages", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
+    /** The messages of a conversation, for a page that was loaded again. */
+    getChatHistory: (conversation: string, o?: CallOptions) =>
+      localized<{ conversation: ChatHistory }>("/v1/store/chat/history", {
+        ...o,
+        method: "POST",
+        body: { conversation },
+      }),
+    /** "Delete chat" (204): the conversation is deleted at once. */
+    endChat: (conversation: string, o?: CallOptions) =>
+      localized<void>("/v1/store/chat/end", {
+        ...o,
+        method: "POST",
+        body: { conversation },
+      }),
+    /** Thumb up or down under a reply (204); sent again, the last word counts. */
+    rateChatReply: (input: ChatFeedbackInput, o?: CallOptions) =>
+      localized<void>("/v1/store/chat/feedback", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
   };
 }
 

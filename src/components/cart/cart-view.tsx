@@ -441,7 +441,11 @@ export function CartView({
 
       {/* On phones the total and the way to the checkout stay in reach:
           a pill of glass that floats above the tab bar. */}
-      <div className="glass-strong shadow-float fixed inset-x-2.5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3.5 rounded-full py-2 pr-2 pl-5 md:hidden">
+      <div
+        // Named for what must stand clear of it (the chat button).
+        data-foot-bar=""
+        className="glass-strong shadow-float fixed inset-x-2.5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3.5 rounded-full py-2 pr-2 pl-5 md:hidden"
+      >
         <p className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-ink-muted text-[0.8125rem]">{t("total")}</span>
           <span

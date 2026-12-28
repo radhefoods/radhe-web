@@ -287,6 +287,13 @@ export interface ShopSettings {
    */
   stockAlerts?: { enabled: boolean };
   /**
+   * The chat of the AI assistant (36): the chat button shows only while
+   * `enabled` is `true` (switched on in the panel, and the server can
+   * reach the model). Absent from an API older than 2026-12-28, which is
+   * the same as switched off.
+   */
+  chatbot?: { enabled: boolean };
+  /**
    * The newsletter field of the footer (29): left out while `enabled`
    * is `false`. Absent from an API older than 2026-12-18; the shop shows
    * the field then too (`newsletterOffered`).
@@ -2540,4 +2547,128 @@ export interface CartRecovery {
   signInRequired: boolean;
   /** Only for the cart of a guest that is `ready`; always empty for an account. */
   items: { productId: Id; variantId: Id; quantity: number }[];
+}
+
+// --- 36 AI chatbot ------------------------------------------------------------
+
+/**
+ * How to reach a person (`chat.support`, `reply.support`): every detail
+ * `null` when the shop does not state it.
+ */
+export interface ChatSupport {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  openingDays: string | null;
+  openingHours: string | null;
+}
+
+/**
+ * `chat` of `GET /v1/store/chat`: what the window shows before the first
+ * message, in the language asked for. While the assistant is off the
+ * answer is `{ enabled: false }` and nothing else.
+ */
+export type ChatTexts =
+  | { enabled: false }
+  | {
+      enabled: true;
+      /** The name of the assistant, for the header; "AI" stands beside it. */
+      name: string;
+      /** The first bubble of the assistant. Not part of the conversation. */
+      welcome: string;
+      /** That an AI answers and what happens to the messages: always shown. */
+      notice: string;
+      /** Up to 6 questions, as buttons that send their text. */
+      suggestions: string[];
+      limits: { messageLength: number; messagesPerConversation: number };
+      support: ChatSupport;
+    };
+
+/** A product a reply speaks of, as a card. Prices are cents with VAT. */
+export interface ChatProduct {
+  productId: Id;
+  variantId: Id;
+  /** Of the product page, in the language of the reply. */
+  slug: string;
+  name: string;
+  displayName: string;
+  brand: string | null;
+  packSize: PackSize;
+  pricing: {
+    currency: string;
+    price: Cents;
+    regularPrice: Cents;
+    onSale: boolean;
+    discountPercent: number;
+  };
+  /** `false`: sold out. */
+  canOrder: boolean;
+  /** The picture as every product list gives it. */
+  image: ApiImage | null;
+}
+
+/** What the customer wrote, as the API kept it (trimmed). */
+export interface ChatCustomerMessage {
+  /** `null`: nothing was kept (a full conversation). */
+  id: string | null;
+  role: "customer";
+  text: string;
+  at: IsoDateTime;
+}
+
+/** An answer of the assistant. */
+export interface ChatReply {
+  /** The id for the rating; `null`: not kept, cannot be rated. */
+  id: string | null;
+  role: "assistant";
+  /** `fallback`: the assistant could not answer; the text points to support. */
+  kind: "answer" | "fallback";
+  /** Plain text with line breaks. Never HTML. */
+  text: string;
+  /** Up to 4 products the reply speaks of. */
+  products: ChatProduct[];
+  /** Set when the reply points to customer support. */
+  support: ChatSupport | null;
+  /** The rating of the customer; `null` on a new reply. */
+  helpful: boolean | null;
+  at: IsoDateTime;
+}
+
+/** Body of `POST /v1/store/chat/messages`. */
+export interface ChatMessageInput {
+  message: string;
+  /** The key of the conversation; left out for the first message. */
+  conversation?: string;
+  /** The language of the page. */
+  locale?: Locale;
+}
+
+/** The answer of `POST /v1/store/chat/messages`. */
+export interface ChatAnswer {
+  conversation: {
+    /** Kept in session storage and sent with every later call. */
+    key: string;
+    messagesLeft: number;
+    /** `true`: full; the next message goes without `conversation`. */
+    ended: boolean;
+    locale: Locale;
+  };
+  message: ChatCustomerMessage;
+  reply: ChatReply;
+}
+
+/** `conversation` of `POST /v1/store/chat/history`. */
+export interface ChatHistory {
+  messagesLeft: number;
+  ended: boolean;
+  locale: Locale;
+  messages: (ChatCustomerMessage | ChatReply)[];
+}
+
+/** Body of `POST /v1/store/chat/feedback`. */
+export interface ChatFeedbackInput {
+  conversation: string;
+  /** The `id` of the reply. */
+  messageId: string;
+  helpful: boolean;
 }

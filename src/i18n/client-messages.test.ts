@@ -19,6 +19,7 @@ const AREA_OF_FOLDER: Record<string, ClientArea> = {
   "components/account": "account",
   "components/auth": "signIn",
   "components/catalogue": "catalogue",
+  "components/chat": "chat",
   "components/checkout": "checkout",
   "components/public": "emailLinks",
   "components/wishlist": "wishlist",

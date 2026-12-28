@@ -1,6 +1,6 @@
 # Endpoints
 
-Every endpoint of the store API the shop calls: 95 in all. 92 are the functions of `createStoreApi` in `src/lib/api/store-api.ts`; three are called beside it (the refresh of the session and the two PDF paths) and are marked in their rows. How a call is built, cached and refreshed is in [README.md](README.md); what an error leads to is in [error-handling.md](error-handling.md).
+Every endpoint of the store API the shop calls: 104 in all. 101 are called through the functions of `createStoreApi` in `src/lib/api/store-api.ts`; three are called beside it (the refresh of the session and the two PDF paths) and are marked in their rows. How a call is built, cached and refreshed is in [README.md](README.md); what an error leads to is in [error-handling.md](error-handling.md).
 
 How to read the tables:
 
@@ -300,3 +300,15 @@ Section 31, and [withdrawals.md](../reference/backend/withdrawals.md). The two c
 | `POST /v1/store/cart/visit` | `api.recordCartVisit` | `CartVisitInput`: `{ referrer?, utmSource?, utmMedium?, utmCampaign?, step?, consentId? }` | `{ recorded }`, ignored | customer | `src/features/cart/cart-visit-share.ts` (the source, once per visit), `src/features/cart/cart-visit.tsx` (the checkout step) |
 
 Sections 33 and 34, and [cookie-consent.md](../reference/backend/cookie-consent.md) and [shopping-carts.md](../reference/backend/shopping-carts.md). The settings are public; the server keeps them 300 seconds (tag `consent`), and a failure or an answer that is not the banner's settings means no banner. `choices` goes only with `action: "custom"`, `consentId` from the second decision on. The cart is sent only while nobody is signed in and the kept choice allows `analytics`, one second after the last change, with the whole cart (an empty list when it was emptied); its failure is never shown. Since 2026-12-27 the cart carries `visit` (where the visit came from, kept in the browser only with a yes to analytics; `step: "checkout"` when the checkout page opens), a signed-in customer says the same with `POST /v1/store/cart/visit` (the step with or without that yes), and a visitor's preview carries `cartKey`; none of these calls is awaited, shown or sent again. The live API has the three calls since 2026-12-26, and the visit since 2026-12-27 ([cookie consent](../features/cookie-consent.md)).
+
+## AI chatbot
+
+| Method and path | Client function | Sends | Answers | Session | Called from |
+| --- | --- | --- | --- | --- | --- |
+| `GET /v1/store/chat` | `api.getChat` | Query `locale` | `{ chat: ChatTexts }`: `{ enabled: false }`, or `{ enabled, name, welcome, notice, suggestions[], limits { messageLength, messagesPerConversation }, support }` | none | `src/features/chat/use-chat.ts`, when the window is first opened |
+| `POST /v1/store/chat/messages` | `api.sendChatMessage` | `ChatMessageInput`: `{ message, conversation?, locale? }` | `ChatAnswer`: `{ conversation { key, messagesLeft, ended, locale }, message, reply }`; a reply is `{ id, role, kind, text, products[], support, helpful, at }` | none; with the session the assistant knows the customer's orders | `src/features/chat/use-chat.ts` |
+| `POST /v1/store/chat/history` | `api.getChatHistory` | `{ conversation }` | `{ conversation: ChatHistory }`: `{ messagesLeft, ended, locale, messages[] }` | none; the conversation of an account needs its session | `src/features/chat/use-chat.ts`, once per page load when a key is kept |
+| `POST /v1/store/chat/end` | `api.endChat` | `{ conversation }` | nothing | as the history | `src/features/chat/use-chat.ts` ("Delete chat") |
+| `POST /v1/store/chat/feedback` | `api.rateChatReply` | `ChatFeedbackInput`: `{ conversation, messageId, helpful }` | nothing | as the history | `src/features/chat/use-chat.ts` (the thumbs) |
+
+Section 36, and [chatbot.md](../reference/backend/chatbot.md). The four `POST` calls take no query field: the language travels as `Accept-Language` (and as `locale` in the body of a message), and the key of a conversation is never part of an address. The routes refuse nobody for a missing session, and take an expired one for a visitor; so a browser that signed in before asks `GET /v1/store/me` afresh before each of them (`customerFresh`), which renews the session. `409 CHATBOT_DISABLED` answers every `POST` while the assistant is off; the other refusals are in [the feature document](../features/chatbot.md#what-goes-wrong). Whether the chat is offered at all is `chatbot.enabled` of the settings.

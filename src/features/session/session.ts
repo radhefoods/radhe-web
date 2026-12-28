@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
+import { forgetChatOfSession } from "@/features/chat/storage";
 import { api } from "@/lib/api/browser";
 import { hasErrorCode } from "@/lib/api/errors";
 import type { Customer } from "@/lib/api/types";
@@ -37,6 +38,9 @@ export function setSessionHint(signedIn: boolean): void {
   } catch {
     // Storage blocked: pages that need an account still ask the API.
   }
+  // The conversation with the AI assistant of an account does not open
+  // without its session (doc 36): its key goes with the session.
+  if (!signedIn) forgetChatOfSession();
   window.dispatchEvent(new Event(HINT_EVENT));
 }
 
@@ -122,6 +126,27 @@ export function customerNow(client: QueryClient): Promise<Customer | null> {
       queryKey: SESSION_QUERY_KEY,
       queryFn: fetchCustomer,
       staleTime: 5 * 60_000,
+    })
+    .catch(() => null);
+}
+
+/**
+ * Who is here, asked now and not taken from memory: for a call to a route
+ * that is open to everybody and treats an expired session as a visitor
+ * instead of refusing it (the chat of the AI assistant, doc 36). The
+ * access cookie lives fifteen minutes; asking renews it when it has run
+ * out, so that the call after it is the customer's. A browser without
+ * the hint is a visitor without a call; `null` also when the API could
+ * not be asked.
+ */
+export function customerFresh(client: QueryClient): Promise<Customer | null> {
+  if (!readHint()) return Promise.resolve(null);
+  return client
+    .fetchQuery({
+      queryKey: SESSION_QUERY_KEY,
+      queryFn: fetchCustomer,
+      staleTime: 0,
+      retry: false,
     })
     .catch(() => null);
 }

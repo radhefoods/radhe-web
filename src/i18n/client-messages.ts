@@ -59,6 +59,8 @@ const AREAS = {
   wishlist: ["wishlist", "account"],
   // The form of the page "Withdraw from a contract".
   withdraw: ["withdraw"],
+  // The chat of the AI assistant: sent only while the shop offers it.
+  chat: ["chat"],
 } as const satisfies Record<string, readonly Namespace[]>;
 
 export type ClientArea = keyof typeof AREAS;

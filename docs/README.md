@@ -79,6 +79,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | [FAQ](features/faq.md) | Questions and answers |
 | [Legal pages](features/legal-pages.md) | Imprint, terms, privacy, withdrawal, shipping, refunds, cookies |
 | [Help and support](features/help-and-support.md) | "How it works", "Delivery and payment", and the ways to reach Radhe Foods |
+| [AI chatbot](features/chatbot.md) | The chat button and the window in which the API's AI assistant answers |
 | [Email unsubscribe](features/email-unsubscribe.md) | The page behind the unsubscribe link of an email |
 | [Error pages](features/error-pages.md) | Not found, a page that failed, the API away |
 

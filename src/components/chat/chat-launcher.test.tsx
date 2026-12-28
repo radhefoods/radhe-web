@@ -1,0 +1,71 @@
+import { NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import de from "../../../messages/de.json";
+import en from "../../../messages/en.json";
+import { ChatLauncher } from "./chat-launcher";
+
+// The chat button as the server sends it: the button alone, with its
+// name and its state. The window, its texts and its calls are not on the
+// page before the button is pressed.
+
+// Would the window be rendered with the button, its mark would show.
+vi.mock("next/dynamic", () => ({
+  default: () => () => <div data-chat-window="" />,
+}));
+
+function launcher(locale: "en" | "de" = "en"): string {
+  const messages = locale === "en" ? en : de;
+  return renderToStaticMarkup(
+    <NextIntlClientProvider locale={locale} messages={{ chat: messages.chat }}>
+      <ChatLauncher support={null} />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("the chat button", () => {
+  it("has its name in both languages", () => {
+    expect(launcher("en")).toContain(
+      'aria-label="Open chat with the AI assistant"',
+    );
+    expect(launcher("de")).toContain(
+      'aria-label="Chat mit dem KI-Assistenten öffnen"',
+    );
+  });
+
+  it("says that the window is closed, and that it opens a dialog", () => {
+    const html = launcher();
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain('type="button"');
+  });
+
+  it("is alone on the page: no window before it is pressed", () => {
+    const html = launcher();
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).not.toContain("data-chat-window");
+    expect(html).not.toContain('role="log"');
+  });
+
+  it("stands in the bottom right corner, above the tab bar of a phone", () => {
+    const html = launcher();
+    expect(html).toContain("fixed");
+    expect(html).toContain("right-4");
+    expect(html).toContain(
+      "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+    );
+    expect(html).toContain("md:bottom-5");
+  });
+
+  it("asks for the window by a dynamic import, without rendering it on the server", () => {
+    const source = readFileSync(join(__dirname, "chat-launcher.tsx"), "utf8");
+    expect(source).toMatch(/dynamic\(\s*\(\) => import\("\.\/chat-window"\)/);
+    expect(source).toContain("ssr: false");
+    // Nothing of the window is imported the ordinary way.
+    expect(source).not.toMatch(/from "\.\/chat-(window|messages)"/);
+    expect(source).not.toContain("use-chat");
+    expect(source).not.toContain("@/lib/api/browser");
+  });
+});

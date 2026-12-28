@@ -205,6 +205,17 @@ import {
   resetCookieConsent,
   trackCart,
 } from "./cookie-consent.ts";
+import {
+  chatbotSetting,
+  chatHistory,
+  chatRecords,
+  chatView,
+  controlChat,
+  endChat,
+  rateChatReply,
+  resetChat,
+  sendChatMessage,
+} from "./chat.ts";
 
 const ACCESS_COOKIE = "rf_customer_access";
 const REFRESH_COOKIE = "rf_customer_refresh";
@@ -1140,7 +1151,10 @@ route("POST", "/v1/store/cookie-consent", (ctx) => ({
 
 // --- 6 Settings and legal texts ---------------------------------------------
 
-route("GET", "/v1/store/settings", () => ({ body: settingsView() }));
+route("GET", "/v1/store/settings", () => ({
+  // `chatbot.enabled` (36): whether the shop shows the chat button.
+  body: { ...settingsView(), chatbot: chatbotSetting() },
+}));
 
 // The ways of paying the payment page offers now (doc 10.6).
 route("GET", "/v1/store/payment-methods", () => {
@@ -3750,6 +3764,66 @@ route("GET", "/v1/store/cart-recovery/:token", (ctx) => {
   };
 });
 
+// --- 36 AI chatbot ------------------------------------------------------------
+// Five public routes. A signed-in customer is recognised by the session;
+// a missing or expired session is no error, the chat is then a visitor's.
+// The mock's assistant is a script (`chat.ts`).
+
+/** The customer of the call, or nobody: the chat routes refuse no session. */
+function chatCustomer(ctx: Context): CustomerRecord | null {
+  try {
+    return requireCustomer(ctx);
+  } catch {
+    return null;
+  }
+}
+
+route("GET", "/v1/store/chat", (ctx) => {
+  const locale = ctx.url.searchParams.get("locale");
+  if (locale !== null && locale !== "en" && locale !== "de") {
+    throw validationFailed("locale", "locale must be en or de");
+  }
+  return { body: chatView(ctx.locale) };
+});
+
+/**
+ * The four `POST` routes list no query field: the language of the page
+ * comes as `Accept-Language` (or in the body of a message), and the key
+ * of a conversation never stands in an address.
+ */
+function noQuery(ctx: Context): void {
+  for (const key of ctx.url.searchParams.keys()) {
+    throw validationFailed(key, `property ${key} should not exist`);
+  }
+}
+
+route("POST", "/v1/store/chat/messages", (ctx) => {
+  noQuery(ctx);
+  return { body: sendChatMessage(ctx.body, ctx.locale, chatCustomer(ctx)) };
+});
+
+route("POST", "/v1/store/chat/history", (ctx) => {
+  noQuery(ctx);
+  return { body: chatHistory(ctx.body, chatCustomer(ctx)) };
+});
+
+route("POST", "/v1/store/chat/end", (ctx) => {
+  noQuery(ctx);
+  endChat(ctx.body, chatCustomer(ctx));
+  return { status: 204 };
+});
+
+route("POST", "/v1/store/chat/feedback", (ctx) => {
+  noQuery(ctx);
+  rateChatReply(ctx.body, chatCustomer(ctx));
+  return { status: 204 };
+});
+
+// Not part of the real API: switches the assistant and how it behaves
+// (`controlChat` names the fields), and shows what is kept, for tests.
+route("POST", "/__mock/chatbot", (ctx) => ({ body: controlChat(ctx.body) }));
+route("GET", "/__mock/chatbot", () => ({ body: { items: chatRecords() } }));
+
 // Not part of the real API: a reminder email went out. Answers the token
 // its button "Back to my cart" carries. `items` are pack sizes of the
 // catalogue (`variantId`, `quantity`); `status` and `customerType` default
@@ -4243,6 +4317,7 @@ route("POST", "/__mock/reset", () => {
   resetRewards();
   resetPaymentMethods();
   resetCookieConsent();
+  resetChat();
   stripe.enabled = process.env.MOCK_STRIPE !== "off";
   return { status: 204 };
 });

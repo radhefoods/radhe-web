@@ -116,6 +116,11 @@ export const API_ERROR_CODES = [
   "WITHDRAWAL_TOKEN_INVALID",
   // the link of a cart reminder (35)
   "CART_RECOVERY_LINK_INVALID",
+  // the chat of the AI assistant (36)
+  "CHATBOT_DISABLED",
+  "CHAT_MESSAGE_TOO_LONG",
+  "CHAT_CONVERSATION_NOT_FOUND",
+  "CHAT_MESSAGE_NOT_FOUND",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -150,6 +155,8 @@ export interface ErrorDetails {
   };
   ADDRESS_LIMIT_REACHED: { maximum: number };
   CART_FULL: { maximum: number };
+  /** The most characters of one message to the AI assistant (36). */
+  CHAT_MESSAGE_TOO_LONG: { max: number };
   COMPANY_DETAILS_MISSING: { missing: string[] };
   LEGAL_DOCUMENTS_MISSING: { missing: LegalType[] };
   LEGAL_VERSION_CHANGED: { current: ConsentVersions };

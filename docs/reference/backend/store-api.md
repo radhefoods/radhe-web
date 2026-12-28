@@ -571,7 +571,8 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
       { "network": "instagram", "url": "https://www.instagram.com/radhefoods.de/" },
       { "network": "facebook", "url": "https://www.facebook.com/profile.php?id=61594678580069" }
     ]
-  }
+  },
+  "chatbot": { "enabled": false }
 }
 ```
 
@@ -590,6 +591,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
 | `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
 | `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`, `youtube` (since 2026-12-24); `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
+| `chatbot.enabled` | boolean | Whether the shop shows the chat of the AI assistant (section 36, since 2026-12-28): switched on in the panel, and the server can reach the model. `false`: show no chat button. |
 
 The cancellation rule (until when a customer may cancel) is not part of this answer: use `canCancel` of each order (section 9).
 
@@ -2844,3 +2846,149 @@ PATCH /v1/store/me/communication
   with the `version` the settings answered. The answer then says `marketingCoversCartReminders: true`. Without the tick, send nothing: saving the account is no new yes.
 - An address without an account renews by signing up again with the newsletter field and confirming the link.
 - Unsubscribing stays as it is (`POST /v1/unsubscribe/{token}`): the link of a reminder is the one of every marketing email, and it stops the reminders at once.
+
+## 36. AI chatbot
+
+Added on 2026-12-28 ([chatbot.md](../features/chatbot.md) has the long version, with the rules and what the window shows). A chat window in which an AI assistant answers questions about products, delivery, payment, returns, the account and, for a signed-in customer, their own orders and coins. The API asks the language model; the website only calls the five routes below. Show the chat button only while `chatbot.enabled` of `GET /v1/store/settings` is `true`.
+
+All five routes are public. A signed-in customer is recognised as everywhere (session cookie or bearer token); a missing or expired session is no error, the chat is then a visitor's. The key of a conversation travels in the body, never in an address.
+
+### `GET /v1/store/chat`
+
+Read when the window is opened. 60 calls a minute per IP address.
+
+| Field | Location | Type | Required | Description |
+| ----- | -------- | ---- | -------- | ----------- |
+| `locale` | query | `en` \| `de` | no | Language of the texts. Defaults to `Accept-Language`, then `en`. |
+
+```json
+{
+  "chat": {
+    "enabled": true,
+    "name": "Radhe Assistant",
+    "welcome": "Hello! I am the AI assistant of Radhe Foods. Ask me about products, delivery, payment or your order.",
+    "notice": "You are chatting with an AI assistant. Its answers can be wrong: the product page and your order confirmation are what counts. Please do not type passwords, payment details or health data. Messages are processed for us by Amazon Web Services in the EU and kept for up to 30 days.",
+    "suggestions": ["How much does delivery cost?", "Which payment methods do you accept?", "Where is my order?", "How can I return a product?"],
+    "limits": { "messageLength": 500, "messagesPerConversation": 30 },
+    "support": { "name": "Radhe Foods", "email": "info@radhefoods.de", "phone": "+49 155 12345678", "openingDays": "Monday to Friday", "openingHours": "9:00 to 17:00" }
+  }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `enabled` | boolean | `false`: the answer is `{ "chat": { "enabled": false } }` and nothing else. Hide the chat |
+| `name` | string | The name of the assistant, for the header of the window. Show the word "AI" beside it |
+| `welcome` | string | The first message of the assistant, shown before the customer wrote anything. It is not part of the conversation |
+| `notice` | string | That an AI answers and what happens to the messages. Fixed text of the API: always show it at the start of a conversation, in small print |
+| `suggestions` | string[] | Up to 6 questions, as buttons that send their text |
+| `limits.messageLength` | int | The most characters of one message: limit the input field |
+| `limits.messagesPerConversation` | int | Messages of the customer in one conversation |
+| `support` | object | How to reach a person: `name`, and `email`, `phone`, `openingDays`, `openingHours`, each `null` when the shop does not state it |
+
+### `POST /v1/store/chat/messages`
+
+Sends a message and answers with the reply. 10 calls a minute per IP address. The answer comes in one piece, usually within 1 to 4 seconds and after 30 seconds at the latest: show a typing indicator meanwhile.
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `message` | string | yes | What the customer wrote, 1 to `limits.messageLength` characters |
+| `conversation` | string | no | The key of the conversation. Left out for the first message |
+| `locale` | `en` \| `de` | no | The language of the page. The reply is in the language the customer writes in; this is used while a message shows neither. Defaults to `Accept-Language` |
+
+**Success Response (200):**
+
+```json
+{
+  "conversation": { "key": "q1Zr8mQ0c3VnT5yKx2aLw9bD4eF6gH7iJ0kLmN1oPqR", "messagesLeft": 29, "ended": false, "locale": "en" },
+  "message": { "id": "Hk3v9QmXa2Lp", "role": "customer", "text": "Do you have basmati rice?", "at": "2026-12-28T10:15:00.000Z" },
+  "reply": {
+    "id": "b7TqY1nWc0Rd",
+    "role": "assistant",
+    "kind": "answer",
+    "text": "Yes: Basmati Rice by Daawat costs €4.99 for 1 kg. The 5 kg pack is sold out at the moment.",
+    "products": [
+      {
+        "productId": "6950f0a1b2c3d4e5f6a7b8c9",
+        "variantId": "6950f0a1b2c3d4e5f6a7b8ca",
+        "slug": "daawat-basmati-rice-1-kg",
+        "name": "Basmati Rice",
+        "displayName": "Daawat Basmati Rice 1 kg",
+        "brand": "Daawat",
+        "packSize": { "value": 1, "unit": "kg", "label": "1 kg" },
+        "pricing": { "currency": "EUR", "price": 499, "regularPrice": 499, "onSale": false, "discountPercent": 0 },
+        "canOrder": true,
+        "image": null
+      }
+    ],
+    "support": null,
+    "helpful": null,
+    "at": "2026-12-28T10:15:02.000Z"
+  }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `conversation.key` | string | Keep it in **session storage** and send it as `conversation` with every later message, and with `history`, `end` and `feedback` |
+| `conversation.messagesLeft` | int | Messages the customer can still send in this conversation |
+| `conversation.ended` | boolean | `true`: the conversation is full. Send the next message without `conversation`: it starts a new one |
+| `conversation.locale` | `en` \| `de` | The language of the reply |
+| `message` | object | The customer's message as it was kept (trimmed). `id` is `null` when nothing was kept (a full conversation) |
+| `reply.id` | string or `null` | The id for `feedback`. `null`: the reply was not kept and cannot be rated |
+| `reply.kind` | `answer` \| `fallback` | `fallback`: the assistant could not answer; the text points to customer support |
+| `reply.text` | string | Plain text with line breaks, at most 2000 characters. Show it as text, never as HTML, and make the links in it clickable. A link leads to the shop or to the tracking page of a carrier |
+| `reply.products[]` | array | Up to 4 products the reply speaks of, as cards. `slug`: the address of the product page in the language of the reply. `pricing`: cents with VAT; `regularPrice` struck through when `onSale`. `canOrder: false`: sold out. `image`: the picture as every product list gives it, or `null`. Use `variantId` for the cart |
+| `reply.support` | object or `null` | Set when the reply points to customer support: the same shape as `chat.support`. Show the contact details under the reply |
+| `reply.helpful` | boolean or `null` | The rating of the customer; `null` on a new reply |
+
+**Errors:**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 409 | `CHATBOT_DISABLED` | The assistant is off. Hide the chat |
+| 400 | `CHAT_MESSAGE_TOO_LONG` | Longer than `details.max` characters |
+| 400 | `VALIDATION_FAILED` | An empty message, or a key that is not 32 to 128 characters of `A-Z a-z 0-9 _ -` |
+| 404 | `CHAT_CONVERSATION_NOT_FOUND` | The conversation was deleted, its time is up, or it belongs to an account that is not signed in. Forget the key and send the message again without it |
+| 429 | | More than 10 messages a minute from one address: "One moment, please" |
+
+A conversation that was begun while signed in belongs to that account: after signing out, its key answers `404`. A conversation a visitor began stays theirs after signing in and becomes the account's with the next message.
+
+### `POST /v1/store/chat/history`
+
+For a page that was loaded again within the session. Body `{ "conversation": "<key>" }`. 30 calls a minute.
+
+```json
+{
+  "conversation": {
+    "messagesLeft": 28,
+    "ended": false,
+    "locale": "en",
+    "messages": [
+      { "id": "Hk3v9QmXa2Lp", "role": "customer", "text": "Do you have basmati rice?", "at": "2026-12-28T10:15:00.000Z" },
+      { "id": "b7TqY1nWc0Rd", "role": "assistant", "kind": "answer", "text": "Yes: Basmati Rice by Daawat costs €4.99 for 1 kg.", "products": [], "support": null, "helpful": true, "at": "2026-12-28T10:15:02.000Z" }
+    ]
+  }
+}
+```
+
+A message of the assistant has the fields of `reply` above. `404 CHAT_CONVERSATION_NOT_FOUND`: forget the key and show an empty chat.
+
+### `POST /v1/store/chat/end`
+
+"Delete chat": body `{ "conversation": "<key>" }`, answers `204`. The conversation and everything said in it is deleted at once. Forget the key. `404 CHAT_CONVERSATION_NOT_FOUND` when it is gone already. 20 calls a minute.
+
+### `POST /v1/store/chat/feedback`
+
+Thumb up or down under a reply: body `{ "conversation": "<key>", "messageId": "b7TqY1nWc0Rd", "helpful": false }`, answers `204`. Sent again, the last word counts. `404 CHAT_MESSAGE_NOT_FOUND` for an id that is not a reply of the conversation. 30 calls a minute.
+
+### What the website builds
+
+1. A floating chat button in the bottom right corner on every page, only while `chatbot.enabled`.
+2. The window: header with `name` and "AI", `welcome` as the first bubble, `notice` under it, the `suggestions` as buttons, the input with a counter towards `limits.messageLength`, a typing indicator while a message is on its way.
+3. Product cards under a reply (picture, name, pack size, price, "Sold out"), each a link to the product page.
+4. The contact details of `reply.support` under a reply that has them, and a link "Contact customer support" in the window at all times, also when the API cannot be reached.
+5. Thumbs under every reply with an `id`; "Delete chat"; the conversation restored with `history` after a page load; "This chat is full, your next message starts a new one" at `ended: true`.
+6. English and German through the i18n of the website, light and dark mode, and the full screen on a phone.
+
+The key in session storage is needed for the chat to work, like the cart: it is set only when the customer sends a message.

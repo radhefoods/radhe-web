@@ -187,6 +187,7 @@ An order is made once: the idempotency key of a checkout is kept in `sessionStor
 | `rf.cookie-consent.v1` | `localStorage` | The cookie choice: the consent ID, the version it was made for, the kinds allowed, when it expires |
 | `rf.cart-key.v1` | `localStorage` | The key of the record of the visitor's cart, only while analytics are allowed |
 | `rf.visit.v1` | `sessionStorage` | Where the visit came from (the origin of the referrer and three `utm_…` tags), only while analytics are allowed |
+| `rf.chat.v1` | `sessionStorage` | The key of the conversation with the AI assistant, from the first message of a customer who uses the chat |
 | `rf.checkout.key.v1`, `rf.checkout.for.v1` | `sessionStorage` | The idempotency key and its fingerprint |
 | `rf.guest-order.v1:<order number>` | `sessionStorage` | The token of a guest order |
 | `rf.referral-notice.v1` | `sessionStorage` | That the note about a referral code was hidden |

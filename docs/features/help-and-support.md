@@ -26,6 +26,7 @@ Where a visitor learns how the shop works and what delivery costs, and every way
 | The product page (`src/components/catalogue/purchase-info.tsx`) | "Delivery and payment" |
 | "About us" | "How ordering works" (to "How it works"), "Delivery and payment", "Legal Guarantee", "FAQ" |
 | The 404 page | "Delivery and payment", "Questions and answers" |
+| The chat window of the [AI chatbot](chatbot.md), while it is switched on | "Contact customer support", to "How to reach us" on "About us"; the contact details themselves under an answer that points to customer support |
 
 Until 2026-12-24 the footer had a column "Help" with "How it works", "Delivery and payment", "FAQ" and "Your account". The owner took the first two out of the footer that day; both pages are still there, in the sitemap, and linked as the table says.
 
@@ -139,7 +140,7 @@ No value of these details is written into the shop. Where the settings state non
 Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and the names of chat services (the `mailto:` and `tel:` links are the footer's, those of "About us", the email address in the shop's own legal texts and the email the page "Withdraw from a contract" prepares):
 
 - A contact page or contact form.
-- A live chat or a chat widget.
+- A chat with a person. Since 2026-12-28 the shop has the [AI chatbot](chatbot.md), while the admin has it switched on: an assistant of the API that answers questions and gives these contact details; its link "Contact customer support" leads to "How to reach us" on "About us" (`#about-contact`).
 - A WhatsApp button or link to a chat with Radhe Foods.
 - A phone number or an email address beside the texts that ask to "contact us", on an error page or in the checkout: they stand in the footer and on "About us".
 - On "About us": a team, a history with dates, pictures of the shop or its warehouse, figures about the shop (customers, products, years) and texts the admin can edit. The page is a text of the shop.
