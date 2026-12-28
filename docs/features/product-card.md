@@ -21,10 +21,10 @@ A solid white card with soft corners. Its parts from top to bottom:
 | # | Part | Content | Shown when |
 | --- | --- | --- | --- |
 | 1 | Picture tile | The main picture of the pack size on white, square; a link to the product page of that size | Always; without a picture the Radhe mark with "coming soon" |
-| 2 | Badges, top left of the tile | The deal badge of a reduced price: a deep red pill with a flame, "Deal" (German: "Angebot") and the discount ("−20%"), crossed by a band of light every few seconds; "Only N left" in wheat, one under the other | See the rules |
+| 2 | Badges, top left of the tile | The deal badge of a reduced price: a deep red pill with a flame, "Deal" (German: "Angebot") and the discount ("−20%"), crossed by a band of light every few seconds; "Only N left" in wheat, one under the other, and both under the Bestseller tag where the card carries one (row 4a) | See the rules |
 | 3 | Heart, top right of the tile | Saves the product to the wishlist | Always |
 | 4 | Pill, bottom right of the tile | "Sold out" or "Currently not available" with an icon | The size cannot be ordered |
-| 4a | Tag, bottom left of the tile (top left on a size that cannot be ordered) | "Bestseller": a pill of deep leaf green with a small medal in wheat ([the Bestseller tag](#the-bestseller-tag)) | The card stands in a section of the admin's homepage that the API answers with `bestsellerTag: true` |
+| 4a | Tag, top left of the tile, first of the badges | "Bestseller": a pill of deep leaf green with the word in white, without an icon ([the Bestseller tag](#the-bestseller-tag)). The deal badge and "Only N left" stand under it | The card stands in a section of the admin's homepage that the API answers with `bestsellerTag: true` |
 | 5 | Brand | A small tracked line in capitals | The product has a brand |
 | 6 | Name | The product's name and, in a quieter tone, the pack size in brackets: "Guava / Jamfal (500g)". A link to the product page. Two lines, kept even when one would do | Always |
 | 7 | Price row | The price, the regular price struck through when reduced, the price per unit under it; at the right end the add button, or the stepper in its place | The add button and the stepper only when the size can be ordered. For a size that cannot, the pill of "Notify me" stands in the button's place while the shop offers it ([back-in-stock emails](back-in-stock.md#on-a-product-card)); otherwise nothing stands there |
@@ -109,13 +109,28 @@ Since 2026-12-27 (owner): "Add a premium, modern Bestseller tag". Since 2026-12-
 | The same product elsewhere | Not marked: in a section without the tag, in the lists of all products and of a search, on a category page, in the built-in rows of the home page, in the rows of the product page and of the cart, in the wishlist. The product page shows no tag |
 | Categories and brands | Never marked: their cards are other cards |
 | A row or a grid | The same mark in both |
-| Beside a reduced price | The deal badge has the top left corner, the tag the bottom left one |
-| A size that cannot be ordered | The tag stands in the top left corner: the pill "Sold out" has the bottom edge, and such a card shows neither the deal badge nor "only N left" up there. The heart keeps the top right corner |
+| Where on the card | The top left corner of the picture, first of the badges there (owner, 2026-12-28: "Give the Bestseller tag first priority. If other tags are present, display them below it."; the bottom left corner until then). Under it, one gap of 4 px apart and starting at the same edge: the deal badge, then "Only N left" |
+| A size that cannot be ordered | The tag stands in the same corner, alone: such a card shows neither the deal badge nor "Only N left", and the pill "Sold out" has the bottom edge of the picture |
+| Beside the heart | The heart has the top right corner. On a card whose inside is at most 8.25 rem wide (the rows of the home page on phones up to about 370 px) the tag is set in 11 px with less room at its ends, at most 7.25 rem in 10 px, so that the two keep a gap ([measured](#the-bestseller-tag-on-a-narrow-card)) |
 | How fresh | With the homepage's answer: the catalogue's cache of five minutes |
 | Words | "Bestseller" in English and in German (`product.badge.bestseller`) |
-| Screen readers | The tag is text outside the picture's link (which is hidden from them), so it is read with the card |
+| Screen readers | The badges on the picture are part of the picture's link, which is hidden from them; the card says "Bestseller" as text after its name, as it says "Only N left" |
 
-The pill has the size and the weight of the deal badge and does not move: only an offer shimmers. It stands in a corner the deal badge, the heart and the pill of a sold-out size leave free, so it never covers them and needs no shorter form on a narrow card.
+The pill has the height and the weight of the deal badge, carries the word alone (owner, 2026-12-28: "Remove the icon before the Bestseller text"; a small medal in wheat stood there until then) and does not move: only an offer shimmers.
+
+#### The Bestseller tag on a narrow card
+
+Measured in Chromium with the shop's style sheet and Inter on 2026-12-28, as a static page of the card's markup: the room between the badges and the heart, by the width of the card.
+
+| Card | Where | The tag | Room to the heart |
+| --- | --- | --- | --- |
+| 126.7 px | A row of the home page on a phone 320 px wide | 10 px, 58.3 px wide | 0.4 px: they touch and do not overlap. The deal badge under the tag reaches 9.8 px under the heart there, as it did before the tag stood above it |
+| 138 px | A grid on a phone 320 px wide | 11 px, 65.7 px wide | 4.3 px (1.5 px beside the deal badge) |
+| 144.3 px | A row of the home page on a phone 360 px wide | 11 px, 65.7 px wide | 10.6 px |
+| 150.9 px | The same row on a phone 375 px wide | 12 px, 78.5 px wide | 4.4 px |
+| 158 px and wider | Grids on phones, every card on tablets and desktops | 12 px, 78.5 px wide | 11.5 px and more |
+
+The badges stand 4 px apart at every width, and three of them (tag, offer, "Only N left") end 80 px under the upper edge of the picture, which is at least 110 px tall.
 
 ## Data and API
 
@@ -169,7 +184,7 @@ Both links of a card (the tile and the name) are `IntentLink`: the product page 
 | `src/components/catalogue/product-card.tsx` | `ProductCard`: the layout, the badges, the name, the price row with its slot |
 | `src/components/catalogue/add-to-cart.tsx` | `AddToCart`: the round trolley (`look="card"`), the full button of the product page's phone bar, the stepper, the pill |
 | `src/components/catalogue/deal-badge.tsx` | `DealBadge`: the badge of a reduced price, on the card and beside the price of the product page |
-| `src/components/catalogue/bestseller-tag.tsx` | `BestsellerTag`: the tag of a bestseller on the picture of a card |
+| `src/components/catalogue/bestseller-tag.tsx` | `BestsellerTag`: the tag of a bestseller, first of the badges on the picture of a card |
 | `src/components/home/section-cards.tsx` | `SectionCards`: the cards of a section of the admin's homepage; the only place that sets `bestseller` |
 | `src/components/catalogue/card-slot.ts` | `cardSlot`: the classes of the slot at the end of the price row; `notifySlot`: those of the slot of the pill of "Notify me" |
 | `src/components/catalogue/notify-me.tsx` | `NotifyMeBell`: the pill of "Notify me" in the add button's place ([back-in-stock emails](back-in-stock.md)) |

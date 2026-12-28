@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-28 | Evening: the Bestseller tag without its icon, first of the badges in the top left corner of the picture, the others under it; a little smaller on a narrow card, to keep clear of the heart |
 | 2026-12-28 | Later: the Bestseller tag follows `bestsellerTag` of the section a card stands in and shows nowhere else (replaces the rule of 2026-12-27); the cart's button reads "Secure Checkout" · "Sicher zur Kasse", the footer's link "Withdraw from contract" |
 | 2026-12-28 | The AI chatbot: the button in the shop layout only, the window loaded with the first press, the key in session storage, text never as HTML, the name on a card, the link to customer support without a contact page, the session asked afresh before a chat call |
 | 2026-12-25 | The billing address of an order at the checkout: the box "Billing address is the same as shipping address" under the delivery address, the address form in a third use, the two addresses on the order page |

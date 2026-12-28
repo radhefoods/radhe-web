@@ -679,13 +679,22 @@ test.describe("the Bestseller tag", () => {
       a.y < b.y + b.height &&
       b.y < a.y + a.height;
 
-    // A reduced card: the offer's badge above, the mark below.
+    // A reduced card: the mark first in the upper left corner of the
+    // picture, the offer's badge under it, both starting at one edge, and
+    // the heart beside them.
     const reduced = region(page, "Offers").getByRole("article").first();
     const mark = await reduced.locator("[data-bestseller]").boundingBox();
     const offer = await reduced.locator(".deal-shimmer").boundingBox();
+    const beside = await reduced.getByRole("button").first().boundingBox();
     expect(mark && offer && !overlap(mark, offer)).toBe(true);
+    expect(mark && offer && mark.y + mark.height <= offer.y).toBe(true);
+    expect(mark && offer && Math.abs(mark.x - offer.x) < 1).toBe(true);
+    expect(mark && beside && !overlap(mark, beside)).toBe(true);
+    // The word alone: no icon stands before it.
+    await expect(reduced.locator("[data-bestseller] svg")).toHaveCount(0);
 
-    // A sold-out card: its pill below, the mark above, the heart beside.
+    // A sold-out card: the mark in the same corner, its pill at the
+    // lower edge, the heart beside.
     const soldOut = region(page, "Favourites").getByRole("article").first();
     await expect(soldOut.getByText("Sold out").first()).toBeVisible();
     const tag = await soldOut.locator("[data-bestseller]").boundingBox();

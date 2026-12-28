@@ -150,8 +150,8 @@ const cards = (
     locale === "de" ? (de as typeof en) : en,
   );
 
-/** The corner of the picture that holds the badge of an offer and "only N left". */
-const OFFER_CORNER = "absolute top-2 left-2 flex flex-col";
+/** The column of marks in the upper left corner of the picture. */
+const MARKS_CORNER = "absolute top-2 left-2 flex flex-col items-start gap-1";
 
 /** How many cards of the markup carry the mark. */
 const marked = (markup: string) =>
@@ -246,19 +246,51 @@ describe("the mark of a bestseller on the cards of a section", () => {
     );
   });
 
-  it("stands beside the badge of an offer, in another corner", () => {
+  it("heads the marks in the upper left corner: the offer and the few left stand under it", () => {
     const [card] = each(
       cards(
         section({
           bestsellerTag: true,
-          items: [product("a", { reduced: true })],
+          items: [
+            product("a", {
+              reduced: true,
+              ordering: { ...canOrder, remaining: 3 },
+            }),
+          ],
         }),
       ),
     );
-    // The offer in the upper left corner, the mark in the lower left one.
-    expect(card).toContain(OFFER_CORNER);
-    expect(card).toMatch(/data-bestseller[^>]*class="[^"]*\bbottom-2\b/);
-    expect(card).not.toMatch(/data-bestseller[^>]*class="[^"]*\btop-2\b/);
+    // One column of marks in that corner, each on a line of its own.
+    expect(card.split(MARKS_CORNER)).toHaveLength(2);
+    const marks = card.slice(card.indexOf(MARKS_CORNER), card.indexOf("</a>"));
+    const mark = marks.indexOf("data-bestseller");
+    const offer = marks.indexOf("deal-shimmer");
+    const few = marks.indexOf("3 left");
+    expect(mark).toBeGreaterThan(-1);
+    expect(offer).toBeGreaterThan(mark);
+    expect(few).toBeGreaterThan(offer);
+    // The mark has no place of its own any more: it is one of the column.
+    expect(card).not.toMatch(/data-bestseller[^>]*class="[^"]*\babsolute\b/);
+  });
+
+  it("stands alone in that corner on a card without another mark", () => {
+    const [card] = each(
+      cards(section({ bestsellerTag: true, items: [product("a")] })),
+    );
+    const marks = card.slice(card.indexOf(MARKS_CORNER), card.indexOf("</a>"));
+    expect(marks).toContain("data-bestseller");
+    expect(marks).not.toContain("deal-shimmer");
+    // A card of a section without the tag and without an offer has no column.
+    const [plain] = each(cards(section({ items: [product("a")] })));
+    expect(plain).not.toContain(MARKS_CORNER);
+  });
+
+  it("is the word alone, without an icon", () => {
+    const [card] = each(
+      cards(section({ bestsellerTag: true, items: [product("a")] })),
+    );
+    const tag = /<span data-bestseller[^>]*>(.*?)<\/span>/s.exec(card);
+    expect(tag?.[1]).toBe(en.product.badge.bestseller);
   });
 
   it("stands on a sold-out card too, clear of its pill", () => {
@@ -272,11 +304,12 @@ describe("the mark of a bestseller on the cards of a section", () => {
     );
     expect(marked(card)).toBe(1);
     expect(card).toContain("data-sold-out");
-    // The pill has the lower edge; the mark moves to the upper left
-    // corner, which a size that cannot be ordered leaves empty.
-    expect(card).toMatch(/data-bestseller[^>]*class="[^"]*\btop-2\b/);
-    expect(card).not.toMatch(/data-bestseller[^>]*class="[^"]*\bbottom-2\b/);
-    expect(card).not.toContain(OFFER_CORNER);
+    // The mark in the upper left corner, the pill at the lower edge; a
+    // size that cannot be ordered shows no offer.
+    const marks = card.slice(card.indexOf(MARKS_CORNER), card.indexOf("</a>"));
+    expect(marks).toContain("data-bestseller");
+    expect(marks).not.toContain("deal-shimmer");
+    expect(marks).not.toContain("data-sold-out");
   });
 });
 

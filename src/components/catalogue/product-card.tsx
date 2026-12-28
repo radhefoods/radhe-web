@@ -33,13 +33,15 @@ const badge =
  * what the lift sets) and the card stays under a pointer that rests on
  * its lower edge (`hold-pointer`): until 2026-12-20 it jumped, and shook
  * there. The picture on white, as the packshots are shot (owner,
- * 2026-10-23); in its top left corner the badge of a reduced price
- * (`DealBadge`: a deep red pill with a flame and the discount, crossed by
- * a band of light; owner, 2026-12-07) and "only N left", in its top right
- * corner the heart of the wishlist (doc 16), in its bottom left corner
- * the mark of a bestseller (`BestsellerTag`) when the section the card
- * stands in says so (`bestseller`; owner, 2026-12-28: the API's
- * `bestsellerTag` of a homepage section, and nothing else); under the
+ * 2026-10-23); in its top left corner the marks of the card, one under
+ * the other with one gap: first the mark of a bestseller
+ * (`BestsellerTag`) when the section the card stands in says so
+ * (`bestseller`; owner, 2026-12-28: the API's `bestsellerTag` of a
+ * homepage section, and nothing else; it comes first, the other marks
+ * under it), then the badge of a reduced price (`DealBadge`: a deep red
+ * pill with a flame and the discount, crossed by a band of light; owner,
+ * 2026-12-07) and "only N left"; in its top right corner the heart of
+ * the wishlist (doc 16); under the
  * tile the brand as a
  * small tracked line (owner, 2026-10-19; nothing when the admin left
  * none), the name with the size (the size in a quieter tone), then the
@@ -119,8 +121,14 @@ export function ProductCard({
                 "opacity-40 grayscale group-has-[[data-back-again]]:opacity-100 group-has-[[data-back-again]]:grayscale-0",
             )}
           />
-          {(onSale || left !== null) && (
+          {(bestseller || onSale || left !== null) && (
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
+              {/* First of the marks (owner, 2026-12-28); the others
+                  stand under it, one gap apart, so none lies over
+                  another. The pill of a size that cannot be ordered has
+                  the lower edge of the picture and the heart the upper
+                  right corner. */}
+              {bestseller && <BestsellerTag />}
               {onSale && (
                 <DealBadge percent={product.pricing.discountPercent} />
               )}
@@ -137,21 +145,6 @@ export function ProductCard({
           name={title}
           className="absolute top-2 right-2"
         />
-        {/* The mark of a bestseller, in a corner the others leave free:
-            the lower left one, and on a size that cannot be ordered the
-            upper left one, since the pill of that size has the lower edge
-            and such a card shows neither an offer nor "only N left" up
-            there. It covers no other mark, and a tap on it is a tap on
-            the picture under it. Outside the picture's link, which is
-            hidden from screen readers, so its word is read. */}
-        {bestseller && (
-          <BestsellerTag
-            className={cn(
-              "pointer-events-none absolute left-2",
-              unorderable ? "top-2" : "bottom-2",
-            )}
-          />
-        )}
         {/* The pill of a size that cannot be ordered, on the greyed
             picture. Both go when "Notify me" learns that the size can be
             ordered again (`data-back-again`, see `notify-me.tsx`). */}
@@ -187,8 +180,9 @@ export function ProductCard({
             </span>
           </IntentLink>
         </Heading>
-        {/* The badge on the picture, for those who do not see the picture:
+        {/* The marks on the picture, for those who do not see the picture:
             the picture's link is hidden from screen readers. */}
+        {bestseller && <span className="sr-only">{t("badge.bestseller")}</span>}
         {left !== null && (
           <span className="sr-only">{t("badge.fewLeft", { count: left })}</span>
         )}
