@@ -2,6 +2,19 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## No heading above the box for marketing emails at the sign-up (2026-12-28, after the API's four changes)
+
+The owner, with a screenshot of "Create your account" in which the heading is framed: "Remove the 'Marketing emails' heading from the account creation page in `radhe-web`, including its German equivalent. Keep the existing marketing consent checkbox and its text unchanged. The checkbox must remain optional and unticked by default. Only remove the highlighted heading. Do not modify any other text, design or functionality."
+
+| Decision | Reason |
+| --- | --- |
+| The sign-up shows the box for marketing emails without `marketingConsent.label` ("Marketing emails" · „Marketing-E-Mails“): `SignUpForm` has no `newsLabel` any more, and its page does not read the label | The owner's word. It replaces, for this page, the row of the section below that put the heading above the box "in its three places" |
+| The box itself is unchanged: the sentence `marketingConsent.text` exactly as the API sends it, optional, never ticked, `marketingOptIn: true` with the sign-up when ticked | "Keep the existing marketing consent checkbox and its text unchanged." |
+| The cart and the profile keep the heading | The owner names the account creation page alone. `MarketingConsentBox` and `marketingConsentLabel` stay as they are |
+| Nothing changes in the API | The label is the API's to send; the shop does not show it on this one page. The backend's brief of the same day says the heading stands above the box "wherever it stands": the owner's later word goes before it, and the backend is told nothing by the shop |
+
+**Not checked.** No browser test ran (the machine's memory). `src/components/auth/sign-up-form.test.tsx` tests the form the server sends, in both languages.
+
 ## Hints in the withdrawal form, the newsletter at once, the notice of account creation, public reviews without date and answer (2026-12-28, the API's four changes)
 
 The owner's brief, written by the backend: "On 2026-12-28 the API (`radhe-api`) changed four things by the owner's decision. Build the website's side of them, and nothing else. Implement only what is listed here. Do not change any other text, design, functionality, calculation or legal content." And: "No call, field or key may be invented: when something is missing, say so." The copies of the API's documents of that day are in `docs/reference/backend/`.

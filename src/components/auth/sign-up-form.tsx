@@ -262,22 +262,17 @@ type ReferralOutcome = {
 export function SignUpForm({
   returnTo,
   linkCode = null,
-  newsLabel = null,
   newsText = null,
 }: {
   returnTo: ReturnTarget;
   /** The `ref` of this page's address, already checked. */
   linkCode?: string | null;
   /**
-   * The heading above the box for marketing emails
-   * (`marketingConsent.label` of the settings, doc 29) in the page's
-   * language; `null`: the settings have none, and the box has no heading.
-   */
-  newsLabel?: string | null;
-  /**
-   * The words of that box (`marketingConsent.text` of the settings) in
-   * the page's language; `null`: the settings have none, and no box is
-   * shown.
+   * The words of the box for marketing emails (`marketingConsent.text` of
+   * the settings, doc 29) in the page's language; `null`: the settings
+   * have none, and no box is shown. The box has no heading here (owner,
+   * 2026-12-28): `marketingConsent.label` stands above it in the cart and
+   * in the profile only.
    */
   newsText?: string | null;
 }) {
@@ -633,11 +628,11 @@ export function SignUpForm({
         error={problems.password && t(problems.password)}
       />
       {/* Below the password, apart from the notice further down: a box of
-          its own, optional and unticked (doc 29). */}
+          its own, optional and unticked (doc 29), without a heading
+          (owner, 2026-12-28). */}
       {newsText !== null && (
         <MarketingConsentBox
           id="sign-up-news"
-          label={newsLabel}
           text={newsText}
           checked={news}
           onChange={setNews}

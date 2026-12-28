@@ -8,8 +8,9 @@ import { SignUpForm } from "./sign-up-form";
 
 // "Create your account" as the server sends it: the notice of account
 // creation above the button (owner, 2026-12-28), word for word and with
-// its two links, and the box for marketing emails with the heading and
-// the words of the API, optional and never ticked. No call is made.
+// its two links, and the box for marketing emails with the words of the
+// API, optional and never ticked, and without a heading (owner,
+// 2026-12-28). No call is made.
 
 vi.mock("@/lib/api/browser", () => ({ api: {} }));
 vi.mock("@/features/session/session", () => ({
@@ -36,7 +37,8 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-const LABEL = { en: "Marketing emails", de: "Marketing-E-Mails" };
+/** The heading the API sends for the box; the sign-up does not show it. */
+const HEADING = { en: "Marketing emails", de: "Marketing-E-Mails" };
 const TEXT = {
   en: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
   de: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
@@ -56,12 +58,7 @@ function page(
         common: messages.common,
       }}
     >
-      <SignUpForm
-        returnTo="/account"
-        newsLabel={LABEL[locale]}
-        newsText={TEXT[locale]}
-        {...props}
-      />
+      <SignUpForm returnTo="/account" newsText={TEXT[locale]} {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -148,16 +145,18 @@ describe("the box for marketing emails at the sign-up", () => {
     return { label, input: label.slice(at, label.indexOf(">", at) + 1) };
   }
 
-  it("has the heading of the API above it and the words of the API beside it", () => {
+  it("has the words of the API beside it, exactly as they come", () => {
+    for (const locale of ["en", "de"] as const) {
+      expect(words(box(page(locale)).label)).toBe(TEXT[locale]);
+    }
+  });
+
+  it("has no heading above it, in neither language (owner, 2026-12-28)", () => {
     for (const locale of ["en", "de"] as const) {
       const html = page(locale);
-      expect(html).toContain(
-        `<p id="sign-up-news-heading" class="text-sm font-semibold">${LABEL[locale]}</p>`,
-      );
-      expect(html.indexOf('id="sign-up-news-heading"')).toBeLessThan(
-        html.indexOf('<label for="sign-up-news"'),
-      );
-      expect(words(box(html).label)).toBe(TEXT[locale]);
+      expect(html).not.toContain("sign-up-news-heading");
+      expect(html).not.toContain(HEADING[locale]);
+      expect(html).not.toContain('role="group"');
     }
   });
 
@@ -176,13 +175,9 @@ describe("the box for marketing emails at the sign-up", () => {
     expect(notice(html)).not.toContain(TEXT.en);
   });
 
-  it("has no heading when the API sends none, and is not there without words", () => {
-    const bare = page("en", { newsLabel: null });
-    expect(bare).not.toContain("sign-up-news-heading");
-    expect(words(box(bare).label)).toBe(TEXT.en);
+  it("is not there without words of the API", () => {
     const none = page("en", { newsText: null });
     expect(none).not.toContain('type="checkbox"');
-    expect(none).not.toContain("Marketing emails");
     // The notice does not depend on the box.
     expect(words(notice(none))).toContain("By creating an account");
   });

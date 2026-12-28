@@ -382,9 +382,9 @@ test("a signed-in customer switches the news of the account on with the same fie
   await expect(
     section.getByRole("heading", { name: "Subscribe to Radhe emails" }),
   ).toBeVisible();
-  // The box carries the heading and the words of the API, the same as at
-  // the sign-up and in the cart (`marketingConsent` of the settings,
-  // version 3 since 2026-12-28).
+  // The box carries the heading and the words of the API, the same as in
+  // the cart (`marketingConsent` of the settings, version 3 since
+  // 2026-12-28); the sign-up shows the words without the heading.
   await expect(
     section.getByRole("group", { name: "Marketing emails" }),
   ).toBeVisible();
