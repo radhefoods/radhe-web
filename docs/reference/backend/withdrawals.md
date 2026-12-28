@@ -5,12 +5,12 @@ A customer declares in the shop that they withdraw from a contract: with the for
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-12-24 (declaration and confirmation of receipt); 2026-12-26 (decision, settlement, status for the customer) |
+| **Since** | 2026-12-24 (declaration and confirmation of receipt); 2026-12-26 (decision, settlement, status for the customer); 2026-12-28 (the check of the order number and the email address while the form is filled in) |
 | **Code** | `src/modules/withdrawals`; the emails in `src/mail/templates/withdrawal.templates.ts`; the return of a withdrawal in `src/modules/returns/returns.service.ts` (`openForWithdrawal`) |
 | **Collection** | `withdrawals`; the emails are records of `notifications`; a return of a withdrawal is a record of `returns` with `withdrawalId` |
 | **Permissions** | `orders.read`, `orders.manage` |
 | **Admin panel** | Not started: the list with its statuses, the decision, the card in the order view ([prompt](../integration/prompts/admin-panel-compliance-2026-12-26.md)) |
-| **Retail website** | Not started here: the form still opens the email program instead of calling the API; the status page and the button on the order page are new ([prompt](../integration/prompts/retail-website-compliance-2026-12-26.md)) |
+| **Retail website** | Not started here: the form still opens the email program instead of calling the API; the status page and the button on the order page are new ([prompt](../integration/prompts/retail-website-compliance-2026-12-26.md)); the hints of the check: [prompt of 2026-12-28](../integration/prompts/retail-website-changes-2026-12-28.md) |
 | **Tests** | `test/withdrawals.e2e-spec.ts`, `src/modules/withdrawals/withdrawal-rules.spec.ts`; the emails in `src/mail/templates/layout.spec.ts` |
 
 How an email is queued, sent and retried is in [notifications](notifications.md). Returns are in [returns](returns.md), refunds in [payments and refunds](payments-and-refunds.md).
@@ -53,7 +53,15 @@ Read on 2026-12-26 at gesetze-im-internet.de. This is what the feature is built 
 - An order that was given up unpaid does not count, as everywhere a customer looks an order up.
 - A declaration that found its order this way says `how: "automatic"`. That link is fixed.
 - A declaration without an order stays in the list of the panel (`linked=false`) until an admin links it by hand (`how: "manual"`). A link made by hand can be changed and taken away again **until the declaration is decided**.
-- **The answer of the public form is the same whether or not an order was found.** The call tells nobody which order numbers exist, or which address an order belongs to.
+- **The answer of the public form is the same whether or not an order was found.** The declaration call tells nobody which order numbers exist, or which address an order belongs to.
+
+**The check while the form is filled in** (since 2026-12-28)
+
+- `POST /v1/store/withdrawals/check` `{ orderNumber, email? }` answers two things: whether an order has this number (`found`, `not_found`, or `invalid` when what was written is no order number), and whether that order was placed with this email address (`match`, `no_match`, or `not_checked` when no address was sent or no order was found).
+- **It is a hint, and it decides nothing.** The declaration call takes every declaration as before: with a number the shop does not know, with another address, and without the check ever being called. A declaration that does not fit an order is kept, confirmed and linked by hand, as before. The button of the form is never disabled by the answer: the right of withdrawal does not depend on a form field.
+- **It answers nothing else about an order**: no name, no address, no goods, no amount, no date, no status, and never the address the order was placed with. It reads the number as the declaration does (`rf 1084` names `RF-1084`), compares the address without regard to upper and lower case, and does not count an order that was given up unpaid.
+- **What it does give away, and why that is accepted:** that an order number exists (the numbers run in sequence, so this is no secret), and whether one given address belongs to one given order. Whoever asks must already know both. 10 calls per minute per IP address keep it from being used to try many addresses.
+- Nothing is stored by the check, and no email is sent.
 
 **Status**
 
@@ -142,6 +150,7 @@ Read on 2026-12-26 at gesetze-im-internet.de. This is what the feature is built 
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
 | POST | `/v1/store/withdrawals` | Public | Declare to withdraw from a contract |
+| POST | `/v1/store/withdrawals/check` | Public | Check the order number and the email address of the form |
 | GET | `/v1/store/withdrawals/status` | Public | How far a declaration of withdrawal is, by the link of its emails |
 
 <!-- docs:end -->
@@ -186,6 +195,35 @@ Public. No authentication, no cookie, no `Idempotency-Key`.
 | 429 | `RATE_LIMITED` | More than 5 calls in a minute from one IP address |
 
 There is no "order not found" and no "already declared": both are answered `201`.
+
+### `POST /v1/store/withdrawals/check`
+
+Public, 10 calls per minute per IP address. Added on 2026-12-28.
+
+```json
+{ "orderNumber": "RF-1084", "email": "anna@example.com" }
+```
+
+| Field | Rule |
+| --- | --- |
+| `orderNumber` | Required, 1 to 40 characters after trimming, as the customer writes it |
+| `email` | Optional; an email address, at most 254 characters. Left out: only the order number is looked at |
+
+**Success:** `200`
+
+```json
+{ "orderNumber": "found", "email": "match" }
+```
+
+| `orderNumber` | `email` | Means |
+| --- | --- | --- |
+| `found` | `match` | The order exists and was placed with this address |
+| `found` | `no_match` | The order exists; it was placed with another address |
+| `found` | `not_checked` | The order exists; no address was sent |
+| `not_found` | `not_checked` | No order has this number |
+| `invalid` | `not_checked` | What was written is no order number |
+
+**Errors:** `400 VALIDATION_FAILED` (no order number, a text too long, `email` that is no address, an unknown field), `429 RATE_LIMITED`. Neither may stop the form.
 
 ### `GET /v1/store/withdrawals/status?token=…`
 
@@ -244,6 +282,7 @@ Signed-in customer. Body `{ "confirm": true, "items": "1 x Basmati Rice 5 kg", "
 ### Shop workflow
 
 1. The link "Vertrag widerrufen" / "Withdraw from contract" in the foot of every page opens the form: name, order number, email address for the confirmation, and an optional text field for the goods. No field for a reason.
+   **While it is filled in (since 2026-12-28):** when the customer leaves the order number field, and again when they leave the email field, the form calls `POST /v1/store/withdrawals/check` and shows a hint under the field: `not_found` "We could not find an order with this number. Please check it.", `invalid` "This does not look like an order number (for example RF-1084).", `no_match` "This email address does not belong to this order. Please use the address you ordered with." Each hint ends with "You can still send your withdrawal." The hints never disable a button and never stop the form; when the check fails, the form shows nothing and goes on.
 2. The customer confirms with the second button ("Widerruf bestätigen" / "Confirm withdrawal"). That click sends `POST /v1/store/withdrawals`. **The form must not open the email program instead**: only the API keeps the declaration and confirms its receipt.
 3. `201`: show that the declaration was received, with `receivedAt` as date and time, and that a confirmation with a link to the status was sent. Say the same for every `201`.
 4. `400`: show the message at the field `details` names. `429`: ask to try again in a minute. Any other failure: say that the declaration was **not** received and offer to send it again.

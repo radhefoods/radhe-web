@@ -102,13 +102,26 @@ describe("order reviews", () => {
     });
     const shown = await mock.guestApi().listReviews();
     expect(shown.summary).toMatchObject({ average: 5, count: 1 });
-    expect(shown.items[0]).toMatchObject({
+    // What everyone sees (since 2026-12-28): the name, the stars, the
+    // text and the mark; no date and no answer of Radhe Foods.
+    expect(shown.items[0]).toEqual({
+      id: review.id,
+      rating: 5,
+      text: "Everything arrived fresh and well packed.",
+      locale: "en",
       authorName: "Anna S.",
       verifiedPurchase: true,
+    });
+    // The author still sees the dates and the answer.
+    const mine = (await api.listMyReviews()).items[0];
+    expect(mine).toMatchObject({
+      status: "published",
       reply: { text: "Thank you!" },
     });
-    expect((await api.listMyReviews()).items[0]).toMatchObject({
-      status: "published",
+    expect(mine.writtenAt).toEqual(expect.any(String));
+    expect(mine.publishedAt).toEqual(expect.any(String));
+    expect((await api.getOrderReview(orderNumber)).review).toMatchObject({
+      writtenAt: mine.writtenAt,
       reply: { text: "Thank you!" },
     });
 

@@ -10,9 +10,10 @@ import type { Customer } from "@/lib/api/types";
 import { CommunicationForm } from "./profile-view";
 
 // The part of the profile about the emails of the shop, as the server
-// sends it: the headline of the footer's band, the box with the words of
-// the API and nothing of the shop's own beside it, and what a customer
-// sees whose yes is one of before 2026-12-27 (doc 35). No call is made.
+// sends it: the headline of the footer's band, the box with the heading
+// and the words of the API and nothing of the shop's own beside it, and
+// that the box "agree to the words of today" of 2026-12-27 is gone
+// (doc 35, since 2026-12-28). No call is made.
 
 vi.mock("@/lib/api/browser", () => ({ api: {} }));
 vi.mock("@/i18n/navigation", () => ({
@@ -25,12 +26,12 @@ vi.mock("@/i18n/navigation", () => ({
 
 const WORDS: Record<"en" | "de", MarketingWords> = {
   en: {
-    version: 2,
-    text: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
+    label: "Marketing emails",
+    text: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
   },
   de: {
-    version: 2,
-    text: "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.",
+    label: "Marketing-E-Mails",
+    text: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
   },
 };
 
@@ -42,7 +43,7 @@ function news({
 }: {
   locale?: "en" | "de";
   marketingOptIn?: boolean;
-  /** `marketingCoversCartReminders`; left out as an older API leaves it out. */
+  /** `marketingCoversCartReminders`, which the shop reads no more; left out as an older API leaves it out. */
   covers?: boolean;
   words?: MarketingWords | null;
 } = {}): string {
@@ -119,6 +120,29 @@ describe("the emails of the shop in the profile", () => {
     }
   });
 
+  it("has the heading of the API above the box, which names the group", () => {
+    for (const locale of ["en", "de"] as const) {
+      const html = news({ locale });
+      expect(words(element(html, "p", "profile-news-box-heading"))).toBe(
+        WORDS[locale].label,
+      );
+      expect(html).toContain(
+        'role="group" aria-labelledby="profile-news-box-heading"',
+      );
+      // Above the box, not inside its words.
+      expect(html.indexOf('id="profile-news-box-heading"')).toBeLessThan(
+        html.indexOf('<label for="profile-news-box"'),
+      );
+    }
+  });
+
+  it("stands without a heading when the API sends none", () => {
+    const html = news({ words: { ...WORDS.en, label: null } });
+    expect(html).not.toContain("profile-news-box-heading");
+    expect(html).not.toContain('role="group"');
+    expect(words(box(html).label)).toBe(WORDS.en.text);
+  });
+
   it("has no sentence of the shop's own for the box", () => {
     for (const messages of [en, de]) {
       expect(messages.profile).not.toHaveProperty("newsLabel");
@@ -152,56 +176,29 @@ describe("the emails of the shop in the profile", () => {
   });
 });
 
-describe("a yes to the words of before (doc 35)", () => {
-  const before = (locale: "en" | "de" = "en") =>
-    news({ locale, marketingOptIn: true, covers: false });
-
-  it("shows the words of today with a box that is not ticked", () => {
-    for (const locale of ["en", "de"] as const) {
-      const { label, input } = box(before(locale));
-      expect(words(label)).toBe(WORDS[locale].text);
-      expect(input).not.toContain("checked");
+describe('the box "agree to the words of today" (doc 35)', () => {
+  it("is gone: every yes in force allows every marketing email", () => {
+    // What an API of 2026-12-27 said of a yes to older words, and what
+    // the API says since 2026-12-28: the same one box, ticked.
+    for (const covers of [false, true, undefined]) {
+      for (const locale of ["en", "de"] as const) {
+        const html = news({ locale, marketingOptIn: true, covers });
+        expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+        const { label, input } = box(html);
+        expect(words(label)).toBe(WORDS[locale].text);
+        expect(input).toContain('checked=""');
+        expect(input).not.toContain("aria-describedby");
+        expect(html).not.toContain("profile-news-renew");
+        expect(html).not.toContain("<button");
+      }
     }
   });
 
-  it("says why the box is there, and describes the box by it", () => {
-    const html = before();
-    expect(words(element(html, "p", "profile-news-renew"))).toBe(
-      "You already get our emails. Our emails can now also remind you of products left in your cart. Tick the box if you want these reminders. Without the tick you keep getting our news as before.",
-    );
-    expect(box(html).input).toContain('aria-describedby="profile-news-renew"');
-    expect(words(element(before("de"), "p", "profile-news-renew"))).toBe(
-      "Sie erhalten unsere E-Mails bereits. Unsere E-Mails können Sie jetzt auch an Produkte erinnern, die Sie im Warenkorb gelassen haben. Setzen Sie das Häkchen, wenn Sie diese Erinnerungen möchten. Ohne das Häkchen erhalten Sie unsere Neuigkeiten wie bisher.",
-    );
-  });
-
-  it("keeps a way to stop the emails beside it", () => {
-    expect(before()).toMatch(
-      /<button type="button"[^>]*>Unsubscribe from our emails<\/button>/,
-    );
-    expect(before("de")).toMatch(
-      /<button type="button"[^>]*>E-Mails abbestellen<\/button>/,
-    );
-  });
-
-  it("is not offered while the news are off", () => {
-    const html = news({ marketingOptIn: false, covers: false });
-    expect(html).not.toContain("profile-news-renew");
-    expect(html).not.toContain("Unsubscribe from our emails");
-    expect(box(html).input).not.toContain("checked");
-  });
-
-  it("is not offered once the yes covers reminders", () => {
-    const html = news({ marketingOptIn: true, covers: true });
-    expect(html).not.toContain("profile-news-renew");
-    expect(box(html).input).toContain('checked=""');
-  });
-
-  it("is not offered by an API that does not say", () => {
-    // Older than 2026-12-27: the field is absent, and the shop does not
-    // guess that the yes is one of before.
-    const html = news({ marketingOptIn: true });
-    expect(html).not.toContain("profile-news-renew");
-    expect(box(html).input).toContain('checked=""');
+  it("has no texts left", () => {
+    for (const messages of [en, de]) {
+      expect(messages.profile).not.toHaveProperty("newsRenewText");
+      expect(messages.profile).not.toHaveProperty("newsRenewOutdated");
+      expect(messages.profile).not.toHaveProperty("newsStop");
+    }
   });
 });

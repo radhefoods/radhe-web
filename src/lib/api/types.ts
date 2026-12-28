@@ -43,10 +43,9 @@ export interface Communication {
   marketingOptInAt: IsoDateTime | null;
   marketingOptOutAt: IsoDateTime | null;
   /**
-   * Whether the yes to news names reminders of a cart (35). `false` while
-   * the news are off, and for a customer who agreed before 2026-12-27,
-   * when the words of the box did not name them: the account then offers
-   * to agree to the words of today. Absent from an older API.
+   * Whether the yes to news allows reminders of a cart (35). Since
+   * 2026-12-28 every yes in force does, so it equals `marketingOptIn`
+   * and the shop does not read it. Absent from an older API.
    */
   marketingCoversCartReminders?: boolean;
 }
@@ -138,12 +137,6 @@ export interface UpdateCommunicationInput {
   whatsappNumber?: string | null;
   whatsappOptIn?: boolean;
   marketingOptIn?: boolean;
-  /**
-   * Only with `marketingOptIn: true` while the news are on already (35):
-   * `marketingConsent.version` of the words the customer has just ticked
-   * a box beside. Never sent without that tick: saving is no new yes.
-   */
-  marketingWordingVersion?: number;
 }
 
 /** `GET /v1/store/me/overview` (2): the account at a glance. */
@@ -300,8 +293,8 @@ export interface ShopSettings {
    */
   newsletter?: { enabled: boolean };
   /**
-   * The words beside the box "news and offers by email" (29), the same
-   * at the sign-up, at the checkout and in the account. The shop shows
+   * The heading and the words of the box for marketing emails (29), the
+   * same at the sign-up, in the cart and in the account. The shop shows
    * them as they are and has no words of its own for the box: the proof
    * of every yes records these. Absent from an API older than 2026-12-26;
    * the box is then not shown.
@@ -318,6 +311,12 @@ export interface ShopSettings {
 /** `marketingConsent` of the settings (29). */
 export interface MarketingConsentWords {
   version: number;
+  /**
+   * The heading above the box ("Marketing emails"): it says what the box
+   * is about. Absent from an API older than 2026-12-28.
+   */
+  label?: Record<Locale, string>;
+  /** The words beside the box, shown exactly as they come. */
   text: Record<Locale, string>;
 }
 
@@ -1840,7 +1839,12 @@ export interface ReviewReply {
   at: IsoDateTime;
 }
 
-/** A published review of a delivered order, as everyone sees it. */
+/**
+ * A published review of a delivered order, as everyone sees it: the name,
+ * the stars, the text and the mark "Verified order". Since 2026-12-28 it
+ * carries no date and no answer of Radhe Foods (owner); the API sends the
+ * list newest first.
+ */
 export interface Review {
   id: Id;
   /** 1 to 5. */
@@ -1851,9 +1855,6 @@ export interface Review {
   authorName: string;
   /** Always true: every review belongs to a delivered order. */
   verifiedPurchase: true;
-  writtenAt: IsoDateTime;
-  publishedAt: IsoDateTime;
-  reply: ReviewReply | null;
 }
 
 export interface ReviewSummary {
@@ -1879,13 +1880,20 @@ export interface ReviewQuery {
 
 export type ReviewStatus = "pending" | "published" | "rejected";
 
-/** The customer's own review of an order, whatever its status. */
-export interface MyReview extends Omit<Review, "publishedAt"> {
+/**
+ * The customer's own review of an order, whatever its status: the public
+ * review with its dates, the answer of Radhe Foods, the order and the
+ * status.
+ */
+export interface MyReview extends Review {
+  writtenAt: IsoDateTime;
+  publishedAt: IsoDateTime | null;
+  /** The answer of Radhe Foods; `null` without one. */
+  reply: ReviewReply | null;
   orderNumber: string;
   status: ReviewStatus;
   /** The admin's note when rejected. */
   rejectionNote: string | null;
-  publishedAt: IsoDateTime | null;
 }
 
 /** `GET /v1/store/orders/{orderNumber}/review`. */
@@ -2406,22 +2414,22 @@ export interface AccountNewsletterInput {
 }
 
 /**
- * The answer of both calls (200), and `newsletter` of a checkout. A yes
- * counts at once only for a customer who is signed in to the account of
- * the address; everybody else gets one email with a link and is
- * subscribed once the link is used.
+ * The answer of both calls (200), and `newsletter` of a checkout. Since
+ * 2026-12-28 a yes counts at once, in every place: there is no
+ * confirmation link any more. An address signed up without a sign-in to
+ * its account gets one notice by email, which the shop has nothing to
+ * do for.
  */
 export interface NewsletterSubscribed {
-  /** True only with the session of the account the address belongs to. */
+  /** Always `true` since 2026-12-28: subscribed from this moment. */
   subscribed: boolean;
-  /** With `subscribed`: the news were on before this call, and nothing changed. */
-  alreadySubscribed: boolean;
   /**
-   * True: an email with a link went to the address. The answer for every
-   * visitor, whatever the address: nobody finds out here whether an
-   * address is subscribed. Absent from an API older than 2026-12-26, which
-   * subscribed every address at once.
+   * The news of the account were on before this call, and nothing
+   * changed: only with the session of that account. Always `false` for a
+   * visitor, so nobody finds out here whether an address is subscribed.
    */
+  alreadySubscribed: boolean;
+  /** Always `false` since 2026-12-28; the shop does not read it. */
   confirmationRequired?: boolean;
 }
 
@@ -2451,6 +2459,25 @@ export interface WithdrawalReceived {
   received: true;
   /** The moment of receipt (UTC): the one the confirmation email names. */
   receivedAt: IsoDateTime;
+}
+
+/** Body of `POST /v1/store/withdrawals/check`: what the form holds so far. */
+export interface WithdrawalCheckInput {
+  /** As the customer wrote it ("RF-1084", "rf 1084", "#RF-1084"). */
+  orderNumber: string;
+  /** Left out: only the order number is looked at. */
+  email?: string;
+}
+
+/**
+ * The hint for the public form (2026-12-28): whether an order has this
+ * number and whether the address belongs to it, and nothing else about
+ * an order. It decides nothing: every declaration is taken.
+ */
+export interface WithdrawalCheck {
+  orderNumber: "found" | "not_found" | "invalid";
+  /** `not_checked`: no address was sent, or no order was found. */
+  email: "match" | "no_match" | "not_checked";
 }
 
 export type WithdrawalStatus =

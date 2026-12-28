@@ -8,8 +8,9 @@ import { MOCK, PASSWORD, cartLines, createAccount } from "./helpers";
 
 // The reminder emails of abandoned carts, as far as the shop goes
 // (store-api.md 35): the page behind the button "Back to my cart"
-// (`/cart/recover?token=…`), and the yes of before that a customer renews
-// in the account with the words of today.
+// (`/cart/recover?token=…`), and the box of the account, which sends no
+// version of the words any more: since 2026-12-28 every yes in force
+// allows a reminder, and the box "agree to the words of today" is gone.
 
 // The first visit of a page compiles it in `next dev`.
 test.describe.configure({ timeout: 180_000 });
@@ -204,19 +205,9 @@ test.describe("the link of a reminder email", () => {
   });
 });
 
-test.describe("a yes of before, in the account", () => {
+test.describe("the box for marketing emails in the account", () => {
   const WORDS =
-    "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.";
-
-  /** A signed-in customer whose news are on by the words of before. */
-  async function customerOfBefore(page: Page, request: APIRequestContext) {
-    const email = `before-${Date.now()}@example.com`;
-    await createAccount(page.request, { email });
-    await request.post(`${MOCK}/__mock/customer`, {
-      data: { email, marketingOfBefore: true },
-    });
-    return email;
-  }
+    "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.";
 
   /** The bodies of the calls that write the preferences. */
   function communicationCalls(page: Page): unknown[] {
@@ -232,69 +223,44 @@ test.describe("a yes of before, in the account", () => {
     return bodies;
   }
 
-  test("shows the words of today unticked, and renews the yes with the tick", async ({
+  test("is one box under the API's heading, and sends no version of the words", async ({
     page,
-    request,
   }) => {
-    await customerOfBefore(page, request);
+    const email = `news-${Date.now()}@example.com`;
+    await createAccount(page.request, { email });
     const calls = communicationCalls(page);
     await page.goto("/en/account/profile");
     const section = page.getByRole("region", {
       name: "Subscribe to Radhe emails",
     });
+    await expect(
+      section.getByRole("group", { name: "Marketing emails" }),
+    ).toBeVisible();
+    await expect(section.getByRole("checkbox")).toHaveCount(1);
     const box = section.getByRole("checkbox", { name: WORDS });
     await expect(box).not.toBeChecked();
+    // Nothing asks to agree to newer words, and no button stops the emails.
     await expect(
       section.getByText(/Our emails can now also remind you of products/),
-    ).toBeVisible();
+    ).toHaveCount(0);
+    await expect(
+      section.getByRole("button", { name: "Unsubscribe from our emails" }),
+    ).toHaveCount(0);
 
-    // Saving the profile is no new yes: nothing about the news is sent.
+    // Saving the profile is no yes: nothing about the news is sent.
     await page.getByRole("button", { name: "Save" }).click();
     await expect(
       page.getByText("Your profile has been saved successfully."),
     ).toBeVisible();
     expect(calls).toEqual([]);
-    await expect(box).not.toBeChecked();
 
     await box.check();
     await expect(box).toBeChecked();
-    await expect(
-      section.getByText(/Our emails can now also remind you of products/),
-    ).toHaveCount(0);
-    expect(calls).toEqual([
-      { marketingOptIn: true, marketingWordingVersion: 2 },
-    ]);
-
-    // From now on the box is the switch of the account, without a version.
     await box.uncheck();
     await expect(box).not.toBeChecked();
-    await box.check();
-    await expect(box).toBeChecked();
-    expect(calls.slice(1)).toEqual([
-      { marketingOptIn: false },
+    expect(calls).toEqual([
       { marketingOptIn: true },
+      { marketingOptIn: false },
     ]);
-  });
-
-  test("lets the customer stop the emails without agreeing to anything", async ({
-    page,
-    request,
-  }) => {
-    await customerOfBefore(page, request);
-    const calls = communicationCalls(page);
-    await page.goto("/en/account/profile");
-    const section = page.getByRole("region", {
-      name: "Subscribe to Radhe emails",
-    });
-    await section
-      .getByRole("button", { name: "Unsubscribe from our emails" })
-      .click();
-    await expect(
-      section.getByRole("checkbox", { name: WORDS }),
-    ).not.toBeChecked();
-    await expect(
-      section.getByRole("button", { name: "Unsubscribe from our emails" }),
-    ).toHaveCount(0);
-    expect(calls).toEqual([{ marketingOptIn: false }]);
   });
 });

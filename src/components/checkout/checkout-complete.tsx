@@ -20,7 +20,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { Spinner } from "@/components/ui/spinner";
 import { forgetGuestCart } from "@/features/cart/cart";
-import { cartExtras, forgetCartExtras } from "@/features/cart/cart-extras";
+import { forgetCartExtras } from "@/features/cart/cart-extras";
 import {
   checkoutParams,
   completeView,
@@ -30,7 +30,6 @@ import {
   pollDelay,
   type FailureSentence,
 } from "@/features/checkout/complete";
-import { rememberNewsletterConfirmation } from "@/features/newsletter/marketing-consent";
 import { isSafePaymentUrl } from "@/features/orders/payment-url";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api/browser";
@@ -240,9 +239,10 @@ const never = () => () => {};
  *   it. Once per checkout, the cart of the browser is emptied, everything
  *   the shop keeps of a signed-in customer is asked for again, and what
  *   was kept for the cart (the code, the proof of the address, the note,
- *   the box, the key of the attempt) is forgotten. A guest who ticked
- *   the box for news is told on the page of the order that an email asks
- *   to confirm the address;
+ *   the box, the key of the attempt) is forgotten. Nothing is said of
+ *   the box for marketing emails a guest ticked: the address is
+ *   subscribed with the paid order (since 2026-12-28) and the API tells
+ *   it by email;
  * - still open after ten seconds: not paid yet, with the way back to the
  *   payment page and to the cart;
  * - refused by the shop: nothing was charged, with the reason;
@@ -330,11 +330,6 @@ export function CheckoutComplete() {
       rememberGuestToken(order.orderNumber, order.token);
     }
     if (!firstTimePaid(checkoutId)) return;
-    // A guest who ticked the box for news gets the email that asks to
-    // confirm the address (doc 29): the page of the order says so.
-    if (order?.isGuest && cartExtras().news) {
-      rememberNewsletterConfirmation(order.orderNumber);
-    }
     forgetGuestCart();
     forgetCartExtras();
     clearCheckoutKey();

@@ -94,6 +94,7 @@ export function CartCheckout({
   hasIssues,
   refetch,
   replace,
+  newsLabel = null,
   newsText,
   newsOffered,
 }: {
@@ -105,6 +106,8 @@ export function CartCheckout({
   refetch: () => void;
   /** A bill the API answered to a change of the code or the coins. */
   replace: (bill: Bill) => void;
+  /** `marketingConsent.label` of the settings in the page's language; `null`: no heading. */
+  newsLabel?: string | null;
   /** `marketingConsent.text` of the settings in the page's language; `null`: no box. */
   newsText: string | null;
   /** `newsletter.enabled` of the settings. */
@@ -397,6 +400,7 @@ export function CartCheckout({
         {asksForNews && (
           <MarketingConsentBox
             id="cart-news"
+            label={newsLabel}
             text={newsText}
             checked={extras.news}
             onChange={(news) => updateCartExtras({ news })}

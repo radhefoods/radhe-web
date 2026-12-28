@@ -254,19 +254,30 @@ type ReferralOutcome = {
  * The code travels with the sign-up, the API applies it once the emailed
  * code was right, and the answer says whether it counted for this person:
  * a line says so, or why not, before going on.
+ *
+ * Above the button stands the notice of account creation (owner,
+ * 2026-12-28), with links to the terms and to the privacy policy; until
+ * then a line about the privacy policy alone stood there.
  */
 export function SignUpForm({
   returnTo,
   linkCode = null,
+  newsLabel = null,
   newsText = null,
 }: {
   returnTo: ReturnTarget;
   /** The `ref` of this page's address, already checked. */
   linkCode?: string | null;
   /**
-   * The words of the box "news and offers by email"
-   * (`marketingConsent.text` of the settings, doc 29) in the page's
-   * language; `null`: the settings have none, and no box is shown.
+   * The heading above the box for marketing emails
+   * (`marketingConsent.label` of the settings, doc 29) in the page's
+   * language; `null`: the settings have none, and the box has no heading.
+   */
+  newsLabel?: string | null;
+  /**
+   * The words of that box (`marketingConsent.text` of the settings) in
+   * the page's language; `null`: the settings have none, and no box is
+   * shown.
    */
   newsText?: string | null;
 }) {
@@ -621,11 +632,12 @@ export function SignUpForm({
         hint={t("passwordHint")}
         error={problems.password && t(problems.password)}
       />
-      {/* Below the password, apart from the privacy notice further down:
-          a box of its own, optional and unticked (doc 29). */}
+      {/* Below the password, apart from the notice further down: a box of
+          its own, optional and unticked (doc 29). */}
       {newsText !== null && (
         <MarketingConsentBox
           id="sign-up-news"
+          label={newsLabel}
           text={newsText}
           checked={news}
           onChange={setNews}
@@ -691,8 +703,16 @@ export function SignUpForm({
           </button>
         </div>
       )}
-      <p className="text-ink-muted text-sm">
-        {t.rich("legalNote", {
+      {/* The notice of account creation (owner, 2026-12-28), above the
+          button that creates the account: a notice, not a box, and
+          nothing is sent to the API for it. */}
+      <p data-account-notice="" className="text-ink-muted text-sm">
+        {t.rich("accountNotice", {
+          terms: (chunks) => (
+            <Link href="/legal/terms" className={authLink}>
+              {chunks}
+            </Link>
+          ),
           privacy: (chunks) => (
             <Link href="/legal/privacy" className={authLink}>
               {chunks}

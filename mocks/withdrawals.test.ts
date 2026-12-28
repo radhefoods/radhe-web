@@ -10,8 +10,9 @@ import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
 
 // The withdrawal from a contract (doc 31, `withdrawals.md`) through the
-// shop's API client: the public form, the page behind the status link of
-// the emails, and the button on the page of an own order.
+// shop's API client: the public form, the hint while it is filled in, the
+// page behind the status link of the emails, and the button on the page
+// of an own order.
 
 const mock = startMockApi();
 
@@ -264,5 +265,93 @@ describe("the page of an own order", () => {
     const { items } = await api.getOrderWithdrawals(orderNumber);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ name: "Priya Shah", orderNumber });
+  });
+});
+
+describe("the check while the form is filled in (2026-12-28)", () => {
+  it("says whether an order has the number, however it is written", async () => {
+    const { orderNumber } = await withOrder();
+    const api = mock.guestApi();
+    const digits = orderNumber.replace("RF-", "");
+    for (const written of [
+      orderNumber,
+      orderNumber.toLowerCase(),
+      `rf ${digits}`,
+      `#${orderNumber}`,
+      `  ${orderNumber}  `,
+    ]) {
+      expect(await api.checkWithdrawal({ orderNumber: written })).toEqual({
+        orderNumber: "found",
+        email: "not_checked",
+      });
+    }
+    expect(await api.checkWithdrawal({ orderNumber: "RF-999999" })).toEqual({
+      orderNumber: "not_found",
+      email: "not_checked",
+    });
+    for (const written of ["my order", "1084 RF", "RF-", "Bestellung 12"]) {
+      expect(await api.checkWithdrawal({ orderNumber: written })).toEqual({
+        orderNumber: "invalid",
+        email: "not_checked",
+      });
+    }
+  });
+
+  it("says whether the address belongs to the order, whatever its case", async () => {
+    const { orderNumber } = await withOrder();
+    const api = mock.guestApi();
+    expect(
+      await api.checkWithdrawal({ orderNumber, email: " Priya@Example.com " }),
+    ).toEqual({ orderNumber: "found", email: "match" });
+    expect(
+      await api.checkWithdrawal({ orderNumber, email: "gita@example.com" }),
+    ).toEqual({ orderNumber: "found", email: "no_match" });
+    // Without an order there is nothing to compare the address with.
+    expect(
+      await api.checkWithdrawal({
+        orderNumber: "RF-999999",
+        email: "priya@example.com",
+      }),
+    ).toEqual({ orderNumber: "not_found", email: "not_checked" });
+  });
+
+  it("answers these two things and nothing else about an order", async () => {
+    const { orderNumber } = await withOrder();
+    const answer = await mock
+      .guestApi()
+      .checkWithdrawal({ orderNumber, email: "gita@example.com" });
+    expect(Object.keys(answer).sort()).toEqual(["email", "orderNumber"]);
+    expect(JSON.stringify(answer)).not.toContain("priya");
+  });
+
+  it("refuses what the API refuses", async () => {
+    const api = mock.guestApi();
+    for (const [input, field] of [
+      [{ orderNumber: "" }, "orderNumber"],
+      [{ orderNumber: "R".repeat(41) }, "orderNumber"],
+      [{ orderNumber: "RF-1084", email: "gita" }, "email"],
+      [{ orderNumber: "RF-1084", name: "Gita" }, "name"],
+    ] as const) {
+      const refused = await api
+        .checkWithdrawal(input as { orderNumber: string })
+        .catch((error: unknown) => error);
+      expect(hasErrorCode(refused, "VALIDATION_FAILED")).toBe(true);
+      expect(Object.keys(fieldProblems(refused))).toContain(field);
+    }
+  });
+
+  it("decides nothing: a declaration it had a hint for is received like any other", async () => {
+    const api = mock.guestApi();
+    for (const orderNumber of ["RF-999999", "my order"]) {
+      const { orderNumber: hint } = await api.checkWithdrawal({ orderNumber });
+      expect(hint).not.toBe("found");
+      const received = await api.declareWithdrawal({
+        name: "Gita Rao",
+        orderNumber,
+        email: "gita@example.com",
+      });
+      expect(received.received).toBe(true);
+    }
+    expect(await declarationsOf("gita@example.com")).toHaveLength(2);
   });
 });

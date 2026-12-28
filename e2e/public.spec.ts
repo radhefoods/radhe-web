@@ -1251,6 +1251,123 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     expect(missing).toEqual([]);
   });
 
+  test("the withdrawal form notices a slip in the order number or the address, and a hint never stops the declaration", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    // What the form asks the API while it is filled in (2026-12-28).
+    const checks: unknown[] = [];
+    page.on("request", (sent) => {
+      if (sent.url().endsWith("/v1/store/withdrawals/check")) {
+        checks.push(sent.postDataJSON());
+      }
+    });
+    await page.goto("/en/withdraw-from-contract");
+    const main = page.getByRole("main");
+    const confirm = main.getByRole("button", { name: "Confirm withdrawal" });
+    const name = main.getByRole("textbox", { name: "Full name" });
+    const order = main.getByRole("textbox", { name: "Order number" });
+    const email = main.getByRole("textbox", {
+      name: "Email address of the order",
+    });
+    const orderHint = main.locator('[data-withdrawal-hint="orderNumber"]');
+    const emailHint = main.locator('[data-withdrawal-hint="email"]');
+    const standing = main.getByText(
+      "It is in your order confirmation, for example RF-1085.",
+    );
+
+    // Not on a key: the API is asked when the field is left.
+    await order.pressSequentially("my order");
+    expect(checks).toEqual([]);
+    await order.blur();
+    await expect(orderHint).toHaveText(
+      "This does not look like an order number (for example RF-1084). You can still send your withdrawal.",
+    );
+    expect(checks).toEqual([{ orderNumber: "my order" }]);
+    // A hint is no error, and the button stays as it is.
+    await expect(order).not.toHaveAttribute("aria-invalid", "true");
+    await expect(confirm).toBeEnabled();
+
+    // Typed in again, what was said holds no more.
+    await order.fill("RF-9999");
+    await expect(orderHint).toHaveCount(0);
+    await expect(standing).toBeVisible();
+    await order.blur();
+    await expect(orderHint).toHaveText(
+      "We could not find an order with this number. Please check it. You can still send your withdrawal.",
+    );
+
+    // An order of the shop, as a customer writes its number: nothing.
+    await order.fill("rf 1085");
+    await order.blur();
+    await expect.poll(() => checks.length).toBe(3);
+    await expect(orderHint).toHaveCount(0);
+    await expect(standing).toBeVisible();
+
+    // Leaving the email field asks about both.
+    await email.fill("gita@example.com");
+    await email.blur();
+    await expect(emailHint).toHaveText(
+      "This email address does not belong to this order. Please use the address you ordered with. You can still send your withdrawal.",
+    );
+    expect(checks.at(-1)).toEqual({
+      orderNumber: "rf 1085",
+      email: "gita@example.com",
+    });
+    await expect(email).not.toHaveAttribute("aria-invalid", "true");
+    await expect(confirm).toBeEnabled();
+    // The answer names nothing of the order: no address, no goods.
+    await expect(main.getByText("demo@radhefoods.de")).toHaveCount(0);
+
+    // The address the order was placed with: nothing.
+    await email.fill("demo@radhefoods.de");
+    await email.blur();
+    await expect.poll(() => checks.length).toBe(5);
+    await expect(emailHint).toHaveCount(0);
+
+    // A check that fails shows nothing, and the form goes on.
+    await page.route("**/v1/store/withdrawals/check", (route) => route.abort());
+    await order.fill("RF-9999");
+    await order.blur();
+    await expect.poll(() => checks.length).toBe(6);
+    await expect(orderHint).toHaveCount(0);
+    await expect(main.locator("[data-withdrawal-failed]")).toHaveCount(0);
+    await page.unroute("**/v1/store/withdrawals/check");
+
+    // With both hints on the page the declaration is sent as it stands,
+    // and received like any other.
+    await email.fill("gita@example.com");
+    await email.blur();
+    await expect(orderHint).toBeVisible();
+    await name.fill("Gita Patel");
+    await confirm.click();
+    await expect(main.locator("[data-withdrawal-received]")).toContainText(
+      /^We received your withdrawal on /,
+    );
+    const { items } = (await (
+      await page.request.get(
+        `${MOCK}/__mock/withdrawals?email=gita@example.com`,
+      )
+    ).json()) as { items: { name: string; orderNumber: string }[] };
+    expect(items).toMatchObject([
+      { name: "Gita Patel", orderNumber: "RF-9999" },
+    ]);
+
+    // The hints in German.
+    await page.goto("/de/vertrag-widerrufen");
+    const german = page.getByRole("main");
+    await german
+      .getByRole("textbox", { name: "Bestellnummer" })
+      .fill("RF-9999");
+    await german.getByRole("textbox", { name: "Bestellnummer" }).blur();
+    await expect(
+      german.locator('[data-withdrawal-hint="orderNumber"]'),
+    ).toHaveText(
+      "Wir konnten keine Bestellung mit dieser Nummer finden. Bitte prüfen Sie die Nummer. Sie können Ihren Widerruf trotzdem absenden.",
+    );
+    expect(missing).toEqual([]);
+  });
+
   test("the link of the confirmation email shows the status of a withdrawal, and what follows a decision", async ({
     page,
     request,

@@ -60,11 +60,13 @@ async function recordOf(request: APIRequestContext, email: string) {
 }
 
 /**
- * What every visitor is told since 2026-12-26: nothing is subscribed
- * before the link of the email is used.
+ * What every visitor is told since 2026-12-28: the address is subscribed
+ * at once, and there is no email to confirm.
  */
-const ALMOST =
-  "Almost done. We sent you an email: please confirm your address with the link in it.";
+const DONE = "You are subscribed.";
+
+/** What nobody is told any more: the message of 2026-12-26 to 2026-12-28. */
+const ALMOST = "Almost done";
 
 /** The sign-up calls the page sends from now on: which, and with what. */
 function signUpCalls(page: Page) {
@@ -141,7 +143,7 @@ const refuse = (page: Page, status: number, code: string, call = CALL) =>
     }),
   );
 
-test("a visitor signs up in the footer and is asked to confirm by email, whatever the address", async ({
+test("a visitor signs up in the footer and is subscribed at once, whatever the address", async ({
   page,
   request,
 }) => {
@@ -191,25 +193,23 @@ test("a visitor signs up in the footer and is asked to confirm by email, whateve
 
   await field.fill("Gita@Example.com");
   await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await expect(field).toHaveValue("");
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
   expect(sent.map((body) => JSON.parse(body) as unknown)).toEqual([
     { email: "gita@example.com", consent: true, locale: "en" },
   ]);
-  // Nothing is subscribed yet: the address waits for its link.
+  // Subscribed from this moment: no link of an email is waited for.
   expect(
     (await recordOf(request, "gita@example.com")).subscriber,
-  ).toMatchObject({ locale: "en", status: "pending" });
-  await expect(footer.getByText("Thank you, you are subscribed.")).toHaveCount(
-    0,
-  );
+  ).toMatchObject({ locale: "en", status: "subscribed" });
+  await expect(footer.getByText(ALMOST)).toHaveCount(0);
 
   // The same address again is told the same: nobody finds out by typing
   // an address whether it gets the news.
   await field.fill("gita@example.com");
   await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await expect(footer.getByText("You are already subscribed.")).toHaveCount(0);
 
   await page.goto("/de");
@@ -222,12 +222,11 @@ test("a visitor signs up in the footer and is asked to confirm by email, whateve
   );
   await german.field.fill("lena@example.com");
   await german.button.click();
-  await expect(german.answer).toHaveText(
-    "Fast geschafft. Wir haben Ihnen eine E-Mail geschickt: Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
-  );
+  await expect(german.answer).toHaveText("Sie sind angemeldet.");
+  await expect(german.footer.getByText("Fast geschafft")).toHaveCount(0);
   expect(
     (await recordOf(request, "lena@example.com")).subscriber,
-  ).toMatchObject({ locale: "de", status: "pending" });
+  ).toMatchObject({ locale: "de", status: "subscribed" });
   expect(missing).toEqual([]);
 });
 
@@ -327,7 +326,7 @@ test("what the API refuses is said in place", async ({ page }) => {
   });
   await button.click();
   await expect(button).toBeDisabled();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await expect(button).toBeEnabled();
   expect(calls).toBe(1);
 });
@@ -383,10 +382,14 @@ test("a signed-in customer switches the news of the account on with the same fie
   await expect(
     section.getByRole("heading", { name: "Subscribe to Radhe emails" }),
   ).toBeVisible();
-  // The box carries the admin's sentence, the same as at the sign-up and
-  // in the cart (`marketingConsent.text` of the settings).
+  // The box carries the heading and the words of the API, the same as at
+  // the sign-up and in the cart (`marketingConsent` of the settings,
+  // version 3 since 2026-12-28).
+  await expect(
+    section.getByRole("group", { name: "Marketing emails" }),
+  ).toBeVisible();
   const news = section.getByRole("checkbox", {
-    name: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
+    name: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
   });
   await expect(news).not.toBeChecked();
 
@@ -434,7 +437,7 @@ test("the address typed decides which call a signed-in customer sends", async ({
   // that the address is the customer's.
   await field.fill(other);
   await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await expect(field).toHaveValue("");
   expect(calls).toEqual([
     {
@@ -443,7 +446,7 @@ test("the address typed decides which call a signed-in customer sends", async ({
     },
   ]);
   expect(await recordOf(request, other)).toMatchObject({
-    subscriber: { status: "pending" },
+    subscriber: { status: "subscribed" },
     account: null,
   });
   expect((await recordOf(request, email)).account).toMatchObject({
@@ -477,9 +480,9 @@ test("a visitor who types the address of an account is sent through the public c
   const { field, button, answer } = band(page);
   await field.fill(email);
   await button.click();
-  // Told the same as for any address, and the account stays as it is
-  // until the link of the email is used.
-  await expect(answer).toHaveText(ALMOST);
+  // Told the same as for any address; the news of the account are on
+  // from this moment, by a yes kept as a guest's.
+  await expect(answer).toHaveText(DONE);
   expect(calls).toEqual([
     {
       path: "/v1/store/newsletter",
@@ -488,8 +491,11 @@ test("a visitor who types the address of an account is sent through the public c
   ]);
   expect(await recordOf(request, email)).toMatchObject({
     subscriber: null,
-    account: { marketingOptIn: false, consent: null },
-    accountRequest: true,
+    account: {
+      marketingOptIn: true,
+      consent: { source: "footer", signedIn: false },
+    },
+    accountRequest: false,
   });
 });
 
@@ -518,7 +524,7 @@ test("a session that ran out is renewed, and the yes is recorded as given signed
   });
 });
 
-test("when the session is over the address typed is asked to confirm, as a visitor's", async ({
+test("when the session is over the address typed is subscribed as a visitor's", async ({
   page,
   request,
 }) => {
@@ -530,7 +536,7 @@ test("when the session is over the address typed is asked to confirm, as a visit
   const { field, button, answer } = band(page);
   await field.fill(email);
   await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await expect(field).toHaveValue("");
   expect(calls).toEqual([
     { path: "/v1/store/me/newsletter", body: { consent: true } },
@@ -540,8 +546,11 @@ test("when the session is over the address typed is asked to confirm, as a visit
     },
   ]);
   expect(await recordOf(request, email)).toMatchObject({
-    account: { marketingOptIn: false, consent: null },
-    accountRequest: true,
+    account: {
+      marketingOptIn: true,
+      consent: { source: "footer", signedIn: false },
+    },
+    accountRequest: false,
   });
   // The shop knows that nobody is signed in any more.
   expect(
@@ -611,11 +620,7 @@ test("the link of a newsletter email unsubscribes an address without an account"
   await request.post(`${MOCK}/v1/store/newsletter`, {
     data: { email: "gita@example.com", consent: true, locale: "en" },
   });
-  // The address is subscribed once the link of its email was used.
-  const { confirmToken } = await recordOf(request, "gita@example.com");
-  await request.post(`${MOCK}/v1/store/newsletter/confirm`, {
-    data: { token: confirmToken },
-  });
+  // The address is subscribed at once (since 2026-12-28).
   const { unsubscribeToken } = await recordOf(request, "gita@example.com");
   // Longer than a customer's token, and marked as the link of an address.
   expect(unsubscribeToken.startsWith("n.")).toBe(true);
@@ -670,20 +675,21 @@ test("the band passes the accessibility check, at rest and with an answer", asyn
   await check();
   await field.fill("gita@example.com");
   await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  await expect(answer).toHaveText(DONE);
   await check();
 });
 
-test("the link of the confirmation email subscribes the address by its button, not by opening", async ({
+// No confirmation email is sent any more; the page stays for the links of
+// the emails sent from 2026-12-26 to 2026-12-28, whose requests still wait.
+test("the link of an older confirmation email subscribes the address by its button, not by opening", async ({
   page,
   request,
 }) => {
   const missing = missingTexts(page);
-  await page.goto("/en/faq");
-  const { field, button, answer } = band(page);
-  await field.fill("gita@example.com");
-  await button.click();
-  await expect(answer).toHaveText(ALMOST);
+  // A request of those days that still waits for its link.
+  await request.post(`${MOCK}/__mock/newsletter/pending`, {
+    data: { email: "gita@example.com", locale: "en" },
+  });
   const { confirmToken } = await recordOf(request, "gita@example.com");
 
   let calls = 0;

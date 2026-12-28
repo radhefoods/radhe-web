@@ -79,9 +79,11 @@ async function seedGuestCart(
   }, items);
 }
 
-/** The box for news by email, with the words of the settings. */
+/** The box for marketing emails, with the words of the settings. */
 const newsBox = (page: Page) =>
-  cartSummary(page).getByRole("checkbox", { name: /Send me news, offers/ });
+  cartSummary(page).getByRole("checkbox", {
+    name: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
+  });
 
 /** The page the browser comes back to, opened by hand for a checkout. */
 const completeAddress = (

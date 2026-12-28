@@ -9,7 +9,6 @@ import { buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderCalls, type OrderAccess } from "@/features/orders/order-access";
-import { newsletterConfirmationPending } from "@/features/newsletter/marketing-consent";
 import { orderQueryKey } from "@/features/orders/orders";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -79,13 +78,6 @@ export function GuestOrderView({
   useEffect(() => {
     if (token) rememberGuestToken(orderNumber, token);
   }, [orderNumber, token]);
-  // The guest ticked "news and offers by email" at the checkout: the API
-  // sent an email with a link, and nothing is subscribed before it is
-  // used (doc 29). Read where the order is shown, which is in the browser.
-  const newsToConfirm = useMemo(
-    () => newsletterConfirmationPending(orderNumber),
-    [orderNumber],
-  );
 
   const orderQuery = useQuery({
     queryKey: orderQueryKey(orderNumber, locale, "guest"),
@@ -160,7 +152,6 @@ export function GuestOrderView({
   }
   return (
     <div className={column}>
-      {newsToConfirm && <Alert tone="info">{t("guest.newsletterNote")}</Alert>}
       <OrderBody
         order={order}
         access={access}

@@ -149,9 +149,10 @@ export function settingsView(): ShopSettings {
     stockAlerts: { enabled: settings.stockAlerts.enabled },
     // Whether the footer takes newsletter sign-ups (29).
     newsletter: { enabled: settings.newsletter.enabled },
-    // The words beside the box "news and offers by email" (29).
+    // The heading and the words of the box for marketing emails (29).
     marketingConsent: {
       version: settings.marketingConsent.version,
+      label: { ...settings.marketingConsent.label },
       text: { ...settings.marketingConsent.text },
     },
     // What the footer says about the company (footer.md 4); an API older
@@ -1545,16 +1546,15 @@ export function billOf(
 
 /**
  * `communication` as the API answers it (doc 2): what is stored, and
- * whether the yes to news names reminders of a cart (doc 35): `false`
- * while the news are off and for a yes to the words of before.
+ * whether the yes to news allows reminders of a cart (doc 35). Since
+ * 2026-12-28 every yes in force does: the field equals `marketingOptIn`.
  */
 export function communicationView(
   record: CustomerRecord,
 ): Customer["communication"] {
   return {
     ...record.communication,
-    marketingCoversCartReminders:
-      record.communication.marketingOptIn && !record.marketingOfBefore,
+    marketingCoversCartReminders: record.communication.marketingOptIn,
   };
 }
 

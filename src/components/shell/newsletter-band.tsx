@@ -25,12 +25,12 @@ import { cn } from "@/lib/cn";
  * is "Soft Horizon", 2026-12-25): on the left what they are, on the right
  * one pill that holds the envelope, the field for an email address and, at
  * its right end, a round button with an arrow that subscribes it; under
- * the pill, small, the owner's line about leaving. A
- * visitor's address is not subscribed by the press (since 2026-12-26):
- * the API sends one email with a link, and the answer, said in place,
- * asks to confirm the address with it (`POST /v1/store/newsletter`). The
+ * the pill, small, the owner's line about leaving. The press subscribes
+ * the address at once (since 2026-12-28; from 2026-12-26 until then a
+ * visitor confirmed it by the link of an email), and the answer, said in
+ * place, is "You are subscribed." (`POST /v1/store/newsletter`). The
  * answer is the same whatever the address, so nobody learns here whether
- * an address gets the news.
+ * an address got the news before.
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
  * nothing else sends it. Under the field stands one line of small print,
@@ -42,15 +42,13 @@ import { cn } from "@/lib/cn";
  * then the words of the API's box for news (`marketingConsent.text` of
  * the settings, version 2, which names reminders of products left in the
  * cart) stood in its place; the owner took their line back, so the band
- * takes no words from the settings. A visitor reads those words in the
- * confirmation email and on the page behind its link, before the yes
- * counts; a signed-in customer, whose yes counts at once, does not see
- * them here (said to the owner). The field is
+ * takes no words from the settings, and no heading of the API's box
+ * either: the band has no box (said to the owner). The field is
  * described by the line beside it and by the small print, so that a
  * screen reader says the same before the address is sent. The same field
  * serves a signed-in customer: with
  * the address of the account the API switches the news of that account
- * on at once, without an email, and the customer is read again so that
+ * on, without a notice by email, and the customer is read again so that
  * the profile shows it. That
  * customer is sent through the call of the account
  * (`POST /v1/store/me/newsletter`), which renews a session that ran out:
@@ -93,21 +91,20 @@ export function NewsletterBand() {
     );
     setBusy(false);
     setOutcome(result);
-    if (result.kind === "confirm") {
+    if (result.kind === "subscribed" || result.kind === "already") {
       setEmail("");
-    } else if (result.kind === "subscribed" || result.kind === "already") {
-      setEmail("");
-      // The address of an account switched the news of that account on.
-      void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      // The address of an account switched the news of that account on:
+      // a signed-in customer is read again. A visitor has no account to
+      // read.
+      if (customer) {
+        void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      }
     } else if (result.kind === "invalid") {
       field.current?.focus();
     }
   }
 
-  const good =
-    outcome?.kind === "confirm" ||
-    outcome?.kind === "subscribed" ||
-    outcome?.kind === "already";
+  const good = outcome?.kind === "subscribed" || outcome?.kind === "already";
   const invalid = outcome?.kind === "invalid";
   const message =
     outcome === null

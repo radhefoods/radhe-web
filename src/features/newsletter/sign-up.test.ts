@@ -96,30 +96,31 @@ describe("signing up for the newsletter", () => {
     }
   });
 
-  it("asks a visitor to confirm the address by the link of the email", async () => {
+  it("tells a visitor that the address is subscribed, at once (since 2026-12-28)", async () => {
     // The answer of the API for every visitor, whatever the address.
     const send = vi.fn<
       (input: NewsletterInput) => Promise<NewsletterSubscribed>
     >(async () => ({
-      subscribed: false,
+      subscribed: true,
       alreadySubscribed: false,
-      confirmationRequired: true,
+      confirmationRequired: false,
     }));
     const outcome = await signUp("gita@example.com", "en", send);
-    expect(outcome).toEqual({ kind: "confirm" });
+    expect(outcome).toEqual({ kind: "subscribed" });
     expect(said(outcome)).toEqual({
-      en: "Almost done. We sent you an email: please confirm your address with the link in it.",
-      de: "Fast geschafft. Wir haben Ihnen eine E-Mail geschickt: Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
+      en: "You are subscribed.",
+      de: "Sie sind angemeldet.",
     });
   });
 
-  it("never says subscribed to an answer that is not", async () => {
-    const send = vi.fn<
-      (input: NewsletterInput) => Promise<NewsletterSubscribed>
-    >(async () => ({ subscribed: false, alreadySubscribed: false }));
-    expect(await signUp("gita@example.com", "en", send)).toEqual({
-      kind: "confirm",
-    });
+  it("has no message that asks to confirm by email any more", () => {
+    expect(OUTCOME_TEXT).not.toHaveProperty("confirm");
+    for (const messages of [en.newsletter, de.newsletter]) {
+      expect(messages).not.toHaveProperty("confirm");
+      expect(JSON.stringify(messages)).not.toMatch(
+        /Almost done|Fast geschafft|We sent you an email|E-Mail geschickt/,
+      );
+    }
   });
 
   it("tells a customer whose news are on from now on", async () => {

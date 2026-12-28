@@ -4,9 +4,10 @@ import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
 
 // The reminder emails of abandoned carts (store-api.md 35) through the
-// shop's API client: the cart behind the link of a reminder, the words of
-// the box for news in their second version, and the yes of before that is
-// renewed in the account.
+// shop's API client: the cart behind the link of a reminder, the heading
+// and the words of the box for marketing emails in their third version,
+// and that every yes in force allows a reminder (since 2026-12-28; the
+// yes of before that was renewed in the account is gone).
 
 const mock = startMockApi();
 
@@ -107,23 +108,22 @@ describe("the cart behind the link of a reminder", () => {
   });
 });
 
-describe("the words of the box for news", () => {
-  it("are version 2 and name the reminders, in both languages", async () => {
+describe("the box for marketing emails", () => {
+  it("has the owner's words of version 3 and a heading, in both languages", async () => {
     const { marketingConsent } = await mock.guestApi().getSettings();
-    expect(marketingConsent?.version).toBe(2);
-    expect(marketingConsent?.text.en).toContain(
-      "reminders of products left in my cart",
-    );
-    expect(marketingConsent?.text.de).toContain(
-      "Erinnerungen an Produkte in meinem Warenkorb",
-    );
+    expect(marketingConsent).toEqual({
+      version: 3,
+      label: { en: "Marketing emails", de: "Marketing-E-Mails" },
+      text: {
+        en: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
+        de: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
+      },
+    });
   });
 });
 
-describe("a yes of before, renewed in the account", () => {
+describe("every yes in force allows a reminder (since 2026-12-28)", () => {
   const EMAIL = "anna@example.com";
-  const ofBefore = () =>
-    mock.control("customer", { email: EMAIL, marketingOfBefore: true });
 
   it("covers no reminders while the news are off", async () => {
     const { api } = await mock.signIn(EMAIL);
@@ -134,7 +134,7 @@ describe("a yes of before, renewed in the account", () => {
     });
   });
 
-  it("covers reminders when the yes is given to the words of today", async () => {
+  it("covers reminders with the yes, without a version of the words", async () => {
     const { api } = await mock.signIn(EMAIL);
     const { communication } = await api.updateCommunication({
       marketingOptIn: true,
@@ -146,86 +146,48 @@ describe("a yes of before, renewed in the account", () => {
     expect((await api.getMe()).customer.communication).toMatchObject({
       marketingCoversCartReminders: true,
     });
-  });
-
-  it("keeps the news of a yes of before, without reminders", async () => {
-    const { api } = await mock.signIn(EMAIL);
-    await ofBefore();
-    expect((await api.getMe()).customer.communication).toMatchObject({
-      marketingOptIn: true,
-      marketingCoversCartReminders: false,
-    });
-  });
-
-  it("is renewed by the version of the words in force", async () => {
-    const { api } = await mock.signIn(EMAIL);
-    await ofBefore();
-    const { marketingConsent } = await api.getSettings();
-    const { communication } = await api.updateCommunication({
-      marketingOptIn: true,
-      marketingWordingVersion: marketingConsent!.version,
-    });
-    expect(communication).toMatchObject({
-      marketingOptIn: true,
-      marketingCoversCartReminders: true,
-    });
-  });
-
-  it("is not renewed without the version: saving is no new yes", async () => {
-    const { api } = await mock.signIn(EMAIL);
-    await ofBefore();
-    expect(
-      (await api.updateCommunication({ marketingOptIn: true })).communication,
-    ).toMatchObject({
-      marketingOptIn: true,
-      marketingCoversCartReminders: false,
-    });
+    // Saving something else is no new yes and changes nothing of it.
     expect(
       (await api.updateCommunication({ whatsappOptIn: false })).communication,
-    ).toMatchObject({ marketingCoversCartReminders: false });
+    ).toMatchObject({ marketingCoversCartReminders: true });
   });
 
-  it("is not renewed by another version than the one in force", async () => {
+  it("ends with a no", async () => {
     const { api } = await mock.signIn(EMAIL);
-    await ofBefore();
-    expect(
-      (
-        await api.updateCommunication({
-          marketingOptIn: true,
-          marketingWordingVersion: 1,
-        })
-      ).communication,
-    ).toMatchObject({
-      marketingOptIn: true,
-      marketingCoversCartReminders: false,
-    });
-  });
-
-  it("refuses a version that is no whole number", async () => {
-    const { api } = await mock.signIn(EMAIL);
-    const refused = await api
-      .updateCommunication({
-        marketingOptIn: true,
-        marketingWordingVersion: "2" as unknown as number,
-      })
-      .catch((error: unknown) => error);
-    expect(hasErrorCode(refused, "VALIDATION_FAILED")).toBe(true);
-  });
-
-  it("ends with a no, and a yes after it is one to the words of today", async () => {
-    const { api } = await mock.signIn(EMAIL);
-    await ofBefore();
+    await api.updateCommunication({ marketingOptIn: true });
     expect(
       (await api.updateCommunication({ marketingOptIn: false })).communication,
     ).toMatchObject({
       marketingOptIn: false,
       marketingCoversCartReminders: false,
     });
-    expect(
-      (await api.updateCommunication({ marketingOptIn: true })).communication,
-    ).toMatchObject({
+  });
+
+  it("still takes the version of the words, which the shop sends no more", async () => {
+    const { jar } = await mock.signIn(EMAIL);
+    const cookie = jar.map((c) => `${c.name}=${c.value}`).join("; ");
+    const patch = (body: unknown) =>
+      fetch(`${mock.base()}/v1/store/me/communication`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify(body),
+      });
+    const taken = await patch({
       marketingOptIn: true,
-      marketingCoversCartReminders: true,
+      marketingWordingVersion: 3,
     });
+    expect(taken.status).toBe(200);
+    expect(
+      (
+        (await taken.json()) as {
+          communication: { marketingCoversCartReminders: boolean };
+        }
+      ).communication.marketingCoversCartReminders,
+    ).toBe(true);
+    const refused = await patch({
+      marketingOptIn: true,
+      marketingWordingVersion: "3",
+    });
+    expect(refused.status).toBe(400);
   });
 });

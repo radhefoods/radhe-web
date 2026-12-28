@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-28 | The API's four changes: hints under the order number and the email field of the withdrawal form (`POST /v1/store/withdrawals/check`; a hint never stops the form), the newsletter subscribed at once ("You are subscribed.", no confirmation email; the page of the old links stays), the notice of account creation above the button of the sign-up and the box for marketing emails under the API's heading (the profile's box "agree to the words of today" gone), public reviews without date and without the answer of Radhe Foods; Trustpilot dropped by the API, never built in the shop |
 | 2026-12-28 | After the release: in the cart's summary the code and the coins stand under the total, above the note; the button reads "Secure Checkout" · "Sicher zur Kasse" again |
 | 2026-12-28 | Night: the checkout on Stripe's page, started from the cart (the code, the coins, a note and the box for news in the cart; "Continue to payment"; the page after the payment; the checkout page gone), built on the branch `feature/stripe-checkout` and released the same day at the owner's word |
 | 2026-12-28 | After it: no link to the privacy policy after the newsletter line of the footer; the line stands alone |

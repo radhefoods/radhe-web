@@ -44,7 +44,7 @@ The summary of the cart page ([cart](cart.md#the-summary)) holds what Stripe's p
 | 3 | Discount code | "Add a discount code" opens the field, with "Apply"; an applied code is a tile with "Remove" ([discount codes](discount-codes.md)). A visitor's code that is for some email addresses asks for the address under the code, then for the six digits sent to it ([who a code is for](discount-codes.md#who-a-code-is-for)) |
 | 4 | Coins | For signed-in customers ([rewards](rewards.md)) |
 | 5 | A note | "Add a note to your order" opens the field "Note for Radhe (optional)", three lines high, at most 500 characters ("Up to 500 characters."). It stays open once something is typed |
-| 6 | News by email | The box for news (`MarketingConsentBox`, `id="cart-news"`) with the admin's sentence, `marketingConsent.text` of the settings. Never ticked by default, never required. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
+| 6 | News by email | The box for marketing emails (`MarketingConsentBox`, `id="cart-news"`): above it the small heading `marketingConsent.label` of the settings ("Marketing emails" · „Marketing-E-Mails“, since 2026-12-28; none while the API sends none), beside it the admin's sentence `marketingConsent.text`, both exactly as the API sends them. Never ticked by default, never required. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
 | 7 | Alerts | Whatever stops or changed the order (the table below) |
 | 8 | The way on | See below |
 
@@ -105,7 +105,7 @@ The reason of a refusal (`failure.reason`):
 | `customer_blocked` | "This account cannot place orders. Please contact us." |
 | Any other | "The payment could not be completed." |
 
-**Once per paid checkout** (`firstTimePaid`, `localStorage` `rf.checkout.done.v1`): the cart of the browser is emptied, everything the shop keeps of a signed-in customer is asked for again (the cart, the orders, the coins), and the code, the proof of the address, the note, the box and the idempotency key are forgotten. A reload of the page, or the same link opened later, changes no cart. A guest's token is kept for the tab, so the order page opens without the query. A guest who ticked the box for news is told on the order page that an email asks to confirm the address ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)); a customer's yes counts from the start call.
+**Once per paid checkout** (`firstTimePaid`, `localStorage` `rf.checkout.done.v1`): the cart of the browser is emptied, everything the shop keeps of a signed-in customer is asked for again (the cart, the orders, the coins), and the code, the proof of the address, the note, the box and the idempotency key are forgotten. A reload of the page, or the same link opened later, changes no cart. A guest's token is kept for the tab, so the order page opens without the query. A guest who ticked the box for news is subscribed at once and is told nothing more about it (since 2026-12-28; [where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)); a customer's yes counts from the start call.
 
 `completeView`, `pollDelay`, `failureSentence` and `checkoutParams` in `src/features/checkout/complete.ts` are the tables above as functions.
 
@@ -168,7 +168,7 @@ The fingerprint (`attemptOf`) is a 32-bit FNV-1a hash of the body and the lines,
 
 | When | Call | Notes |
 | --- | --- | --- |
-| The cart page is rendered | `GET /v1/store/settings` on the server | The delivery estimate, the sentence of the box for news (`marketingConsent.text`) and whether the newsletter is offered |
+| The cart page is rendered | `GET /v1/store/settings` on the server | The delivery estimate, the heading and the sentence of the box for news (`marketingConsent.label`, `marketingConsent.text`) and whether the newsletter is offered |
 | The cart | `GET /v1/store/cart` (a customer), `POST /v1/store/cart/preview` (a visitor, with the code, and with `email` and `discountEmailToken` for a code that needs them) | [Cart](cart.md#data-and-api) |
 | A code, the coins | `PUT`/`DELETE /v1/store/checkout/discount`, `PUT`/`DELETE /v1/store/checkout/rewards` (a customer); the preview (a visitor's code) | The answered bill replaces the one on the page |
 | The button | `POST /v1/store/checkout/sessions` or `POST /v1/store/guest/checkout/sessions` | With `Idempotency-Key` |
@@ -189,7 +189,7 @@ The emails about a guest order and the page after the payment lead to `/guest/or
 | The order is gone | "This order no longer exists.": "An order that was not paid is removed once it is given up." |
 | Another error | The error's text with a retry; the network, `429` and `502` to `504` are tried twice more first |
 
-The order itself is the page of an account's order (`OrderBody`, see [orders](orders.md)) without returns, problem reports, the withdrawal button and the review, and with a card "All your orders in one place" that leads to the sign-up. Opened with `?payment=success` for a paid order (the way back of "Pay now" on an order that waits for its payment, [payments](payments.md)), the page empties the browser's cart. After a checkout whose box for news was ticked it shows the notice "We sent you an email to confirm your newsletter subscription." · "Wir haben Ihnen eine E-Mail geschickt, mit der Sie Ihre Newsletter-Anmeldung bestätigen." A guest withdraws from the contract by the form of the footer ([legal pages](legal-pages.md#withdraw-from-a-contract)): the button on an order needs the session of an account.
+The order itself is the page of an account's order (`OrderBody`, see [orders](orders.md)) without returns, problem reports, the withdrawal button and the review, and with a card "All your orders in one place" that leads to the sign-up. Opened with `?payment=success` for a paid order (the way back of "Pay now" on an order that waits for its payment, [payments](payments.md)), the page empties the browser's cart. It says nothing about the newsletter: since 2026-12-28 a guest who ticked the box is subscribed at once, and the notice "We sent you an email to confirm your newsletter subscription." is deleted with nothing in its place. A guest withdraws from the contract by the form of the footer ([legal pages](legal-pages.md#withdraw-from-a-contract)): the button on an order needs the session of an account.
 
 ## Behaviour
 

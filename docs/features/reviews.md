@@ -52,7 +52,7 @@ Loading shows two grey rows; a failure of either list shows "We could not load t
 | The reviews | Cards, two beside each other from `md`, ten to a page, newest first |
 | The pages | Numbered links (`?page=2`), the shop's shared pagination |
 
-A card (`ReviewCard`): the stars, the mark "Verified order", the customer's words in the language they were written in, the author as the API names them ("Priya S.") with the month of publishing, and "Reply from Radhe" when there is one.
+A card (`ReviewCard`): the stars, the mark "Verified order", the customer's words in the language they were written in, and the author as the API names them ("Priya S."). **No date and no answer of Radhe Foods** (owner, 2026-12-28): a public review carries only `id`, `rating`, `text`, `locale`, `authorName` and `verifiedPurchase` (the type `Review`), and the card shows nothing else, also against an API that still sends `writtenAt`, `publishedAt` and `reply`. Until that day the card showed the month of publishing after the name and "Reply from Radhe" with the answer. The customer's own reviews keep both (the type `MyReview`: the order page and "Your reviews"), and the summary, the paging and the form did not change.
 
 | State | What shows |
 | --- | --- |
@@ -101,7 +101,7 @@ None. The reviews pages and the home page's section put no `Review` or `Aggregat
 
 ## Trustpilot
 
-Not built. Nothing in the repository names Trustpilot: no widget, no script, no link in the footer, no invitation to review there, no text in `messages/en.json` or `messages/de.json`, no entry in the [decision log](../decisions/decision-log.md) and no document of the backend. The reviews the shop shows are its own order reviews, collected and approved through the API.
+Not built, and gone from the API since 2026-12-28 (the owner's decision: `GET /v1/store/trustpilot` and the admin's Trustpilot settings were removed). The shop never had anything of it: no widget, no script, no logo, no link in the footer, no call, no type, no mock and no text in `messages/en.json` or `messages/de.json`, so nothing had to be removed from the code that day. The reviews the shop shows are its own order reviews, collected and approved through the API.
 
 ## Data and API
 

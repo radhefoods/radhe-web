@@ -372,6 +372,34 @@ describe("the box for news", () => {
     expect(summary().match(box)![0]).toContain("checked");
   });
 
+  it("has the heading of the settings above it (since 2026-12-28)", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      const markup = summary({ newsLabel: "Marketing emails" });
+      expect(markup).toContain(
+        '<p id="cart-news-heading" class="text-sm font-semibold">Marketing emails</p>',
+      );
+      expect(markup).toContain(
+        'role="group" aria-labelledby="cart-news-heading"',
+      );
+      expect(markup.indexOf('id="cart-news-heading"')).toBeLessThan(
+        markup.indexOf('<label for="cart-news"'),
+      );
+      // The words beside the box stay the API's alone.
+      const label = markup.slice(markup.indexOf('<label for="cart-news"'));
+      expect(
+        label.slice(0, label.indexOf("</label>")).replace(/<[^>]+>/g, ""),
+      ).toBe(NEWS);
+    }
+  });
+
+  it("stands without a heading when the settings give none", () => {
+    const markup = summary();
+    expect(markup).toMatch(box);
+    expect(markup).not.toContain("cart-news-heading");
+    expect(markup).not.toContain('role="group"');
+  });
+
   it("is not there without the words, while the newsletter is off, or for a customer whose news are on", () => {
     expect(summary({ newsText: null })).not.toMatch(box);
     expect(summary({ newsOffered: false })).not.toMatch(box);

@@ -192,34 +192,27 @@ function DetailsForm({ customer }: { customer: Customer }) {
  * and is stored at once. WhatsApp appears only when the feature is on.
  *
  * The headline is the title of the footer's band (owner, 2026-12-25).
- * The words beside the box are the API's alone (`marketingConsent.text`
- * of the settings, doc 29): the same box as at the sign-up and at the
- * checkout, so that the yes reads the same in every place. The shop has
- * no sentence of its own for it (since 2026-12-27; the owner's checkbox
- * sentence of 2026-12-25 stood in while the settings gave none): where
- * the settings give no words, no box is shown. The box is the one truth
- * of the account: it shows `communication.marketingOptIn` as the API
- * answers it, whichever place set it, and switching it off asks nothing.
+ * Under it stands the box for marketing emails, the same as at the
+ * sign-up and in the cart, so that the yes reads the same in every
+ * place: the API's heading (`marketingConsent.label` of the settings,
+ * doc 29) and beside the box the API's words (`marketingConsent.text`),
+ * exactly as they come. The shop has no sentence of its own for it
+ * (since 2026-12-27; the owner's checkbox sentence of 2026-12-25 stood
+ * in while the settings gave none): where the settings give no words, no
+ * box is shown. The box is the one truth of the account: it shows
+ * `communication.marketingOptIn` as the API answers it, whichever place
+ * set it, and switching it off asks nothing.
  *
- * **A yes of before** (doc 35): the words are version 2 since 2026-12-27
- * and name reminders of products left in the cart. A customer who agreed
- * to the words of before gets the news and no reminder
- * (`marketingCoversCartReminders: false` while `marketingOptIn` is
- * true). They are shown the words of today with a box that is not
- * ticked, a line that says what is new (the line of the backend's brief,
- * `retail-website-cart-reminders.md`) and a way to stop the emails. One
- * box, not a second one under a ticked switch: the switch of this shop
- * is the box with these very words, and the same sentence twice, once
- * ticked and once not, would say nothing clear. Only the tick of that box sends
- * `marketingWordingVersion`, the version of the words shown; nothing
- * else on this page does, because saving the account is no new yes.
- * When the API answers that the yes still does not cover reminders, the
- * words changed since the page was made: the box is unticked again and
- * a line asks to load the page anew.
+ * From 2026-12-27 to 2026-12-28 a customer whose yes was older than the
+ * words of that day was shown them with an unticked box, to agree anew
+ * (`marketingCoversCartReminders: false`). Since 2026-12-28 every yes in
+ * force allows every marketing email (doc 35): that field equals
+ * `marketingOptIn`, the box "agree to the words of today" is gone, and
+ * `marketingWordingVersion` is not sent.
  * Exported for its test.
  *
- * @param news the API's words in the language of the page with their
- *             version, or `null`
+ * @param news the API's words in the language of the page with the
+ *             heading above them, or `null`
  */
 export function CommunicationForm({
   customer,
@@ -251,50 +244,12 @@ export function CommunicationForm({
   const [saved, setSaved] = useState(0);
   const [error, setError] = useState<unknown>(null);
   const dismiss = useCallback(() => setSaved(0), []);
-  /** The box of the words of today is ticked and on its way to the API. */
-  const [renewing, setRenewing] = useState(false);
-  /** The API did not take the version sent: the words are newer than the page. */
-  const [outdated, setOutdated] = useState(false);
-
-  /**
-   * The customer ticked the box beside the words of today: the yes that
-   * is on already is renewed with them (doc 35). The one place that sends
-   * `marketingWordingVersion`, and only from that tick.
-   */
-  async function renew(words: MarketingWords): Promise<void> {
-    setBusy(true);
-    setError(null);
-    setOutdated(false);
-    setRenewing(true);
-    try {
-      const result = await api.updateCommunication({
-        marketingOptIn: true,
-        marketingWordingVersion: words.version,
-      });
-      setCommunication(result.communication);
-      signedIn({ ...customer, communication: result.communication });
-      if (result.communication.marketingCoversCartReminders === false) {
-        setOutdated(true);
-      } else {
-        setSaved((count) => count + 1);
-      }
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setRenewing(false);
-      setBusy(false);
-    }
-  }
 
   async function update(
-    input: Omit<
-      Parameters<typeof api.updateCommunication>[0],
-      "marketingWordingVersion"
-    >,
+    input: Parameters<typeof api.updateCommunication>[0],
   ): Promise<void> {
     setBusy(true);
     setError(null);
-    setOutdated(false);
     // The switch moves at once; it moves back when the API refuses.
     const before = communication;
     setCommunication({
@@ -320,11 +275,6 @@ export function CommunicationForm({
   }
 
   const checkbox = "mt-0.5 size-6 shrink-0 accent-leaf-600";
-  // News on, by a yes whose words did not name reminders of a cart. Only
-  // an API that says so (`false`) is believed; an older one says nothing.
-  const yesOfBefore =
-    communication.marketingOptIn &&
-    communication.marketingCoversCartReminders === false;
 
   return (
     <section aria-labelledby="profile-news" className={part}>
@@ -335,46 +285,10 @@ export function CommunicationForm({
         // No words, no box: a tick beside words the shop made up would be
         // recorded with words the customer never saw.
         <p className={cn(textRoom, "text-ink-muted")}>{t("newsUnavailable")}</p>
-      ) : yesOfBefore ? (
-        <>
-          <p id="profile-news-renew" className={cn(textRoom, "text-ink-muted")}>
-            {t("newsRenewText")}
-          </p>
-          <MarketingConsentBox
-            id="profile-news-box"
-            text={news.text}
-            // Never ticked for the customer: ticked only by their press,
-            // while that press is on its way.
-            checked={renewing}
-            disabled={busy}
-            describedBy="profile-news-renew"
-            onChange={(ticked) => {
-              if (ticked) void renew(news);
-            }}
-            className={textRoom}
-          />
-          {outdated && (
-            <p
-              role="status"
-              className={cn(textRoom, "text-sm font-semibold text-red-800")}
-            >
-              {t("newsRenewOutdated")}
-            </p>
-          )}
-          <div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void update({ marketingOptIn: false })}
-              className={cn(textLink, "disabled:cursor-progress")}
-            >
-              {t("newsStop")}
-            </button>
-          </div>
-        </>
       ) : (
         <MarketingConsentBox
           id="profile-news-box"
+          label={news.label}
           text={news.text}
           checked={communication.marketingOptIn}
           disabled={busy}
@@ -455,7 +369,7 @@ export function CommunicationForm({
 export function ProfileView({
   news = null,
 }: {
-  /** `marketingConsent` of the settings: the words in the page's language and their version, or `null`. */
+  /** `marketingConsent` of the settings: the words in the page's language and the heading above them, or `null`. */
   news?: MarketingWords | null;
 }) {
   const t = useTranslations("profile");

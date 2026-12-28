@@ -664,12 +664,11 @@ route("POST", "/v1/store/auth/signup/verify", (ctx) => {
   db.pendingSignups.delete(email);
   const customer = completeSignUp(pending, mockBaseOf(ctx));
   // The yes of the sign-up counts with the account: the code proved the
-  // address, so no confirmation email follows (doc 29).
+  // address, so no notice by email follows (doc 29).
   if (pending.marketingOptIn && !customer.communication.marketingOptIn) {
     customer.communication.marketingOptIn = true;
     customer.communication.marketingOptInAt = new Date().toISOString();
     customer.marketingConsent = { source: "registration", signedIn: true };
-    customer.marketingOfBefore = false;
   }
   // A request of the address that waited for its link is the account's
   // own box now.
@@ -1016,7 +1015,6 @@ route("POST", "/v1/store/me/delete", (ctx) => {
     marketingOptOutAt: null,
   };
   customer.marketingConsent = null;
-  customer.marketingOfBefore = false;
   customer.deletedAt = new Date().toISOString();
   db.referrals = db.referrals.filter(
     (record) =>
@@ -1128,20 +1126,12 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
   if (typeof body.marketingOptIn === "boolean") {
     // A yes that switches the news on is kept as given signed in (doc 29);
     // one in force keeps its first record.
+    // `marketingWordingVersion` renews the words of a yes that is on
+    // already (doc 35); since 2026-12-28 every yes in force allows every
+    // marketing email, so it changes nothing the shop is answered.
     if (body.marketingOptIn && !communication.marketingOptIn) {
       customer.marketingConsent = { source: "profile", signedIn: true };
-      // A new yes is one to the words of today.
-      customer.marketingOfBefore = false;
-    } else if (
-      body.marketingOptIn &&
-      body.marketingWordingVersion === settings.marketingConsent.version
-    ) {
-      // The news are on already and the customer ticked the box beside
-      // the words in force (doc 35): the yes takes these words. Any other
-      // number, or none, changes nothing.
-      customer.marketingOfBefore = false;
     }
-    if (!body.marketingOptIn) customer.marketingOfBefore = false;
     communication.marketingOptIn = body.marketingOptIn;
     if (body.marketingOptIn) communication.marketingOptInAt = now;
     else communication.marketingOptOutAt = now;
@@ -1945,7 +1935,10 @@ function authorNameOf(review: ReviewRecord): string {
   return initial ? `${first} ${initial}.` : first;
 }
 
-/** A review as everyone sees it. */
+/**
+ * A review as everyone sees it: since 2026-12-28 without a date and
+ * without the answer of Radhe Foods (owner).
+ */
 function publicReviewView(review: ReviewRecord) {
   return {
     id: review.id,
@@ -1954,16 +1947,19 @@ function publicReviewView(review: ReviewRecord) {
     locale: review.locale,
     authorName: authorNameOf(review),
     verifiedPurchase: true as const,
-    writtenAt: review.writtenAt,
-    publishedAt: review.publishedAt,
-    reply: review.reply,
   };
 }
 
-/** A review as its author sees it: the public view with the order and the status. */
+/**
+ * A review as its author sees it: the public view with its dates, the
+ * answer of Radhe Foods, the order and the status.
+ */
 function myReviewView(review: ReviewRecord) {
   return {
     ...publicReviewView(review),
+    writtenAt: review.writtenAt,
+    publishedAt: review.publishedAt,
+    reply: review.reply,
     orderNumber: review.orderNumber,
     status: review.status,
     rejectionNote: review.rejectionNote,
@@ -2599,7 +2595,8 @@ route("POST", "/v1/store/guest/checkout", (ctx) => {
     ctx.locale,
     mockBaseOf(ctx),
   );
-  // A guest's yes counts after the link of the confirmation email.
+  // A guest's yes counts at once, for the address of the order, which
+  // gets the notice of its subscription (since 2026-12-28).
   let newsletter: NewsletterAnswer | null = null;
   if (
     result.status === 201 &&
@@ -2609,8 +2606,8 @@ route("POST", "/v1/store/guest/checkout", (ctx) => {
     const email = String((ctx.body as { email: string }).email)
       .trim()
       .toLowerCase();
-    requestNewsletter(email, ctx.locale);
-    newsletter = CONFIRMATION_ASKED;
+    subscribeAddress(email, ctx.locale, "checkout");
+    newsletter = SUBSCRIBED_NOW;
   }
   return { ...result, body: { ...result.body, newsletter } };
 });
@@ -2663,14 +2660,15 @@ route("GET", "/v1/store/checkout/sessions/:checkoutId", (ctx) => ({
 
 /**
  * A visitor's address is known only after the payment: the box of the
- * cart then gets the email that asks to confirm it (doc 29).
+ * cart then subscribes it at once, and it gets the notice of its
+ * subscription (doc 29, since 2026-12-28).
  */
 function newsAfterPayment(
   record: CheckoutRecord,
   guestEmail: string | null,
 ): void {
   if (guestEmail && record.marketingOptIn && settings.newsletter.enabled) {
-    requestNewsletter(guestEmail, record.language);
+    subscribeAddress(guestEmail, record.language, "checkout");
   }
 }
 
@@ -2845,7 +2843,6 @@ route("POST", "/v1/unsubscribe/:token", (ctx) => {
     customer.communication.marketingOptIn = false;
     customer.communication.marketingOptOutAt = new Date().toISOString();
   }
-  customer.marketingOfBefore = false;
   return { body: { email: customer.email, marketingOptIn: false } };
 });
 
@@ -3052,7 +3049,6 @@ function subscribeAccount(
     customer.communication.marketingOptIn = true;
     customer.communication.marketingOptInAt = new Date().toISOString();
     customer.marketingConsent = { source, signedIn };
-    customer.marketingOfBefore = false;
   }
   return {
     body: { subscribed: true, alreadySubscribed, confirmationRequired: false },
@@ -3067,15 +3063,54 @@ interface NewsletterAnswer {
 }
 
 /**
- * What every visitor is answered, whether the address is new, waits
- * already, is subscribed already or belongs to an account: nobody finds
+ * What every visitor is answered (since 2026-12-28), whether the address
+ * is new, is subscribed already or belongs to an account: nobody finds
  * out by typing an address whether it gets the news.
  */
-const CONFIRMATION_ASKED: NewsletterAnswer = {
-  subscribed: false,
+const SUBSCRIBED_NOW: NewsletterAnswer = {
+  subscribed: true,
   alreadySubscribed: false,
-  confirmationRequired: true,
+  confirmationRequired: false,
 };
+
+/**
+ * A yes without a sign-in to the account of the address (the footer, a
+ * guest's box): it counts at once since 2026-12-28. The address of an
+ * account has the news of that account switched on, kept as a guest's
+ * yes; any other address is subscribed. A blocked account gets nothing.
+ * The address gets one notice by email when this switched the news on,
+ * with an unsubscribe link; typing an address that gets the news already
+ * sends nothing.
+ */
+function subscribeAddress(
+  email: string,
+  locale: Locale,
+  source: "footer" | "checkout" = "footer",
+): void {
+  const account = customerByEmail(email);
+  let switchedOn: boolean;
+  if (account?.kind === "registered") {
+    if (account.blocked) return;
+    switchedOn = !account.communication.marketingOptIn;
+    subscribeAccount(account, false, source);
+  } else {
+    const before = db.newsletter.get(email);
+    switchedOn = before?.status !== "subscribed";
+    if (switchedOn) {
+      db.newsletter.set(email, {
+        email,
+        locale,
+        status: "subscribed",
+        subscribedAt: new Date().toISOString(),
+      });
+    }
+  }
+  if (switchedOn) {
+    console.log(
+      `[mock] notice of a subscription (${locale}) to ${email}: /unsubscribe/${newsletterTokenOf(email)}`,
+    );
+  }
+}
 
 /**
  * The token of the link in the confirmation email: it carries the
@@ -3095,10 +3130,12 @@ function newsletterConfirmAddressOf(token: string): string | null {
 }
 
 /**
- * A yes that counts after the link of an email (since 2026-12-26: every
- * visitor, and a guest at the checkout). An address that is subscribed
- * already gets no email and stays as it is; the address of an account
- * waits beside the account, and the link switches the account on.
+ * A request of 2026-12-26 to 2026-12-28, when a yes counted after the
+ * link of an email: no such email is sent any more, and only
+ * `POST /__mock/newsletter/pending` makes one, for the page that still
+ * serves those links. An address that is subscribed already stays as it
+ * is; the address of an account waits beside the account, and the link
+ * switches the account on.
  */
 function requestNewsletter(email: string, locale: Locale): void {
   const account = customerByEmail(email);
@@ -3167,23 +3204,25 @@ route("POST", "/v1/store/newsletter", (ctx) => {
     );
   }
   requireNewsletter();
-  // Signed in to the account of the address: the one case without an
-  // email, the code of the sign-up proved the address and the session
-  // shows who asks. This route cannot renew a session that ran out.
+  // Signed in to the account of the address: the one case without a
+  // notice by email, the code of the sign-up proved the address and the
+  // session shows who asks. This route cannot renew a session that ran
+  // out.
   const customer = customerByEmail(email);
   if (customer && sessionCustomer(ctx)?.id === customer.id) {
     return subscribeAccount(customer, true);
   }
-  // Everybody else confirms by the link of an email (since 2026-12-26),
-  // whoever the address belongs to, and is answered the same.
-  requestNewsletter(email, optionalLocale(body.locale, ctx.locale));
-  return { body: CONFIRMATION_ASKED };
+  // Everybody else is subscribed at once and told so by email (since
+  // 2026-12-28), whoever the address belongs to, and is answered the same.
+  subscribeAddress(email, optionalLocale(body.locale, ctx.locale));
+  return { body: SUBSCRIBED_NOW };
 });
 
-// The page behind the link of the confirmation email (since 2026-12-26):
-// the address is subscribed from this moment. Using the link twice says
-// the same; a link that is not genuine, whose request is gone or whose
-// address unsubscribed meanwhile answers 404.
+// The page behind the link of a confirmation email of 2026-12-26 to
+// 2026-12-28 (no such email is sent any more): the address is subscribed
+// from this moment. Using the link twice says the same; a link that is
+// not genuine, whose request is gone or whose address unsubscribed
+// meanwhile answers 404.
 route("POST", "/v1/store/newsletter/confirm", (ctx) => {
   const body = objectBody(ctx.body, ["token"]);
   if (
@@ -3243,6 +3282,20 @@ route("POST", "/__mock/newsletter", (ctx) => {
   }
   settings.newsletter.enabled = body.enabled;
   return { body: { ...settings.newsletter } };
+});
+
+// Not part of the real API: a request of 2026-12-26 to 2026-12-28 that
+// still waits for the link of its confirmation email, for the tests of
+// the page behind that link. `GET /__mock/newsletter` answers its token.
+route("POST", "/__mock/newsletter/pending", (ctx) => {
+  const body = objectBody(ctx.body, ["email", "locale"]);
+  const email =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!EMAIL.test(email)) {
+    throw validationFailed("email", "email must be an email");
+  }
+  requestNewsletter(email, optionalLocale(body.locale, ctx.locale));
+  return { status: 204 };
 });
 
 // Not part of the real API: the footer as the admin keeps it in the panel
@@ -3863,25 +3916,11 @@ route("POST", "/__mock/shipping", (ctx) => {
 });
 
 // Not part of the real API: Radhe Foods blocks or unblocks a customer.
-// `marketingOfBefore: true` makes the customer one who said yes to news
-// before 2026-12-27 (doc 35): the news are on, by words that did not name
-// reminders of a cart, so `marketingCoversCartReminders` is `false`.
 route("POST", "/__mock/customer", (ctx) => {
-  const body = objectBody(ctx.body, ["email", "blocked", "marketingOfBefore"]);
+  const body = objectBody(ctx.body, ["email", "blocked"]);
   const customer = customerByEmail(String(body.email));
   if (!customer) throw validationFailed("email", "unknown customer");
   if (typeof body.blocked === "boolean") customer.blocked = body.blocked;
-  if (body.marketingOfBefore === true) {
-    customer.communication.marketingOptIn = true;
-    customer.communication.marketingOptInAt = "2026-11-02T09:00:00.000Z";
-    customer.marketingConsent = { source: "profile", signedIn: true };
-    customer.marketingOfBefore = true;
-  } else if (body.marketingOfBefore !== undefined) {
-    throw validationFailed(
-      "marketingOfBefore",
-      "marketingOfBefore must be true",
-    );
-  }
   return { status: 204 };
 });
 
@@ -4285,6 +4324,60 @@ route("POST", "/v1/store/withdrawals", (ctx) => {
   return {
     status: 201,
     body: { received: true, receivedAt: record.receivedAt },
+  };
+});
+
+/** An order number as customers write it: "RF-1084", "rf 1084", "#RF-1084". */
+const WRITTEN_ORDER_NUMBER = /^#?\s*RF[\s-]*(\d+)$/i;
+
+// A hint for the public form while it is filled in (2026-12-28): whether
+// an order has this number, and whether the address belongs to it. It
+// says nothing else about an order and decides nothing: the route above
+// takes every declaration.
+route("POST", "/v1/store/withdrawals/check", (ctx) => {
+  const body = objectBody(ctx.body, ["orderNumber", "email"]);
+  const problems: { field: string; problems: string[] }[] = [];
+  const written =
+    typeof body.orderNumber === "string" ? body.orderNumber.trim() : "";
+  if (written.length < 1 || written.length > 40) {
+    problems.push({
+      field: "orderNumber",
+      problems: ["orderNumber must be 1 to 40 characters"],
+    });
+  }
+  const email =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : null;
+  if (
+    body.email !== undefined &&
+    (email === null || !EMAIL.test(email) || email.length > 254)
+  ) {
+    problems.push({ field: "email", problems: ["email must be an email"] });
+  }
+  if (problems.length > 0) {
+    throw new HttpError(
+      400,
+      "VALIDATION_FAILED",
+      "The request contains invalid data.",
+      problems,
+    );
+  }
+  const digits = WRITTEN_ORDER_NUMBER.exec(written)?.[1];
+  if (digits === undefined) {
+    return { body: { orderNumber: "invalid", email: "not_checked" } };
+  }
+  const order = db.orders.get(`RF-${digits}`);
+  if (!order) {
+    return { body: { orderNumber: "not_found", email: "not_checked" } };
+  }
+  if (email === null) {
+    return { body: { orderNumber: "found", email: "not_checked" } };
+  }
+  const owner = db.customers.get(order.customerId);
+  return {
+    body: {
+      orderNumber: "found",
+      email: owner?.email === email ? "match" : "no_match",
+    },
   };
 });
 

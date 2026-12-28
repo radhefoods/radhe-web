@@ -15,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const locale = await localeOf(params);
-  // The words beside the switch for news are the API's (doc 29).
+  // The heading and the words of the box for marketing emails are the
+  // API's (doc 29).
   const settings = await getSettings();
   return <ProfileView news={marketingConsentWords(settings, locale)} />;
 }

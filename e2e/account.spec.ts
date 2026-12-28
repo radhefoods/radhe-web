@@ -555,9 +555,13 @@ test.describe("documents, addresses, profile", () => {
       page.getByText("Your profile has been saved successfully."),
     ).toBeVisible();
 
-    // The words of the API's box for news; the shop has none of its own.
+    // The words of the API's box for marketing emails, under its heading;
+    // the shop has none of its own.
+    await expect(
+      page.getByRole("group", { name: "Marketing emails" }),
+    ).toBeVisible();
     const news = page.getByRole("checkbox", {
-      name: /Send me news, offers and reminders of products left in my cart/,
+      name: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
     });
     await expect(news).not.toBeChecked();
     await news.check();

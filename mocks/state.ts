@@ -117,16 +117,20 @@ export const settings = {
    */
   newsletter: { enabled: true },
   /**
-   * The words beside the box for news by email (doc 29), the same at the
-   * sign-up, at the checkout, in the account and at the newsletter field.
-   * Version 2 since 2026-12-27: they name reminders of products left in
-   * the cart (doc 35).
+   * The heading and the words of the box for marketing emails (doc 29),
+   * the same at the sign-up, in the cart and in the account. Version 3
+   * since 2026-12-28, the owner's words; every yes in force allows every
+   * marketing email, the reminder of a cart included (doc 35).
    */
   marketingConsent: {
-    version: 2,
+    version: 3,
+    label: {
+      en: "Marketing emails",
+      de: "Marketing-E-Mails",
+    },
     text: {
-      en: "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.",
-      de: "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.",
+      en: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
+      de: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
     },
   },
   /**
@@ -466,14 +470,6 @@ export interface CustomerRecord {
     source: "footer" | "profile" | "registration" | "checkout";
     signedIn: boolean;
   } | null;
-  /**
-   * The yes that keeps the news on was given to the words of before
-   * 2026-12-27, which did not name reminders of a cart (doc 35):
-   * `communication.marketingCoversCartReminders` is then `false` until the
-   * customer agrees to the words of today. Every yes given in the mock is
-   * one to the words of today; `POST /__mock/customer` makes one of before.
-   */
-  marketingOfBefore: boolean;
   createdAt: string;
   /** One line per pack size. */
   cart: { variantId: string; quantity: number }[];
@@ -496,8 +492,10 @@ export interface NewsletterRecord {
   /** The language of the emails. */
   locale: Locale;
   /**
-   * `pending`: asked for, and waiting for the link of the confirmation
-   * email (since 2026-12-26 every visitor confirms). Nothing is sent to it.
+   * `pending`: a request of 2026-12-26 to 2026-12-28 that still waits for
+   * the link of its confirmation email; nothing is sent to it. Since
+   * 2026-12-28 a sign-up is `subscribed` at once, and only
+   * `POST /__mock/newsletter/pending` makes a request that waits.
    */
   status: "pending" | "subscribed" | "unsubscribed";
   /** The sign-up in force, or the request that waits. */
@@ -761,7 +759,8 @@ export const db = {
   newsletter: new Map<string, NewsletterRecord>(),
   /**
    * Addresses of accounts that asked for the news without their session
-   * and wait for the link (doc 29): the link switches the account on.
+   * from 2026-12-26 to 2026-12-28 and still wait for the link (doc 29):
+   * the link switches the account on.
    */
   newsletterAccountRequests: new Set<string>(),
   /**
@@ -862,7 +861,6 @@ export function newCustomer(input: {
       marketingOptOutAt: null,
     },
     marketingConsent: null,
-    marketingOfBefore: false,
     createdAt: now,
     cart: [],
     discountCode: null,

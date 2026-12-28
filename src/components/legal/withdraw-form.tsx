@@ -7,6 +7,13 @@ import { Announced } from "@/components/ui/announced";
 import { Button } from "@/components/ui/button";
 import { TextField, controlStyles } from "@/components/ui/field";
 import { checkEmail } from "@/features/auth/validation";
+import {
+  NO_HINTS,
+  askWithdrawalHints,
+  checkInput,
+  hintsFor,
+  type WithdrawalHints,
+} from "@/features/withdrawals/check";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { useErrorText } from "@/lib/api/error-text";
@@ -23,6 +30,9 @@ type Problems = Partial<Record<Field, string>>;
 /** The lengths the API takes (doc 31). */
 const MAX = { name: 120, orderNumber: 40, email: 254, items: 2000 } as const;
 
+/** A hint of the check: darker than a field's standing hint, and no error. */
+const checkHint = "text-wheat-800 font-semibold";
+
 /**
  * The declaration of a withdrawal from a contract (doc 31,
  * `docs/reference/backend/withdrawals.md`): name, order number, email
@@ -36,6 +46,17 @@ const MAX = { name: 120, orderNumber: 40, email: 254, items: 2000 } as const;
  * with a link to the status is on its way. Any failure says plainly that
  * the declaration was **not** received, and the form keeps every word
  * that was typed: the fields are the browser's own and are never reset.
+ *
+ * **The hints** (2026-12-28, `POST /v1/store/withdrawals/check`): when
+ * the customer leaves the order number field, and again when they leave
+ * the email field, the API is asked whether an order has this number and
+ * whether the address belongs to it; never on a key. An answer that
+ * finds a slip shows a line under its field, and every such line ends
+ * with "You can still send your withdrawal." A hint never stops the
+ * form: no button is disabled by it, the declaration is sent exactly as
+ * it stands, and a check that fails (400, 429, the network) shows
+ * nothing. The answer holds nothing else about an order, and the form
+ * shows nothing else.
  *
  * Until 2026-12-26 the form opened the customer's email program instead;
  * the API had no route for it then.
@@ -51,6 +72,57 @@ export function WithdrawForm() {
   /** The moment the API received the declaration, once it has. */
   const [receivedAt, setReceivedAt] = useState<IsoDateTime | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  /** What the check said of the order number and the address, if anything. */
+  const [hints, setHints] = useState<WithdrawalHints>(NO_HINTS);
+  /** The fields the check was last asked about, so that nothing is asked twice. */
+  const asked = useRef("");
+
+  /** The fields of the check as they stand in the form. */
+  function checkFields() {
+    if (!form.current) return null;
+    const data = new FormData(form.current);
+    return checkInput(
+      String(data.get("orderNumber") ?? ""),
+      String(data.get("email") ?? ""),
+    );
+  }
+
+  /**
+   * The customer left the order number or the email field: ask the API
+   * about what the two hold. The address goes along whenever it is one,
+   * so that a corrected order number is looked at with it.
+   */
+  async function check() {
+    const input = checkFields();
+    if (input === null) return;
+    const key = JSON.stringify(input);
+    if (key === asked.current) return;
+    asked.current = key;
+    const found = await askWithdrawalHints(input, (body) =>
+      api.checkWithdrawal(body),
+    );
+    if (found === null) {
+      // Nothing is shown, and the same fields may be asked about again.
+      if (asked.current === key) asked.current = "";
+      return;
+    }
+    const shown = hintsFor(input, checkFields(), found);
+    if (shown !== null) setHints(shown);
+  }
+
+  /** A field is typed in again: what was said of it does not hold any more. */
+  function changed(field: "orderNumber" | "email") {
+    asked.current = "";
+    setHints((before) =>
+      field === "orderNumber"
+        ? before.orderNumber === null && before.email === null
+          ? before
+          : NO_HINTS
+        : before.email === null
+          ? before
+          : { ...before, email: null },
+    );
+  }
 
   /** Shows the problems and puts the cursor into the first field with one. */
   function show(found: Problems): boolean {
@@ -125,6 +197,8 @@ export function WithdrawForm() {
   }
 
   const requestId = isApiError(failure) ? failure.requestId : null;
+  const orderHint = hints.orderNumber && t(`hints.${hints.orderNumber}`);
+  const emailHint = hints.email && t(`hints.${hints.email}`);
 
   return (
     <form
@@ -147,11 +221,21 @@ export function WithdrawForm() {
           id="withdraw-order"
           name="orderNumber"
           label={t("orderNumber")}
-          hint={t("orderNumberHint")}
+          hint={
+            orderHint ? (
+              <span data-withdrawal-hint="orderNumber" className={checkHint}>
+                {orderHint}
+              </span>
+            ) : (
+              t("orderNumberHint")
+            )
+          }
           autoComplete="off"
           autoCapitalize="characters"
           maxLength={MAX.orderNumber}
           error={problems.orderNumber}
+          onChange={() => changed("orderNumber")}
+          onBlur={() => void check()}
         />
       </div>
       <TextField
@@ -163,7 +247,21 @@ export function WithdrawForm() {
         inputMode="email"
         maxLength={MAX.email}
         error={problems.email}
+        hint={
+          emailHint && (
+            <span data-withdrawal-hint="email" className={checkHint}>
+              {emailHint}
+            </span>
+          )
+        }
+        onChange={() => changed("email")}
+        onBlur={() => void check()}
       />
+      {/* Always in the tree, so that a hint is read when it comes: the
+          customer has left its field by then. */}
+      <p role="status" className="sr-only">
+        {[orderHint, emailHint].filter(Boolean).join(" ")}
+      </p>
       <div className="flex min-w-0 flex-col gap-1.5">
         <label htmlFor="withdraw-goods" className="text-sm font-semibold">
           {t("goods")}

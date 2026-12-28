@@ -74,7 +74,7 @@ Named by the owner or prepared in the backend, and not in the shop's code.
 
 | Feature | State |
 | --- | --- |
-| Trustpilot | Not built. The backend offers the figures and the reviews of Radhe Foods on Trustpilot since 2026-11-25 (`GET /v1/store/trustpilot`, off until the admin switches it on). Twenty placements are in a lab for the owner to choose from; on 2026-11-26 the owner put it off until later. The code and the texts do not name it; what customers say comes from the shop's own [order reviews](reviews.md) |
+| Trustpilot | Not built, and removed from the API on 2026-12-28 by the owner's decision (`GET /v1/store/trustpilot` is gone). The backend had offered the figures since 2026-11-25; the owner put it off on 2026-11-26. The code and the texts never named it; what customers say comes from the shop's own [order reviews](reviews.md) |
 | A country field, address suggestions while typing, and a phone field with a dialling-code chooser at the checkout and in the address book | Asked for by the owner on 2026-11-25; a recommendation was given first, nothing is built. Today the country is always Germany, the address is typed by hand, and the phone number is one field in international form ([forms and validation](../business-logic/forms-and-validation.md)). Address suggestions need an outside service and an endpoint of the backend; other delivery countries need the backend's list of countries and its postcode rule to grow |
 | Discount code and coins on the cart page, "save for later", undo after removing | Shown in the cart design the owner chose and left out when it was built on 2026-11-24, because the shop has no such functions there ([decision log](../decisions/decision-log.md)). Waiting for the owner's word |
 

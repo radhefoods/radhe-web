@@ -3,15 +3,16 @@ import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 import type { Review } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatMonthYear } from "@/lib/format/dates";
 import { RatingStars } from "./rating-stars";
 
 /**
  * One published review of a delivered order (ORDER_REVIEWS 4): the stars,
- * the words, the author with the month, the "Verified order" mark, and
- * the answer of Radhe Foods under it when there is one. A frosted card
- * like the other cards of the shop. `clamp` keeps a long text to a few
- * lines where the card is a teaser (the home page).
+ * the "Verified order" mark, the words and the name of the author, and
+ * nothing else. Since 2026-12-28 a public review shows no date and no
+ * answer of Radhe Foods (owner): the API sends neither. The customer's
+ * own reviews, in the account and on the order, still show both. A
+ * frosted card like the other cards of the shop. `clamp` keeps a long
+ * text to a few lines where the card is a teaser (the home page).
  */
 export async function ReviewCard({
   review,
@@ -54,24 +55,9 @@ export async function ReviewCard({
       >
         {review.text}
       </p>
-      <p className="text-ink-muted mt-auto text-sm">
-        <span className="text-ink font-semibold">{review.authorName}</span>
-        {" · "}
-        {formatMonthYear(review.publishedAt, locale)}
+      <p className="text-ink mt-auto text-sm font-semibold">
+        {review.authorName}
       </p>
-      {review.reply && (
-        <div className="bg-leaf-50/70 ring-leaf-600/10 rounded-xl px-4 py-3 ring-1">
-          <p className="text-leaf-700 text-sm font-bold">{t("reply")}</p>
-          <p
-            className={cn(
-              "mt-1 text-[0.9375rem] whitespace-pre-line",
-              clamp && "line-clamp-3",
-            )}
-          >
-            {review.reply.text}
-          </p>
-        </div>
-      )}
     </article>
   );
 }

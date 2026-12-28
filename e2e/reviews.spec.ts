@@ -95,8 +95,13 @@ test.describe("order reviews", () => {
       .filter({ hasText: "Quick delivery, the rice" });
     await expect(card).toContainText("Priya S.");
     await expect(card).toContainText("Verified order");
-    await expect(card).toContainText("Reply from Radhe");
-    await expect(card).toContainText("Thank you, Priya!");
+    // What everyone sees (owner, 2026-12-28): no date and no answer of
+    // Radhe Foods; the author still reads both in the account.
+    await expect(card).not.toContainText("Reply from Radhe");
+    await expect(card).not.toContainText("Thank you, Priya!");
+    await expect(card.locator("time")).toHaveCount(0);
+    await expect(card).not.toContainText(/\b20\d\d\b/);
+    await expect(page.getByText("Reply from Radhe")).toHaveCount(0);
     // The pending review of the other customer is not public.
     await expect(page.getByText("kaju katli")).toHaveCount(0);
 

@@ -104,6 +104,8 @@ import type {
   UpdateProfileInput,
   Wishlist,
   Withdrawal,
+  WithdrawalCheck,
+  WithdrawalCheckInput,
   WithdrawalInput,
   WithdrawalReceived,
   WishlistEntryInput,
@@ -960,8 +962,8 @@ export function createStoreApi(request: Requester) {
 
     // --- 29 Newsletter and marketing consent --------------------------------
     /**
-     * An address asks for the news (200). A visitor gets an email with a
-     * link and is subscribed once the link is used. The route lists no
+     * An address asks for the news (200) and is subscribed at once (since
+     * 2026-12-28; no confirmation link any more). The route lists no
      * `locale` in its address: the language of the emails goes in the
      * body, and as `Accept-Language`.
      */
@@ -1008,6 +1010,17 @@ export function createStoreApi(request: Requester) {
      */
     declareWithdrawal: (input: WithdrawalInput, o?: CallOptions) =>
       localized<WithdrawalReceived>("/v1/store/withdrawals", {
+        ...o,
+        method: "POST",
+        body: input,
+      }),
+    /**
+     * A hint for the public form while it is filled in (200): whether an
+     * order has this number, and whether the address belongs to it. It
+     * decides nothing, and the form goes on when it fails.
+     */
+    checkWithdrawal: (input: WithdrawalCheckInput, o?: CallOptions) =>
+      localized<WithdrawalCheck>("/v1/store/withdrawals/check", {
         ...o,
         method: "POST",
         body: input,

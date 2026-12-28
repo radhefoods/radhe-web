@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ShopSettings } from "@/lib/api/types";
 import {
+  marketingConsentLabel,
   marketingConsentText,
   marketingConsentWords,
-  newsletterConfirmationPending,
-  rememberNewsletterConfirmation,
 } from "./marketing-consent";
 
-// The box "news and offers by email" (doc 29): its words are the API's,
-// and what the guest order page remembers of a checkout.
+// The box for marketing emails (doc 29): its heading and its words are
+// the API's, shown exactly as they come.
 
 const settingsWith = (text: unknown) =>
   ({ marketingConsent: { version: 1, text } }) as unknown as ShopSettings;
@@ -40,78 +39,64 @@ describe("the words beside the box for news", () => {
   });
 });
 
-describe("the words together with their version", () => {
+describe("the heading above the box (since 2026-12-28)", () => {
   const settings = {
     marketingConsent: {
-      version: 2,
-      text: { en: "News and reminders.", de: "Neuigkeiten und Erinnerungen." },
+      version: 3,
+      label: { en: "Marketing emails", de: "Marketing-E-Mails" },
+      text: {
+        en: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
+        de: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
+      },
     },
   } as unknown as ShopSettings;
 
-  it("come from one read of the settings", () => {
+  it("is the API's label in the language of the page", () => {
+    expect(marketingConsentLabel(settings, "en")).toBe("Marketing emails");
+    expect(marketingConsentLabel(settings, "de")).toBe("Marketing-E-Mails");
+  });
+
+  it("is none from an API that sends no label: the box then stands alone", () => {
+    expect(marketingConsentLabel(null, "en")).toBeNull();
+    expect(
+      marketingConsentLabel(settingsWith({ en: "News." }), "en"),
+    ).toBeNull();
+    expect(
+      marketingConsentLabel(
+        {
+          marketingConsent: { version: 3, label: { en: "  " }, text: {} },
+        } as unknown as ShopSettings,
+        "en",
+      ),
+    ).toBeNull();
+  });
+
+  it("comes with the words from one read of the settings, word for word", () => {
     expect(marketingConsentWords(settings, "en")).toEqual({
-      text: "News and reminders.",
-      version: 2,
+      label: "Marketing emails",
+      text: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
     });
     expect(marketingConsentWords(settings, "de")).toEqual({
-      text: "Neuigkeiten und Erinnerungen.",
-      version: 2,
+      label: "Marketing-E-Mails",
+      text: "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.",
     });
   });
 
-  it("are none without words, or without a version to send back", () => {
+  it("gives words without a heading, and nothing without words", () => {
+    expect(marketingConsentWords(settingsWith({ en: "News." }), "en")).toEqual({
+      label: null,
+      text: "News.",
+    });
     expect(marketingConsentWords(null, "en")).toBeNull();
     expect(marketingConsentWords(settingsWith({ en: "   " }), "en")).toBeNull();
-    for (const version of [undefined, null, "2", 0, 1.5, Number.NaN]) {
-      expect(
-        marketingConsentWords(
-          {
-            marketingConsent: { version, text: { en: "News.", de: "News." } },
-          } as unknown as ShopSettings,
-          "en",
-        ),
-      ).toBeNull();
-    }
   });
 });
 
-describe("the note about the confirmation email of a guest order", () => {
-  function storage() {
-    const kept = new Map<string, string>();
-    return {
-      kept,
-      getItem: (key: string) => kept.get(key) ?? null,
-      setItem: (key: string, value: string) => void kept.set(key, value),
-      removeItem: (key: string) => void kept.delete(key),
-    };
-  }
-
-  it("is kept for the order it belongs to, whatever the case of its number", () => {
-    const store = storage();
-    expect(newsletterConfirmationPending("RF-1085", store)).toBe(false);
-    rememberNewsletterConfirmation("rf-1085", store);
-    expect(newsletterConfirmationPending("RF-1085", store)).toBe(true);
-    expect(newsletterConfirmationPending("RF-1086", store)).toBe(false);
-    // Nothing of the customer is kept: the number of the order alone.
-    expect([...store.kept.keys()]).toEqual([
-      "rf.newsletter-confirm.v1:RF-1085",
-    ]);
-  });
-
-  it("is not needed to go on: a blocked storage breaks nothing", () => {
-    const blocked = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-      removeItem: () => {},
-    };
-    expect(() =>
-      rememberNewsletterConfirmation("RF-1085", blocked),
-    ).not.toThrow();
-    expect(newsletterConfirmationPending("RF-1085", blocked)).toBe(false);
-    expect(newsletterConfirmationPending("RF-1085", null)).toBe(false);
+describe("the note about a confirmation email of a guest order", () => {
+  it("is gone: a guest's yes counts with the order (since 2026-12-28)", async () => {
+    const helpers: Record<string, unknown> =
+      await import("./marketing-consent");
+    expect(helpers).not.toHaveProperty("rememberNewsletterConfirmation");
+    expect(helpers).not.toHaveProperty("newsletterConfirmationPending");
   });
 });

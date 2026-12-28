@@ -8,12 +8,13 @@ import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
 
 // The newsletter sign-up (doc 29) through the shop's API client. Since
-// 2026-12-26 everybody who is not signed in to the account of the address
-// confirms by the link of an email: the answer is the same for every
-// address, and the address is subscribed by the page behind the link. A
-// signed-in customer has a call of their own, which counts at once and
-// records the yes as given signed in even after the access cookie ran
-// out. The link of the news emails unsubscribes both.
+// 2026-12-28 a yes counts at once, in every place: the answer is the same
+// for every visitor, whatever the address, and there is no confirmation
+// link any more. The page behind such a link stays for the emails of
+// 2026-12-26 to 2026-12-28, whose requests still wait. A signed-in
+// customer has a call of their own, which records the yes as given
+// signed in even after the access cookie ran out. The link of the news
+// emails unsubscribes both.
 
 const mock = startMockApi();
 
@@ -38,11 +39,15 @@ async function recordOf(email: string) {
 }
 
 /** What every visitor is answered, whatever the address. */
-const ASKED = {
-  subscribed: false,
+const SUBSCRIBED = {
+  subscribed: true,
   alreadySubscribed: false,
-  confirmationRequired: true,
+  confirmationRequired: false,
 };
+
+/** A request of 2026-12-26 to 2026-12-28 that still waits for its link. */
+const waiting = (email: string, locale?: "en" | "de") =>
+  mock.control("newsletter/pending", { email, locale });
 
 /** The link of the confirmation email of an address, used. */
 const confirm = async (email: string) =>
@@ -90,7 +95,7 @@ describe("the switch", () => {
 });
 
 describe("a visitor signs up", () => {
-  it("waits for the link of the email, in the language of the call", async () => {
+  it("is subscribed at once, in the language of the call", async () => {
     const api = mock.guestApi();
     expect(
       await api.subscribeNewsletter({
@@ -98,78 +103,29 @@ describe("a visitor signs up", () => {
         consent: true,
         locale: "de",
       }),
-    ).toEqual(ASKED);
+    ).toEqual(SUBSCRIBED);
     expect((await recordOf("gita@example.com")).subscriber).toMatchObject({
       email: "gita@example.com",
       locale: "de",
-      status: "pending",
+      status: "subscribed",
     });
-  });
-
-  it("is subscribed by the link, and using it twice says the same", async () => {
-    const api = mock.guestApi();
-    await api.subscribeNewsletter({ email: "gita@example.com", consent: true });
-    const done = { subscribed: true, email: "gi***@example.com" };
-    expect(await confirm("gita@example.com")).toEqual(done);
-    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
-      "subscribed",
-    );
-    expect(await confirm("gita@example.com")).toEqual(done);
   });
 
   it("is told the same when the address is subscribed already, whatever its case", async () => {
     const api = mock.guestApi();
     await api.subscribeNewsletter({ email: "gita@example.com", consent: true });
-    await confirm("gita@example.com");
     expect(
       await api.subscribeNewsletter({
         email: "  Gita@Example.com ",
         consent: true,
         locale: "de",
       }),
-    ).toEqual(ASKED);
+    ).toEqual(SUBSCRIBED);
     // The subscription stays as it was.
     expect((await recordOf("gita@example.com")).subscriber).toMatchObject({
       locale: "en",
       status: "subscribed",
     });
-  });
-
-  it("refuses a link that is not genuine, or whose request is gone", async () => {
-    const api = mock.guestApi();
-    await api.subscribeNewsletter({ email: "gita@example.com", consent: true });
-    const { confirmToken, unsubscribeToken } =
-      await recordOf("gita@example.com");
-    for (const token of [
-      `${confirmToken}x`,
-      "c.not-a-token-of-the-shop",
-      // An address nobody asked for.
-      (await recordOf("nobody@example.com")).confirmToken,
-    ]) {
-      const refused = await api
-        .confirmNewsletter(token)
-        .catch((error: unknown) => error);
-      expect(hasErrorCode(refused, "NEWSLETTER_TOKEN_INVALID")).toBe(true);
-    }
-    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
-      "pending",
-    );
-    // A no deletes the request that waits: its link is gone with it.
-    await api.unsubscribe(unsubscribeToken);
-    expect((await recordOf("gita@example.com")).subscriber).toBeNull();
-    const gone = await api
-      .confirmNewsletter(confirmToken)
-      .catch((error: unknown) => error);
-    expect(hasErrorCode(gone, "NEWSLETTER_TOKEN_INVALID")).toBe(true);
-  });
-
-  it("refuses a token that is too short to be one", async () => {
-    const response = await fetch(`${mock.base()}/v1/store/newsletter/confirm`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: "short" }),
-    });
-    expect(response.status).toBe(400);
   });
 
   it("takes the language of the request when the body names none", async () => {
@@ -204,21 +160,36 @@ describe("a visitor signs up", () => {
   });
 });
 
-describe("the address of an account", () => {
-  it("typed without its session waits for the link, which switches the news of the account on", async () => {
-    const { api } = await mock.signIn("anna@example.com");
-    expect((await api.getMe()).customer.communication.marketingOptIn).toBe(
-      false,
+describe("the link of a confirmation email of 2026-12-26 to 2026-12-28", () => {
+  it("subscribes a request that still waits, and using it twice says the same", async () => {
+    await waiting("gita@example.com", "de");
+    expect((await recordOf("gita@example.com")).subscriber).toMatchObject({
+      locale: "de",
+      status: "pending",
+    });
+    const done = { subscribed: true, email: "gi***@example.com" };
+    expect(await confirm("gita@example.com")).toEqual(done);
+    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
+      "subscribed",
     );
+    expect(await confirm("gita@example.com")).toEqual(done);
+  });
+
+  it("is not needed by an address that signs up again: it is subscribed at once", async () => {
+    await waiting("gita@example.com");
     expect(
       await mock
         .guestApi()
-        .subscribeNewsletter({ email: "anna@example.com", consent: true }),
-    ).toEqual(ASKED);
-    // Nothing is on yet, and the address gets no record of its own.
-    expect((await api.getMe()).customer.communication.marketingOptIn).toBe(
-      false,
+        .subscribeNewsletter({ email: "gita@example.com", consent: true }),
+    ).toEqual(SUBSCRIBED);
+    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
+      "subscribed",
     );
+  });
+
+  it("switches the news of an account on whose address waited", async () => {
+    const { api } = await mock.signIn("anna@example.com");
+    await waiting("anna@example.com");
     expect(await recordOf("anna@example.com")).toMatchObject({
       subscriber: null,
       accountRequest: true,
@@ -233,10 +204,70 @@ describe("the address of an account", () => {
     expect(await recordOf("anna@example.com")).toMatchObject({
       subscriber: null,
       accountRequest: false,
+      account: { consent: { source: "footer", signedIn: false } },
     });
   });
 
-  it("typed with its session counts at once, without an email", async () => {
+  it("refuses a link that is not genuine, or whose request is gone", async () => {
+    const api = mock.guestApi();
+    await waiting("gita@example.com");
+    const { confirmToken, unsubscribeToken } =
+      await recordOf("gita@example.com");
+    for (const token of [
+      `${confirmToken}x`,
+      "c.not-a-token-of-the-shop",
+      // An address nobody asked for.
+      (await recordOf("nobody@example.com")).confirmToken,
+    ]) {
+      const refused = await api
+        .confirmNewsletter(token)
+        .catch((error: unknown) => error);
+      expect(hasErrorCode(refused, "NEWSLETTER_TOKEN_INVALID")).toBe(true);
+    }
+    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
+      "pending",
+    );
+    // A no deletes the request that waits: its link is gone with it.
+    await api.unsubscribe(unsubscribeToken);
+    expect((await recordOf("gita@example.com")).subscriber).toBeNull();
+    const gone = await api
+      .confirmNewsletter(confirmToken)
+      .catch((error: unknown) => error);
+    expect(hasErrorCode(gone, "NEWSLETTER_TOKEN_INVALID")).toBe(true);
+  });
+
+  it("refuses a token that is too short to be one", async () => {
+    const response = await fetch(`${mock.base()}/v1/store/newsletter/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: "short" }),
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
+describe("the address of an account", () => {
+  it("typed without its session switches the news of the account on at once", async () => {
+    const { api } = await mock.signIn("anna@example.com");
+    expect((await api.getMe()).customer.communication.marketingOptIn).toBe(
+      false,
+    );
+    expect(
+      await mock
+        .guestApi()
+        .subscribeNewsletter({ email: "anna@example.com", consent: true }),
+    ).toEqual(SUBSCRIBED);
+    // The account is switched on, and the address gets no record of its own.
+    expect((await api.getMe()).customer.communication.marketingOptIn).toBe(
+      true,
+    );
+    expect(await recordOf("anna@example.com")).toMatchObject({
+      subscriber: null,
+      accountRequest: false,
+    });
+  });
+
+  it("typed with its session says when the news were on already, and to nobody else", async () => {
     const { api } = await mock.signIn("anna@example.com");
     expect(
       await api.subscribeNewsletter({
@@ -263,8 +294,25 @@ describe("the address of an account", () => {
       await mock
         .guestApi()
         .subscribeNewsletter({ email: "anna@example.com", consent: true }),
-    ).toEqual(ASKED);
+    ).toEqual(SUBSCRIBED);
     expect((await recordOf("anna@example.com")).accountRequest).toBe(false);
+  });
+
+  it("of a blocked account gets nothing, and the answer is the same", async () => {
+    await mock.signIn("anna@example.com");
+    await mock.control("customer", {
+      email: "anna@example.com",
+      blocked: true,
+    });
+    expect(
+      await mock
+        .guestApi()
+        .subscribeNewsletter({ email: "anna@example.com", consent: true }),
+    ).toEqual(SUBSCRIBED);
+    expect((await recordOf("anna@example.com")).account).toMatchObject({
+      marketingOptIn: false,
+      consent: null,
+    });
   });
 });
 
@@ -318,7 +366,7 @@ describe("the call of the signed-in customer", () => {
     });
   });
 
-  it("is why the footer does not send the public call: that one asks for a confirmation once the access cookie ran out", async () => {
+  it("is why the footer does not send the public call: that one keeps the yes as a guest's once the access cookie ran out", async () => {
     const { api, jar } = await mock.signIn("anna@example.com");
     expireAccess(jar);
     expect(
@@ -326,10 +374,13 @@ describe("the call of the signed-in customer", () => {
         email: "anna@example.com",
         consent: true,
       }),
-    ).toEqual(ASKED);
+    ).toEqual(SUBSCRIBED);
     expect(await recordOf("anna@example.com")).toMatchObject({
-      account: { marketingOptIn: false, consent: null },
-      accountRequest: true,
+      account: {
+        marketingOptIn: true,
+        consent: { source: "footer", signedIn: false },
+      },
+      accountRequest: false,
     });
     // The public call renewed nothing.
     expect(jar.some((cookie) => cookie.name === "rf_customer_access")).toBe(
@@ -385,9 +436,6 @@ describe("how a yes is recorded", () => {
     await mock
       .guestApi()
       .subscribeNewsletter({ email: "anna@example.com", consent: true });
-    // Nothing is recorded on the account before the link is used.
-    expect((await recordOf("anna@example.com")).account?.consent).toBeNull();
-    await confirm("anna@example.com");
     expect((await recordOf("anna@example.com")).account?.consent).toEqual({
       source: "footer",
       signedIn: false,
@@ -402,8 +450,7 @@ describe("how a yes is recorded", () => {
         email: "anna@example.com",
         consent: true,
       }),
-    ).toEqual(ASKED);
-    await confirm("anna@example.com");
+    ).toEqual(SUBSCRIBED);
     expect((await recordOf("anna@example.com")).account?.consent).toEqual({
       source: "footer",
       signedIn: false,
@@ -428,7 +475,6 @@ describe("how a yes is recorded", () => {
     await mock
       .guestApi()
       .subscribeNewsletter({ email: "anna@example.com", consent: true });
-    await confirm("anna@example.com");
     await api.subscribeAccountNewsletter({ consent: true });
     expect((await recordOf("anna@example.com")).account?.consent).toEqual({
       source: "footer",
@@ -466,13 +512,13 @@ describe("one press of Subscribe by a signed-in customer", () => {
     });
   });
 
-  it("with any other address asks that address to confirm, and leaves the account alone", async () => {
+  it("with any other address subscribes that address, and leaves the account alone", async () => {
     const { api } = await mock.signIn("anna@example.com");
     expect(await press(api, "gita@example.com", "anna@example.com")).toEqual({
-      kind: "confirm",
+      kind: "subscribed",
     });
     expect(await recordOf("gita@example.com")).toMatchObject({
-      subscriber: { email: "gita@example.com", status: "pending" },
+      subscriber: { email: "gita@example.com", status: "subscribed" },
       account: null,
     });
     expect((await recordOf("anna@example.com")).account).toMatchObject({
@@ -490,13 +536,16 @@ describe("one press of Subscribe by a signed-in customer", () => {
       ended = true;
     });
     expect(await press(api, "anna@example.com", "anna@example.com")).toEqual({
-      kind: "confirm",
+      kind: "subscribed",
     });
     expect(ended).toBe(true);
-    // The account stays as it was until the link of the email is used.
+    // The news of the account are on, by a yes kept as a guest's.
     expect(await recordOf("anna@example.com")).toMatchObject({
-      account: { marketingOptIn: false, consent: null },
-      accountRequest: true,
+      account: {
+        marketingOptIn: true,
+        consent: { source: "footer", signedIn: false },
+      },
+      accountRequest: false,
     });
   });
 
@@ -516,7 +565,6 @@ describe("the unsubscribe link", () => {
   it("unsubscribes an address without an account, and it can sign up again", async () => {
     const api = mock.guestApi();
     await api.subscribeNewsletter({ email: "gita@example.com", consent: true });
-    await confirm("gita@example.com");
     const { unsubscribeToken } = await recordOf("gita@example.com");
     // As long as the API's, and marked as the link of an address.
     expect(unsubscribeToken.startsWith("n.")).toBe(true);
@@ -541,10 +589,10 @@ describe("the unsubscribe link", () => {
         consent: true,
         locale: "de",
       }),
-    ).toEqual(ASKED);
+    ).toEqual(SUBSCRIBED);
     expect((await recordOf("gita@example.com")).subscriber).toMatchObject({
       locale: "de",
-      status: "pending",
+      status: "subscribed",
     });
   });
 
@@ -564,7 +612,6 @@ describe("the unsubscribe link", () => {
   it("refuses a link that is not genuine", async () => {
     const api = mock.guestApi();
     await api.subscribeNewsletter({ email: "gita@example.com", consent: true });
-    await confirm("gita@example.com");
     const { unsubscribeToken } = await recordOf("gita@example.com");
     for (const token of [
       `${unsubscribeToken}x`,
@@ -670,18 +717,14 @@ describe("the box for news at the checkout", () => {
     });
   });
 
-  it("ticked by a guest: the address waits for the link of its email", async () => {
+  it("ticked by a guest: the address of the order is subscribed at once", async () => {
     const { api, input } = await guestInput("gita@example.com");
     const result = await api.guestCheckout(
       { ...input, marketingOptIn: true },
       "news-attempt-0003",
     );
     expect(result.created).toBe(true);
-    expect(result.newsletter).toEqual(ASKED);
-    expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
-      "pending",
-    );
-    await confirm("gita@example.com");
+    expect(result.newsletter).toEqual(SUBSCRIBED);
     expect((await recordOf("gita@example.com")).subscriber?.status).toBe(
       "subscribed",
     );

@@ -92,11 +92,22 @@ The file of the accessibility statement says only what [the design system's acce
 
 | Case | What happens |
 | --- | --- |
+| The order number field is left, with something in it | `POST /v1/store/withdrawals/check` with the number as typed (and the address, once the email field holds one). `not_found`: under the field, in place of its standing hint, "We could not find an order with this number. Please check it. You can still send your withdrawal." `invalid`: "This does not look like an order number (for example RF-1084). You can still send your withdrawal." `found`: nothing changes |
+| The email field is left while an order number stands in its field | The same call with both. `no_match`: under the email field "This email address does not belong to this order. Please use the address you ordered with. You can still send your withdrawal." `match` and `not_checked`: nothing |
+| A field with a hint is typed in again | The hints go at once: what was said about the old value holds no more. The next leaving asks again |
+| The check fails (`400`, `404`, `429`, no connection) | Nothing shows, and the form goes on |
 | A field is missing or the email address is not one | Nothing is sent. Each such field turns red and says what it misses (`aria-invalid`, the sentence tied to the field); the first of them gets the focus |
 | "Confirm withdrawal" with valid fields | `POST /v1/store/withdrawals` with the name, the order number, the email address, the goods when given, and the language of the page. While the answer is on its way the button is busy |
 | `201` | The form gives way to a green message that takes the focus and is announced: "We received your withdrawal on 24 Dec 2026, 14:05. A confirmation with a link to its status is on its way to your email address." The moment is `receivedAt` of the answer. The answer is the same whether or not an order was found, so the page says the same every time |
 | Any failure (`400`, `429`, no connection, the API is away) | A red message above the button, announced at once: "Your withdrawal was not received." (`notReceivedTitle`, `notReceivedText`) and the sentence of the error. Every field keeps what was typed. A field the API names (`400 VALIDATION_FAILED`) is marked and takes the focus |
 | The settings state no email address | The form is there all the same: since 2026-12-27 it does not need the shop's address |
+
+**The hints of the check (since 2026-12-28, the owner's decision in the API).** A customer who mistypes the order number or uses another address than the one of the order got no confirmation they could match to an order. The form now asks the API while it is filled in, when a field is left and never on a key (`src/features/withdrawals/check.ts`: what is asked, what an answer says, and that an answer about a value that was changed meanwhile is dropped). The same pair of number and address is not asked twice. The sentences are the owner's, word for word (`withdraw.hints` of the texts; German: „Wir konnten keine Bestellung mit dieser Nummer finden. Bitte prüfen Sie die Nummer. Sie können Ihren Widerruf trotzdem absenden.“, „Das sieht nicht wie eine Bestellnummer aus (zum Beispiel RF-1084). Sie können Ihren Widerruf trotzdem absenden.“, „Diese E-Mail-Adresse gehört nicht zu dieser Bestellung. Bitte verwenden Sie die Adresse, mit der Sie bestellt haben. Sie können Ihren Widerruf trotzdem absenden.“).
+
+- **A hint never stops the form.** It is not an error: the field is not marked invalid, no button is disabled, and the declaration is sent exactly as before, with the values as they stand. The law gives the right to withdraw whatever the shop's records say, so a declaration with a hint on the page is received like any other.
+- A hint stands in the place of the field's hint (`data-withdrawal-hint`, in the amber of a notice and semi-bold), tied to the field by `aria-describedby`, and is announced by a `role="status"` region that is in the page from the start.
+- The page shows nothing else about an order: the answer carries two words and the form reads no more.
+- The button of an own order ([orders](orders.md#withdrawing-from-the-contract)) asks nothing: the order and the address are known there.
 
 Until the evening of 2026-12-24 a column "Other ways to withdraw" stood beside the form, with three cards (the return request of the account, the letter, what happens next), and a quiet button "Copy the text instead" beside the button. The owner had both removed and the form set in the middle. The letter kept its line.
 
@@ -233,7 +244,8 @@ The eight pages of the API read `?version=` from their address and are therefore
 | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | "Withdraw from a contract": the head, the form on its card, the line about the letter |
 | `src/app/[locale]/(plain)/withdrawal/status/page.tsx`, `src/components/public/withdrawal-status-view.tsx` | The page behind the status link of the emails about a withdrawal |
 | `src/components/public/withdrawal-details.tsx` | `WithdrawalDetails`: one declaration with its status in words, shared with the page of an order |
-| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the call, the receipt and the message of a failure |
+| `src/components/legal/withdraw-form.tsx` | `WithdrawForm`: the fields, their check, the hints, the call, the receipt and the message of a failure |
+| `src/features/withdrawals/check.ts` | The hints of the form: what the check is asked, what its answer says under a field, and that a failed or outdated answer says nothing |
 | `src/features/legal/contact-tokens.ts` | `fillContact`: the contact details of the settings inside a file |
 | `src/components/legal/legal-document-page.tsx` | A page of the API, its metadata and structured data, an earlier version with its notice, the fall-back to a file |
 | `src/components/legal/legal-frame.ts` | `legalPage` and `legalCard`: the width, the padding and the size of the text of every legal page |

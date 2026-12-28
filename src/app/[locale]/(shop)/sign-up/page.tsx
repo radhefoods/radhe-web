@@ -3,7 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { AuthPage } from "@/components/auth/auth-page";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { getSettings } from "@/features/catalogue/data";
-import { marketingConsentText } from "@/features/newsletter/marketing-consent";
+import {
+  marketingConsentLabel,
+  marketingConsentText,
+} from "@/features/newsletter/marketing-consent";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 import {
@@ -51,6 +54,7 @@ export default async function SignUpPage({ params, searchParams }: Props) {
         <SignUpForm
           returnTo={returnTo}
           linkCode={linkCode}
+          newsLabel={marketingConsentLabel(settings, locale)}
           newsText={marketingConsentText(settings, locale)}
         />
       </AreaMessages>
