@@ -895,11 +895,8 @@ test.describe("discount codes in the cart", () => {
     await seedCustomer(page);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    // Stripe's page has a field for a code too, while the cart has none.
-    const later = summary.getByText(
-      "You can also enter a code on the payment page if you have not used one here.",
-    );
-    await expect(later).toBeVisible();
+    // No sentence about a code on the payment page (owner, 2026-12-28).
+    await expect(summary).not.toContainText("on the payment page");
     const field = await discountCode(page);
     const apply = summary.getByRole("button", { name: "Apply" });
     await expect(apply).toBeDisabled();
@@ -918,7 +915,6 @@ test.describe("discount codes in the cart", () => {
     await expect(summary).toContainText("−€2.60");
     await expect(summary).toContainText("€28.37");
     await expect(field).toBeHidden();
-    await expect(later).toHaveCount(0);
     // No line of the cart names the code (owner, 2026-12-27).
     await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
 

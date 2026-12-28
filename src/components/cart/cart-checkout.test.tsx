@@ -228,7 +228,6 @@ describe("the discount code in the cart", () => {
     const places = [
       "Tax included.",
       "Add a discount code",
-      "You can also enter a code on the payment page",
       "Add a note to your order",
       "Secure Checkout",
     ].map((text) => markup.indexOf(text));
@@ -236,15 +235,17 @@ describe("the discount code in the cart", () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  it("starts as one line, with the note that Stripe's page takes a code too", () => {
-    const markup = summary();
-    expect(buttons(markup)).toContain("Add a discount code");
-    expect(markup).toContain(
-      "You can also enter a code on the payment page if you have not used one here.",
-    );
+  it("starts as one line, without a sentence about the payment page (owner, 2026-12-28)", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      const markup = summary();
+      expect(buttons(markup)).toContain("Add a discount code");
+      expect(markup).not.toContain("on the payment page");
+      expect(summary({}, "de")).not.toContain("auf der Zahlungsseite");
+    }
   });
 
-  it("shows the code of the bill with what it saves, and not the note any more", () => {
+  it("shows the code of the bill with what it saves", () => {
     const markup = summary({
       bill: {
         ...BILL,
@@ -261,9 +262,6 @@ describe("the discount code in the cart", () => {
     });
     expect(markup).toContain("Code DIWALI10 applied");
     expect(buttons(markup)).toContain("Remove");
-    expect(markup).not.toContain(
-      "You can also enter a code on the payment page",
-    );
   });
 
   it("asks a visitor for the address under a code that is for some addresses", () => {

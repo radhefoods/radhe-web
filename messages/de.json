@@ -630,7 +630,6 @@
       "pendingTitle": "Ihr Rabattcode {code} ist noch nicht eingelöst",
       "pendingText": "Das geht beim Rabattcode. Oder Sie entfernen den Code und bestellen ohne ihn.",
       "add": "Rabattcode hinzufügen",
-      "alsoLater": "Sie können einen Code auch auf der Zahlungsseite eingeben, wenn Sie hier keinen verwendet haben.",
       "email": {
         "label": "E-Mail-Adresse für diesen Code",
         "submit": "Weiter",

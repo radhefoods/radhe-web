@@ -630,7 +630,6 @@
       "pendingTitle": "Your discount code {code} is not applied yet",
       "pendingText": "You can do that at the discount code, or remove the code to order without it.",
       "add": "Add a discount code",
-      "alsoLater": "You can also enter a code on the payment page if you have not used one here.",
       "email": {
         "label": "Email address for this code",
         "submit": "Continue",

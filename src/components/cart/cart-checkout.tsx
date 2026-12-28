@@ -67,8 +67,8 @@ function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
  *
  * - the bill of the API (`BillTotals`): nothing is computed here;
  * - under the total (owner, 2026-12-28; above the bill until then) the
- *   discount code (9.6) and, for a customer, the coins (24), with the
- *   line that a code can also be entered on the payment page;
+ *   discount code (9.6) and, for a customer, the coins (24). No line
+ *   says that the payment page takes a code too (owner, the same day);
  * - a note for Radhe, up to 500 characters;
  * - the box for news by email (29), never ticked for the customer, with
  *   the words of the settings, while the newsletter is offered and the
@@ -355,11 +355,6 @@ export function CartCheckout({
                 replace(next);
               }}
             />
-          )}
-          {!bill.discount && (
-            <p className="text-ink-muted text-[0.8125rem] leading-snug">
-              {t("discount.alsoLater")}
-            </p>
           )}
         </div>
         {noteOpen || extras.note !== "" ? (
