@@ -2,6 +2,19 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The owner's line under the newsletter field again (2026-12-28, last)
+
+The owner, with a screenshot of the footer's small print: "why you can change text, do you know what is the text before it?" Told that it had been their line of 2026-12-25 and that the words of the API's box for news had taken its place with the cart reminders (2026-12-27, late night, below), they asked "if i want this then i need to changes in backend ?" and, offered the line for everyone or for visitors only, answered: "Yes do it for both".
+
+| Decision | Reason |
+| --- | --- |
+| The small print under the footer's field is the owner's line again: "You can unsubscribe anytime, but we think you'll love staying with us!" · "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!", with the link to the privacy policy at its end as before. **This replaces the decision of 2026-12-27 (late night) that the API's words stand there** | The owner's word. The change of 2026-12-27 was made on a reading of the backend's brief ("Everywhere the box for news by email is shown (sign-up, checkout, footer, My Account)") and was marked there as waiting for the owner; the footer has no box, and the owner had given this line word for word |
+| The same line for a visitor and for a signed-in customer | "Yes do it for both", read as both kinds of people the question named. The other offer, the API's words for a signed-in customer only, is not built |
+| The band takes no words from the settings any more (`words` of `NewsletterBand` and `newsletterWords` of `Footer` are gone) | One line, always. No path is left on which the other sentence could come back unasked |
+| Nothing changes at the box for news: at the sign-up, at the checkout and in the profile its words come only from `marketingConsent.text`, and the confirmation page of the newsletter still shows them above its button | Only the footer's line was asked for; the rule that the box has no words typed into the website stands |
+| No call, field or condition changed, and no change of the API is needed to show the line | It is a text of the website |
+| **Known, and told to the owner before they decided:** the API records a yes with the words of version 2, which name reminders of a cart. A visitor reads those words before the yes counts (the confirmation email and the page behind its link). A signed-in customer who subscribes in the footer with the address of the account is subscribed at once, without an email, and is recorded as agreeing to reminders without having seen the words | Closing that is the API's to do (for instance a footer yes recorded without reminders), not the shop's. Whether it matters legally is for the owner's adviser |
+
 ## The look and the place of the Bestseller tag (2026-12-28, evening)
 
 The owner: "Remove the icon before the Bestseller text.", "Move the Bestseller tag to the top-left corner of the product image.", "Give the Bestseller tag first priority. If other tags are present, display them below it.", "Maintain consistent spacing and prevent overlapping.", "Keep the design clean, minimal and professional.", and "Only modify the tag design and positioning. Preserve the existing Bestseller functionality and business logic."

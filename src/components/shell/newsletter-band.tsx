@@ -36,16 +36,17 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  * an address gets the news.
  *
  * Pressing the button is the yes; nothing is ticked for the visitor and
- * nothing else sends it. What the yes is given to is the small print
- * under the field: the words of the API's box for news
- * (`marketingConsent.text` of the settings, doc 29 and 35; owner's brief
- * of 2026-12-27: the words stand wherever the yes can be given, the
- * footer too). They are the words the proof of the yes records, and
- * since version 2 they name reminders of products left in the cart, which
- * no line of the shop's own says. They take the place of the owner's line
- * of 2026-12-25 ("You can unsubscribe anytime, …"), which says the same
- * about leaving and stands only while the settings give no words: one
- * line of small print as before, no paragraph added. The field is
+ * nothing else sends it. Under the field stands one line of small print,
+ * the owner's own (2026-12-25: "You can unsubscribe anytime, …"), with
+ * the privacy policy at its end. It is the same line for a visitor and
+ * for a signed-in customer (owner, 2026-12-28). From 2026-12-27 until
+ * then the words of the API's box for news (`marketingConsent.text` of
+ * the settings, version 2, which names reminders of products left in the
+ * cart) stood in its place; the owner took their line back, so the band
+ * takes no words from the settings. A visitor reads those words in the
+ * confirmation email and on the page behind its link, before the yes
+ * counts; a signed-in customer, whose yes counts at once, does not see
+ * them here (said to the owner). The field is
  * described by the line beside it and by the small print, so that a
  * screen reader says the same before the address is sent. The same field
  * serves a signed-in customer: with
@@ -62,16 +63,8 @@ import { LEGAL_HREF } from "@/lib/legal/pages";
  *
  * @param privacy whether the privacy policy is published: an unpublished
  *                page answers 404 and gets no link
- * @param words `marketingConsent.text` of the settings in the language
- *              of the page, or `null` when the settings give none
  */
-export function NewsletterBand({
-  privacy,
-  words = null,
-}: {
-  privacy: boolean;
-  words?: string | null;
-}) {
+export function NewsletterBand({ privacy }: { privacy: boolean }) {
   const t = useTranslations("newsletter");
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
@@ -215,15 +208,13 @@ export function NewsletterBand({
             </p>
           )}
         </div>
-        {/* The small print: what the press agrees to, in the API's words,
-            and, at its end, the privacy policy. The owner's line stands
-            only while the settings give no words. */}
+        {/* The small print: the owner's line and, at its end, the privacy
+            policy. */}
         <p
           id="newsletter-consent"
-          data-marketing-words={words !== null ? "" : undefined}
           className="text-ink-subtle mt-2 px-4 text-xs leading-normal"
         >
-          {words ?? t("anytime")}
+          {t("anytime")}
           {privacy && (
             <>
               {" "}

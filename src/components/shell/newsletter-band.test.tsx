@@ -8,9 +8,10 @@ import en from "../../../messages/en.json";
 import { NewsletterBand } from "./newsletter-band";
 
 // The band of the footer as the server sends it: what stands under the
-// field (the words of the API's box for news; the owner's line while the
-// settings give none), and what the field is described by. No call is
-// made.
+// field (the owner's line, for a visitor and for a signed-in customer;
+// not the words of the API's box for news, which stood there from
+// 2026-12-27 to 2026-12-28), and what the field is described by. No call
+// is made.
 
 vi.mock("@/lib/api/browser", () => ({ api: {} }));
 // The shop's link puts the language before a path; here the path stands
@@ -31,11 +32,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-function band(
-  locale: "en" | "de" = "en",
-  privacy = true,
-  words: string | null = null,
-): string {
+function band(locale: "en" | "de" = "en", privacy = true): string {
   const messages = locale === "en" ? en : de;
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
@@ -43,7 +40,7 @@ function band(
         locale={locale}
         messages={{ newsletter: messages.newsletter, errors: messages.errors }}
       >
-        <NewsletterBand privacy={privacy} words={words} />
+        <NewsletterBand privacy={privacy} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -72,45 +69,10 @@ const ANYTIME =
 const JEDERZEIT =
   "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben!";
 
-const WORDS =
-  "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time.";
-const WORTE =
-  "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich.";
-
-describe("what the press of the button agrees to (doc 29 and 35)", () => {
-  it("is said in the words of the API, with the privacy policy at their end", () => {
-    const print = element(band("en", true, WORDS), "p", "newsletter-consent");
-    expect(words(print)).toBe(`${WORDS} Privacy Policy`);
-    expect(print).toContain('data-marketing-words=""');
-    expect(print.match(/<a /g)).toHaveLength(1);
-  });
-
-  it("is said in German on a German page", () => {
-    const print = element(band("de", true, WORTE), "p", "newsletter-consent");
-    expect(words(print)).toBe(`${WORTE} Datenschutzerklärung`);
-  });
-
-  it("takes the place of the shop's own line: one line of small print", () => {
-    const html = band("en", true, WORDS);
-    expect(words(html)).not.toContain(ANYTIME);
-    expect(html.match(/<p /g)).toHaveLength(2);
-    expect(band("de", true, WORTE)).not.toContain(JEDERZEIT);
-  });
-
-  it("describes the field, so that it is read before the address is sent", () => {
-    const html = band("en", true, WORDS);
-    const field = html.slice(html.indexOf('<input id="newsletter-email"'));
-    expect(field.slice(0, field.indexOf(">"))).toContain(
-      'aria-describedby="newsletter-about newsletter-consent"',
-    );
-  });
-});
-
-describe("the small print while the settings give no words", () => {
+describe("the small print under the field (owner, 2026-12-25 and 2026-12-28)", () => {
   it("is the owner's line, with the privacy policy at its end", () => {
     const print = element(band(), "p", "newsletter-consent");
     expect(words(print)).toBe(`${ANYTIME} Privacy Policy`);
-    expect(print).not.toContain("data-marketing-words");
     expect(print.match(/<a /g)).toHaveLength(1);
     expect(print).toContain('<a href="/legal/privacy"');
   });
@@ -125,6 +87,16 @@ describe("the small print while the settings give no words", () => {
     const print = element(band("en", false), "p", "newsletter-consent");
     expect(words(print)).toBe(ANYTIME);
     expect(print).not.toContain("<a ");
+  });
+
+  it("is one line, and not the words of the API's box for news", () => {
+    for (const locale of ["en", "de"] as const) {
+      const html = band(locale);
+      expect(html.match(/<p /g)).toHaveLength(2);
+      expect(html).not.toContain("data-marketing-words");
+      expect(words(html)).not.toContain("reminders of products left");
+      expect(words(html)).not.toContain("Erinnerungen an Produkte");
+    }
   });
 
   it("has no paragraph of the shop's own about what is agreed to", () => {

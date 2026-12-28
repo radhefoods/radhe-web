@@ -236,15 +236,14 @@ test("the band says what is agreed to, and needs no account", async ({
 }) => {
   await page.goto("/en");
   const { footer, field } = band(page);
-  // Under the field what the press agrees to, in the words of the API's
-  // box for news (version 2 names reminders of a cart, doc 35), and, at
-  // its end, the privacy policy: nothing else, and no line of the shop's
-  // own (since 2026-12-27).
+  // Under the field the owner's line and, at its end, the privacy
+  // policy: nothing else. The words of the API's box for news stood here
+  // from 2026-12-27 to 2026-12-28; the owner took their line back.
   await expect(footer.locator("#newsletter-consent")).toHaveText(
-    "Send me news, offers and reminders of products left in my cart from Radhe Foods by email. I can unsubscribe at any time. Privacy Policy",
+    "You can unsubscribe anytime, but we think you'll love staying with us! Privacy Policy",
   );
   await expect(
-    footer.getByText("You can unsubscribe anytime, but we think"),
+    footer.getByText("reminders of products left in my cart"),
   ).toHaveCount(0);
   await expect(footer.getByText("By subscribing you agree")).toHaveCount(0);
   await expect(
@@ -278,7 +277,7 @@ test("the band says what is agreed to, and needs no account", async ({
   await page.goto("/de");
   const german = band(page, "de");
   await expect(german.footer.locator("#newsletter-consent")).toHaveText(
-    "Ich möchte Neuigkeiten, Angebote und Erinnerungen an Produkte in meinem Warenkorb von Radhe Foods per E-Mail erhalten. Die Abmeldung ist jederzeit möglich. Datenschutzerklärung",
+    "Sie können sich jederzeit abmelden, aber wir sind sicher, dass Sie gerne bei uns bleiben! Datenschutzerklärung",
   );
   await expect(german.footer.getByText("Mit dem Abonnieren")).toHaveCount(0);
   await expect(
