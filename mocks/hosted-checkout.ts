@@ -17,7 +17,11 @@ import {
   noteCheckoutStarted,
   optionalCartKey,
 } from "./cookie-consent.ts";
-import { discountEmailTokenOf, discountRefused } from "./discounts.ts";
+import {
+  discountEmailTokenOf,
+  discountRefused,
+  gapOnBill,
+} from "./discounts.ts";
 import {
   HttpError,
   cartItems,
@@ -305,6 +309,7 @@ export function startCheckout(
       409,
       bill.discount.code,
       bill.discount.reason ?? "not_found",
+      gapOnBill(bill.discount),
     );
   }
   if (bill.rewards && bill.rewards.requested !== 0 && !bill.rewards.applied) {

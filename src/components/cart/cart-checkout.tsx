@@ -17,6 +17,11 @@ import {
 import { cartKeyToShare } from "@/features/cart/cart-key-share";
 import { freeDeliveryCodeOf, lostFreeBoxes } from "@/features/cart/shipping";
 import {
+  cartStamp,
+  refusalText,
+  waitsForMinimum,
+} from "@/features/cart/waiting-code";
+import {
   attemptOf,
   checkoutInput,
   guestCheckoutInput,
@@ -35,7 +40,7 @@ import { checkoutKey } from "@/lib/checkout/order-attempt";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 import { BillTotals } from "./bill-summary";
-import { DiscountCode, DiscountRefusal, refusalText } from "./discount-code";
+import { DiscountCode, DiscountRefusal } from "./discount-code";
 import { RedeemCoins } from "./redeem-coins";
 
 /**
@@ -170,13 +175,22 @@ export function CartCheckout({
   // does not apply is refused the way the account's cart would refuse it.
   // A code that waits for the visitor's address or its confirmation is
   // kept: the bill says what is missing, and the field shows the step.
+  // So is a code whose minimum the cart does not reach (2026-12-29): it
+  // travels with every pricing, each bill says the amount of the moment,
+  // and the code applies by itself once the cart is large enough.
   async function applyGuestCode(code: string): Promise<Bill> {
     const next = await api.previewCart(guestItems(), {
       discountCode: code,
       cartKey: cartKeyToShare(),
     });
     const refused = refusedDiscount(next, locale);
-    if (refused && !waitsForEmail(next.discount?.reason)) throw refused;
+    if (
+      refused &&
+      !waitsForEmail(next.discount?.reason) &&
+      !waitsForMinimum(next.discount)
+    ) {
+      throw refused;
+    }
     updateCartExtras({
       discountCode: next.discount?.code ?? code,
       email: "",
@@ -309,6 +323,8 @@ export function CartCheckout({
           {/* The discount code (doc 9.6): the bill it answers replaces the
               one on the page, so the row and the total change at once. */}
           <DiscountCode
+            // A code that waits is the page's state: none after a sign-out.
+            key={isCustomer ? "customer" : "visitor"}
             collapsed
             discount={bill.discount}
             // What a free-delivery code saves; the API says it under the box rules.
@@ -322,6 +338,18 @@ export function CartCheckout({
             }}
             apply={isCustomer ? undefined : applyGuestCode}
             remove={isCustomer ? undefined : removeGuestCode}
+            // A code under its minimum waits (2026-12-29). A customer's is
+            // sent again when the cart changed and its bill is there; a
+            // visitor's is kept with the cart and priced with every bill.
+            follow={
+              isCustomer ? (updating ? null : cartStamp(bill)) : undefined
+            }
+            onStale={refetch}
+            heldByCart={
+              isCustomer
+                ? undefined
+                : { forget: () => updateCartExtras({ discountCode: null }) }
+            }
             askEmail={
               isCustomer
                 ? undefined

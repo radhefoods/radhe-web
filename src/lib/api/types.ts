@@ -1084,9 +1084,20 @@ export interface BillDiscount {
   /**
    * The text for `reason` in the language of the request, ready to show
    * (since 2026-12-24); `null` for a code that is applied, absent from an
-   * older API.
+   * older API. While `reason` is `below_minimum` it says the amount to add
+   * (since 2026-12-29): "Add €10.50 more to your cart to use this discount
+   * code."
    */
   message?: string | null;
+  /**
+   * What the cart lacks for the minimum of the code (since 2026-12-29):
+   * the goods value the code requires, and what the goods in the cart are
+   * short of it. Both are set only while `reason` is `below_minimum`, and
+   * worked out with every bill. The shop shows `message` and computes
+   * nothing from them. Absent from an older API.
+   */
+  minOrderValue?: Cents | null;
+  missingAmount?: Cents | null;
   /** `null`: for all products; absent from an API older than 2026-12-14. */
   scope?: DiscountScope | null;
 }

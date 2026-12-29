@@ -152,6 +152,9 @@ describe("switched off (scenario 10)", () => {
       applied: true,
       reason: null,
       message: null,
+      // Nothing is missing for a minimum (2026-12-29).
+      minOrderValue: null,
+      missingAmount: null,
       scope: null,
     });
     // Nothing off the goods; the saving is not sent under the flat fee.

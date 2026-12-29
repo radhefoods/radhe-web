@@ -1138,7 +1138,7 @@ A line whose pack size left the shop, and the bill of goods at two VAT rates:
 | `shipping` | object or `null` | Delivery by the box: the boxes the order needs, which are free, what the others cost, what is missing for the next free one (section 25). `null` while the shop charges the flat delivery fee. |
 | `lines[].weight` | `{ unit, total, estimated }` or `null` | Grams of one pack and of the line as shipped; `estimated` when the weight is not on record. `null` while the shop charges the flat delivery fee. |
 | `totals.discount` | int cents | What the discount code takes off the goods; `0` without one. `subtotal` is the goods before it; `total = subtotal − discount + deliveryFee`. |
-| `discount` | object or `null` | The discount code of the checkout page: `{ code, type, value, amount, applied, reason }` (section 9.6). |
+| `discount` | object or `null` | The discount code of the checkout page: `{ code, type, value, amount, applied, reason, message, minOrderValue, missingAmount, scope }` (section 9.6). |
 
 ### `POST /v1/store/cart/preview`
 
@@ -1438,7 +1438,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 - `409 ORDER_TOTAL_CHANGED` – `details: { expectedTotal, total, totals }` (`totals` is the new bill's totals). Show the new total and let the customer confirm again.
 - `409 DELIVERY_COUNTRY_NOT_SERVED` – `details: { countryCode, countries }`. The delivery address is in a country the shop does not deliver to (`countries` lists where it does). No order was created.
 - `409 ORDER_TOTAL_TOO_LOW` – `details: { total, minimum }`, both in cents. The total is under the smallest amount that can be paid online (`minimum`, 50 = 0.50 euros, the payment provider's limit). No order was created. Tell the customer the minimum and send them back to the cart; trying again does not help.
-- `409 DISCOUNT_NOT_APPLICABLE` – `details: { code, reason, messages: { en, de } }`: the discount code stopped applying and was removed from the cart (section 9.6). Load the bill again.
+- `409 DISCOUNT_NOT_APPLICABLE` – `details: { code, reason, messages: { en, de } }`, for `below_minimum` also `minOrderValue` and `missingAmount`: the discount code stopped applying and was removed from the cart (section 9.6). Load the bill again.
 - `409 ORDER_NOT_PAYABLE` – the key was sent again for an order that was paid or cancelled meanwhile (`details: { status, paymentStatus }`).
 - `502 PAYMENT_PROVIDER_ERROR` – Stripe could not be reached or returned no page; ask to try again.
 - `429 RATE_LIMITED`.
@@ -1526,10 +1526,16 @@ A customer may enter one promotional code on the checkout page (not on the cart 
 The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the line), `totals.discount` (the amount; `totals.subtotal` stays the goods before it, `totals.total = subtotal − discount + deliveryFee`) and:
 
 ```json
-"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "message": null, "scope": null }
+"discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "message": null, "minOrderValue": null, "missingAmount": null, "scope": null }
 ```
 
 `message` (since 2026-12-24) is `null` for a code that is applied, else the text for `reason` in the language of the request, ready to show.
+
+`minOrderValue` and `missingAmount` (since 2026-12-29, int cents or `null`) are set only while `reason` is `below_minimum`: the goods value the code requires, and what the goods in the cart are short of it. `message` then says the amount: "Add €10.50 more to your cart to use this discount code." / "Legen Sie noch Artikel im Wert von 10,50 € in den Warenkorb, um diesen Rabattcode zu nutzen." Both are worked out with every bill, so the text follows the cart; once the minimum is reached the code applies and all three are `null`. Show `message`; do not compute the amount in the shop.
+
+```json
+"discount": { "code": "SAVE5", "type": "fixed", "value": 500, "amount": 0, "applied": false, "reason": "below_minimum", "message": "Add €10.50 more to your cart to use this discount code.", "minOrderValue": 2000, "missingAmount": 1050, "scope": null }
+```
 
 `scope` (since 2026-12-14) is `null` for a code for all products. A code for some categories or brands answers `{ "categories": [{ "id", "slug", "name" }], "brands": ["Daawat"] }`: it takes its discount off the lines of those products only (`lines[].discountAmount` is 0 on the others), and the page can say what the code is for.
 
@@ -1541,6 +1547,7 @@ The bill (section 8.1) carries `lines[].discountAmount` (cents taken off the lin
 
 - `200`: the bill with the discount (the code replaces one applied before).
 - `400 DISCOUNT_NOT_APPLICABLE`, `details: { code, reason, messages: { en, de } }`; nothing is kept. `messages` (since 2026-12-24) is the text for the reason in English and German; `message` of the error is the English one. `reason`: `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used` (one order per customer, and this customer **paid** one with it; an order of theirs that was not paid never causes it, so a customer who comes back from the payment page without paying can apply the code again), `below_minimum`, `nothing_eligible` (every product in the cart that the code is for is on sale, and the code excludes those), `no_matching_products` (since 2026-12-14: the code is for some categories or brands, and the cart has none of their products), `email_not_eligible` (since 2026-12-24: the code is for some email addresses, and the address of the account is not one of them).
+- `below_minimum` (since 2026-12-29): `details` also carries `minOrderValue` and `missingAmount` (int cents), and the texts say the amount: `{ "code": "SAVE5", "reason": "below_minimum", "messages": { "en": "Add €10.50 more to your cart to use this discount code.", "de": "Legen Sie noch Artikel im Wert von 10,50 € in den Warenkorb, um diesen Rabattcode zu nutzen." }, "minOrderValue": 2000, "missingAmount": 1050 }`. Nothing is kept with the cart, as for every refusal. To let the text follow the cart, keep the code in the field and send this call again after every change of the cart: it answers the new amount, or `200` with the code applied once the minimum is reached. A visitor's bill (`POST /v1/store/cart/preview` with `discountCode`) says the same in `discount` with every call.
 
 #### `DELETE /v1/store/checkout/discount`
 
@@ -1568,7 +1575,7 @@ Then send `email` and `discountEmailToken` with `POST /v1/store/cart/preview`, a
 
 #### At `POST /v1/store/checkout`
 
-`expectedTotal` is the `totals.total` of the bill with the discount. The order is made with the code, one use of it is reserved for the order, and the payment counts it; an order given up unpaid frees the use again. New refusal: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }`: the code stopped applying and was removed from the cart; load the bill again and tell the customer.
+`expectedTotal` is the `totals.total` of the bill with the discount. The order is made with the code, one use of it is reserved for the order, and the payment counts it; an order given up unpaid frees the use again. New refusal: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }` (for `below_minimum` also `minOrderValue` and `missingAmount`): the code stopped applying and was removed from the cart; load the bill again and tell the customer.
 
 The order carries `discount { code, type, value, amount, state }` (`state`: `reserved` until paid, `used` once paid, `released` when given up), `items[].discountAmount`, `totals.discount` and `finalTotals.discount`; orders from before discount codes answer `discount: null` and `0`. Invoices and credit notes (section 11) list the discount as negative lines per VAT rate named `Discount DIWALI10` / `Rabatt DIWALI10`, and carry `totals.discount`.
 
@@ -2419,8 +2426,9 @@ Added on 2026-12-20.
 | Create your account | `marketingOptIn: true` in `POST /v1/store/auth/signup` | On when the account is created with the code. No extra email: the code proved the address |
 | Checkout, signed in | `marketingOptIn: true` in `POST /v1/store/checkout` | On at once; the answer has `newsletter { subscribed: true, … }` |
 | Checkout, guest | `marketingOptIn: true` in `POST /v1/store/guest/checkout` | The address of the order is subscribed at once and gets the notice; the answer has `newsletter { subscribed: true, … }` |
-| Cart, signed in (checkout on Stripe's page, section 37) | `marketingOptIn: true` in `POST /v1/store/checkout/sessions` | On at once. The answer carries no `newsletter` object |
-| Cart, guest (checkout on Stripe's page, section 37) | `marketingOptIn: true` in `POST /v1/store/guest/checkout/sessions` | The address typed at Stripe is subscribed once the order is paid, and gets the notice |
+| Stripe's page (checkout on Stripe's page, section 37), since 2026-12-29 | Nothing from the website: the customer chooses the consent sentence in the optional list "Marketing emails" on Stripe's page | Subscribed once the order is paid: the account of a signed-in customer, else the address typed at Stripe, which gets the notice. The answers of the checkout carry no `newsletter` object |
+| Cart, signed in (only a website with a box of its own in the cart) | `marketingOptIn: true` in `POST /v1/store/checkout/sessions` | On at once; Stripe's page does not ask again |
+| Cart, guest (only a website with a box of its own in the cart) | `marketingOptIn: true` in `POST /v1/store/guest/checkout/sessions` | The address typed at Stripe is subscribed once the order is paid, and gets the notice; Stripe's page does not ask again |
 | My Account | `PATCH /v1/store/me/communication` `{ marketingOptIn }` | On or off at once |
 
 **Unsubscribing:** every marketing email links to `/unsubscribe/<token>`, and `POST /v1/unsubscribe/{token}` (section 4) answers `{ "email": "gita@example.com", "marketingOptIn": false }` for an address as for a customer, without a sign-in. It takes effect at once, also for news that wait to be sent, and the switch in My Account shows it.
@@ -3028,9 +3036,16 @@ The key in session storage is needed for the chat to work, like the cart: it is 
 
 ## 37. Checkout on Stripe's page
 
-Added on 2026-12-28 ([stripe-checkout.md](../features/stripe-checkout.md) has the long version, with the rules and what Stripe cannot do). The checkout without a checkout page of the shop: the customer goes from the cart straight to Stripe, gives email, name, phone number, delivery and billing address there, ticks the box of the terms and pays, and comes back to a confirmation page. **The order is made after the payment.** The checkout of section 9 and section 20 (`POST /v1/store/checkout`, `POST /v1/store/guest/checkout`) is unchanged and works beside it.
+Added on 2026-12-28 ([stripe-checkout.md](../features/stripe-checkout.md) has the long version, with the rules and what Stripe cannot do). The checkout without a checkout page of the shop: the customer goes from the cart straight to Stripe, gives email, name, delivery and billing address there (a phone number if they like), pays under the notice of the legal texts, and comes back to a confirmation page. **The order is made after the payment.** The checkout of section 9 and section 20 (`POST /v1/store/checkout`, `POST /v1/store/guest/checkout`) is unchanged and works beside it.
 
-What stays in the cart, because Stripe's page cannot do it: the discount code of the shop (`PUT /v1/store/checkout/discount`, or `discountCode` in the preview of a visitor), the coins (`PUT /v1/store/checkout/rewards`), the box "send me news and offers by email", the note. The address, the phone number and the box of the terms are **not** asked for by the website any more.
+What stays in the cart, because Stripe's page cannot do it: the discount code of the shop (`PUT /v1/store/checkout/discount`, or `discountCode` in the preview of a visitor), the coins (`PUT /v1/store/checkout/rewards`), the note. The address and the phone number are **not** asked for by the website any more.
+
+**Since 2026-12-29, all on Stripe's page and all done by the API:**
+
+- **No box of the terms.** Above the pay button stands the notice "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Cancellation Policy." / „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“, with links to `<shop>/<language>/legal/terms`, `/privacy` and `/withdrawal`: these three pages must exist in both languages. The order records the versions of the legal texts as before (`acceptedTerms`, section 9.2).
+- **The phone number is optional.** A field "Phone number" / "Telefonnummer" that may stay empty; an order can have no phone number.
+- **Marketing emails are asked about on Stripe's page**, with an optional list "Marketing emails" / "Marketing-E-Mails" that starts without an answer. Its first entry is the consent sentence of `marketingConsent.text`; the second is "No, thank you" / "Nein, danke". A customer who chooses the first is subscribed when the order is paid (section 29). The cart needs no box for it. The list is left off the page when the start call sends `marketingOptIn: true`, and for an account that gets marketing emails already.
+- **What stays Stripe's own:** the address form (one field for the name, one line for street and house number, postal code and city, country, and Stripe's own box "Billing address is the same as shipping address"), which ways of paying stand as buttons at the top, and the order of the others. The API cannot arrange them.
 
 ### `POST /v1/store/checkout/sessions`
 
@@ -3042,7 +3057,7 @@ For a signed-in customer; the cart is the one on the server, with its code and i
 | `expectedTotal` | body | integer (cents) | yes | `totals.total` of the cart the customer saw. |
 | `language` | body | `en` \| `de` | no | The language of the website: Stripe's page, the order and its emails follow it. Default: the language of the account. |
 | `note` | body | string, up to 500 | no | A note for Radhe Foods. |
-| `marketingOptIn` | body | boolean | no | The box for news by email, never ticked for the customer. Left out or `false`: nothing changes. |
+| `marketingOptIn` | body | boolean | no | `true`: the customer ticked a box of the website for marketing emails in the cart (never ticked for them), and Stripe's page does not ask again. Left out or `false`: Stripe's page asks with its list (above). A website without such a box leaves the field out. |
 
 `201` when a page was made, `200` when the same key came again:
 
@@ -3112,7 +3127,7 @@ Public, with or without a session; 60 calls a minute. How the checkout stands. `
 | `failed` | The shop could not accept the order; **nothing was charged** and the customer got an email. `failure.reason` | The sentence of the reason and a button to the cart |
 | `expired`, `replaced` | The page closed unpaid, or a newer checkout took its place | Go to the cart |
 
-`failure.reason` is one of `discount_unavailable`, `rewards_unavailable`, `sold_out`, `customer_blocked`, `address_unusable`, `email_mismatch`, `terms_not_accepted`, `amount_mismatch`, `no_payment`, `payment_failed`. `404 CHECKOUT_NOT_FOUND` for an unknown checkout or a wrong token.
+`failure.reason` is one of `discount_unavailable`, `rewards_unavailable`, `sold_out`, `customer_blocked`, `address_unusable`, `email_mismatch`, `amount_mismatch`, `no_payment`, `payment_failed` (and `terms_not_accepted` on a checkout of before 2026-12-29 only; it is not given any more). `404 CHECKOUT_NOT_FOUND` for an unknown checkout or a wrong token.
 
 ### Where Stripe sends the customer
 
@@ -3127,7 +3142,7 @@ The API fixes both addresses; the website builds the two pages.
 
 ### What the website builds
 
-1. The cart gets what the checkout page had and Stripe cannot do: the discount code field, the coins, the box for marketing emails (heading and words from `marketingConsent`, optional, not ticked; Stripe's page cannot show such a box), the note, the summary with delivery and total. And two ways on: for a visitor "Sign in" and "Continue as guest"; signed in, one button.
+1. The cart gets what the checkout page had and Stripe cannot do: the discount code field, the coins, the note, the summary with delivery and total. No box for marketing emails: Stripe's page asks (since 2026-12-29; a real tick box is possible only here, with `marketingOptIn: true`, and is the owner's choice). And two ways on: for a visitor "Sign in" and "Continue as guest"; signed in, one button.
 2. The button starts the checkout (the two routes above) and sends the browser to `url`. Its label is not the legally binding one: the order is placed on Stripe's page.
 3. The page `/<language>/checkout/complete` and the notice on the cart, as above.
 4. The checkout page of the shop, its address form and its consent box go. "Pay now" on an order that waits (section 10) stays: orders made by the old checkout can still wait for their payment.

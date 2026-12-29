@@ -59,6 +59,7 @@ import {
   checkDiscount,
   discountView,
   findDiscount,
+  minimumGapOf,
   shareOut,
 } from "./discounts.ts";
 import {
@@ -1448,12 +1449,21 @@ export function billOf(
         applied: false,
         reason: "not_found",
         message: REFUSAL_MESSAGES.not_found[locale],
+        minOrderValue: null,
+        missingAmount: null,
         scope: null,
       };
     } else {
       const reason = checkDiscount(record, lines, customer);
       if (reason) {
-        discount = discountView(record, 0, reason, locale);
+        // Under the minimum the bill says what is missing (2026-12-29).
+        discount = discountView(
+          record,
+          0,
+          reason,
+          locale,
+          reason === "below_minimum" ? minimumGapOf(record, lines) : null,
+        );
       } else {
         const shares = shareOut(record, lines);
         let amount = 0;

@@ -5,14 +5,14 @@ A customer who has a promotional code enters it in the cart (on the checkout pag
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15. Who a code is for (customers with an account, some email addresses, a guest who confirms the address) and the API's own sentences for a refusal: 2026-12-24. In the cart, a visitor's code kept for the tab: 2026-12-28 |
+| **Since** | 2026-10-27. A guest's code: 2026-11-01. Free-delivery codes: 2026-11-20. The field behind "Add a discount code": 2026-11-24. Codes for some categories or brands (what a code is for, the reason `no_matching_products`): 2026-12-15. Who a code is for (customers with an account, some email addresses, a guest who confirms the address) and the API's own sentences for a refusal: 2026-12-24. In the cart, a visitor's code kept for the tab: 2026-12-28. A code under its minimum waits in the field with the API's amount to add: 2026-12-29 |
 | **Pages** | `/en/cart` · `/de/warenkorb`; the row of an applied code also on the order pages |
-| **Code** | `src/components/cart/discount-code.tsx`, `src/components/cart/cart-checkout.tsx`, `src/features/cart/cart-extras.ts`, `src/features/cart/use-bill.ts`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts`, `src/lib/countdown.ts` |
+| **Code** | `src/components/cart/discount-code.tsx`, `src/components/cart/cart-checkout.tsx`, `src/features/cart/waiting-code.ts`, `src/features/cart/cart-extras.ts`, `src/features/cart/use-bill.ts`, `src/components/cart/bill-summary.tsx`, `src/features/cart/shipping.ts`, `src/lib/countdown.ts` |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart) |
-| **State** | A customer's code: the API, with the stored cart. A visitor's code, the email address given for it and the proof that the address was confirmed: `sessionStorage` `rf.cart-extras.v1`, for the tab, until the order is paid ([checkout](checkout.md#what-the-cart-keeps-for-the-order)) |
+| **State** | A customer's code: the API, with the stored cart. A visitor's code, the email address given for it and the proof that the address was confirmed: `sessionStorage` `rf.cart-extras.v1`, for the tab, until the order is paid ([checkout](checkout.md#what-the-cart-keeps-for-the-order)). A customer's code that waits for its minimum: the page alone, gone with a reload ([below](#a-code-under-its-minimum)) |
 | **Texts** | `checkout.discount` (with `email` and `confirm` for the guest's steps), `errors.DISCOUNT_EMAIL_CODE_INVALID`, `cart.discountCode`, `shipping` (`withCode`, `summaryWithCode`, `regularFee`, `lostByCode`, `statusByCode`, `nextByCode`) |
-| **Tests** | `src/components/cart/cart-checkout.test.tsx` (the code in the cart, the address and its confirmation for a visitor), `src/features/cart/cart-extras.test.ts`, `src/features/checkout/start.test.ts` (the code in the start call, `409 DISCOUNT_NOT_APPLICABLE`), `mocks/hosted-checkout.test.ts`, `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts`; in a browser `e2e/checkout.spec.ts`, `e2e/discounts.spec.ts`, `e2e/shipping.spec.ts` (rewritten on 2026-12-28 for the new flow, not run since) |
-| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6, and section 37 with [reference/backend/stripe-checkout.md](../reference/backend/stripe-checkout.md) (section 4) for a code on Stripe's page; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, with the rules, the arithmetic, the codes for categories and brands (section 2.1), who may use a code (section 2.2) and how a guest confirms the email address (section 5.1): [reference/backend/discount-codes.md](../reference/backend/discount-codes.md), copied on 2026-12-24 |
+| **Tests** | `src/components/cart/cart-checkout.test.tsx` (the code in the cart, the address and its confirmation for a visitor, where a code under its minimum stands), `src/features/cart/waiting-code.test.ts` (what an answer means for the field, and how a waiting code follows the cart), `src/features/cart/cart-extras.test.ts`, `src/features/checkout/start.test.ts` (the code in the start call, `409 DISCOUNT_NOT_APPLICABLE`), `mocks/hosted-checkout.test.ts`, `src/features/cart/shipping.test.ts`, `mocks/discounts.test.ts`; in a browser `e2e/checkout.spec.ts`, `e2e/discounts.spec.ts`, `e2e/shipping.spec.ts` (rewritten on 2026-12-28 for the new flow, not run since; the three tests of 2026-12-29 for a code under its minimum in `e2e/discounts.spec.ts` have never run) |
+| **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), section 9.6, and section 37 with [reference/backend/stripe-checkout.md](../reference/backend/stripe-checkout.md) (section 4) for a code on Stripe's page; for free-delivery codes [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), section 9. The backend's own document on discount codes, with the rules, the arithmetic, the codes for categories and brands (section 2.1), who may use a code (section 2.2) and how a guest confirms the email address (section 5.1): [reference/backend/discount-codes.md](../reference/backend/discount-codes.md), copied again on 2026-12-29 for the amount that is missing for a minimum (its sections 2 and 5) |
 
 ## What the customer sees
 
@@ -26,9 +26,10 @@ The code has one place in the shop: the summary of the cart page, under the tota
 | The line was tapped | The label "Discount code", a field that takes the focus, and "Apply". The field shows capitals and takes up to 40 characters; "Apply" is switched off while the field is empty |
 | The code is on its way | "Apply" shows that it is busy |
 | The code is refused | The reason in red under the field (the table below); the field is marked invalid. Typing clears the message |
+| The cart is under the minimum of the code (`below_minimum`, since 2026-12-29) | The same red sentence under the field, in the API's words with the amount to add: "Add €10.50 more to your cart to use this discount code." The code stays in the field and waits: the sentence follows the cart, and once the cart is large enough the tile "Code {code} applied" takes the field's place ([below](#a-code-under-its-minimum)). Typing in the field ends the waiting |
 | Another error (the network, too many attempts) | The error's text under the field |
 | A code is applied | A white tile: the ticket icon in green, "Code {code} applied", what it does, what it is for when it is not for every product, and "Remove" |
-| A code is kept with the cart and stopped applying | The same tile in a warning tone: "Code {code} no longer applies" with the reason, what the code is for when it is not for every product, and "Remove" |
+| A code is kept with the cart and stopped applying | The same tile in a warning tone: "Code {code} no longer applies" with the reason, what the code is for when it is not for every product, and "Remove". A customer's code that was applied and fell under its minimum reads so too, with the amount to add, and applies again by itself with the bill of a larger cart |
 | A guest's code that is for some email addresses, before the address is confirmed (`email_required`, `email_verification_required`) | The tile in the warning tone: "Code {code} is not applied yet", what is missing, and "Remove"; inside the tile first the field for the address, then the step "Confirm your email address" ([below](#a-guest-confirms-the-email-address)) |
 | A code on the bill that is not for this customer (`sign_in_required`, `email_not_eligible`) | The tile in the warning tone: "Code {code} cannot be used", the reason, and "Remove" |
 
@@ -72,7 +73,35 @@ The API names why a code cannot be applied or stopped applying (`DiscountReason`
 | `email_verification_required` (since 2026-12-24) | "This code is for certain email addresses. Please confirm your email address to use it." · "Dieser Code gilt für bestimmte E-Mail-Adressen. Bitte bestätigen Sie Ihre E-Mail-Adresse, um ihn einzulösen." |
 | `email_not_eligible` (since 2026-12-24) | "This code is not valid for your email address." · "Dieser Code gilt nicht für Ihre E-Mail-Adresse." |
 
+Since 2026-12-29 the API's sentence for `below_minimum` says the amount to add, worked out with every answer: "Add €10.50 more to your cart to use this discount code." · „Legen Sie noch Artikel im Wert von 10,50 € in den Warenkorb, um diesen Rabattcode zu nutzen.“ (the German amount with a non-breaking space before the euro sign). The shop prints it as it comes: it builds no such sentence and formats no such amount. The shop's own sentence of the table stays the fallback for an answer without one.
+
 The four of 2026-12-24 are the API's sentences word for word. The sentence stands in three places, each fed the same way (`DiscountRefusal` in `src/components/cart/discount-code.tsx`): under the field, in the tile of a code that is kept, and in the warning after the start of the checkout was refused.
+
+### A code under its minimum
+
+Since 2026-12-29. A code can require goods of a certain value (`minOrderValue`, before the discount, delivery not counted). For a cart under it the API says what is missing: the sentence above, and beside it the two figures in cents, `minOrderValue` and `missingAmount`, on the bill's `discount` and in `details` of `DISCOUNT_NOT_APPLICABLE`. The shop shows the sentence, lets it follow the cart, and takes it away when the bill says that the code is applied. It reads neither figure and has no timer or check of its own for the minimum.
+
+The code waits in the field: the field keeps it, marked invalid, with the sentence in red under it, the look of every refusal.
+
+| | A customer | A visitor |
+| --- | --- | --- |
+| What the API answers to "Apply" | `400 DISCOUNT_NOT_APPLICABLE` with `reason: "below_minimum"`; nothing is kept with the cart | The preview's bill with `discount.applied: false`, `reason: "below_minimum"` and the sentence in `message` |
+| Where the code waits | In the field, as the page's state alone: after a reload, or once the cart page was left, the field is empty | With the cart in the browser, for the tab (`rf.cart-extras.v1`), as every code of a visitor: after a reload the field is open and holds the code |
+| How the sentence follows the cart | After every change of the cart that succeeded the same `PUT /v1/store/checkout/discount` is sent again: 600 ms after the last change, once the cart's own bill is on screen, and one call at a time (`followCart`) | Every pricing of the cart carries the code (`useBill`): the sentence is the one of the bill on screen. The field sends nothing of its own |
+| The minimum is reached | `200` with the bill: it replaces the one on the page, and the tile "Code {code} applied" stands where the field was | The bill says `applied: true`: the same tile |
+| The API names another reason | The sentence of that reason shows under the field, and nothing is sent any more | The tile "Code {code} no longer applies" with that reason and "Remove", as for every kept code |
+| A call fails (the network, too many attempts) | The shop's own sentence without an amount takes the place of the last one, which may be wrong by now, and the error shows under it; the next change of the cart tries again | The cart says that its bill could not be read, as ever |
+| The waiting ends | When the field is typed over or emptied, when another code is applied, with the sign-out, and when the cart page is left or the cart is empty | When the field is typed over or emptied (the cart forgets the code), and when another code is applied |
+| A code that was applied and falls under its minimum later | The API keeps it with the cart: the tile "Code {code} no longer applies" with the amount to add, and "Remove". It applies again by itself with the bill of a larger cart | The field again, with the code and the sentence |
+| At the start of the checkout | The API holds no code: the checkout starts at the total on screen, without one | The code travels with the start call like every kept code. The API refuses it (`409 DISCOUNT_NOT_APPLICABLE` with the amount in its sentence), the warning "Your discount code {code} was removed" says so, the cart forgets the code, and the button starts the checkout without it |
+
+Worked example, with a code that takes 5.00 € off from 20.00 € of goods (`WELCOME5` of the mock API) and a bag of atta at 12.99 €:
+
+| Step | Goods | What the API answers | What shows |
+| --- | --- | --- | --- |
+| "Apply" | 12.99 € | `below_minimum`, `minOrderValue` 2000, `missingAmount` 701 | "Add €7.01 more to your cart to use this discount code." under the field |
+| A pack of toor dal (4.49 €) joins | 17.48 € | `below_minimum`, `missingAmount` 252 | "Add €2.52 more to your cart to use this discount code." |
+| A second pack joins | 21.97 € | The bill with the discount: `applied: true`, `message: null`, both figures `null` | "Code WELCOME5 applied", "You save €5.00."; the sentence is gone |
 
 ### Who a code is for
 
@@ -132,6 +161,9 @@ The row shows wherever the bill is printed: on the cart page and on the order ([
 | Which products a code is for, and their names | `discount.scope`; the discount is on their lines only | The API. The browser joins the names it is given and decides nothing about any product |
 | Who a code is for | A bill with the discount, or one of the four reasons above | The API. The browser never learns, guesses or stores which addresses a code is for: no answer carries them, and an address that is not confirmed gets the same answer whether it is on the code or not |
 | The sentence of a refusal | The API's (`discount.message`, `details.messages`); the shop's own where there is none | The API; the fallback is the browser's (`DiscountRefusal`, `refusalText`) |
+| What a cart lacks for the minimum of a code | The API's sentence with the amount. `minOrderValue` and `missingAmount` are typed and not read | The API |
+| When a customer's waiting code is sent again | 600 ms after the last change of the cart whose bill is on screen; never while a call for it is on its way; not for a cart it was already refused for. A bill that comes back for a cart that changed meanwhile is not used: the cart is read again | The browser (`followCart` in `src/features/cart/waiting-code.ts`); the API takes 20 such calls a minute |
+| When the sentence goes | When the bill says `discount.applied: true` | The API |
 | Which guest code is priced with an email address | Only a code the API answered `email_required` for: only then does the cart ask for an address. Any other code is priced without one; applying another code forgets the address and its proof | The browser (`applyGuestCode` in `src/components/cart/cart-checkout.tsx`, `useBill` in `src/features/cart/use-bill.ts`), from the API's answer |
 | When the address prices the code | With "Continue" under the code, once the field holds a whole address (`checkEmail`) | The browser |
 | The proof of the address | `discountEmailToken`, kept for the tab with the address it is for (`rf.cart-extras.v1`). It travels with the bill and with the start of the checkout, together with that address; another address or another code drops it, and so does the paid order | The browser keeps it; the API decides what it is worth (two hours, this address only) |
@@ -149,7 +181,7 @@ The browser computes nothing here: no percentage, no share, no total.
 | | A customer | A guest |
 | --- | --- | --- |
 | Applying | `PUT /v1/store/checkout/discount` with `{ code }`; the answer is the bill with the discount | `POST /v1/store/cart/preview` with the browser's cart and `discountCode`; the answer is the bill. When it answers `email_required`, the cart asks for the address; the preview is then asked with `email` and, once the address is confirmed, `discountEmailToken` |
-| A refusal | `400 DISCOUNT_NOT_APPLICABLE` with `details.reason` and `details.messages` | The preview answers a bill whose `discount` has `applied: false`, a `reason` and a `message`; the page treats it as the same refusal (`refusedDiscount` in `src/components/cart/cart-checkout.tsx`) and keeps no code. The exception: a code that waits for the address or its confirmation (`email_required`, `email_verification_required`) is kept |
+| A refusal | `400 DISCOUNT_NOT_APPLICABLE` with `details.reason` and `details.messages` | The preview answers a bill whose `discount` has `applied: false`, a `reason` and a `message`; the page treats it as the same refusal (`refusedDiscount` in `src/components/cart/cart-checkout.tsx`) and keeps no code. The exceptions: a code that waits for the address or its confirmation (`email_required`, `email_verification_required`) is kept, and so is a code under its minimum (`below_minimum`, since 2026-12-29) |
 | Who the customer is | The session: the address of the account | The address given under the code, and the proof that it was confirmed. A code for everyone asks for no address in the shop |
 | Where the code lives | With the stored cart, in the API: it is on every bill until the order is paid or the code is removed | With the cart, in the browser, for the tab (`rf.cart-extras.v1`). Every pricing of the cart carries it (`useBill`), also after a reload and after the way back from Stripe's page; it is forgotten when the order is paid |
 | Removing | `DELETE /v1/store/checkout/discount`; the answer is the bill without it | The cart forgets the code, its address and its proof, and asks the preview without it |
@@ -184,6 +216,10 @@ The detail is in [shipping](shipping.md). Worked example of the count, from the 
 "Apply"  →  customer: PUT /v1/store/checkout/discount      guest: POST /v1/store/cart/preview { items, discountCode }
          →  200 with the bill  →  the bill replaces the one on the page; the field empties
          →  refused            →  the reason under the field; nothing is kept
+         →  below_minimum      →  the API's sentence with the amount under the field; the code waits
+              customer: the cart changed  →  PUT /v1/store/checkout/discount again (600 ms later, one at a time)
+                        →  400 below_minimum: the new sentence   →  200: the bill, the code is applied   →  400, another reason: its sentence, the end
+              visitor:  every POST /v1/store/cart/preview carries discountCode  →  the bill's sentence, or the bill with the discount
 "Remove" →  customer: DELETE /v1/store/checkout/discount   guest: POST /v1/store/cart/preview { items }
 the way on →  customer: POST /v1/store/checkout/sessions   guest: POST /v1/store/guest/checkout/sessions { …, discountCode }
          →  409 DISCOUNT_NOT_APPLICABLE  →  the warning; the bill is read again
@@ -206,7 +242,7 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 ## Behaviour
 
 - **The field opens on a tap** and takes the focus it was opened for. It is a size smaller than the fields of a form; on phones its text stays 16 px, since a smaller one makes iOS zoom.
-- **Keyboard and screen reader.** Enter in the field applies. A refusal is an alert tied to the field (`aria-describedby`, `aria-invalid`). "Remove" is announced as "Remove the code {code}".
+- **Keyboard and screen reader.** Enter in the field applies. A refusal is an alert tied to the field (`aria-describedby`, `aria-invalid`). While a code waits for its minimum the alert stays the same element and only its text changes, so the new amount is read out the way the refusal was. "Remove" is announced as "Remove the code {code}".
 - **While a call is on its way** "Apply" and "Remove" do not act twice; neither do "Send code", "Send again" and "Confirm".
 - **The step of a guest.** Its sentence is a status that is read out when "Send code" replaces it; the field of the six digits takes the focus then, takes digits only, and offers the code from the message on phones (`autocomplete="one-time-code"`). Refused digits are an alert tied to the field. Another address ("Use another address") starts the step again.
 
@@ -215,7 +251,9 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 | Not in the shop | Note |
 | --- | --- |
 | Several codes on one order | One code per order |
-| A code in a link (`?code=…`) or one that applies by itself | – |
+| A code in a link (`?code=…`), or one that applies without having been typed | A code that was typed and waits for its minimum is the one case of a code that applies by itself |
+| A customer's waiting code kept beyond the page | The API keeps nothing for a refused code, and the shop stores none for an account: after a reload it is typed again |
+| An amount to add worked out or formatted in the browser | The API's sentence is printed |
 | A list of the customer's codes, or of codes on offer | – |
 | A guest's code carried into an account | A visitor's code is kept for the tab, not handed to the account. After the sign-in that a code for customers with an account asks for, the code is typed again |
 | A guest's code or the proof of the address kept beyond the tab | Both are in `sessionStorage`: a new tab or a new visit starts without them |
@@ -228,7 +266,8 @@ Nothing is cached apart from the bill itself. The API limits how often a code ca
 
 | File | What it is |
 | --- | --- |
-| `src/components/cart/discount-code.tsx` | `DiscountCode`: the line, the field, the tile, the reasons; `DiscountRefusal` (the sentence of a refusal, with the link to the sign-in) and `refusalText`; `AskEmail` and `ConfirmEmail`, the steps of a guest; `compactInput`, shared with the coins |
+| `src/features/cart/waiting-code.ts` | A code that waits for its minimum: `tryCode` (what an answer means for the field), `followCart` (sends a customer's code again after the cart changed), `waitsForMinimum`, `cartStamp`; `refusalText` |
+| `src/components/cart/discount-code.tsx` | `DiscountCode`: the line, the field, the tile, the reasons, the code that waits (`follow`, `heldByCart`); `DiscountRefusal` (the sentence of a refusal, with the link to the sign-in); `AskEmail` and `ConfirmEmail`, the steps of a guest; `compactInput`, shared with the coins |
 | `src/components/cart/cart-checkout.tsx` | Where the field stands; `applyGuestCode`, `removeGuestCode`, `refusedDiscount`; the warning after `409 DISCOUNT_NOT_APPLICABLE`; the note on a lost free box |
 | `src/features/cart/cart-extras.ts` | A visitor's code, the address given for it and the proof, kept for the tab |
 | `src/features/cart/use-bill.ts` | Prices a visitor's cart with the kept code, address and proof |

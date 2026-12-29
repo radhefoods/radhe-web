@@ -316,6 +316,107 @@ describe("the discount code in the cart", () => {
   });
 });
 
+// A code whose minimum the cart does not reach (store-api.md 9.6, since
+// 2026-12-29): the API says the amount to add. How the sentence follows
+// the cart is `src/features/cart/waiting-code.test.ts` and
+// `mocks/discounts.test.ts`; here, where it stands.
+describe("a code under its minimum", () => {
+  const ADD = "Add €10.50 more to your cart to use this discount code.";
+  const ADD_DE =
+    "Legen Sie noch Artikel im Wert von 10,50\u00a0€ in den Warenkorb, um diesen Rabattcode zu nutzen.";
+  const under = (message: string | null) =>
+    ({
+      ...BILL,
+      discount: {
+        code: "SAVE5",
+        type: "fixed",
+        value: 500,
+        amount: 0,
+        applied: false,
+        reason: "below_minimum",
+        message,
+        minOrderValue: 2000,
+        missingAmount: 1050,
+        scope: null,
+      },
+    }) as Bill;
+  /** The sentence under the field, as it is read out. */
+  const alert = (markup: string) =>
+    markup.match(
+      /<p id="checkout-discount-error" role="alert"[^>]*>(.*?)<\/p>/,
+    )?.[1];
+
+  it("a visitor's code waits in the field, with the API's sentence under it", () => {
+    state.mode = "guest";
+    state.extras = { ...state.extras, discountCode: "SAVE5" };
+    const markup = summary({ bill: under(ADD) });
+    // The field is open and holds the code, also after a reload.
+    expect(markup).toMatch(
+      /<input id="checkout-discount"[^>]*aria-invalid="true"[^>]*aria-describedby="checkout-discount-error"[^>]*value="SAVE5"/,
+    );
+    expect(alert(markup)).toBe(ADD);
+    expect(buttons(markup)).toContain("Apply");
+    // Not the tile of a code that stopped applying, and no row on the bill.
+    expect(markup).not.toContain("no longer applies");
+    expect(markup).not.toContain("is not applied yet");
+    expect(buttons(markup)).not.toContain("Remove");
+    expect(buttons(markup)).not.toContain("Add a discount code");
+    expect(markup).not.toContain("Discount code SAVE5");
+  });
+
+  it("shows the German sentence as the API sent it, with its non-breaking space", () => {
+    state.mode = "guest";
+    state.extras = { ...state.extras, discountCode: "SAVE5" };
+    expect(alert(summary({ bill: under(ADD_DE) }, "de"))).toBe(ADD_DE);
+  });
+
+  it("falls back to the shop's own sentence for an answer without one", () => {
+    state.mode = "guest";
+    state.extras = { ...state.extras, discountCode: "SAVE5" };
+    expect(alert(summary({ bill: under(null) }))).toBe(
+      "Add more to your cart to use this code.",
+    );
+    expect(alert(summary({ bill: under(null) }, "de"))).toBe(
+      "Legen Sie mehr in den Warenkorb, um diesen Code zu nutzen.",
+    );
+  });
+
+  it("a customer's code that was applied and fell under its minimum keeps its tile, with the API's sentence", () => {
+    const markup = summary({ bill: under(ADD) });
+    expect(markup).toContain("Code SAVE5 no longer applies");
+    expect(markup).toContain(ADD);
+    expect(buttons(markup)).toContain("Remove");
+    expect(markup).not.toContain('id="checkout-discount"');
+  });
+
+  it("is gone once the bill says that the code is applied", () => {
+    state.mode = "guest";
+    state.extras = { ...state.extras, discountCode: "SAVE5" };
+    const markup = summary({
+      bill: {
+        ...BILL,
+        discount: {
+          code: "SAVE5",
+          type: "fixed",
+          value: 500,
+          amount: 500,
+          applied: true,
+          reason: null,
+          message: null,
+          minOrderValue: null,
+          missingAmount: null,
+          scope: null,
+        },
+        totals: { ...BILL.totals, discount: 500, total: 2597 },
+      } as Bill,
+    });
+    expect(markup).toContain("Code SAVE5 applied");
+    expect(markup).toContain("You save €5.00.");
+    expect(alert(markup)).toBeUndefined();
+    expect(markup).not.toContain("more to your cart");
+  });
+});
+
 describe("the coins in the cart", () => {
   it("are offered to a customer whose bill allows them", () => {
     const markup = summary({

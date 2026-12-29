@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-29 | A discount code under its minimum waits in the field: the API's amount to add under it, following the cart; a customer's code is sent again after the cart changed, a visitor's is kept with the cart; nothing is worked out in the shop |
 | 2026-12-29 | "Indian" in place of "South Asian" in the shop's own texts (footer, "About us", the newsletter's line), English and German; legal texts and the API's product content untouched |
 | 2026-12-29 | The product page's "Secure payment at checkout" shows neither Klarna nor Link (there alone), and its six marks stand as pills of one width in a grid |
 | 2026-12-28 | Evening: no version numbers beside the names of legal texts, no link to Stripe's receipt on the order page, the owner's peacock feather as the icon of the shop, a description (`alt`) on every picture |

@@ -6,16 +6,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { checkEmail, normalizeEmail } from "@/features/auth/validation";
+import {
+  followCart,
+  refusalText,
+  tryCode,
+  waitsForMinimum,
+  type CartFollower,
+} from "@/features/cart/waiting-code";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { hasErrorCode } from "@/lib/api/errors";
-import type {
-  Bill,
-  BillDiscount,
-  DiscountReason,
-  RefusalMessages,
-} from "@/lib/api/types";
+import type { Bill, BillDiscount, DiscountReason } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { secondsUntil, useNow } from "@/lib/countdown";
 import { formatMoney } from "@/lib/format/money";
@@ -27,19 +29,6 @@ import { formatMoney } from "@/lib/format/money";
  */
 export const compactInput =
   "border-field-line text-ink placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-leaf-600 disabled:bg-cloud disabled:text-ink-subtle min-h-10 min-w-0 flex-1 rounded-full border-[1.5px] bg-white/90 px-3.5 text-base transition-[border-color,outline-color,box-shadow] duration-200 aria-invalid:border-red-600 aria-invalid:bg-red-50 sm:text-sm";
-
-/**
- * The API's text for a refusal in the language of the page (since
- * 2026-12-24: `details.messages` of the error), or `null` when it sent
- * none: the shop's own text for the reason stands in then.
- */
-export function refusalText(
-  messages: RefusalMessages | null | undefined,
-  locale: Locale,
-): string | null {
-  const text = messages?.[locale];
-  return typeof text === "string" && text.trim() !== "" ? text : null;
-}
 
 /** A guest's proof that an email address is theirs (discount-codes.md 5.1). */
 export interface EmailProof {
@@ -116,6 +105,14 @@ export function DiscountRefusal({
  * (`AskEmail`); the confirmation follows (`ConfirmEmail`). A customer has
  * nothing to confirm: the address of the account counts. The shop never
  * learns which addresses a code is for.
+ *
+ * A code whose minimum the cart does not reach (2026-12-29) waits in the
+ * field: the API says the amount to add, the sentence under the field
+ * follows the cart, and the code applies by itself once the cart is large
+ * enough (`waiting-code`). A customer's code is sent again after every
+ * change of the cart (`follow`), a visitor's travels with every pricing
+ * of the cart (`heldByCart`). Typing in the field ends the waiting. The
+ * amount is the API's; nothing is worked out here.
  */
 export function DiscountCode({
   discount,
@@ -123,6 +120,9 @@ export function DiscountCode({
   onBill,
   apply: applyCode = (code) => api.applyDiscount(code),
   remove: removeCode = () => api.removeDiscount(),
+  follow,
+  onStale,
+  heldByCart,
   confirmEmail,
   askEmail,
   collapsed = false,
@@ -141,6 +141,25 @@ export function DiscountCode({
    */
   apply?: (code: string) => Promise<Bill>;
   remove?: () => Promise<Bill>;
+  /**
+   * A customer only: what the cart holds now, as one text (`cartStamp`),
+   * or `null` while the bill on screen is not the latest. A code refused
+   * for its minimum then waits in the field (the page's state alone: the
+   * API keeps nothing with the cart) and is sent again a moment after
+   * every change of the cart, until it applies or is refused for another
+   * reason. Left out: nothing is sent again.
+   */
+  follow?: string | null;
+  /** A bill came back that is older than the cart on screen: read the cart again. */
+  onStale?: () => void;
+  /**
+   * A visitor only: the cart keeps a code that is under its minimum and
+   * prices every bill with it, so `discount` says the amount of the
+   * moment. Such a code shows as one that waits, in the field, not as one
+   * that stopped applying; `forget` takes it off the cart when the field
+   * is typed over or emptied.
+   */
+  heldByCart?: { forget: () => void };
   /**
    * A guest only: how the address is confirmed for a code that is for
    * some email addresses. `email` is the address the bill was priced
@@ -193,6 +212,89 @@ export function DiscountCode({
   /** Anything else that went wrong: the network, the rate limit. */
   const [error, setError] = useState<unknown>(null);
 
+  // A visitor's code under its minimum, kept with the cart: it stands in
+  // the field, and the bill says the amount with every pricing.
+  const held = heldByCart && waitsForMinimum(discount) ? discount : null;
+  const heldCode = held?.code ?? null;
+  /** The held code the field was last filled with. */
+  const [filled, setFilled] = useState<string | null>(null);
+  /** The held code was typed over; the bill without it is on its way. */
+  const [left, setLeft] = useState(false);
+  if (heldCode !== filled) {
+    setFilled(heldCode);
+    setLeft(false);
+    if (heldCode !== null) {
+      setCode(heldCode);
+      setRefusal(null);
+      setOpen(true);
+    } else if (code === filled) {
+      // Applied, or gone with the cart's code: the field is free again.
+      setCode("");
+    }
+  }
+
+  // A customer's code that waits for its minimum (the page's state alone).
+  const follower = useRef<CartFollower | null>(null);
+  // The cart and the calls of the page as they are now, for a try that
+  // is answered after the page moved on.
+  const now = useRef({ cart: follow ?? null, applyCode, onBill, onStale });
+  useEffect(() => {
+    now.current = { cart: follow ?? null, applyCode, onBill, onStale };
+  });
+  useEffect(() => {
+    follower.current?.look();
+  }, [follow]);
+  useEffect(() => {
+    const waiting = follower;
+    return () => waiting.current?.stop();
+  }, []);
+
+  function stopWaiting() {
+    follower.current?.stop();
+    follower.current = null;
+  }
+
+  /** Sends `sent` again after every change of the cart, until it is settled. */
+  function wait(sent: string, tried: string | null) {
+    const mine: CartFollower = followCart({
+      tried,
+      cart: () => now.current.cart,
+      retry: () => tryCode(now.current.applyCode, sent, locale),
+      onAnswer: (answer, current) => {
+        const waits = follower.current === mine;
+        if (answer.kind === "kept") {
+          // The minimum is reached: the API keeps the code with the cart.
+          if (waits) {
+            follower.current = null;
+            setCode("");
+            setRefusal(null);
+            setError(null);
+          }
+          const { onBill: hand, onStale: reread } = now.current;
+          if (current || !reread) hand(answer.bill);
+          else reread();
+          return;
+        }
+        if (!waits) return;
+        if (answer.kind === "refused") {
+          // Another reason: the code no longer waits.
+          follower.current = null;
+          setError(null);
+          setRefusal({ reason: answer.reason, message: answer.message });
+          return;
+        }
+        // The amount of this moment. A call that failed has none: the
+        // shop's own sentence stands in, and the next change tries again.
+        setError(answer.kind === "failed" ? answer.error : null);
+        setRefusal({
+          reason: "below_minimum",
+          message: answer.kind === "waiting" ? answer.message : null,
+        });
+      },
+    });
+    follower.current = mine;
+  }
+
   async function apply(event: FormEvent) {
     event.preventDefault();
     const typed = code.trim();
@@ -200,22 +302,36 @@ export function DiscountCode({
     setBusy(true);
     setRefusal(null);
     setError(null);
-    try {
-      // Sent as typed; the API upper-cases it.
-      onBill(await applyCode(typed));
-      setCode("");
-    } catch (caught) {
-      if (hasErrorCode(caught, "DISCOUNT_NOT_APPLICABLE")) {
-        setRefusal({
-          reason: caught.details.reason,
-          message: refusalText(caught.details.messages, locale),
-        });
-      } else {
-        setError(caught);
-      }
-    } finally {
-      setBusy(false);
+    // One call at a time: a try of the code that waited ends first.
+    const waited = follower.current;
+    stopWaiting();
+    await waited?.idle();
+    const tried = now.current.cart;
+    // Sent as typed; the API upper-cases it.
+    const answer = await tryCode(applyCode, typed, locale);
+    switch (answer.kind) {
+      case "kept":
+        onBill(answer.bill);
+        setCode("");
+        setLeft(false);
+        break;
+      case "waiting":
+        setRefusal({ reason: "below_minimum", message: answer.message });
+        if (answer.bill) {
+          // A visitor's: the cart keeps the code and prices it from now on.
+          onBill(answer.bill);
+          setLeft(false);
+        } else if (follow !== undefined) {
+          wait(typed, tried);
+        }
+        break;
+      case "refused":
+        setRefusal({ reason: answer.reason, message: answer.message });
+        break;
+      case "failed":
+        setError(answer.error);
     }
+    setBusy(false);
   }
 
   async function remove() {
@@ -231,7 +347,7 @@ export function DiscountCode({
     }
   }
 
-  if (discount) {
+  if (discount && !held) {
     const applied = discount.applied;
     const reason = discount.reason ?? "not_found";
     // A code for some email addresses that waits for the guest's address,
@@ -347,7 +463,7 @@ export function DiscountCode({
     );
   }
 
-  if (!open) {
+  if (!open && !held) {
     return (
       <div className={className}>
         <button
@@ -366,6 +482,12 @@ export function DiscountCode({
     );
   }
 
+  // Why the code in the field is not applied: the bill's sentence for a
+  // visitor's held code, else what the API answered to the last try.
+  const said =
+    held && !left
+      ? { reason: "below_minimum" as const, message: held.message ?? null }
+      : refusal;
   const errorId = "checkout-discount-error";
   return (
     <form
@@ -392,13 +514,19 @@ export function DiscountCode({
           onChange={(event) => {
             setCode(event.target.value);
             setRefusal(null);
+            // Typed over or emptied: the code no longer waits.
+            stopWaiting();
+            if (held && !left) {
+              setLeft(true);
+              heldByCart?.forget();
+            }
           }}
           maxLength={40}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          aria-invalid={refusal ? true : undefined}
-          aria-describedby={refusal ? errorId : undefined}
+          aria-invalid={said ? true : undefined}
+          aria-describedby={said ? errorId : undefined}
           // Shown in capitals like the code is stored; sent as typed.
           className={cn(compactInput, "uppercase")}
         />
@@ -413,13 +541,15 @@ export function DiscountCode({
           {t("apply")}
         </Button>
       </div>
-      {refusal && (
+      {said && (
+        // The same alert while a code waits: the amount that changes with
+        // the cart is read out like the refusal was.
         <p
           id={errorId}
           role="alert"
           className="text-sm font-semibold text-red-800"
         >
-          <DiscountRefusal reason={refusal.reason} message={refusal.message} />
+          <DiscountRefusal reason={said.reason} message={said.message} />
         </p>
       )}
       {error !== null && <ErrorAlert error={error} />}

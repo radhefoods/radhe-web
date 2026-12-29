@@ -5,8 +5,15 @@ import type {
   CheckoutInput,
   GuestCheckoutInput,
 } from "../src/lib/api/types.ts";
+import {
+  cartStamp,
+  followCart,
+  tryCode,
+  type CodeAnswer,
+} from "../src/features/cart/waiting-code.ts";
 import { consentVersions } from "../src/lib/checkout/order-attempt.ts";
 import { SKU } from "./data/catalogue.ts";
+import { findDiscount } from "./discounts.ts";
 import { startMockApi } from "./testing.ts";
 
 // Discount codes on the checkout page (doc/DISCOUNT_CODES.md 1, 3 and 5;
@@ -74,6 +81,9 @@ describe("applying a code", () => {
       reason: null,
       // Nothing to say about a code that is applied.
       message: null,
+      // Nothing is missing for a minimum (2026-12-29).
+      minOrderValue: null,
+      missingAmount: null,
       // A code for all products.
       scope: null,
     });
@@ -272,11 +282,14 @@ describe("at the checkout", () => {
       expect(error.details).toEqual({
         code: "WELCOME5",
         reason: "below_minimum",
-        // The text for the reason in both languages (2026-12-24).
+        // The text for the reason in both languages (2026-12-24), with
+        // the amount to add and the two figures (2026-12-29).
         messages: {
-          en: "The goods in the cart are worth less than this code requires.",
-          de: "Der Warenwert im Warenkorb liegt unter dem Mindestbestellwert für diesen Code.",
+          en: "Add €7.01 more to your cart to use this discount code.",
+          de: "Legen Sie noch Artikel im Wert von 7,01\u00a0€ in den Warenkorb, um diesen Rabattcode zu nutzen.",
         },
+        minOrderValue: 2000,
+        missingAmount: 701,
       });
     }
     expect((await api.getCart()).discount).toBeNull();
@@ -297,6 +310,213 @@ describe("at the checkout", () => {
       .applyDiscount("  ")
       .catch((caught: unknown) => caught);
     expect(hasErrorCode(empty, "VALIDATION_FAILED")).toBe(true);
+  });
+});
+
+// The amount that is missing for the minimum of a code (store-api.md 9.6,
+// since 2026-12-29). WELCOME5 takes 5 € off from 20 € of goods; a bag of
+// atta is 12.99, a pack of toor dal 4.49.
+describe("a code under its minimum", () => {
+  const ADD_701 = "Add €7.01 more to your cart to use this discount code.";
+  const ADD_701_DE =
+    "Legen Sie noch Artikel im Wert von 7,01\u00a0€ in den Warenkorb, um diesen Rabattcode zu nutzen.";
+  const ADD_252 = "Add €2.52 more to your cart to use this discount code.";
+  const bag = { variantId: SKU.chakkiAtta5kg, quantity: 1 };
+  const dal = (quantity: number) => ({ variantId: SKU.toorDal1kg, quantity });
+
+  it("refuses a customer with the amount to add in both languages and the two figures, and keeps nothing", async () => {
+    const { api } = await withAtta("priya@example.com", 1);
+    const error = await api
+      .applyDiscount("welcome5")
+      .catch((caught: unknown) => caught);
+    expect(hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")).toBe(true);
+    if (hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) {
+      expect(error.status).toBe(400);
+      // The message of the error is the English text.
+      expect(error.message).toBe(ADD_701);
+      expect(error.details).toEqual({
+        code: "WELCOME5",
+        reason: "below_minimum",
+        messages: { en: ADD_701, de: ADD_701_DE },
+        minOrderValue: 2000,
+        missingAmount: 701,
+      });
+    }
+    expect((await api.getCart()).discount).toBeNull();
+  });
+
+  it("answers the amount of the moment to the same call after the cart changed, and applies the code once the minimum is reached", async () => {
+    const { api } = await withAtta("priya@example.com", 1);
+    const missing = async () => {
+      const error = await api
+        .applyDiscount("WELCOME5")
+        .catch((caught: unknown) => caught);
+      if (!hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) throw error;
+      return [error.details.missingAmount, error.details.messages?.en];
+    };
+    expect(await missing()).toEqual([701, ADD_701]);
+    await api.setCartItem(SKU.toorDal1kg, 1);
+    expect(await missing()).toEqual([252, ADD_252]);
+    await api.setCartItem(SKU.toorDal1kg, 2);
+    const bill = await api.applyDiscount("WELCOME5");
+    expect(bill.discount).toMatchObject({
+      code: "WELCOME5",
+      amount: 500,
+      applied: true,
+      reason: null,
+      message: null,
+      minOrderValue: null,
+      missingAmount: null,
+    });
+  });
+
+  it("a visitor's bill says the same with every pricing, in the language of the request, until the code applies by itself", async () => {
+    const api = mock.guestApi();
+    const first = await api.previewCart([bag], { discountCode: "WELCOME5" });
+    expect(first.discount).toMatchObject({
+      code: "WELCOME5",
+      amount: 0,
+      applied: false,
+      reason: "below_minimum",
+      message: ADD_701,
+      minOrderValue: 2000,
+      missingAmount: 701,
+    });
+    expect(first.totals.discount).toBe(0);
+    const german = await api.previewCart([bag], {
+      discountCode: "WELCOME5",
+      locale: "de",
+    });
+    // The German amount has a non-breaking space before the euro sign.
+    expect(german.discount?.message).toBe(ADD_701_DE);
+
+    const closer = await api.previewCart([bag, dal(1)], {
+      discountCode: "WELCOME5",
+    });
+    expect(closer.discount).toMatchObject({
+      applied: false,
+      message: ADD_252,
+      missingAmount: 252,
+    });
+
+    const reached = await api.previewCart([bag, dal(2)], {
+      discountCode: "WELCOME5",
+    });
+    expect(reached.discount).toMatchObject({
+      applied: true,
+      amount: 500,
+      reason: null,
+      message: null,
+      minOrderValue: null,
+      missingAmount: null,
+    });
+    expect(reached.totals.discount).toBe(500);
+  });
+
+  it("a code that was applied and falls under its minimum stays with the cart, says the amount, and applies again when the cart grows", async () => {
+    const { api } = await withAtta();
+    await api.applyDiscount("WELCOME5");
+    const shrunk = await api.setCartItem(SKU.chakkiAtta5kg, 1);
+    expect(shrunk.discount).toMatchObject({
+      applied: false,
+      reason: "below_minimum",
+      message: ADD_701,
+      minOrderValue: 2000,
+      missingAmount: 701,
+    });
+    const grown = await api.setCartItem(SKU.chakkiAtta5kg, 2);
+    expect(grown.discount).toMatchObject({
+      applied: true,
+      amount: 500,
+      message: null,
+      missingAmount: null,
+    });
+  });
+
+  it("says nothing about a minimum for another reason", async () => {
+    const api = mock.guestApi();
+    const expired = await api.previewCart([bag], { discountCode: "OLDTIMES" });
+    expect(expired.discount).toMatchObject({
+      reason: "expired",
+      minOrderValue: null,
+      missingAmount: null,
+    });
+    const { api: customer } = await withAtta("priya@example.com", 1);
+    const error = await customer
+      .applyDiscount("OLDTIMES")
+      .catch((caught: unknown) => caught);
+    if (!hasErrorCode(error, "DISCOUNT_NOT_APPLICABLE")) throw error;
+    expect(error.details).not.toHaveProperty("minOrderValue");
+    expect(error.details).not.toHaveProperty("missingAmount");
+  });
+
+  // The field of the cart, as the shop drives it for a customer
+  // (`src/features/cart/waiting-code.ts`): the refused code waits, is sent
+  // again when the cart changed, and applies by itself.
+  it("a customer's waiting code follows the cart through the shop's own follower, and another reason ends the waiting", async () => {
+    const { api } = await withAtta("priya@example.com", 1);
+    const page = { cart: cartStamp(await api.getCart()) };
+    const said: CodeAnswer[] = [];
+    const first = await tryCode(
+      (code) => api.applyDiscount(code),
+      "welcome5",
+      "de",
+    );
+    expect(first).toEqual({ kind: "waiting", message: ADD_701_DE, bill: null });
+
+    const follower = followCart({
+      tried: page.cart,
+      cart: () => page.cart,
+      retry: () => tryCode((code) => api.applyDiscount(code), "welcome5", "en"),
+      onAnswer: (answer) => said.push(answer),
+      delay: 5,
+    });
+    /** The cart changed; the page shows its bill and looks. */
+    const change = async (quantity: number) => {
+      page.cart = cartStamp(await api.setCartItem(SKU.toorDal1kg, quantity));
+      follower.look();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      await follower.idle();
+    };
+    await change(1);
+    expect(said).toEqual([{ kind: "waiting", message: ADD_252, bill: null }]);
+    await change(2);
+    expect(said[1]).toMatchObject({
+      kind: "kept",
+      bill: { discount: { code: "WELCOME5", applied: true, amount: 500 } },
+    });
+    // The API keeps the code with the cart now.
+    expect((await api.getCart()).discount).toMatchObject({ applied: true });
+    // Nothing is sent any more.
+    await change(3);
+    expect(said).toHaveLength(2);
+
+    // A code that waits and then runs out is refused, and the waiting ends.
+    const other = await withAtta("gita@example.com", 1);
+    const heard: CodeAnswer[] = [];
+    const stamp = { cart: cartStamp(await other.api.getCart()) };
+    const ending = followCart({
+      tried: stamp.cart,
+      cart: () => stamp.cart,
+      retry: () =>
+        tryCode((code) => other.api.applyDiscount(code), "WELCOME5", "en"),
+      onAnswer: (answer) => heard.push(answer),
+      delay: 5,
+    });
+    // Switched off by the admin meanwhile (the mock runs in this process;
+    // its reset before the next test switches the code on again).
+    findDiscount("WELCOME5")!.isActive = false;
+    stamp.cart = cartStamp(await other.api.setCartItem(SKU.toorDal1kg, 1));
+    ending.look();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await ending.idle();
+    expect(heard).toEqual([
+      {
+        kind: "refused",
+        reason: "inactive",
+        message: "This code is no longer valid.",
+      },
+    ]);
   });
 });
 

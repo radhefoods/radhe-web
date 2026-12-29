@@ -1,6 +1,6 @@
 # Checkout on Stripe's page
 
-The checkout without a checkout page of the shop: the customer goes from the cart straight to Stripe, gives name, email, phone number and addresses there, ticks the box of the terms and pays, and comes back to an order confirmation. The order is made **after** the bank approved the payment, of the bill the cart showed.
+The checkout without a checkout page of the shop: the customer goes from the cart straight to Stripe, gives name, email and addresses there (a phone number if they like), reads the notice of the legal texts above the pay button and pays, and comes back to an order confirmation. The order is made **after** the bank approved the payment, of the bill the cart showed.
 
 | | |
 | --- | --- |
@@ -17,9 +17,9 @@ Related: [cart and checkout](cart-and-checkout.md) (the bill, the checkout with 
 
 ## 1. How it goes
 
-1. **The cart.** Everything the shop decides stays in the cart: the products, the discount code of the shop, the coins, the delivery fee, the box for news by email, the note. The cart shows the bill (`GET /v1/store/cart`, or `POST /v1/store/cart/preview` for a visitor).
+1. **The cart.** Everything the shop decides stays in the cart: the products, the discount code of the shop, the coins, the delivery fee, the note. The cart shows the bill (`GET /v1/store/cart`, or `POST /v1/store/cart/preview` for a visitor).
 2. **Start.** The website sends `POST /v1/store/checkout/sessions` (signed in) or `POST /v1/store/guest/checkout/sessions` (visitor) with the total the customer saw. The API prices the cart again, checks that it can be ordered, makes the page at Stripe and answers its address (`url`). **No order exists, and nothing is held back:** no stock, no use of a discount code, no coins.
-3. **Stripe's page.** The customer gives email, name, phone number, delivery address and billing address, may type a discount code (when the page has the field, section 4), ticks the box of the terms and pays. The bank approves the amount; nothing is captured yet.
+3. **Stripe's page.** The customer gives email, name, delivery address and billing address, may give a phone number and answer the question about marketing emails, may type a discount code (when the page has the field, section 4), and pays. Above the pay button stands the notice of the legal texts; there is no box to tick (since 2026-12-29). The bank approves the amount; nothing is captured yet.
 4. **The order.** Stripe tells the API (`checkout.session.completed`). The API reads what the customer gave, makes the order of the bill it kept, and settles it the way every order is settled: the stock is taken, the money captured, the invoice issued, the cart emptied, the code used, the coins spent, the confirmation sent ([payments and refunds](payments-and-refunds.md)).
 5. **Back in the shop.** Stripe sends the customer to `<shop>/<language>/checkout/complete?checkout=<id>&token=<token>`. That page asks `GET /v1/store/checkout/sessions/{id}?token=…` and shows the order. Turning back on Stripe's page leads to `<shop>/<language>/cart?checkout=cancelled`.
 
@@ -36,7 +36,7 @@ The order is made by whoever comes first: Stripe's webhook, the customer's retur
 | `discountCode` | – | optional | The code of the cart. A customer's code is on their cart (`PUT /v1/store/checkout/discount`) |
 | `email`, `discountEmailToken` | – | optional | Only for a code that is for some email addresses: the address and its proof. Stripe's page then starts with the address and does not let it be changed |
 | `note` | optional | optional | A note for Radhe Foods, typed in the cart |
-| `marketingOptIn` | optional | optional | The box "send me news and offers by email" of the cart |
+| `marketingOptIn` | optional | optional | `true`: the customer ticked a box of the shop for marketing emails before leaving for Stripe, and Stripe's page does not ask again. Left out or `false`: Stripe's page asks (section 3) |
 | `language` | optional | optional | `en` or `de`: the language of Stripe's page, of the order and of its emails. Default: the language of the account, or the `Accept-Language` header |
 
 The answer is `{ created, checkout }`:
@@ -62,19 +62,24 @@ What is checked, in this order: online payment is set up and the company's detai
 | --- | --- | --- |
 | Email | Typed by a visitor. Fixed for a customer (the email of the account) and for a visitor who proved an address for a code | Stripe does not let a fixed address be changed |
 | Name | One field | Divided into first and last name: the last word is the last name |
-| Phone number | Required | Kept only when it is in international format; Apple Pay and Google Pay may hand out another format |
+| Phone number | **Optional** (since 2026-12-29): a text field of the shop's, "Phone number" / "Telefonnummer", up to 30 characters. It starts with the number of the account's default address, else of the account | Stripe's own phone field cannot be left empty, so it is not used. The field takes any text: a number in international format is kept; one typed the German way ("0151 …", "0049 151 …", "+49 (0) 151 …") is put into that format when the delivery address is in Germany; anything else is left out, and the order is made without a number |
 | Delivery address | Required; only the countries of `shippingRules.countries` (Germany) | Stripe has one line for street and house number; section 5 says how it is divided |
 | Billing address | Required | Any country. Kept on the order only when it differs from the delivery address, as before ([billing address](billing-address.md)) |
 | Discount code | A field, when the cart has no code and no coins | Section 4 |
-| The box of the terms | Required | "I agree to the Terms and Conditions and have read the Privacy Policy and the Cancellation Policy.", each a link to `<shop>/<language>/legal/terms`, `/privacy`, `/withdrawal` |
-| Next to the button | A sentence | "By clicking the button you place a binding order with an obligation to pay. All prices include VAT. Your invoice comes by email." |
+| Marketing emails | **Optional**, a list to choose from, with no answer chosen: "Marketing emails" / "Marketing-E-Mails" with the two entries below. Not on the page when the cart sent `marketingOptIn: true` or the account gets marketing emails already | "The question about marketing emails" below |
+| Above the pay button | The notice of the legal texts, then a sentence | "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Cancellation Policy." with each text a link to `<shop>/<language>/legal/terms`, `/privacy`, `/withdrawal`; then, unchanged: "By clicking the button you place a binding order with an obligation to pay. All prices include VAT. Your invoice comes by email." |
 | Products, discount, delivery | As on every payment page | [What the payment page shows](payments-and-refunds.md#what-the-payment-page-shows) |
 | Ways of paying, look | As on every payment page | [Payments and refunds](payments-and-refunds.md) |
 
-- **Language.** The page is asked for in the language of the request (`locale`); the sentences of the shop and the links are in that language. Both texts are fixed in `hosted-checkout-rules.ts`.
+- **Language.** The page is asked for in the language of the request (`locale`); the sentences of the shop, the labels of its two fields and the links are in that language. They are fixed in `hosted-checkout-rules.ts` (`legalNotice`, `checkoutTexts`, `checkoutFields`).
+- **The notice of the legal texts** is the owner's wording of 2026-12-29, word for word. German: "Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis." It took the place of the box the customer had to tick from 2026-12-28 to 2026-12-29. The versions of the legal texts are recorded as before (section 5).
+- **The question about marketing emails.** Stripe's page has no tick box with the shop's words: its consent box for promotional emails is for businesses and customers in the US only, and the fields a shop can add are a text field, a number field and a list to choose from. So the question is a list with two entries: the consent sentence of the shop, word for word (`marketingConsent.text`: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time." / "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden."), and "No, thank you" / "Nein, danke", so that a yes can be taken back before paying. Nothing is chosen for the customer, and the page can be paid without an answer. Only the first entry subscribes: once the order is paid, the address of the order (a visitor) or the account (a signed-in customer) is subscribed at once and gets the notice of its subscription, with the proof of the words agreed to and the place `checkout` ([newsletter](newsletter.md)). No answer and the no change nothing.
 - **Starting with what the account has.** For a signed-in customer the API keeps a customer at Stripe (`stripeCustomerId` on the customer record): email, name, phone number and the default address of the account, written again at every start. Stripe fills the page in from it and saves what the customer changes there. When Stripe cannot be told (a key without the right, section 9), the page starts with the email alone; a checkout never fails over it. The customer at Stripe is deleted when the account is closed.
-- **The marketing box and the note are not on Stripe's page.** Stripe offers a consent box for promotional emails only where the business and the customer are in the US, and its own fields are a text field, a number field and a list to choose from (three at most): no tick box with the shop's words. Both stay in the cart and travel with the start call. The box of a signed-in customer counts from the start call; a visitor's address is known only after the payment, and is then subscribed at once and gets the notice of its subscription (since 2026-12-28, [newsletter](newsletter.md)). The box in the cart shows the heading and the words of `marketingConsent`, is optional and is never ticked for the customer.
-- **The notice of account creation is not on Stripe's page, because no account is made there.** A visitor who pays on Stripe's page places a guest order; a signed-in customer has the account already. The notice "By creating an account, you agree to our Terms of Service and acknowledge our Privacy Policy." belongs to the sign-up page of the website. Should it be wanted on Stripe's page all the same, Stripe can show a line of text of the shop's (up to 1200 characters, with links) near the pay button or the box of the terms; the API sends none today.
+- **A real tick box is possible in the cart only.** A website that wants the tick box itself shows it in the cart, with the heading and the words of `marketingConsent`, optional and never ticked for the customer, and sends `marketingOptIn: true` when it is ticked; Stripe's page then does not ask again. The box of a signed-in customer counts from the start call; a visitor's address is known only after the payment. A website without such a box sends nothing, and Stripe's page asks.
+- **The note is not on Stripe's page.** It stays in the cart and travels with the start call.
+- **When Stripe refuses a page**, simpler ones are tried, as for every payment page ([payments and refunds](payments-and-refunds.md#what-the-payment-page-shows)). The last of them, the bare page, has the notice of the legal texts and the addresses, and leaves out the two optional fields: such an order has the phone number Stripe knows of the customer, if any, and nobody is asked about marketing emails.
+- **What cannot be arranged on Stripe's page** (Stripe's documentation, read on 2026-12-29): the address form is Stripe's own. The name is one field (two fields, first and last name, do not exist), street and house number are one line, then postal code and city, and the country; the rows and their order cannot be changed, and "Billing address is the same as shipping address" is Stripe's own box, which stays. Which ways of paying stand as buttons at the top and in which order the others are listed is Stripe's decision too ([payments and refunds](payments-and-refunds.md#the-ways-of-paying)). Section 5 says how the one name and the one street line become the fields of an order.
+- **The notice of account creation is not on Stripe's page, because no account is made there.** A visitor who pays on Stripe's page places a guest order; a signed-in customer has the account already. The notice "By creating an account, you agree to our Terms of Service and acknowledge our Privacy Policy." belongs to the sign-up page of the website. What stands above the pay button of Stripe's page is the notice about the order (above), not this one.
 
 ## 4. Discount codes
 
@@ -109,6 +114,7 @@ Codes are managed in the admin panel and nowhere else. A customer can use one in
 - The amount is the one Stripe took off (`total_details.amount_discount`). It is spread over the lines in proportion to their value, as a code of the cart is, and the VAT is computed on what is really paid. Stripe rounds a percentage per line, so the amount can differ by a cent from the shop's own arithmetic; the order records what the customer paid.
 - **The delivery fee stays what the page showed.** Stripe cannot change it once the page is open. A code that brings the goods under the threshold of free delivery leaves the delivery free for that order.
 - The use is counted on the code of the shop, also when the last use went to another order a moment before: Stripe took the code and the customer paid the reduced amount.
+- A code whose minimum the goods do not reach is refused by Stripe with Stripe's own sentence, which the shop cannot change. The amount that is missing is said where the shop checks the code: in the cart ([discount codes](discount-codes.md), section 5).
 - A promotion code that was made by hand in the Stripe Dashboard is not a code of the shop. The order is accepted with the discount under the text of the code; no use is counted, and the log says so. Do not make codes in the Dashboard.
 
 ## 5. The order
@@ -121,10 +127,11 @@ What the order is made of:
 | Discount code of the cart, coins | The bill kept at the start; the use and the coins are taken now, when the order is written |
 | Discount code typed at Stripe | Stripe (section 4) |
 | Email | The account of a signed-in customer; else what Stripe has |
-| Delivery address, phone number | Stripe's shipping details |
+| Delivery address | Stripe's shipping details |
+| Phone number | The field of the shop on the page, when it holds a number (section 3); else none |
 | Billing address | Stripe's billing details, when they differ from the delivery address |
 | Note, language | The start call |
-| Consent | The versions of the terms and the privacy policy in force when the page was made, and of the other legal pages (`applicable`); `acceptedAt` is the moment the payment was approved; IP address and browser are those of the start call |
+| Consent | The versions of the terms and the privacy policy in force when the page was made, and of the other legal pages (`applicable`); `acceptedAt` is the moment the payment was approved; IP address and browser are those of the start call. Unchanged by the notice that took the place of the box on 2026-12-29: the notice names the texts, and the order records which versions they were |
 
 **Name and street.** Stripe asks for a name in one field and for street and house number in one line. The last word of the name is the last name. Of the street line, a number at the end is the house number (`Hauptstraße 12a`), else a number at the start (`12 Main Street`), else the last word; a line of one word gets `-`. Every document of the shop prints street and house number side by side, so the line reads as the customer wrote it, or in the German order.
 
@@ -148,7 +155,7 @@ The order is checked when it is made, after the bank approved. When it cannot be
 | `customer_blocked` | The account or the guest record of the email cannot place orders |
 | `address_unusable` | Stripe gave no complete delivery address, or one in a country the shop does not deliver to |
 | `email_mismatch` | The email on the page is not the one a code was proven for (cannot happen while Stripe keeps the address fixed) |
-| `terms_not_accepted` | Stripe does not say the box was ticked (cannot happen while the box is required) |
+| `terms_not_accepted` | Only on records of 2026-12-28 and 2026-12-29, when the page had a box of the terms. Not given any more |
 | `amount_mismatch` | Stripe's page came to another amount than the bill |
 | `no_payment` | Nothing was left to pay after a code typed at Stripe, or no payment came with the page |
 | `payment_failed` | The payment did not go through after the approval; the order waits and can be paid from its page |
@@ -180,25 +187,29 @@ With every run of the checkout job (`POST /v1/jobs/run`, also by the API itself;
 | It checks a code by itself and knows only percentage, amount, end, uses and minimum | Other codes work in the cart only (section 4) |
 | One discount per page | The code field is there only without a code and coins in the cart |
 | The delivery fee cannot change once the page is open | A code typed at Stripe leaves the fee as shown |
-| A consent box for promotional emails is for the US only, and the page has no tick box with the shop's own words (its own fields: text, number, list) | The marketing box stays in the cart, optional and not ticked |
+| A consent box for promotional emails is for the US only, and the page has no tick box with the shop's own words (its own fields: text, number, list; three at most) | The question is a list to choose from, optional and with no answer chosen; a real tick box is possible in the cart (section 3) |
+| The phone field of Stripe cannot be left empty | The phone number is a text field of the shop's, optional (section 3) |
+| The address form cannot be rearranged: one field for the name, one line for street and house number | Section 5 divides them. Two fields for the name, or a row "street, house number", need a checkout form of the shop's own (another architecture, only with the owner's approval) |
+| The order of the ways of paying and the buttons at the top are Stripe's | The shop names its ways in the owner's order; all of them are switched on in the Dashboard ([payments and refunds](payments-and-refunds.md#the-ways-of-paying)) |
 | No account is made on Stripe's page | The notice of account creation is shown where an account is made: on the sign-up page of the website |
-| The box of the terms needs the address of the terms in the Stripe Dashboard; Stripe records no IP address; requiring the box moves Apple Pay and Google Pay from the express row into the list of the ways of paying | Without the address Stripe refuses the page and the checkout fails loudly (`502 PAYMENT_PROVIDER_ERROR`); a page without the box is never made. The IP address of the start call is kept |
+| A required box of the terms moves Apple Pay and Google Pay from the express row into the list of the ways of paying, and needs the address of the terms in the Stripe Dashboard | The page has no such box since 2026-12-29: a notice above the pay button names the legal texts. The wallets can stand as buttons at the top again, and the Dashboard needs no address of the terms |
+| Stripe records no IP address | The IP address of the start call is kept |
 | The label of the pay button is Stripe's | A sentence next to it says that the click orders with an obligation to pay (section 10) |
 | The email of a visitor is known only after the payment | The order is made after the payment; a blocked address is refused then, and nothing is charged |
 | No order exists before the payment | There is no order number on the page, no order that waits, and no "pay again" for an abandoned checkout: the customer starts again from the cart |
-| One line for street and house number, one field for the name, a phone number that is required | Section 5 |
 | The page is filled in from a customer at Stripe only | The API keeps one per account; the key needs the right to write customers |
 
 ## 10. Legal points
 
 - **The button (§ 312j BGB).** German law asks that the button that places the order says so in words like "zahlungspflichtig bestellen". Stripe does not let the label of its button be changed. The API puts the sentence "Mit Klick auf den Button geben Sie eine zahlungspflichtige Bestellung ab." next to it. **Whether that is enough is for the legal adviser to confirm before the website switches** (the owner's decision of 2026-12-28); until then the checkout with a page of the shop stays in use.
-- **The terms.** The box is required on Stripe's page and links the terms, the privacy policy and the withdrawal instruction (the owner's decision of 2026-12-28). The order keeps the versions in force when the page was made.
+- **The terms.** Since 2026-12-29 a notice above the pay button names the terms, the privacy policy and the withdrawal instruction, each as a link, in the owner's words; no box is ticked (the owner's decision of 2026-12-29, which replaced the required box of 2026-12-28, on the condition that it stays legally compliant). The order keeps the versions in force when the page was made. A notice with links before the order is placed is the usual way of making terms part of a contract, and the privacy policy and the withdrawal instruction are information that needs no consent; **the legal adviser who looks at the button should confirm the notice with it.**
+- **Marketing emails.** The yes is optional, never chosen for the customer, in the owner's words, and separate from the order: the page can be paid without it. It is given by choosing an entry of a list, not by ticking a box, because Stripe's page has no box for it. Whether the adviser prefers the tick box in the cart is a question to ask with the two above.
 - **The withdrawal link** leads to `<shop>/<language>/legal/withdrawal`. The page must exist on the website in both languages.
 - **The summary before the order** (products, prices, delivery, total) is Stripe's page itself.
 
 ## 11. Setup
 
-Three things in the Stripe Dashboard and the key, described in [Stripe setup](../setup/stripe.md#12-the-checkout-on-stripes-page): the address of the terms of service in the public details (without it Stripe refuses the page), the rights of the restricted key (customers, coupons and promotion codes: write), and nothing new for the webhook (the same events). Then `npm run db:indexes` for the indexes of `hostedCheckouts`.
+Two things in the Stripe Dashboard and the key, described in [Stripe setup](../setup/stripe.md#12-the-checkout-on-stripes-page): the rights of the restricted key (customers, coupons and promotion codes: write), and nothing new for the webhook (the same events). The address of the terms of service in the public details is no longer needed (since 2026-12-29, the page has no box of the terms). Then `npm run db:indexes` for the indexes of `hostedCheckouts`.
 
 ## 12. API
 

@@ -21,6 +21,8 @@ import {
   discountEmailTokenOf,
   discountRefused,
   findDiscount,
+  gapOnBill,
+  minimumGapOf,
   releaseDiscount,
   reserveDiscount,
   resetDiscounts,
@@ -128,7 +130,15 @@ export function applyDiscount(
   }
   const bare = billOf(customer.cart, locale);
   const reason = checkDiscount(record, bare.lines, customer);
-  if (reason) throw discountRefused(400, record.code, reason);
+  if (reason) {
+    // Under the minimum the refusal says the amount to add (2026-12-29).
+    throw discountRefused(
+      400,
+      record.code,
+      reason,
+      reason === "below_minimum" ? minimumGapOf(record, bare.lines) : null,
+    );
+  }
   customer.discountCode = record.code;
   return billOf(customer.cart, locale, customer);
 }
@@ -984,6 +994,7 @@ function placeOrder(
       409,
       bill.discount.code,
       bill.discount.reason ?? "not_found",
+      gapOnBill(bill.discount),
     );
   }
   // Coins that stopped applying (the balance shrank, the rules changed)

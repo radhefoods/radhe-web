@@ -57,6 +57,7 @@ Read on 2026-12-26 at gesetze-im-internet.de (UWG, BGB) and in the text of the G
 | Creating an account | `marketingOptIn: true` in `POST /v1/store/auth/signup` | When the account is created, which needs the code sent to the address: the address is proven by then |
 | Checkout, signed in | `marketingOptIn: true` in `POST /v1/store/checkout` | At once, for the account |
 | Checkout, guest | `marketingOptIn: true` in `POST /v1/store/guest/checkout`, or in the start of the [checkout on Stripe's page](stripe-checkout.md) | At once, when the order is made, for the address of the order; the address gets the notice |
+| [Checkout on Stripe's page](stripe-checkout.md#3-what-stripes-page-asks-for) (since 2026-12-29) | The first entry of the optional list "Marketing emails" on Stripe's page: the consent sentence itself | At once, when the order is paid: for the account of a signed-in customer, else for the address of the order, which gets the notice. No answer and "No, thank you" change nothing |
 | My Account | `PATCH /v1/store/me/communication` `{ marketingOptIn }` | At once; `false` is the no. With `marketingWordingVersion` (since 2026-12-27) a yes that is on already is renewed with the words of today |
 
 - **Signed in to the account of the address** is the one case without an email: the address was confirmed by a code when the account was made, and the session shows who asks.

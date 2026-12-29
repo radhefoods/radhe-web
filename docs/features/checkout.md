@@ -68,7 +68,7 @@ A visitor who signs in comes back to the cart (`returnTo=/cart`); the cart of th
 
 | Kept | For whom | Note |
 | --- | --- | --- |
-| `discountCode` | A visitor | A customer's code is kept by the API with the stored cart |
+| `discountCode` | A visitor | A customer's code is kept by the API with the stored cart. A visitor's code under its minimum is kept too (since 2026-12-29): it is priced with every bill and applies by itself ([discount codes](discount-codes.md#a-code-under-its-minimum)) |
 | `email`, `emailToken` | A visitor with a code that is for some email addresses | The address the code is priced with, and the proof that it was confirmed. No address without a code, no proof without an address |
 | `note` | Both | Cut at 500 characters |
 | `news` | Both | Whether the box is ticked. Never `true` unless the customer ticked it |

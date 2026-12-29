@@ -664,3 +664,111 @@ test.describe("who a discount code is for", () => {
     await expect(step(page)).toHaveCount(0);
   });
 });
+
+// A code whose minimum the cart does not reach (store-api.md 9.6, since
+// 2026-12-29). WELCOME5 takes 5 € off from 20 € of goods; a bag of atta is
+// 12.99. The API says the amount to add; the code waits in the field, the
+// sentence follows the cart, and the code applies by itself once the cart
+// is large enough.
+test.describe("a discount code under its minimum", () => {
+  const ADD_701 = "Add €7.01 more to your cart to use this discount code.";
+  const refusal = (page: Page) =>
+    cartSummary(page).locator("#checkout-discount-error");
+  /** The plus of the one line of the cart. */
+  const oneMore = (page: Page) =>
+    page.getByRole("main").getByRole("button", { name: "One more" }).first();
+  const oneLess = (page: Page) =>
+    page.getByRole("main").getByRole("button", { name: "One less" }).first();
+
+  test("a customer's code waits in the field, says the amount, and applies by itself when the cart reaches the minimum", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await seedCustomer(page);
+    await put(page, await variantId(page, "chakki-atta-5kg"), 1);
+    await page.goto("/en/cart");
+    const field = await discountCode(page);
+    await field.fill("welcome5");
+    await cartSummary(page).getByRole("button", { name: "Apply" }).click();
+
+    await expect(refusal(page)).toHaveText(ADD_701);
+    await expect(refusal(page)).toHaveAttribute("role", "alert");
+    await expect(field).toHaveValue("welcome5");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    // Nothing is kept with the cart.
+    await expect(cartSummary(page)).not.toContainText("Discount code WELCOME5");
+
+    // A second bag: 25.98 of goods. The code is sent again and applies.
+    await oneMore(page).click();
+    const summary = cartSummary(page);
+    await expect(summary).toContainText("Code WELCOME5 applied");
+    await expect(summary).toContainText("You save €5.00.");
+    await expect(refusal(page)).toHaveCount(0);
+    // 25.98 − 5.00 + 4.99.
+    await expect(summary).toContainText("€25.97");
+
+    // Under the minimum again: the API keeps the code and says the amount.
+    await oneLess(page).click();
+    await expect(summary).toContainText("Code WELCOME5 no longer applies");
+    await expect(summary).toContainText(ADD_701);
+    await oneMore(page).click();
+    await expect(summary).toContainText("Code WELCOME5 applied");
+  });
+
+  test("typing in the field ends the waiting", async ({ page }) => {
+    test.setTimeout(180_000);
+    await seedCustomer(page);
+    await put(page, await variantId(page, "chakki-atta-5kg"), 1);
+    await page.goto("/en/cart");
+    const field = await discountCode(page);
+    await field.fill("WELCOME5");
+    await cartSummary(page).getByRole("button", { name: "Apply" }).click();
+    await expect(refusal(page)).toHaveText(ADD_701);
+
+    await field.fill("");
+    await expect(refusal(page)).toHaveCount(0);
+    await oneMore(page).click();
+    await expect(cartSummary(page)).toContainText("€30.97");
+    // Long enough for a code that still waited to be sent again.
+    await page.waitForTimeout(1500);
+    await expect(cartSummary(page)).not.toContainText("WELCOME5");
+  });
+
+  test("a visitor's code is kept with the cart, also after a reload, and applies by itself; in German the amount is the API's", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const id = await variantId(page, "chakki-atta-5kg");
+    await page.addInitScript(
+      (cart) => {
+        if (!window.localStorage.getItem("rf.cart.v2")) {
+          window.localStorage.setItem("rf.cart.v2", JSON.stringify(cart));
+        }
+      },
+      [{ variantId: id, quantity: 1 }],
+    );
+    await page.goto("/en/cart");
+    const field = await discountCode(page);
+    await field.fill("welcome5");
+    await cartSummary(page).getByRole("button", { name: "Apply" }).click();
+    await expect(refusal(page)).toHaveText(ADD_701);
+    await expect(field).toHaveValue("WELCOME5");
+
+    // The code is kept for the tab: the field is open with it after a reload.
+    await page.reload();
+    await expect(page.getByLabel("Discount code")).toHaveValue("WELCOME5");
+    await expect(refusal(page)).toHaveText(ADD_701);
+
+    await page.goto("/de/warenkorb");
+    await expect(page.locator("#checkout-discount-error")).toHaveText(
+      "Legen Sie noch Artikel im Wert von 7,01\u00a0€ in den Warenkorb, um diesen Rabattcode zu nutzen.",
+    );
+
+    await page.goto("/en/cart");
+    await oneMore(page).click();
+    const summary = cartSummary(page);
+    await expect(summary).toContainText("Code WELCOME5 applied");
+    await expect(refusal(page)).toHaveCount(0);
+    await expect(summary).toContainText("€25.97");
+  });
+});

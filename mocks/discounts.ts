@@ -81,9 +81,55 @@ export const REFUSAL_MESSAGES: Record<
   },
 };
 
-/** `details` of `DISCOUNT_NOT_APPLICABLE` (section 7). */
-export function refusalDetails(code: string, reason: DiscountReason) {
-  return { code, reason, messages: REFUSAL_MESSAGES[reason] };
+/**
+ * What a cart lacks for the minimum of a code (section 5, since
+ * 2026-12-29), in cents: the goods value the code requires, and what the
+ * goods in the cart are short of it.
+ */
+export interface MinimumGap {
+  minOrderValue: number;
+  missingAmount: number;
+}
+
+/**
+ * The text for `below_minimum` with the amount to add, as the API formats
+ * it: "€10.50" in English, "10,50 €" with a non-breaking space in German.
+ */
+export function belowMinimumMessages(
+  missingAmount: number,
+): Record<Locale, string> {
+  const amount = (missingAmount / 100).toFixed(2);
+  return {
+    en: `Add €${amount} more to your cart to use this discount code.`,
+    de: `Legen Sie noch Artikel im Wert von ${amount.replace(".", ",")}\u00a0€ in den Warenkorb, um diesen Rabattcode zu nutzen.`,
+  };
+}
+
+/** The texts of a refusal: with the amount where the cart is under the minimum. */
+function messagesOf(
+  reason: DiscountReason,
+  gap: MinimumGap | null,
+): Record<Locale, string> {
+  return reason === "below_minimum" && gap
+    ? belowMinimumMessages(gap.missingAmount)
+    : REFUSAL_MESSAGES[reason];
+}
+
+/**
+ * `details` of `DISCOUNT_NOT_APPLICABLE` (section 7); for `below_minimum`
+ * with the two figures of the gap.
+ */
+export function refusalDetails(
+  code: string,
+  reason: DiscountReason,
+  gap: MinimumGap | null = null,
+) {
+  return {
+    code,
+    reason,
+    messages: messagesOf(reason, gap),
+    ...(reason === "below_minimum" && gap),
+  };
 }
 
 /** `400` on applying a code, `409` at checkout; the message is the English text. */
@@ -91,12 +137,13 @@ export function discountRefused(
   status: 400 | 409,
   code: string,
   reason: DiscountReason,
+  gap: MinimumGap | null = null,
 ): HttpError {
   return new HttpError(
     status,
     "DISCOUNT_NOT_APPLICABLE",
-    REFUSAL_MESSAGES[reason].en,
-    refusalDetails(code, reason),
+    messagesOf(reason, gap).en,
+    refusalDetails(code, reason, gap),
   );
 }
 
@@ -228,13 +275,7 @@ export function checkDiscount(
     );
     if (paidWithIt) return "already_used";
   }
-  const goods = orderableLines(lines).reduce(
-    (sum, line) => sum + goodsOf(line),
-    0,
-  );
-  if (record.minOrderValue !== null && goods < record.minOrderValue) {
-    return "below_minimum";
-  }
+  if (minimumGapOf(record, lines)) return "below_minimum";
   // Free delivery is for the order, whatever is in it.
   if (record.type === "free_delivery") return null;
   if (eligibleLines(record, lines).length > 0) return null;
@@ -244,6 +285,37 @@ export function checkDiscount(
   return orderable.length > 0 && scopeLines(record, orderable).length === 0
     ? "no_matching_products"
     : "nothing_eligible";
+}
+
+/**
+ * What the cart lacks for the minimum of the code, or `null` when the
+ * code has none or the cart reaches it: the goods of all lines that can be
+ * ordered, before the discount, delivery not counted (section 2). The
+ * figure the refusal `below_minimum` rests on.
+ */
+export function minimumGapOf(
+  record: DiscountRecord,
+  lines: BillLine[],
+): MinimumGap | null {
+  if (record.minOrderValue === null) return null;
+  const goods = orderableLines(lines).reduce(
+    (sum, line) => sum + goodsOf(line),
+    0,
+  );
+  return goods < record.minOrderValue
+    ? {
+        minOrderValue: record.minOrderValue,
+        missingAmount: record.minOrderValue - goods,
+      }
+    : null;
+}
+
+/** The gap a bill names for its code, for the refusal at checkout. */
+export function gapOnBill(discount: BillDiscount): MinimumGap | null {
+  const { minOrderValue, missingAmount } = discount;
+  return minOrderValue != null && missingAmount != null
+    ? { minOrderValue, missingAmount }
+    : null;
 }
 
 /**
@@ -486,12 +558,16 @@ export function shareOut(
   return shares;
 }
 
-/** The `discount` block of the bill (doc 9.6). */
+/**
+ * The `discount` block of the bill (doc 9.6). `gap`: what the cart lacks
+ * for the minimum, while that is the reason.
+ */
 export function discountView(
   record: DiscountRecord,
   amount: number,
   reason: DiscountReason | null,
   locale: Locale,
+  gap: MinimumGap | null = null,
 ): BillDiscount {
   const scoped = record.categorySlugs.length + record.brands.length > 0;
   return {
@@ -501,8 +577,13 @@ export function discountView(
     amount,
     applied: reason === null,
     reason,
-    // The text for the reason in the language of the request (2026-12-24).
-    message: reason ? REFUSAL_MESSAGES[reason][locale] : null,
+    // The text for the reason in the language of the request (2026-12-24);
+    // under the minimum it says the amount to add (2026-12-29).
+    message: reason ? messagesOf(reason, gap)[locale] : null,
+    minOrderValue:
+      reason === "below_minimum" ? (gap?.minOrderValue ?? null) : null,
+    missingAmount:
+      reason === "below_minimum" ? (gap?.missingAmount ?? null) : null,
     // What the code is for, the names in the language of the request.
     scope: scoped
       ? {

@@ -76,7 +76,7 @@ A paid order keeps its use, also when it is cancelled or refunded later.
 | Scope | `categoryIds`, `brands` | Which products the code is for: all (both empty, as every code made before 2026-12-14), some categories, some brands, or both. Section 2.1. Not for `free_delivery`. |
 | Customers | `customerEligibility`, `eligibleEmails` | Who may use the code: all customers (default, as every code made before 2026-12-24), customers with an account, or the people behind some email addresses. Section 2.2. |
 | Products on sale | `appliesToSaleItems` | `true` (default): every product gets the discount, on its sale price where there is one. `false`: lines whose unit price is a reduced one are left out. |
-| Minimum | `minOrderValue` | Cents the goods in the cart must be worth **before** the discount (all lines that can be ordered, delivery not counted). |
+| Minimum | `minOrderValue` | Cents the goods in the cart must be worth **before** the discount (all lines that can be ordered, delivery not counted). A cart below it is told the amount that is missing (section 5). |
 | Period | `startsAt`, `expiresAt` | Optional instants. Before `startsAt` the code is `scheduled`; from `expiresAt` on it is `expired`. |
 | Limit | `maxUses` | How often the code may be used in all; nothing means without limit. `usedCount + reservedCount` counts against it: paid orders, and orders at the payment page right now. A customer's own held use does not count against that customer. |
 | One per customer | `oncePerCustomer` | The customer may pay one order with it. Only a paid order counts: an order that waits for its payment, was abandoned, cancelled or expired does not. |
@@ -253,11 +253,19 @@ All with the customer session. The answer of every call below is **the full bill
   "lines": [{ "…": "", "unitPrice": 399, "discountAmount": 80, "lineTotal": 718, "vatAmount": 47 }],
   "totals": { "currency": "EUR", "subtotal": 1797, "discount": 180, "deliveryFee": 499, "total": 2116, "netTotal": 1886, "vatTotal": 230, "vat": ["…"] },
   "delivery": { "fee": 499, "freeFrom": 5000, "missingForFree": 3383 },
-  "discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "message": null, "scope": null }
+  "discount": { "code": "DIWALI10", "type": "percent", "value": 10, "amount": 180, "applied": true, "reason": null, "message": null, "minOrderValue": null, "missingAmount": null, "scope": null }
 }
 ```
 
 `discount.message` (since 2026-12-24) is `null` for a code that is applied, else the text for `reason` in the language of the request (`?locale=` or `Accept-Language`), ready to show.
+
+`discount.minOrderValue` and `discount.missingAmount` (since 2026-12-29) say what a cart lacks for the minimum of a code. Both are `null`, except while `reason` is `below_minimum`: then `minOrderValue` is the goods value the code requires and `missingAmount` what the goods in the cart are short of it, in cents, and `message` says the amount instead of a general sentence:
+
+```json
+"discount": { "code": "SAVE5", "type": "fixed", "value": 500, "amount": 0, "applied": false, "reason": "below_minimum", "message": "Add €10.50 more to your cart to use this discount code.", "minOrderValue": 2000, "missingAmount": 1050, "scope": null }
+```
+
+In German: "Legen Sie noch Artikel im Wert von 10,50 € in den Warenkorb, um diesen Rabattcode zu nutzen." The amount is worked out with every bill, by the rule of section 2 that decides the refusal (`minimumGapOf` beside `cartRefusalOf`): the goods of all lines that can be ordered, before the discount, delivery not counted. So it follows the cart: it shrinks as products are added, and once the minimum is reached the code applies, `message` is `null` again and both fields are `null`. Nothing about the rule changed; the bill only says the figure the rule already used.
 
 `discount.scope` is `null` for a code for all products, else `{ categories: [{ id, slug, name }], brands: [] }` in the language of the request: what the code is for, so the page can say "10 % off Rice". Only the lines of those products carry a `discountAmount`.
 
@@ -269,6 +277,7 @@ Body `{ "code": "diwali10" }` (any case, ≤ 40 characters). Checks the code aga
 
 - `200`: the bill with the discount.
 - `400 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }`; nothing is kept. `reason` is one of `not_found`, `inactive`, `not_started`, `expired`, `exhausted`, `already_used`, `below_minimum`, `nothing_eligible` (every product in the cart that the code is for is on sale, and the code excludes those), `no_matching_products` (the code is for some categories or brands, and the cart has none of their products), and since 2026-12-24 `email_not_eligible` (the code is for some email addresses, and the address of the account is not one of them; section 2.2). `already_used` means the customer **paid** an order with a once-per-customer code; an unpaid order of theirs never causes it. `exhausted` does not count the customer's own unpaid order either. `details.messages` (since 2026-12-24) carries the text for the reason in English and German; the `message` of the error is the English one, as before.
+- For `below_minimum` (since 2026-12-29) the texts say the amount to add ("Add €10.50 more to your cart to use this discount code."), and `details` carries two more fields in cents: `minOrderValue` and `missingAmount`. The cart still keeps nothing: a page that wants the code to apply once the cart is large enough sends the call again after the cart changed. The same answer twice is one entry in the record of the cart ([shopping carts](shopping-carts.md)), not two.
 - A customer who is signed in never gets `sign_in_required` or `email_required`, and `email_verification_required` only in the case section 2.2 names (an account without a proven address, which cannot be made).
 
 ### `DELETE /v1/store/checkout/discount`
@@ -277,7 +286,7 @@ Removes the code. `200` with the bill.
 
 ### `POST /v1/store/checkout`
 
-The request carries no code: the order is made with the code kept on the cart, and `expectedTotal` is the `totals.total` of the bill with the discount. Who may use the code is checked again here. Refusal of its own: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }` when the code stopped applying; the code is removed from the cart, and the page should load the bill again. The answer's `order` carries `discount { code, type, value, amount, state }` (`state: "reserved"`), `items[].discountAmount` and `totals.discount`. With a limited code, an earlier unpaid order of the customer with the same code is replaced by this one (section 1.1); the website has nothing to do for it.
+The request carries no code: the order is made with the code kept on the cart, and `expectedTotal` is the `totals.total` of the bill with the discount. Who may use the code is checked again here. Refusal of its own: `409 DISCOUNT_NOT_APPLICABLE` with `details: { code, reason, messages: { en, de } }` when the code stopped applying (for `below_minimum` with `minOrderValue`, `missingAmount` and the amount in the texts, as on apply); the code is removed from the cart, and the page should load the bill again. The answer's `order` carries `discount { code, type, value, amount, state }` (`state: "reserved"`), `items[].discountAmount` and `totals.discount`. With a limited code, an earlier unpaid order of the customer with the same code is replaced by this one (section 1.1); the website has nothing to do for it.
 
 The order (`GET /v1/store/orders/{orderNumber}`) carries the same `discount` block with `state` `reserved`, `used` or `released`, plus `finalTotals.discount`. `released` on an order that still waits for its payment means only that no payment page is open; the price of the order is unchanged and "pay again" takes the code back.
 
@@ -362,7 +371,7 @@ Orders (`GET /v1/admin/orders`, `…/{id}`) carry `discountCode` in the summary 
 | the code text exists | `409 DISCOUNT_CODE_TAKEN` |
 | the text of a used code, or deleting a used code | `409 DISCOUNT_IN_USE` (details `usedCount`, `reservedCount`) |
 | unknown id | `404 DISCOUNT_NOT_FOUND` |
-| a code that cannot be applied (store) | `400 DISCOUNT_NOT_APPLICABLE` on apply, `409 DISCOUNT_NOT_APPLICABLE` at checkout; `details { code, reason, messages { en, de } }` |
+| a code that cannot be applied (store) | `400 DISCOUNT_NOT_APPLICABLE` on apply, `409 DISCOUNT_NOT_APPLICABLE` at checkout; `details { code, reason, messages { en, de } }`, and for `below_minimum` also `minOrderValue` and `missingAmount` |
 
 ## 7.1 Analytics
 
@@ -393,6 +402,11 @@ Since 2026-12-24 (section 2.2): a guest cannot use a code for `registered` custo
 - **Admin panel:** the discount form gets "Customer eligibility" with three choices (All customers, Registered customers only, Specific email addresses) and, for the third, a list of email addresses to add, edit and remove; the list and the detail show who a code is for; two more error codes. Brief: [admin-panel-discount-customer-eligibility.md](../integration/prompts/admin-panel-discount-customer-eligibility.md).
 - **Retail website:** four more reasons on the checkout page, the texts of `discount.message` and `details.messages`, and for a guest the confirmation of the email address (ask for the code, type it in, send `email` and `discountEmailToken` with the preview and the guest checkout). Brief: [retail-website-discount-customer-eligibility.md](../integration/prompts/retail-website-discount-customer-eligibility.md).
 
+**The amount missing for the minimum (2026-12-29, open in the website).** Section 5 has the two fields and the texts.
+
+- **Admin panel:** nothing to do. The minimum of a code is set as before.
+- **Retail website:** the message of a code whose minimum the cart does not reach says the amount to add, follows the cart and goes away when the minimum is reached. Brief: [retail-website-discount-minimum-message.md](../integration/prompts/retail-website-discount-minimum-message.md).
+
 ## 11. Code map
 
 <!-- docs:files src/modules/discounts -->
@@ -403,7 +417,7 @@ Since 2026-12-24 (section 2.2): a guest cannot use a code for `registered` custo
 | `src/modules/discounts/discount-code.schema.ts` | Schema | A discount code of the retail shop. |
 | `src/modules/discounts/discount-email-code.schema.ts` | Schema | A code that waits to be typed in by somebody without an account, to show that an email address is theirs. |
 | `src/modules/discounts/discount-email-proof.service.ts` | Service | How somebody without an account shows that an email address is theirs, for a discount code that is for some addresses only. |
-| `src/modules/discounts/discount-rules.spec.ts` | Unit tests | 17 tests |
+| `src/modules/discounts/discount-rules.spec.ts` | Unit tests | 18 tests |
 | `src/modules/discounts/discount-rules.ts` | Rules and helpers | The arithmetic and the rules of a discount code, with no database in sight. |
 | `src/modules/discounts/discount-use.schema.ts` | Schema | One order made with a discount code. |
 | `src/modules/discounts/discounts.module.ts` | Module | Discount codes of the retail shop. |

@@ -183,6 +183,13 @@ export interface ErrorDetails {
     reason: DiscountReason;
     /** The text for the reason in both languages (since 2026-12-24). */
     messages?: RefusalMessages;
+    /**
+     * For `below_minimum` only (since 2026-12-29): the goods value the
+     * code requires and what the cart is short of it; `messages` then say
+     * the amount.
+     */
+    minOrderValue?: Cents;
+    missingAmount?: Cents;
   };
   /** `400`: a guest's confirmation code is wrong or dead, or none was sent (9.6). */
   DISCOUNT_EMAIL_CODE_INVALID: { messages?: RefusalMessages } | undefined;
