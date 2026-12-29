@@ -160,7 +160,7 @@ test("a visitor signs up in the footer and is subscribed at once, whatever the a
   await expect(field).toHaveAttribute("autocomplete", "email");
   await expect(
     footer.getByText(
-      "Explore South Asian flavours with exclusive offers and inspiring recipes.",
+      "Explore Indian flavours with exclusive offers and inspiring recipes.",
     ),
   ).toBeVisible();
   // One pill holds the envelope, the field and the button: the button
@@ -254,7 +254,7 @@ test("the band says what is agreed to, and needs no account", async ({
   // What the emails are is said beside the field, and the field is
   // described by it and by the small print for a screen reader.
   await expect(footer.locator("#newsletter-about")).toHaveText(
-    "Explore South Asian flavours with exclusive offers and inspiring recipes.",
+    "Explore Indian flavours with exclusive offers and inspiring recipes.",
   );
   await expect(field).toHaveAttribute(
     "aria-describedby",

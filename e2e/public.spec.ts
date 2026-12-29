@@ -118,7 +118,7 @@ test.describe("help and legal pages", () => {
     }
     await expect(
       footer.getByText(
-        "Shop authentic Indian and South Asian groceries online at Radhe, with delivery across Germany.",
+        "Shop authentic Indian groceries online at Radhe, with delivery across Germany.",
       ),
     ).toBeVisible();
 
@@ -1033,7 +1033,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Authentic Indian and South Asian groceries, delivered across Germany",
+        name: "Authentic Indian groceries, delivered across Germany",
       }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -1114,7 +1114,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert",
+        name: "Authentische indische Lebensmittel, deutschlandweit geliefert",
       }),
     ).toBeVisible();
     await expect(

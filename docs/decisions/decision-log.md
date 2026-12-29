@@ -2,6 +2,20 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## "Indian" in place of "South Asian" (2026-12-29)
+
+The owner's brief: "Replace **'South Asian'** with **'Indian'** throughout the entire Radhe webshop, including all applicable headings, descriptions, marketing texts, newsletter content, footer content and SEO metadata. Apply the corresponding changes in both English and German (Südasiatisch → Indisch), ensuring grammatically correct wording. Preserve factual product origins and legal documents." "Only update the specified terminology."
+
+| Decision | Reason |
+| --- | --- |
+| Where a sentence said "Indian and South Asian", it says "Indian" once ("authentic Indian groceries" · „authentische indische Lebensmittel“; "kitchens across India" · „aus den Küchen Indiens“) | "Grammatically correct wording": the plain exchange would have said "Indian and Indian" |
+| Where "South Asian" stood alone, "Indian" takes its place ("the brands that Indian kitchens rely on" · „auf die sich indische Küchen verlassen“) | The owner's word |
+| The newsletter's line of 2026-12-25 reads "Explore Indian flavours with exclusive offers and inspiring recipes." · „Entdecken Sie die Geschmacksvielfalt Indiens mit exklusiven Angeboten und inspirierenden Rezepten.“ | "Newsletter content" is named in the brief; it is the owner's own line, changed at the owner's word and in this one word only |
+| Changed are the texts of the shop: the footer's line under the logo, the page "About us" (its description for search engines, headline, intro, story, mission, first value, first answer) and the newsletter's line; nothing else of these sentences | "Only update the specified terminology" |
+| Unchanged: the names of categories ("East Asian" is the API's and another thing), the earlier entries of this log, which say what was decided then | Not the term, and history |
+| Unchanged, and not the shop's: the accessibility statement ("Indian and South Asian groceries" · „indische und südasiatische Lebensmittel“) | A legal document, kept by the brief; its text is the API's |
+| Unchanged, and not the shop's: product descriptions that name a "South Asian sweet" or the "südasiatische Küche" | They are the API's product content; a prompt for `radhe-api` went to the owner. The settings, the FAQ, the categories, the homepage, the banners, the terms and the privacy policy of the live API do not carry the term (read by GET on 2026-12-29) |
+
 ## The product page shows neither Klarna nor Link (2026-12-29)
 
 The owner's brief: "Remove Klarna and Stripe Link from the **Secure payment at checkout** section on all product details pages in `radhe-web`. Remove both payment logos and their names from the description. Keep Visa, Mastercard, American Express, Apple Pay, Google Pay and PayPal. Adjust the spacing and alignment so all remaining logos fit neatly." "Apply this change only to product details pages. Do not remove these payment methods from Stripe Checkout, the footer or any other section. Preserve all existing payment functionality."

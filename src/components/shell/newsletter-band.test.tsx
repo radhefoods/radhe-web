@@ -96,7 +96,7 @@ describe("what a visitor is told before the address is sent", () => {
     const html = band();
     expect(words(html)).toContain("Subscribe to Radhe emails");
     expect(words(element(html, "p", "newsletter-about"))).toBe(
-      "Explore South Asian flavours with exclusive offers and inspiring recipes.",
+      "Explore Indian flavours with exclusive offers and inspiring recipes.",
     );
   });
 

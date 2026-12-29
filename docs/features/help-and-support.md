@@ -59,7 +59,7 @@ These six are texts of the shop in `messages/en.json` and `messages/de.json`; th
 
 | Part | Content | From |
 | --- | --- | --- |
-| Head, on strong glass | The label "About Radhe", the one `h1` "Authentic Indian and South Asian groceries, delivered across Germany" · "Authentische indische und südasiatische Lebensmittel, deutschlandweit geliefert", an intro, and the buttons "Browse the range" (all products) and "All categories" | Texts of the shop (`about`) |
+| Head, on strong glass | The label "About Radhe", the one `h1` "Authentic Indian groceries, delivered across Germany" · "Authentische indische Lebensmittel, deutschlandweit geliefert", an intro, and the buttons "Browse the range" (all products) and "All categories" | Texts of the shop (`about`) |
 | "Who we are" and "Our mission" | Two cards side by side from `lg`: the story in two paragraphs with the link "How ordering works", and the mission on leaf glass | Texts of the shop |
 | "What we stand for" | Four cards: "An authentic range", "In stock in Germany", "Clear prices", "Secure payment" | Texts of the shop |
 | "Our commitment to you" | Three cards, each with a link: delivery across Germany ("Delivery and payment"), "If something is not right" ("Legal Guarantee"), "People who answer" ("FAQ") | The delivery time (`delivery.estimate`), the amount that frees delivery (`deliveryFee.freeFrom`) and the days for a return (`returns.windowDays`) are the settings'; a sentence whose figure is missing is left out, and with a return window of 0 days the card says "Tell us about it. We look at every case and put it right." |
