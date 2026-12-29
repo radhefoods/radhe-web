@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-29 | The product page's "Secure payment at checkout" shows neither Klarna nor Link (there alone), and its six marks stand as pills of one width in a grid |
 | 2026-12-28 | Evening: no version numbers beside the names of legal texts, no link to Stripe's receipt on the order page, the owner's peacock feather as the icon of the shop, a description (`alt`) on every picture |
 | 2026-12-28 | After the API's four changes: no heading above the box for marketing emails at the sign-up (the cart and the profile keep it) |
 | 2026-12-28 | The API's four changes: hints under the order number and the email field of the withdrawal form (`POST /v1/store/withdrawals/check`; a hint never stops the form), the newsletter subscribed at once ("You are subscribed.", no confirmation email; the page of the old links stays), the notice of account creation above the button of the sign-up and the box for marketing emails under the API's heading (the profile's box "agree to the words of today" gone), public reviews without date and without the answer of Radhe Foods; Trustpilot dropped by the API, never built in the shop |

@@ -87,7 +87,9 @@ Since 2026-12-25 the shop writes no way of paying out by hand. The API answers w
 | Where | With |
 | --- | --- |
 | The foot of the footer, on every page of the shop (`src/components/shell/footer.tsx`), as chips | The spoken name "Accepted payment methods" |
-| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`), as pills | "Secure payment at checkout" and the sentence of the table below |
+| "Delivery and payment" on the product page (`src/components/catalogue/purchase-info.tsx`), as pills | "Secure payment at checkout" and the sentence of the table below. Without Klarna and Link (below) |
+
+**The product page leaves two out.** Since 2026-12-29, at the owner's word, "Secure payment at checkout" on the product page shows and names neither Klarna nor Link: `productPageWays` takes the two ids `klarna` and `link` out of the answer before the card makes its marks and its sentence. It is the only place that does; the footer, the cart, the order page, "How it works", "About us", "Delivery and payment" and the payment page of Stripe are untouched, and nothing about paying changes. The rule only takes away: a way of paying the API does not name is still not shown.
 
 #### The sentences
 
@@ -95,7 +97,7 @@ A sentence that lists ways of paying takes the list as `{methods}`: the names of
 
 | Where | With the whole answer | Without an answer |
 | --- | --- | --- |
-| The product page, "Secure payment at checkout" (`product.info.paymentText`) | "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, Klarna, Google Pay, PayPal oder Link auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
+| The product page, "Secure payment at checkout" (`product.info.paymentText`), without Klarna and Link | "Pay by credit or debit card, Apple Pay, Google Pay or PayPal on the secure page of Stripe." / "Zahlen Sie mit Kredit- oder Debitkarte, Apple Pay, Google Pay oder PayPal auf der sicheren Seite von Stripe." | "On the secure page of Stripe" |
 | The cart, at the foot of its summary (`cart.payNote`) | "You pay in the next step, by credit or debit card, … or Google Pay." | "You pay in the next step." |
 | The order page, under "Pay now" (`payment.payMethods`) | "By credit or debit card, … or Google Pay, on the secure page of Stripe." | "On the secure page of Stripe." |
 | "How it works", step 2 (`home.step2Text`) and the answer to "How do I pay?" (`help.howItWorks.a2`, also in the structured data of the page) | "Pay securely at checkout by credit or debit card, … or Google Pay. …"; "At checkout, by … on the secure page of Stripe. …" | The same sentences without the list |
@@ -104,7 +106,7 @@ A sentence that lists ways of paying takes the list as `{methods}`: the names of
 
 Texts that cannot be made this way name no way of paying: the ticket card of the home page ("Payment: Securely at checkout"), the description of "Delivery and payment" for search engines ("payment at checkout"), the sentence after a failed payment ("with another payment method") and the one while a payment is being confirmed ("This can take a moment."). `src/features/payments/payment-texts.test.ts` fails when a text of `messages/` names a way of paying, a card network or cards by itself, in either language.
 
-**Klarna** is named and shown like the others. The shop says nothing of its own about paying later, on invoice or in instalments; two sentences that ended in "and nothing is paid later" (the answer to "How do I pay?" on "How it works", and "Payment at checkout" on "Delivery and payment") lost that half on 2026-12-25, because with Klarna it would be a statement about paying later, and not a true one.
+**Klarna** is named and shown like the others (except on the product page, above). The shop says nothing of its own about paying later, on invoice or in instalments; two sentences that ended in "and nothing is paid later" (the answer to "How do I pay?" on "How it works", and "Payment at checkout" on "Delivery and payment") lost that half on 2026-12-25, because with Klarna it would be a statement about paying later, and not a true one.
 
 #### What an order was paid with
 
@@ -201,7 +203,7 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 | `src/features/orders/orders.ts` | The query keys of an order, its payment and its documents |
 | `src/components/cart/cart-checkout.tsx` | The button of the cart and the hand-over to the payment page |
 | `src/components/checkout/checkout-complete.tsx` | The page after the payment |
-| `src/features/payments/payment-methods.ts` | The rules of the ways of paying: `paymentWaysOf` (the answer, cleaned), `paymentMarks`, `paymentList`, `paymentNames`, `paidWith` |
+| `src/features/payments/payment-methods.ts` | The rules of the ways of paying: `paymentWaysOf` (the answer, cleaned), `productPageWays` (the answer without Klarna and Link, for the product page), `paymentMarks`, `paymentList`, `paymentNames`, `paidWith` |
 | `src/features/payments/data.ts` | `getPaymentWays`: the one place that reads `GET /v1/store/payment-methods` |
 | `src/features/payments/payment-ways.tsx` | `PaymentWaysProvider`, `usePaymentWays`, `usePaymentList`: the list for the parts of a page that run in the browser |
 | `src/components/catalogue/payment-marks.tsx` | `PaymentMarks`: the row of marks |

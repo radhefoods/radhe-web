@@ -111,7 +111,7 @@ test.describe("the ways of paying follow the API", () => {
     });
   }
 
-  test("with every way switched on, the marks and the sentence name all six, in the order of the answer", async ({
+  test("with every way switched on, the footer names all six in the order of the answer, the product page all but Klarna and Link", async ({
     page,
   }) => {
     await page.goto("/en/products/basmati-rice-1kg");
@@ -125,9 +125,13 @@ test.describe("the ways of paying follow the API", () => {
       "PayPal",
       "Link",
     ];
+    // "Secure payment at checkout" of the product page shows neither
+    // Klarna nor Link (owner, 2026-12-29); the footer under it does.
     expect(await marksOf(page, "Accepted payment methods", "#main")).toEqual(
-      all,
+      all.filter((name) => name !== "Klarna" && name !== "Link"),
     );
+    const info = page.getByRole("region", { name: "Delivery and payment" });
+    expect(await info.innerText()).not.toMatch(/Klarna|Link/);
     expect(await marksOf(page, "Accepted payment methods", "footer")).toEqual(
       all,
     );
@@ -145,7 +149,7 @@ test.describe("the ways of paying follow the API", () => {
       expect(answer.headers()["content-type"], file).toContain("image/svg+xml");
     }
     await expect(page.locator("#main")).toContainText(
-      "Pay by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link on the secure page of Stripe.",
+      "Pay by credit or debit card, Apple Pay, Google Pay or PayPal on the secure page of Stripe.",
     );
 
     await page.goto("/de/lieferung-und-zahlung");

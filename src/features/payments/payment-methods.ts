@@ -136,6 +136,23 @@ export function paymentWaysOf(answer: unknown): PaymentWay[] {
 }
 
 /**
+ * The ways of paying the product page does not show in "Secure payment
+ * at checkout" (owner, 2026-12-29): Klarna and Link. They are left out
+ * there alone, of the sentence and of the marks; the payment page of
+ * Stripe, the footer and every other place name what the API names.
+ */
+const NOT_ON_THE_PRODUCT_PAGE: readonly string[] = ["klarna", "link"];
+
+/**
+ * The ways of paying of the answer the product page shows, in the order
+ * of the answer. Nothing is added: what the API does not name is not
+ * shown here either.
+ */
+export function productPageWays(ways: readonly PaymentWay[]): PaymentWay[] {
+  return ways.filter((way) => !NOT_ON_THE_PRODUCT_PAGE.includes(way.id));
+}
+
+/**
  * The marks to show, in the order of the answer: for cards the marks of
  * their networks, for every other way its own. A way or a network without
  * a mark in the repository is left out.

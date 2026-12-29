@@ -104,6 +104,21 @@ describe("PaymentMarks", () => {
     expect(markup).toContain("rounded-full");
   });
 
+  it("sets the pills in a grid of equal cells, the chips in a row that wraps", () => {
+    const pills = html(ALL, "pill");
+    expect(pills).toMatch(/<ul[^>]* class="grid [^"]*grid-cols-2/);
+    expect(pills).toContain("@[13.875rem]:grid-cols-3");
+    expect(pills).toContain("@[28.125rem]:grid-cols-6");
+    // A pill is as wide as its cell: no width and no padding of its own.
+    expect(pills).not.toMatch(/<li[^>]* class="[^"]*\bpx-/);
+    expect(pills).not.toContain("min-w-[3.375rem]");
+
+    const chips = html(ALL);
+    expect(chips).toMatch(/<ul[^>]* class="flex flex-wrap /);
+    expect(chips).toContain("min-w-12");
+    expect(chips).not.toContain("grid-cols");
+  });
+
   it("keeps the official artwork of each brand unchanged", () => {
     // The files as each brand hands them out (where from and when:
     // docs/design-system/icons-and-images.md). A file that is edited, or

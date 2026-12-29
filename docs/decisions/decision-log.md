@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The product page shows neither Klarna nor Link (2026-12-29)
+
+The owner's brief: "Remove Klarna and Stripe Link from the **Secure payment at checkout** section on all product details pages in `radhe-web`. Remove both payment logos and their names from the description. Keep Visa, Mastercard, American Express, Apple Pay, Google Pay and PayPal. Adjust the spacing and alignment so all remaining logos fit neatly." "Apply this change only to product details pages. Do not remove these payment methods from Stripe Checkout, the footer or any other section. Preserve all existing payment functionality."
+
+| Decision | Reason |
+| --- | --- |
+| `productPageWays` takes `klarna` and `link` out of the API's answer for the card "Delivery and payment" of the product page, for its marks and for its sentence; no other place calls it | The owner's word, and its limit: "only to product details pages". The footer, the cart, the order page, the help pages and the payment page of Stripe read the whole answer as before |
+| The rule only takes away | The ways of paying are still the API's (2026-12-25): a way that is switched off at Stripe does not show here either, and the shop still has no list of what is offered |
+| The pills are all 70 px wide and stand in a grid: six to a line where the row has 450 px, three from 222 px, two under that | "Fit neatly". Six pills of their own widths (54 to 73 px) broke into four and two on a phone and on a tablet. 70 px is the narrowest pill in which PayPal's mark, the widest, keeps more room at its sides than in a chip. Three to a line and two to a line fill their lines evenly. My choice of the widths, said to the owner |
+| The chips of the footer are unchanged | Not asked |
+
 ## No version numbers, no Stripe receipt, the owner's feather as the icon, a description on every picture (2026-12-28, evening)
 
 The owner's brief, with two screenshots of an order page (the links "Terms and Conditions (version 1)" and "Privacy (version 1)" framed, and the link "Receipt" beside the invoice framed): "Remove visible legal document version numbers, such as '(version 1)', throughout the entire webshop. Display only the document names, such as: Terms and Conditions, Privacy Policy." "Remove the Stripe Receipt link and its external link icon from the customer order details page. Keep the existing Radhe invoice links unchanged." "Implement the newly added favicon file `feather-64.webp`. Replace the existing favicon throughout the webshop. Make the peacock feather appear slightly larger within the favicon area, if possible, without cropping or reducing image quality. Ensure proper visibility in light and dark browser themes." "Ensure all images throughout the webshop have appropriate alt attributes. Add descriptive, SEO-friendly and accessibility-friendly alt text to all meaningful images. Include product images, category images, banners, logos and blog images. Generate product image alt text dynamically using the relevant product information. Support English and German. Use empty alt attributes (`alt=\"\"`) for purely decorative images. Avoid keyword stuffing and unnecessary repetition." And: "Only implement the requested changes. Do not delete backend records, modify legal documents, change payment functionality or make any unrelated changes."

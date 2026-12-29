@@ -10,6 +10,11 @@ import { cn } from "@/lib/cn";
  * row of small white chips, or of white pills (`pill`: in the delivery
  * and payment card of the product page).
  *
+ * The pills are all of one width (70 px) and stand in a grid, by the
+ * room of the nearest container (`@container`): all in one line (up to
+ * six) from 450 px, three to a line from 222 px, two under that (owner,
+ * 2026-12-29: the marks fit neatly). The chips wrap as they come.
+ *
  * The marks are the official artwork of each brand, files of the
  * repository that are shown as they are: nothing is drawn or coloured
  * here, and each stands in its chip with the clear space its brand asks
@@ -43,18 +48,27 @@ export function PaymentMarks({
     <ul
       aria-label={label}
       data-payment-marks=""
-      className={cn("flex flex-wrap items-center gap-1.5", className)}
+      className={cn(
+        look === "pill"
+          ? // Six pills of 70 px and five gaps are 450 px (28.125rem),
+            // three and two gaps 222 px (13.875rem), two and a gap 146 px.
+            "grid max-w-[9.125rem] grid-cols-2 gap-1.5 @[13.875rem]:max-w-[13.875rem] @[13.875rem]:grid-cols-3 @[28.125rem]:max-w-[28.125rem] @[28.125rem]:grid-cols-6"
+          : "flex flex-wrap items-center gap-1.5",
+        className,
+      )}
     >
       {marks.map((mark) => (
         <li
           key={mark.key}
           className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden bg-white ring-1",
+            "flex items-center justify-center overflow-hidden bg-white ring-1",
             look === "pill"
-              ? "ring-ink/9 h-[2.125rem] min-w-[3.375rem] rounded-full shadow-[0_1px_2px_rgb(23_33_27/0.06)]"
-              : "ring-ink/8 h-8 min-w-12 rounded-lg shadow-[0_1px_2px_rgb(23_33_27/0.05)]",
+              ? // As wide as its cell of the grid (70 px): the room at a
+                // mark's sides is the cell's, so a pill takes no padding.
+                "ring-ink/9 h-[2.125rem] min-w-0 rounded-full shadow-[0_1px_2px_rgb(23_33_27/0.06)]"
+              : "ring-ink/8 h-8 min-w-12 shrink-0 rounded-lg shadow-[0_1px_2px_rgb(23_33_27/0.05)]",
             // A mark whose file holds its clear space fills the chip.
-            !mark.bleed && (look === "pill" ? "px-2.5" : "px-1.5"),
+            !mark.bleed && look === "chip" && "px-1.5",
           )}
         >
           {/* A small SVG of the shop's own files: nothing to optimise. */}

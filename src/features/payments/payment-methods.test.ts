@@ -6,6 +6,7 @@ import {
   paymentMarks,
   paymentNames,
   paymentWaysOf,
+  productPageWays,
 } from "./payment-methods";
 
 /** The answer of doc 10.6 with every way of paying switched on. */
@@ -169,6 +170,64 @@ describe("paymentList", () => {
 
   it("is null without a way of paying", () => {
     expect(paymentList([], "en", "or")).toBeNull();
+  });
+});
+
+describe("productPageWays", () => {
+  // The answer of the live API of 2026-12-29, in its order.
+  const LINK: PaymentWay = {
+    id: "link",
+    name: { en: "Link", de: "Link" },
+    kind: "wallet",
+  };
+  const LIVE = [
+    way("card"),
+    way("apple_pay"),
+    way("klarna"),
+    way("google_pay"),
+    way("paypal"),
+    LINK,
+  ];
+
+  it("leaves Klarna and Link out, and keeps the order of the answer", () => {
+    expect(productPageWays(LIVE).map(({ id }) => id)).toEqual([
+      "card",
+      "apple_pay",
+      "google_pay",
+      "paypal",
+    ]);
+  });
+
+  it("gives the product page its marks and its sentence without the two", () => {
+    const ways = productPageWays(LIVE);
+    expect(paymentMarks(ways, "en").map(({ alt }) => alt)).toEqual([
+      "Visa",
+      "Mastercard",
+      "American Express",
+      "Apple Pay",
+      "Google Pay",
+      "PayPal",
+    ]);
+    expect(paymentList(ways, "en", "or")).toBe(
+      "credit or debit card, Apple Pay, Google Pay or PayPal",
+    );
+    expect(paymentList(ways, "de", "oder")).toBe(
+      "Kredit- oder Debitkarte, Apple Pay, Google Pay oder PayPal",
+    );
+  });
+
+  it("adds nothing: a way the API does not name is not shown", () => {
+    expect(productPageWays(CARD_AND_PAYPAL)).toEqual(CARD_AND_PAYPAL);
+    expect(productPageWays([way("klarna"), LINK])).toEqual([]);
+    expect(productPageWays([])).toEqual([]);
+  });
+
+  it("changes nothing of the answer the other places read", () => {
+    const answer = [...LIVE];
+    productPageWays(answer);
+    expect(answer).toEqual(LIVE);
+    expect(paymentNames(LIVE, "en")).toContain("Klarna");
+    expect(paymentNames(LIVE, "en")).toContain("Link");
   });
 });
 

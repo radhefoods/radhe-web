@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import { deliveryPromiseOf } from "@/features/catalogue/delivery-promise";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { paymentList } from "@/features/payments/payment-methods";
+import {
+  paymentList,
+  productPageWays,
+} from "@/features/payments/payment-methods";
 import type { PaymentWay, ShopSettings } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
@@ -30,7 +33,9 @@ function Row({
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      {/* A container: the marks of the payment row stand three to a
+          line or all in one, by the room this column has. */}
+      <div className="@container flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-ink text-[0.96875rem] leading-[1.35] font-semibold tracking-[-0.01em]">
           {title}
         </p>
@@ -49,7 +54,8 @@ function Row({
  * one above the other (owner's brief of that day): free delivery across
  * Germany with the order value it is free from, and the secure payment at
  * checkout with the ways of paying the API names now (doc 10.6), as a
- * sentence and as marks (none of either when the list is empty); the way to the full
+ * sentence and as marks (none of either when the list is empty; without
+ * Klarna and Link since 2026-12-29, owner: `productPageWays`); the way to the full
  * page as a row along its foot. Since 2026-11-30 it is the "Shop Card" of
  * the product page design the owner chose: a white glass card with round
  * leaf medallions, the marks as pills, and the link on a tinted foot with
@@ -82,7 +88,10 @@ export async function PurchaseInfo({
     getTranslations("home"),
     getTranslations("common"),
   ]);
-  const methods = paymentList(paymentWays, locale, tCommon("listOr"));
+  // Klarna and Link are not shown here (owner, 2026-12-29); every other
+  // place of the shop, and the payment page itself, keep them.
+  const ways = productPageWays(paymentWays);
+  const methods = paymentList(ways, locale, tCommon("listOr"));
   const tiers = settings?.deliveryFee.tiers ?? [];
   // The fee of the lowest tier: what an order pays until a cheaper tier.
   const fee =
@@ -129,7 +138,7 @@ export async function PurchaseInfo({
           text={methods ? t("paymentText", { methods }) : t("paymentTextPlain")}
         >
           <PaymentMarks
-            ways={paymentWays}
+            ways={ways}
             locale={locale}
             label={t("paymentMethods")}
             look="pill"
