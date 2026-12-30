@@ -1760,6 +1760,7 @@
     "ORDER_TOTAL_CHANGED": "The total has changed. Please check the new total and confirm again.",
     "ORDER_TOTAL_TOO_LOW": "The total is too low to be paid online.",
     "CHECKOUT_NOT_FOUND": "We cannot find this checkout.",
+    "CHECKOUT_NOT_OPEN": "This checkout is no longer open.",
     "DISCOUNT_NOT_APPLICABLE": "This discount code cannot be applied.",
     "DISCOUNT_EMAIL_CODE_INVALID": "The confirmation code is not right or no longer valid. Please request a new one.",
     "DELIVERY_COUNTRY_NOT_SERVED": "We do not deliver to this country yet.",

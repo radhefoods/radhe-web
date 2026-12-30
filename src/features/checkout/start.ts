@@ -45,6 +45,24 @@ export function checkoutInput(
 }
 
 /**
+ * What the start call of the checkout page of the shop sends (store-api.md
+ * 38): `ui: "elements"`, the total the customer saw and the language of
+ * the website. The note and the box for marketing emails are not here:
+ * the page sends them with its form, so changing them does not make a new
+ * checkout.
+ */
+export function shopCheckoutInput(
+  bill: Bill,
+  locale: Locale,
+): HostedCheckoutInput {
+  return {
+    ui: "elements",
+    expectedTotal: bill.totals.total,
+    language: locale,
+  };
+}
+
+/**
  * What a visitor's start call sends on top: the cart of the browser, its
  * code, and, only for a code that needed the confirmation, the address
  * and its proof. `cartKey` is the caller's to give: only while analytics

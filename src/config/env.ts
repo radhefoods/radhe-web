@@ -44,6 +44,15 @@ export const env = {
    */
   apiInternalUrl: withoutTrailingSlash(process.env.API_INTERNAL_URL || apiUrl),
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "",
+  /**
+   * The publishable key of the Stripe account (`pk_test_…`, `pk_live_…`),
+   * which is no secret. The checkout page opens Stripe.js with the key
+   * the API answers (`publishableKey`, store-api.md 38); this one is used
+   * only when the API answers none. Empty: the shop has none of its own.
+   */
+  stripePublishableKey: (
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ""
+  ).trim(),
   features: {
     /**
      * WhatsApp opt-in in the account preferences. The API stores the

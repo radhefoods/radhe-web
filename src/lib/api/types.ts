@@ -1488,16 +1488,45 @@ export interface HostedCheckoutOrder {
   url?: string | null;
 }
 
-/** A checkout on Stripe's page: the answer of the start call and of the status call (37). */
+/**
+ * Where a checkout happens (38): `hosted` on Stripe's page (37), `elements`
+ * on the checkout page of the shop, in fields Stripe.js draws inside it.
+ */
+export type CheckoutUi = "hosted" | "elements";
+
+/**
+ * A checkout: the answer of the start call, of the status call and of the
+ * form call (37, 38). The same record whether the customer pays on
+ * Stripe's page or on the page of the shop; `ui` says which.
+ */
 export interface HostedCheckout {
   checkoutId: Id;
   /** A signature of the id: what the status call is asked with. */
   token: string;
+  /** Absent from an API older than 2026-12-30, whose checkouts are all on Stripe's page. */
+  ui?: CheckoutUi;
   status: HostedCheckoutStatus;
-  /** The page at Stripe while it is open; `null` once it was paid. */
+  /**
+   * The page at Stripe while a checkout of Stripe's page is open; `null`
+   * once it was paid, and always `null` for a checkout on the page of the
+   * shop.
+   */
   url: string | null;
+  /**
+   * What Stripe.js opens the session with (38), while a checkout on the
+   * page of the shop is open; `null` afterwards and for Stripe's page. It
+   * stays in the memory of the page: never in an address, a log or
+   * analytics.
+   */
+  clientSecret?: string | null;
+  /**
+   * The publishable key of the Stripe account of the server (38), which is
+   * no secret; `null` when the server does not have it: the shop then uses
+   * the key of its own configuration.
+   */
+  publishableKey?: string | null;
   expiresAt: IsoDateTime;
-  /** Whether Stripe's page has a field for a discount code. */
+  /** Whether Stripe's page has a field for a discount code; always `false` on the page of the shop. */
   codeField: boolean;
   order: HostedCheckoutOrder | null;
   failure: { reason: HostedCheckoutFailureReason } | null;
@@ -1515,6 +1544,11 @@ export interface HostedCheckoutStarted {
  * asks for them.
  */
 export interface HostedCheckoutInput {
+  /**
+   * `elements`: the checkout happens on the page of the shop (38), and the
+   * answer leads on with `clientSecret`. Left out: on Stripe's page (37).
+   */
+  ui?: CheckoutUi;
   /** `totals.total` of the bill the customer saw. */
   expectedTotal: Cents;
   /** The language of the website: Stripe's page, the order and its emails follow it. */
@@ -1535,6 +1569,62 @@ export interface GuestHostedCheckoutInput extends HostedCheckoutInput {
   /** Only with a code for some email addresses (9.6): the address and its proof. */
   email?: string;
   discountEmailToken?: string;
+}
+
+/**
+ * Body of `PUT /v1/store/checkout/sessions/{checkoutId}/form` (38): the
+ * form of the checkout page of the shop, whole, as it stands. The order is
+ * made of what was sent last.
+ */
+export interface CheckoutFormInput {
+  /**
+   * Where the order emails go: a visitor's address. Not looked at for a
+   * signed-in customer and for a visitor who confirmed an address for a
+   * discount code, so it is left out for them.
+   */
+  email?: string;
+  /** The delivery address, with the rules of a saved address (3). */
+  address: GuestAddressInput;
+  /**
+   * Who the invoice is made out to, when that is not the delivery address
+   * (32). `null` while "Billing address is the same as shipping address"
+   * is ticked.
+   */
+  billingAddress: BillingAddressInput | null;
+  /** The box for marketing emails as it stands (29); left out while the page has no box. */
+  marketingOptIn?: boolean;
+  /** The note for Radhe Foods as it stands; `null` takes it off. */
+  note: string | null;
+}
+
+/** A name and an address as Stripe.js takes them (38): one name, one street line. */
+export interface StripeContact {
+  name: string | null;
+  address: {
+    line1: string | null;
+    line2: string | null;
+    city: string | null;
+    postal_code: string | null;
+    country: string;
+  };
+}
+
+/**
+ * The form in the shape Stripe.js takes it (38). The shop hands these
+ * values to Stripe.js exactly as they are: the API knows the form again by
+ * them when the payment arrives.
+ */
+export interface CheckoutFormForStripe {
+  /** The address the order will have: for a signed-in customer the one of the account. */
+  email: string | null;
+  shipping: StripeContact;
+  billing: StripeContact;
+}
+
+/** Answer of the form call (38). */
+export interface CheckoutFormSaved {
+  checkout: HostedCheckout;
+  stripe: CheckoutFormForStripe;
 }
 
 /** `GET /v1/store/guest/orders/{orderNumber}`: the order, its payment and documents in one. */

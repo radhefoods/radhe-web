@@ -4,6 +4,8 @@ The checkout turns a cart into an order. Since 2026-12-28 the shop has no checko
 
 > **Released on 2026-12-28.** Built that day on the branch `feature/stripe-checkout` and held back at first: German law (§ 312j BGB) is about the button that places the order, and that button is now Stripe's, so the brief left the release to the owner, after a test in Stripe's test mode and the confirmation of their legal adviser. The owner released it the same day ("yes do it live"). Until then the shop had the checkout page this document described before (`/en/checkout` · `/de/kasse`, with the address, the consent and "Buy now"). The browser tests of the new way had not been run at the release ([testing](../development/testing.md)).
 
+> **In work since 2026-12-30: one checkout page on the website.** The owner's task "Replace Stripe-Hosted Checkout with Custom Radhe Foods Checkout" brings the checkout back onto a page of the shop, with payment fields that Stripe.js draws inside it (store-api.md, section 38). Its foundation is built; **the page is not**, so everything below is still what a customer gets. [The checkout page of the shop (in work)](#the-checkout-page-of-the-shop-in-work) says what exists and what waits.
+
 | | |
 | --- | --- |
 | **Status** | Implemented |
@@ -13,7 +15,7 @@ The checkout turns a cart into an order. Since 2026-12-28 the shop has no checko
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
 | **State** | The API; `sessionStorage` `rf.cart-extras.v1` (a visitor's code with the address confirmed for it, the note, the box for news), `rf.checkout.key.v1` and `rf.checkout.for.v1` (the idempotency key and the attempt it was made for), `rf.guest-order.v1:{ORDERNUMBER}` (a guest order's token); `localStorage` `rf.checkout.done.v1` (the last paid checkout, so its cart is emptied once); a guest's cart in `localStorage` `rf.cart.v2` |
 | **Texts** | `checkout` (`discount`, `rewards`, `note`, `way`, `start`, `complete`), `cart`, `shipping`, `errors`; the guest order page: `orders`, `payment` |
-| **Tests** | `src/features/checkout/start.test.ts`, `src/features/checkout/complete.test.ts`, `src/features/checkout/cancelled.test.ts`, `src/features/cart/cart-extras.test.ts`, `src/components/cart/cart-checkout.test.tsx`, `src/components/checkout/checkout-complete.test.tsx`, `src/app/[locale]/(shop)/checkout/page.test.ts`, `mocks/hosted-checkout.test.ts`, `src/lib/checkout/order-attempt.test.ts`, `src/lib/orders/guest-token.test.ts`; in a browser `e2e/checkout.spec.ts`, `e2e/guest.spec.ts`, `e2e/discounts.spec.ts`, `e2e/rewards.spec.ts`, `e2e/shipping.spec.ts` (rewritten for this flow on 2026-12-28, not run since) |
+| **Tests** | `src/features/checkout/start.test.ts`, `src/features/checkout/complete.test.ts`, `src/features/checkout/cancelled.test.ts`, `src/features/cart/cart-extras.test.ts`, `src/components/cart/cart-checkout.test.tsx`, `src/components/checkout/checkout-complete.test.tsx`, `src/app/[locale]/(shop)/checkout/page.test.ts`, `mocks/hosted-checkout.test.ts`, `mocks/shop-checkout.test.ts`, `src/features/checkout/form.test.ts`, `src/features/checkout/form-store.test.ts`, `src/features/checkout/stripe.test.ts`, `src/features/checkout/address-schema.test.ts`, `src/lib/format/phone.test.ts` (the last five and the mock's: the foundation of the checkout page of the shop), `src/lib/checkout/order-attempt.test.ts`, `src/lib/orders/guest-token.test.ts`; in a browser `e2e/checkout.spec.ts`, `e2e/guest.spec.ts`, `e2e/discounts.spec.ts`, `e2e/rewards.spec.ts`, `e2e/shipping.spec.ts` (rewritten for this flow on 2026-12-28, not run since) |
 | **Backend reference** | [reference/backend/stripe-checkout.md](../reference/backend/stripe-checkout.md); [reference/backend/store-api.md](../reference/backend/store-api.md), section 37, and sections 9.6, 24, 29 and 34 for the code, the coins, the box for news and the record of a cart |
 
 ## The way of an order
@@ -198,11 +200,41 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 - **Keyboard and screen reader.** The alerts of a refusal are alerts. The note's field is tied to its hint. On the page after the payment the headline of each state is the `h1`; while it waits, the state is announced politely.
 - **Leaving the shop.** The address of the payment page is followed only when it is `https` (`http` for `localhost`), the same check as "Pay now" on an order (`isSafePaymentUrl`).
 
+## The checkout page of the shop (in work)
+
+The owner's task of 2026-12-30: no page at Stripe any more. One checkout page on the website (`/en/checkout` · `/de/kasse`) with the shop's own form (email; delivery address field by field; billing address with the box "the same as the delivery address"; the one delivery method), the bill with the discount code, the coins and the note, the notice of the legal texts, and the button "Order with obligation to pay" · "Zahlungspflichtig bestellen". The customer pays in the page, in the payment fields and the wallet buttons of Stripe.js (Stripe Elements with the Checkout Sessions API). The order is still made after the payment, and `/checkout/complete` stays as it is. The backend is finished: [reference/backend/checkout-on-the-shop.md](../reference/backend/checkout-on-the-shop.md) and [store-api.md](../reference/backend/store-api.md), section 38; the brief is `radhe-api/docs/integration/prompts/retail-website-checkout-on-the-shop.md`.
+
+**State on 2026-12-30: the page is not built, and nothing a customer sees has changed.** The brief asks for the page to be built after the approved Radhe Foods checkout design and says to stop and ask when none is attached; none was. The cart still leads to Stripe's page (the API keeps both kinds of checkout side by side). What does not depend on the design is built and tested:
+
+| Built | Where |
+| --- | --- |
+| The calls and their types: `ui: "elements"` in the start call; `ui`, `clientSecret` and `publishableKey` in a checkout; the form call `PUT /v1/store/checkout/sessions/{checkoutId}/form`; the error `CHECKOUT_NOT_OPEN` with `details.status` | `src/lib/api/types.ts`, `src/lib/api/store-api.ts` (`saveCheckoutForm`), `src/lib/api/errors.ts` |
+| The body of the start call: `ui: "elements"`, the total on screen, the language. No note and no box: they travel with the form, so changing them does not make a new checkout. The `Idempotency-Key` rule is the cart's: the same cart is the same attempt (a page loaded again finds its session), a changed bill or cart a new one | `shopCheckoutInput` in `src/features/checkout/start.ts` |
+| The form: what is not valid yet (the rules of a saved address; a visitor's email; the billing address only while its box is not ticked); the body of the form call (the whole form: `email` only for a visitor without a confirmed address, the address field by field, `billingAddress: null` while the box is ticked, the note or `null`, the box for marketing emails as it stands while the page has it); what each error of the form call means for the page | `src/features/checkout/form.ts` (`checkoutFormErrors`, `checkoutFormInput`, `formProblemOf`), `src/features/checkout/form-values.ts` |
+| The phone number typed the German way: `0151 1234567` and `0049 151 …` are sent as `+49151…`; the address book keeps its own rule (a number in the international format) | `internationalPhone` in `src/lib/format/phone.ts`, `checkoutAddressSchema` and `toCheckoutAddressInput` in `src/features/checkout/address-schema.ts` |
+| Stripe.js: `stripe.email`, `stripe.shipping` and `stripe.billing` of the form answer are handed over exactly as they came, in this order, the email left out when the session has one already (a signed-in customer, a visitor who confirmed an address for a code); the total Stripe.js reports is compared with `totals.total` of the bill; the click (send the form once more, hand over, compare, confirm with `redirect: "if_required"`) and the confirmation of a wallet button (with its event, no form) | `src/features/checkout/stripe.ts` (`handOver`, `totalMatches`, `placeOrder`, `confirmWallet`, `publishableKeyOf`) |
+| Loading Stripe.js: from `js.stripe.com` only, when the page asks for it, in the language of the page | `src/features/checkout/stripe-loader.ts` |
+| The form kept for the tab (`sessionStorage` `rf.checkout-form.v1`): what the customer typed, never a card number, a `clientSecret` or a token | `src/features/checkout/form-store.ts` |
+| The packages `@stripe/stripe-js` ^9.17.0 and `@stripe/react-stripe-js` ^6.12.0, which load the Stripe.js release "dahlia", the one of the server's API version | `package.json` ([overview](../architecture/overview.md)) |
+| The `Content-Security-Policy` admits Stripe.js, its frames and its calls, and Link | `next.config.ts` ([security](../architecture/authentication-and-security.md#content-security-policy)) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, used only when the API answers no key | `src/config/env.ts` ([configuration](../architecture/configuration.md)) |
+| The mock API: `ui: "elements"`, the form call with its refusals, the order made of the form | `mocks/hosted-checkout.ts` ([mock API](../development/mock-api.md)) |
+
+| Waits for the design | Note |
+| --- | --- |
+| The page `/checkout` itself and its parts: the express buttons, the contact, the two addresses, the delivery method, the payment fields, the summary, the box for marketing emails, the notice of the legal texts, the button with the total under it | `/en/checkout` · `/de/kasse` still lead to the cart |
+| The cart's button leading to the page; whether the code, the coins, the note and the box stay in the cart too | The brief: "keep them in the cart too only if the design says so" |
+| The texts of the page in English and German, and the look of Stripe's fields (`appearance`) | The look is the design's |
+| Starting the checkout when the page opens and again when the bill changed; sending the form when it changed; forgetting the kept form once the order is paid | The logic above is written for it; the page calls it |
+| A browser test with Stripe.js replaced: a customer and a visitor reach `/checkout/complete` | Needs the page |
+| The tests by hand against the API in Stripe's test mode (the cards `4242 4242 4242 4242` and `4000 0025 0000 3155`, PayPal or Klarna, a code on the page, both languages, a phone) | Needs the page, and keys of Stripe's test mode |
+| The release | The brief: not before the owner says so |
+
 ## Not built
 
 | Not in the shop | Note |
 | --- | --- |
-| A checkout page of the shop: the address chooser and form, the billing address box, the consent box, "Buy now" | Removed on 2026-12-28; Stripe's page asks for all of it ([decision log](../decisions/decision-log.md)) |
+| A checkout page of the shop: the address chooser and form, the billing address box, the consent box, "Buy now" | Removed on 2026-12-28; Stripe's page asks for all of it ([decision log](../decisions/decision-log.md)). In work again since 2026-12-30, with the form of the shop and Stripe's payment fields inside the page ([above](#the-checkout-page-of-the-shop-in-work)) |
 | A purchase event | The shop has no analytics of its own (no tag, no pixel), so nothing is sent from the page after the payment |
 | "Create an account" beside the visitor's two choices | The sign-in page has the link to the sign-up |
 | Choosing a saved address in the shop | Stripe's page is filled in advance from the account's standard address by the API |
@@ -232,4 +264,5 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 | `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx` | The guest order page |
 | `src/components/account/guest-order.tsx` | `GuestOrderView`: the token, the states, the order |
 | `src/features/orders/order-access.ts` | The calls of an order page, by account or by token |
-| `mocks/hosted-checkout.ts` | The mock API's checkout: the two start calls, the status, the fake payment page ([mock API](../development/mock-api.md)) |
+| `mocks/hosted-checkout.ts` | The mock API's checkout: the two start calls, the status, the fake payment page, and for the page of the shop the form call and the order made of the form ([mock API](../development/mock-api.md)) |
+| `src/features/checkout/form.ts`, `form-values.ts`, `form-store.ts`, `stripe.ts`, `stripe-loader.ts` | The foundation of the checkout page of the shop ([in work](#the-checkout-page-of-the-shop-in-work)); no page uses it yet |

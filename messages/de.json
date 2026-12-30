@@ -1760,6 +1760,7 @@
     "ORDER_TOTAL_CHANGED": "Der Gesamtbetrag hat sich geändert. Bitte prüfen Sie die neue Summe und bestätigen Sie erneut.",
     "ORDER_TOTAL_TOO_LOW": "Die Summe ist zu niedrig, um online bezahlt zu werden.",
     "CHECKOUT_NOT_FOUND": "Wir können diesen Bestellvorgang nicht finden.",
+    "CHECKOUT_NOT_OPEN": "Dieser Bestellvorgang ist nicht mehr offen.",
     "DISCOUNT_NOT_APPLICABLE": "Dieser Rabattcode kann nicht eingelöst werden.",
     "DISCOUNT_EMAIL_CODE_INVALID": "Der Bestätigungscode ist nicht richtig oder nicht mehr gültig. Bitte fordern Sie einen neuen an.",
     "DELIVERY_COUNTRY_NOT_SERVED": "In dieses Land liefern wir noch nicht.",

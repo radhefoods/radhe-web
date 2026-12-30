@@ -15,6 +15,7 @@ Versions are those of `package.json`.
 | Styles | `tailwindcss`, `@tailwindcss/postcss` | ^4 | Utilities and the tokens of `src/app/globals.css` |
 | Data in the browser | `@tanstack/react-query` | ^5.104.1 | Cache of every answer of the API the browser reads |
 | Forms | `react-hook-form`, `@hookform/resolvers`, `zod` | ^7.89.0, ^5.9.1, ^4.6.7 | The address form and its schema |
+| Payment fields | `@stripe/stripe-js`, `@stripe/react-stripe-js` | ^9.17.0, ^6.12.0 | Stripe.js for the checkout page of the shop (store-api.md 38): the loader of the script and its React components. The 9.x line loads the Stripe.js release "dahlia", the one of the API version the server makes its sessions with (`2026-08-26.dahlia`); 10.x loads the next release and is not to be taken while the server stays on dahlia. Added on 2026-12-30; the page that uses them is not built yet |
 | Primitives | `radix-ui` | ^1.6.7 | Accessible behaviour of sheets and tooltips |
 | Icons | `lucide-react` | ^1.52.0 | Every icon |
 | Markdown | `react-markdown`, `remark-gfm` | ^10.1.0, ^4.0.1 | Legal texts, FAQ answers, blog posts |

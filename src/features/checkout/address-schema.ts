@@ -6,7 +6,7 @@ import type {
   BillingAddressInput,
   GuestAddressInput,
 } from "@/lib/api/types";
-import { normalizePhone } from "@/lib/format/phone";
+import { internationalPhone, normalizePhone } from "@/lib/format/phone";
 
 // The delivery address form. The rules mirror the API (doc 3), so the form
 // catches what the API would refuse; the messages are keys of
@@ -47,6 +47,21 @@ export const addressSchema = z.object({
 
 export type AddressFormValues = z.infer<typeof addressSchema>;
 
+/**
+ * The delivery address of the checkout page (store-api.md 38): the rules
+ * of a saved address, and a phone number that may be typed the German way
+ * (`0151 1234567`); it is sent in the international format.
+ */
+export const checkoutAddressSchema = addressSchema.extend({
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || PHONE.test(internationalPhone(value)),
+      "phone",
+    ),
+});
+
 export const EMPTY_ADDRESS: AddressFormValues = {
   label: "",
   firstName: "",
@@ -78,6 +93,23 @@ export function toGuestAddressInput(
     countryCode: "DE",
     phone: input.phone,
   };
+}
+
+/**
+ * The delivery address of the form of the checkout page (doc 38): the
+ * address of a guest order, with the phone number in the international
+ * format whichever way it was typed.
+ */
+export function toCheckoutAddressInput(
+  values: AddressFormValues,
+): GuestAddressInput {
+  const phone = values.phone.trim();
+  return toGuestAddressInput({
+    ...values,
+    label: "",
+    isDefault: false,
+    phone: phone ? internationalPhone(phone) : "",
+  });
 }
 
 /**

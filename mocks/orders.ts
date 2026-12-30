@@ -268,11 +268,35 @@ const ADDRESS_PARTS = [
  * invoice goes to the delivery address. An object is checked like a
  * delivery address, and a refusal names the field as `billingAddress.…`.
  */
-function billingAddressOf(raw: unknown): OrderAddress | null {
+export function billingAddressOf(raw: unknown): OrderAddress | null {
   if (raw === undefined || raw === null) return null;
-  let fields: Partial<Omit<Address, "id">>;
+  const fields = fieldsUnder("billingAddress", () =>
+    addressFields(raw, false, BILLING_ADDRESS_KEYS),
+  );
+  return {
+    firstName: fields.firstName!,
+    lastName: fields.lastName!,
+    street: fields.street!,
+    houseNumber: fields.houseNumber!,
+    postalCode: fields.postalCode!,
+    city: fields.city!,
+    countryCode: "DE",
+    // Absent when they were not set, as on a delivery address.
+    ...(fields.company && { company: fields.company }),
+    ...(fields.additionalLine && { additionalLine: fields.additionalLine }),
+  };
+}
+
+/**
+ * The fields of an address that is one field of a body: a refusal names
+ * the field as `<name>.postalCode`, as the API does.
+ */
+function fieldsUnder(
+  name: string,
+  check: () => Partial<Omit<Address, "id">>,
+): Partial<Omit<Address, "id">> {
   try {
-    fields = addressFields(raw, false, BILLING_ADDRESS_KEYS);
+    return check();
   } catch (error) {
     if (
       error instanceof HttpError &&
@@ -285,26 +309,37 @@ function billingAddressOf(raw: unknown): OrderAddress | null {
       }[];
       throw field
         ? new HttpError(400, error.code, error.message, [
-            { field: `billingAddress.${field}`, problems },
+            { field: `${name}.${field}`, problems },
           ])
-        : validationFailed(
-            "billingAddress",
-            "billingAddress must be an object",
-          );
+        : validationFailed(name, `${name} must be an object`);
     }
     throw error;
   }
+}
+
+/**
+ * `address` of the form of the checkout page (doc 38): the delivery
+ * address with the rules of a saved one, without `label` and `isDefault`.
+ * A refusal names the field as `address.…`.
+ */
+export function formAddressOf(raw: unknown): Address {
+  const fields = fieldsUnder("address", () =>
+    addressFields(raw, false, GUEST_ADDRESS_KEYS),
+  );
   return {
+    id: `66e1${randomBytes(10).toString("hex")}`,
+    label: null,
     firstName: fields.firstName!,
     lastName: fields.lastName!,
+    company: fields.company ?? null,
     street: fields.street!,
     houseNumber: fields.houseNumber!,
+    additionalLine: fields.additionalLine ?? null,
     postalCode: fields.postalCode!,
     city: fields.city!,
     countryCode: "DE",
-    // Absent when they were not set, as on a delivery address.
-    ...(fields.company && { company: fields.company }),
-    ...(fields.additionalLine && { additionalLine: fields.additionalLine }),
+    phone: fields.phone ?? null,
+    isDefault: true,
   };
 }
 
@@ -1216,6 +1251,8 @@ export function orderOfPaidCheckout(
     note: string | null;
     language: Locale;
     address: Address;
+    /** Who the invoice is made out to, when the form of the shop named someone (doc 38). */
+    billingAddress?: OrderAddress | null;
     /** Set for the order of a guest: what opens it. */
     guestToken: string | null;
   },
@@ -1239,6 +1276,7 @@ export function orderOfPaidCheckout(
       note: paid.note,
       language: paid.language,
       address: paid.address,
+      billingAddress: paid.billingAddress ?? null,
       items: paid.items,
       ...(paid.discountCode !== undefined && {
         discountCode: paid.discountCode,

@@ -3147,3 +3147,102 @@ The API fixes both addresses; the website builds the two pages.
 3. The page `/<language>/checkout/complete` and the notice on the cart, as above.
 4. The checkout page of the shop, its address form and its consent box go. "Pay now" on an order that waits (section 10) stays: orders made by the old checkout can still wait for their payment.
 5. **Do not go live with it before the owner says so:** the legal adviser confirms the pay button of Stripe's page first.
+
+## 38. Checkout on the page of the shop
+
+Added on 2026-12-30 ([checkout-on-the-shop.md](../features/checkout-on-the-shop.md) has the long version). One checkout page on the website and **no page at Stripe**: the form is the shop's own (email, delivery address field by field, billing address, phone number), the bill and the delivery stand beside it, and the customer pays in payment fields and wallet buttons that Stripe.js draws inside the page (Stripe Elements with a Checkout Session). It is the checkout of section 37 with another front: **the order is made after the payment**, and the status route, the page `/checkout/complete`, the statuses and the reasons of section 37 hold unchanged.
+
+### Starting: `ui: "elements"`
+
+`POST /v1/store/checkout/sessions` and `POST /v1/store/guest/checkout/sessions` of section 37, with one body field more:
+
+| Field | Location | Type | Required | Description |
+| ----- | -------- | ---- | -------- | ----------- |
+| `ui` | body | `hosted` \| `elements` | no | `elements`: the checkout happens on the page of the shop. Left out or `hosted`: Stripe's page, as in section 37. |
+
+`note` and `marketingOptIn` can be left out here and sent with the form. The answer, `201` for a new session and `200` when the same key came again:
+
+```json
+{
+  "created": true,
+  "checkout": {
+    "checkoutId": "6790a1b2c3d4e5f6a7b8c9d0",
+    "token": "p3q…",
+    "ui": "elements",
+    "status": "open",
+    "url": null,
+    "clientSecret": "cs_live_…_secret_…",
+    "publishableKey": "pk_live_…",
+    "expiresAt": "2026-12-30T15:30:00.000Z",
+    "codeField": false,
+    "order": null,
+    "failure": null
+  }
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `ui` | `elements` here; `hosted` for a checkout of section 37 (whose answer has `clientSecret: null` and `publishableKey: null` since 2026-12-30) |
+| `clientSecret` | What Stripe.js opens the session with. In every answer about the checkout while it is `open`; `null` afterwards |
+| `publishableKey` | The publishable key of the Stripe account of the server; `null` when the server does not have it (then the website uses the key of its own configuration) |
+| `url` | Always `null`: there is no page at Stripe |
+| `codeField` | Always `false`: a code is typed into the field of the shop (section 9.6), and every code works |
+
+- **The same `Idempotency-Key` answers the same session** while it is open: a page that is loaded again goes on with the same `clientSecret`.
+- **A cart that changed is a new checkout**: after a code or coins were applied or taken off, or a quantity changed, send the start call again with a new key and the new `expectedTotal`, open Stripe's fields again with the new `clientSecret`, and send the form again. The session of before is closed by the API (`replaced`).
+- The errors are those of section 37.
+
+### `PUT /v1/store/checkout/sessions/{checkoutId}/form?token=…`
+
+Public, with or without a session; 60 calls a minute. The form of the page, whole, whenever it changed and once more before the payment is confirmed. The order is made of what was sent last.
+
+| Field | Location | Type | Required | Description |
+| ----- | -------- | ---- | -------- | ----------- |
+| `token` | query | string | yes | `checkout.token` |
+| `email` | body | email | a visitor: yes | Where the order emails go. Not looked at for a signed-in customer, and for a visitor who confirmed an address for a discount code (the start call had it). |
+| `address` | body | object | yes | The delivery address, with the rules of a saved address (section 3): `firstName`, `lastName`, `company?`, `street`, `houseNumber`, `additionalLine?`, `postalCode` (5 digits), `city`, `countryCode?` (`DE`), `phone?` (international format, `+49…`). |
+| `billingAddress` | body | object \| null | no | Who the invoice is made out to, when that is not the delivery address: the fields of `address` without `phone` (section 32). Left out or `null`: the delivery address. |
+| `marketingOptIn` | body | boolean | no | The box for marketing emails as it stands (section 29). Left out: as sent before. |
+| `note` | body | string, up to 500 \| null | no | The note for Radhe Foods as it stands; `null` or empty takes it off. Left out: as sent before. |
+
+`200`:
+
+```json
+{
+  "checkout": { "checkoutId": "6790a1b2c3d4e5f6a7b8c9d0", "ui": "elements", "status": "open", "clientSecret": "cs_live_…_secret_…", "…": "…" },
+  "stripe": {
+    "email": "anna@example.com",
+    "shipping": {
+      "name": "Anna Maria van der Berg",
+      "address": { "line1": "Am Alten Markt 12 a", "line2": "3. OG", "city": "Frankfurt am Main", "postal_code": "60313", "country": "DE" }
+    },
+    "billing": {
+      "name": "Berta Berg",
+      "address": { "line1": "Kaiserstraße 5", "line2": null, "city": "Frankfurt am Main", "postal_code": "60311", "country": "DE" }
+    }
+  }
+}
+```
+
+**Hand `stripe.email`, `stripe.shipping` and `stripe.billing` to Stripe.js exactly as they are** (the email, the shipping address and the billing address of the session). Stripe keeps one name and one street line; the API keeps the fields and knows the form again by these values when the payment arrives, so the order has first name, last name, street and house number as they were typed. `stripe.email` is the address the order will have: for a signed-in customer the one of the account.
+
+| Error | When |
+| ----- | ---- |
+| `400 VALIDATION_FAILED` | A field is not valid, or a visitor sent no `email`. `details[]` has `field` (`address.postalCode`, `email`, …) and `problems` |
+| `403 CUSTOMER_BLOCKED` | The account or the email address cannot place orders |
+| `409 DELIVERY_COUNTRY_NOT_SERVED` | `details { countryCode, countries }` |
+| `409 CHECKOUT_NOT_OPEN` | The checkout is not open any more, or is one of Stripe's page. `details.status`: `completed` or `processing` (show `/checkout/complete`), `replaced`, `expired` or `failed` (start again), `open` (a checkout of section 37) |
+| `404 CHECKOUT_NOT_FOUND` | An unknown checkout or a wrong token |
+
+### The order of things on the page
+
+1. Show the bill (`GET /v1/store/cart` or `POST /v1/store/cart/preview`), the form, and the delivery: one method, already chosen, with `totals.deliveryFee` and `delivery.estimate` of `GET /v1/store/settings`.
+2. Start the checkout with `ui: "elements"`; open Stripe.js with `publishableKey` and `clientSecret`; draw the wallet buttons at the top and the payment fields.
+3. Send the form when it changed; hand `stripe` of the answer to Stripe.js.
+4. On the click of the button of the shop ("Zahlungspflichtig bestellen" / "Order with obligation to pay"): send the form once more, hand `stripe` over, check that the total Stripe.js reports is `totals.total`, and confirm the payment with Stripe.js.
+5. Confirmed: show `/<language>/checkout/complete?checkout=<checkoutId>&token=<token>` (section 37). PayPal, Klarna and the bank's own check of a card bring the customer back to that address by themselves.
+
+### A payment with a wallet button
+
+Apple Pay, Google Pay and Link bring their own email, name and addresses, and Stripe uses those, not the form. The order then has what the wallet said: the last word of the name as the last name, a number at the end of the street line as the house number, as in section 37. The page needs no form for such a payment. A wallet address the shop does not deliver to ends as `failed` with `address_unusable`; nothing is charged.

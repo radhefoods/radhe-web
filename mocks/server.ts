@@ -69,6 +69,7 @@ import {
   controlCheckout,
   getCheckout,
   payCheckout,
+  saveCheckoutForm,
   resetCheckouts,
   startCheckout,
   type CheckoutRecord,
@@ -2681,18 +2682,40 @@ route("GET", "/v1/store/checkout/sessions/:checkoutId", (ctx) => ({
   ),
 }));
 
+// --- 38 Checkout on the page of the shop --------------------------------------
+
+// The form of the checkout page, whole; with or without a session.
+route("PUT", "/v1/store/checkout/sessions/:checkoutId/form", (ctx) => ({
+  body: saveCheckoutForm(
+    ctx.params.checkoutId,
+    ctx.url.searchParams.get("token"),
+    ctx.body,
+    mockBaseOf(ctx),
+    SHOP_URL,
+  ),
+}));
+
 /**
  * A visitor's address is known only after the payment: the box of the
  * cart then subscribes it at once, and it gets the notice of its
- * subscription (doc 29, since 2026-12-28).
+ * subscription (doc 29, since 2026-12-28). On the page of the shop the
+ * box travels with the form (doc 38), so an account is subscribed when
+ * its order is paid, too; on Stripe's page the start call did that.
  */
 function newsAfterPayment(
   record: CheckoutRecord,
   guestEmail: string | null,
 ): void {
-  if (guestEmail && record.marketingOptIn && settings.newsletter.enabled) {
+  if (!record.marketingOptIn || !settings.newsletter.enabled) return;
+  if (guestEmail) {
     subscribeAddress(guestEmail, record.language, "checkout");
+    return;
   }
+  const account =
+    record.ui === "elements" && record.status === "completed"
+      ? db.customers.get(record.customerId ?? "")
+      : undefined;
+  if (account) subscribeAccount(account, true, "checkout");
 }
 
 /** Where Stripe sends the browser afterwards (doc 37): fixed by the API. */

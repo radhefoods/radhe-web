@@ -1,5 +1,6 @@
 import type {
   CartLineIssue,
+  HostedCheckoutStatus,
   RewardsReason,
   Cents,
   ConsentVersions,
@@ -72,8 +73,9 @@ export const API_ERROR_CODES = [
   "PAYMENT_PROVIDER_ERROR",
   "ORDER_NOT_FOUND",
   "ORDER_CANNOT_BE_CANCELLED",
-  // checkout on Stripe's page (37)
+  // checkout on Stripe's page (37) and on the page of the shop (38)
   "CHECKOUT_NOT_FOUND",
+  "CHECKOUT_NOT_OPEN",
   // invoices (11)
   "INVOICE_NOT_FOUND",
   // returns (12)
@@ -195,6 +197,11 @@ export interface ErrorDetails {
   DISCOUNT_EMAIL_CODE_INVALID: { messages?: RefusalMessages } | undefined;
   /** `409` at checkout: the address is in a country the shop does not deliver to. */
   DELIVERY_COUNTRY_NOT_SERVED: { countryCode: string; countries: string[] };
+  /**
+   * `409` at the form of the checkout page (38): the checkout was paid,
+   * closed or replaced, or (`open`) is one of Stripe's page.
+   */
+  CHECKOUT_NOT_OPEN: { status: HostedCheckoutStatus };
   ORDER_NOT_PAYABLE: { status: OrderStatus; paymentStatus: PaymentStatus };
   ORDER_CANNOT_BE_CANCELLED: { status: OrderStatus };
   RETURN_NOT_POSSIBLE: { status: OrderStatus };

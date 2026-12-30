@@ -16,8 +16,19 @@ function originOf(url: string): string {
  * What a page of the shop may load and where it may send data. The shop's
  * own files, the API (the browser calls it with the session cookies) and
  * pictures over https (the API's CDN, and pictures an editor puts into a
- * blog post or a legal text). No frames, no plugins, no forms to other
- * sites.
+ * blog post or a legal text). No plugins, no forms to other sites.
+ *
+ * Stripe (the checkout page, store-api.md 38): the payment fields and the
+ * wallet buttons are drawn by Stripe.js inside the page, so the policy
+ * allows what Stripe's security guide lists
+ * (docs.stripe.com/security/guide#content-security-policy, read on
+ * 2026-12-30): the script and its frames from `js.stripe.com`, the frames
+ * of a bank's own check and of a redirect from `hooks.stripe.com`, calls
+ * to `api.stripe.com`, and the frames and calls of Link (`link.com`),
+ * which is one of the buttons at the top. No other frame is allowed. The
+ * policy is the same on every page: the cart leads to the checkout
+ * without loading a new document, and the policy of a document does not
+ * change afterwards.
  *
  * Scripts: Next.js writes the page's data into inline scripts that differ
  * with every render, and most pages are prerendered, so they cannot carry a
@@ -28,6 +39,11 @@ function originOf(url: string): string {
  * `next dev` needs `eval` and a WebSocket for its tooling; Vercel's preview
  * deployments load the comment toolbar from vercel.live.
  */
+const STRIPE_SCRIPTS = "https://js.stripe.com https://*.js.stripe.com";
+const STRIPE_FRAMES = `${STRIPE_SCRIPTS} https://hooks.stripe.com`;
+const STRIPE_CALLS = "https://api.stripe.com";
+const LINK = "https://link.com https://*.link.com";
+
 function contentSecurityPolicy(): string {
   const dev = process.env.NODE_ENV !== "production";
   const preview = process.env.VERCEL_ENV === "preview";
@@ -40,6 +56,7 @@ function contentSecurityPolicy(): string {
       "'self'",
       "'unsafe-inline'",
       dev && "'unsafe-eval'",
+      STRIPE_SCRIPTS,
       preview && "https://vercel.live",
     ],
     "style-src": [
@@ -55,10 +72,12 @@ function contentSecurityPolicy(): string {
     "connect-src": [
       "'self'",
       api,
+      STRIPE_CALLS,
+      LINK,
       dev && "ws://localhost:* ws://127.0.0.1:*",
       preview && "https://vercel.live wss://ws-us3.pusher.com",
     ],
-    "frame-src": [preview ? "https://vercel.live" : "'none'"],
+    "frame-src": [STRIPE_FRAMES, LINK, preview && "https://vercel.live"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],

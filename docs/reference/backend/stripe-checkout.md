@@ -4,7 +4,7 @@ The checkout without a checkout page of the shop: the customer goes from the car
 
 | | |
 | --- | --- |
-| **Status** | Implemented in the API (2026-12-28). The checkout with a page of the shop works beside it, unchanged, until the website has switched |
+| **Status** | Implemented in the API (2026-12-28). Since 2026-12-30 the same checkout also has a front on the website itself, with Stripe's payment fields inside the checkout page of the shop and the form of the shop for name and addresses: [checkout on the page of the shop](checkout-on-the-shop.md). Both work side by side, and so does the older checkout with a page of the shop that makes the order before the payment |
 | **Since** | 2026-12-28 |
 | **Code** | `src/modules/payments/hosted-checkout.service.ts` (the checkout), `hosted-checkout-rules.ts` (name, address, a code typed at Stripe, the sentences on the page), `hosted-checkout.controller.ts`, `stripe-code-sync.service.ts` (the discount codes at Stripe), `src/modules/discounts/stripe-codes.ts` (which codes Stripe can take), `src/modules/orders/orders.service.ts` (`priceCheckout`, `placePriced`) |
 | **Collection** | `hostedCheckouts` (one per attempt; deleted 30 days after it was made) |
@@ -189,7 +189,7 @@ With every run of the checkout job (`POST /v1/jobs/run`, also by the API itself;
 | The delivery fee cannot change once the page is open | A code typed at Stripe leaves the fee as shown |
 | A consent box for promotional emails is for the US only, and the page has no tick box with the shop's own words (its own fields: text, number, list; three at most) | The question is a list to choose from, optional and with no answer chosen; a real tick box is possible in the cart (section 3) |
 | The phone field of Stripe cannot be left empty | The phone number is a text field of the shop's, optional (section 3) |
-| The address form cannot be rearranged: one field for the name, one line for street and house number | Section 5 divides them. Two fields for the name, or a row "street, house number", need a checkout form of the shop's own (another architecture, only with the owner's approval) |
+| The address form cannot be rearranged: one field for the name, one line for street and house number | Section 5 divides them. Two fields for the name, or a row "street, house number", need a checkout form of the shop's own: since 2026-12-30 that is the [checkout on the page of the shop](checkout-on-the-shop.md), which the owner asked for |
 | The order of the ways of paying and the buttons at the top are Stripe's | The shop names its ways in the owner's order; all of them are switched on in the Dashboard ([payments and refunds](payments-and-refunds.md#the-ways-of-paying)) |
 | No account is made on Stripe's page | The notice of account creation is shown where an account is made: on the sign-up page of the website |
 | A required box of the terms moves Apple Pay and Google Pay from the express row into the list of the ways of paying, and needs the address of the terms in the Stripe Dashboard | The page has no such box since 2026-12-29: a notice above the pay button names the legal texts. The wallets can stand as buttons at the top again, and the Dashboard needs no address of the terms |
@@ -213,21 +213,23 @@ Two things in the Stripe Dashboard and the key, described in [Stripe setup](../s
 
 ## 12. API
 
-<!-- docs:routes /v1/store/checkout/sessions /v1/store/guest/checkout/sessions -->
+<!-- docs:routes /v1/store/checkout/sessions /v1/store/guest/checkout/sessions !/v1/store/checkout/sessions/:checkoutId/form -->
 
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
-| POST | `/v1/store/checkout/sessions` | Customer | Go from the cart to Stripe's page: the address of the page |
-| POST | `/v1/store/guest/checkout/sessions` | Public | Go from the cart to Stripe's page without an account: the address of the page |
+| POST | `/v1/store/checkout/sessions` | Customer | Start the checkout of the cart: the address of Stripe's page, or what the checkout page of the shop shows Stripe's payment fields with |
+| POST | `/v1/store/guest/checkout/sessions` | Public | Start the checkout without an account: the address of Stripe's page, or what the checkout page of the shop shows Stripe's payment fields with |
 | GET | `/v1/store/checkout/sessions/{checkoutId}` | Public | How a checkout stands, for the page the customer comes back to |
 
 <!-- docs:end -->
 
-The routes of the checkout with a page of the shop (`POST /v1/store/checkout`, `POST /v1/store/guest/checkout`) are in [cart and checkout](cart-and-checkout.md) and [customer accounts](customer-accounts.md). They are unchanged.
+The two start routes take `ui: "elements"` since 2026-12-30, and the form route belongs to that front: [checkout on the page of the shop](checkout-on-the-shop.md). Without `ui` they answer Stripe's page, as before; the answer has three fields more (`ui: "hosted"`, `clientSecret: null`, `publishableKey: null`).
+
+The routes of the older checkout with a page of the shop (`POST /v1/store/checkout`, `POST /v1/store/guest/checkout`) are in [cart and checkout](cart-and-checkout.md) and [customer accounts](customer-accounts.md). They are unchanged.
 
 ## 13. The record
 
-`hostedCheckouts`: the customer (signed in) or nothing, `ownerKey`, the `Idempotency-Key`, the `cartKey` and the proven email of a visitor, language, note, the marketing box, IP address and browser of the start call, the bill (`priced`), the code of the cart, whether the page has the code field, the legal versions, the page at Stripe (`sessionId`, `url`, `expiresAt`), `status`, the lease, the payment, the order that came of it, the failure, `purgeAt`. No name and no address: those go from Stripe onto the order.
+`hostedCheckouts`: the customer (signed in) or nothing, `ownerKey`, the `Idempotency-Key`, the `cartKey` and the proven email of a visitor, language, note, the marketing box, IP address and browser of the start call, the bill (`priced`), the code of the cart, whether the page has the code field, the legal versions, the page at Stripe (`sessionId`, `url`, `expiresAt`), `status`, the lease, the payment, the order that came of it, the failure, `purgeAt`. No name and no address: those go from Stripe onto the order. (A checkout on the page of the shop keeps the form of that page while it is open: [its record](checkout-on-the-shop.md#13-the-record).)
 
 ## 14. What is not there
 

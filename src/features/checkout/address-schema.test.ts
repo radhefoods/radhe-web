@@ -6,9 +6,11 @@ import {
   addressSchema,
   addressToFormValues,
   billingValuesOf,
+  checkoutAddressSchema,
   refusedBillingFields,
   toAddressInput,
   toBillingAddressInput,
+  toCheckoutAddressInput,
   type AddressFormValues,
 } from "./address-schema";
 
@@ -156,6 +158,51 @@ describe("the address of a guest order", () => {
     });
     expect(input).not.toHaveProperty("label");
     expect(input).not.toHaveProperty("isDefault");
+  });
+});
+
+describe("the delivery address of the checkout page (store-api.md 38)", () => {
+  it("takes a phone number typed the German way, which the address book does not", () => {
+    const typed = { ...valid, phone: "0151 1234567" };
+    expect(checkoutAddressSchema.safeParse(typed).success).toBe(true);
+    expect(addressSchema.safeParse(typed).success).toBe(false);
+  });
+
+  it("refuses what is no phone number, and has the other rules of a saved address", () => {
+    expect(
+      checkoutAddressSchema.safeParse({ ...valid, phone: "12" }).success,
+    ).toBe(false);
+    expect(
+      checkoutAddressSchema.safeParse({ ...valid, postalCode: "6031" }).success,
+    ).toBe(false);
+    expect(checkoutAddressSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("is sent like the address of a guest order, with the phone number in the international format", () => {
+    expect(
+      toCheckoutAddressInput({
+        ...valid,
+        label: "Home",
+        isDefault: true,
+        phone: "0151 1234567",
+      }),
+    ).toEqual({
+      firstName: "Max",
+      lastName: "Müller",
+      company: null,
+      street: "Hauptstraße",
+      houseNumber: "12a",
+      additionalLine: null,
+      postalCode: "60311",
+      city: "Frankfurt am Main",
+      countryCode: "DE",
+      phone: "+491511234567",
+    });
+  });
+
+  it("has no phone number when none was typed", () => {
+    expect(toCheckoutAddressInput(valid).phone).toBeNull();
+    expect(toCheckoutAddressInput({ ...valid, phone: "  " }).phone).toBeNull();
   });
 });
 

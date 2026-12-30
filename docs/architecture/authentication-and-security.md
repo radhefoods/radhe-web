@@ -117,17 +117,19 @@ After sign-in the cart and the wishlist of the visit are handed to the account o
 | Directive | Value | Reason |
 | --- | --- | --- |
 | `default-src` | `'self'` | The shop's own files unless a line below says otherwise |
-| `script-src` | `'self' 'unsafe-inline'` | Next.js writes the data of a page into inline scripts that differ with every render, and most pages are prerendered, so they cannot carry a nonce. Scripts of other origins stay out |
+| `script-src` | `'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com` | Next.js writes the data of a page into inline scripts that differ with every render, and most pages are prerendered, so they cannot carry a nonce. Stripe.js for the checkout page (below). Scripts of other origins stay out |
 | `style-src` | `'self' 'unsafe-inline'` | React writes `style` attributes; the sheets of the menus lock scrolling with a `<style>` element |
 | `img-src` | `'self' data: blob: https:` and the API's origin | The CDN of the API, pictures an editor puts into a blog post or a legal text, the preview of a photo chosen for a problem report (`blob:`) |
 | `font-src` | `'self'` | Inter is served by the shop |
-| `connect-src` | `'self'` and the API's origin | The browser calls the API and nothing else |
-| `frame-src` | `'none'` | No frames |
+| `connect-src` | `'self'`, the API's origin, `https://api.stripe.com`, `https://link.com https://*.link.com` | The browser calls the API; Stripe.js calls Stripe, and Link its own service |
+| `frame-src` | `https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com` | The frames Stripe.js draws: the payment fields, the wallet buttons, a bank's own check of a card, Link. No other frame |
 | `manifest-src` | `'self'` | The web manifest |
 | `object-src` | `'none'` | No plugins |
 | `base-uri` | `'self'` | Injected markup cannot change where relative addresses lead |
 | `form-action` | `'self'` | No form sends to another site |
 | `frame-ancestors` | `'none'` | As `X-Frame-Options` |
+
+**Stripe (since 2026-12-30).** The checkout page of the shop (store-api.md 38) lets Stripe.js draw the payment fields and the wallet buttons inside the page, so the policy admits what Stripe's security guide lists (<https://docs.stripe.com/security/guide#content-security-policy>, read on 2026-12-30): the script and its frames from `js.stripe.com`, the frames of a bank's check and of a redirect from `hooks.stripe.com`, calls to `api.stripe.com`, and the frames and calls of Link (`link.com`), one of the buttons at the top of the page. Pictures over https were admitted already. The lines are on every page, not on the checkout alone: the cart leads to the checkout without loading a new document, and the policy of a document does not change afterwards. Until 2026-12-30 `frame-src` was `'none'` and no origin of Stripe was named. The checkout page itself is not built yet ([checkout](../features/checkout.md#the-checkout-page-of-the-shop-in-work)): no page loads Stripe.js today.
 
 The API's origin is taken from `NEXT_PUBLIC_API_URL`. Two environments widen the policy: `next dev` (`NODE_ENV` other than `production`) adds `'unsafe-eval'` to `script-src` and `ws://localhost:* ws://127.0.0.1:*` to `connect-src` for its tooling; a preview deployment on Vercel (`VERCEL_ENV=preview`) admits `https://vercel.live` in `script-src`, `style-src`, `font-src`, `connect-src` and `frame-src`, `https://assets.vercel.com` in `font-src` and `wss://ws-us3.pusher.com` in `connect-src` for the comment toolbar.
 
@@ -140,13 +142,13 @@ The API's origin is taken from `NEXT_PUBLIC_API_URL`. Two environments widen the
 | The hosts of pictures | `GET` of `<img>` | Nothing |
 | Stripe | A navigation of the whole tab | Nothing of the shop |
 
-The layout opens the connection to the API early (`preconnect` with `crossOrigin: "use-credentials"` in `src/app/[locale]/layout.tsx`). The shop loads no script, font, frame or tracker of a third party, and the policy above would refuse one.
+The layout opens the connection to the API early (`preconnect` with `crossOrigin: "use-credentials"` in `src/app/[locale]/layout.tsx`). The shop loads no script, font, frame or tracker of a third party today, and the policy above would refuse every one but Stripe's and Link's, which the checkout page of the shop will load (not built yet).
 
 What the shop expects of the API: its origin in the API's list of allowed origins, `Access-Control-Allow-Credentials: true`, and `Idempotency-Key` among the allowed headers (the backend snapshot lists `Content-Type, Authorization, X-Request-Id`; the decision log holds this as an open item). The API refuses a request that is not a `GET` from another origin with `403 ORIGIN_NOT_ALLOWED`; that is its protection against forged requests, together with `SameSite=Lax`.
 
 ## Public and server-only values
 
-Every `NEXT_PUBLIC_*` variable is built into the scripts and visible to anyone. `API_INTERNAL_URL` is read on the server only, and is an address, not a secret. The shop has no secret: no key of Stripe, no token of the API, no signing key ([configuration.md](configuration.md)).
+Every `NEXT_PUBLIC_*` variable is built into the scripts and visible to anyone. `API_INTERNAL_URL` is read on the server only, and is an address, not a secret. The shop has no secret: no secret key of Stripe (the publishable key, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, is made to be public), no token of the API, no signing key ([configuration.md](configuration.md)).
 
 ## Payments
 

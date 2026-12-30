@@ -133,10 +133,10 @@ The browser computes nothing about a payment. The amounts are `payment.amount`, 
 
 | Fact | Where it shows |
 | --- | --- |
-| No package of Stripe is installed | `package.json` names none |
-| No script of Stripe is loaded and none could be | The `Content-Security-Policy` of `next.config.ts` allows scripts from the shop itself only (and, on preview deployments, Vercel's toolbar), no frames in production, and forms that post to the shop only |
+| No page loads a package of Stripe | Since 2026-12-30 `package.json` names `@stripe/stripe-js` and `@stripe/react-stripe-js`, for the checkout page of the shop, which is not built yet ([checkout](checkout.md#the-checkout-page-of-the-shop-in-work)). Only `src/features/checkout/stripe-loader.ts` imports the loader, and no page imports that file |
+| No script of Stripe is loaded | Nothing asks for Stripe.js today. Since 2026-12-30 the `Content-Security-Policy` of `next.config.ts` would admit it: scripts and frames from `js.stripe.com`, frames from `hooks.stripe.com`, calls to `api.stripe.com`, and Link ([security](../architecture/authentication-and-security.md#content-security-policy)). No other outside script or frame is admitted (but Vercel's toolbar on preview deployments), and forms post to the shop only |
 | No field for a card number, an expiry date or a security code | The cart has a discount code, a note and a checkbox for news; the addresses and the payment are asked on Stripe's page |
-| No key of Stripe | The shop has no secrets; see [configuration](../architecture/configuration.md) |
+| No secret key of Stripe | The shop has no secrets. The publishable key, which is made to be public, comes from the API with a checkout on the page of the shop; `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is the fallback; see [configuration](../architecture/configuration.md) |
 
 The only things of Stripe the shop handles are addresses the API hands it: the payment page (`checkout.url` of a started checkout, `url` of "Pay now") and the receipt (`payment.receiptUrl`).
 

@@ -15,6 +15,8 @@ How an order is paid, and how money goes back. The customer pays on Stripe's pag
 
 Setting Stripe up (keys, webhook, the ten events, going live) is in [setup/stripe.md](../setup/stripe.md). The checkout that creates the order is in [cart and checkout](cart-and-checkout.md).
 
+**Since 2026-12-30 a payment needs no page at Stripe**: on the [checkout page of the shop](checkout-on-the-shop.md) the customer pays in payment fields that Stripe draws inside the website. The payment itself is the same: the same approval and capture, the same webhook and events, the same refunds. What this document says about the payment page (what it shows, its look, the order of the ways of paying on it) is about the pages at Stripe, which the other two checkouts and "Pay now" on a waiting order still use.
+
 ## 1. The way of a payment
 
 Since 2026-12-28 there is a second way into the same payment: the [checkout on Stripe's page](stripe-checkout.md), where the customer gives name and addresses at Stripe and the order is written only after the bank's approval. From "settle" on, both go the way drawn here.
@@ -34,7 +36,9 @@ POST /v1/store/checkout ──► order: pending_payment / pending ──► Str
                                               ▼  one transaction
                               order confirmed / paid · invoice issued · cart emptied · code and coins "used"
                                               ▼
-                              confirmation email with the invoice
+                              the order earns its coins (pending for 15 days)
+                                              ▼
+                              confirmation email with the invoice and the coins
 ```
 
 | `paymentStatus` | Means |
@@ -293,7 +297,7 @@ The total on the shop's own pages keeps the size of the other amounts; the payme
 | `src/modules/payments/checkout-page.spec.ts` | Unit tests | 18 tests |
 | `src/modules/payments/checkout-page.ts` | Rules and helpers | What the customer reads on Stripe's payment page. |
 | `src/modules/payments/guest-checkout.controller.ts` | Controller | Ordering without an account. |
-| `src/modules/payments/hosted-checkout-rules.spec.ts` | Unit tests | 16 tests |
+| `src/modules/payments/hosted-checkout-rules.spec.ts` | Unit tests | 19 tests |
 | `src/modules/payments/hosted-checkout-rules.ts` | Rules and helpers | The rules of the checkout that happens on Stripe's page, with no database and no Stripe in sight. |
 | `src/modules/payments/hosted-checkout.controller.ts` | Controller | From the cart of a customer to Stripe's page, where the checkout happens. |
 | `src/modules/payments/hosted-checkout.schema.ts` | Schema | How a checkout on Stripe's page stands. |
@@ -311,7 +315,7 @@ The total on the shop's own pages keeps the size of the other amounts; the payme
 | `src/modules/payments/refunds.service.ts` | Service | Refunds. |
 | `src/modules/payments/store-payments.controller.ts` | Controller | From the cart to the payment page, and paying for an order later. |
 | `src/modules/payments/stripe-code-sync.service.ts` | Service | Keeps Stripe informed about the discount codes of the shop, for the code field of its payment page. |
-| `src/modules/payments/stripe-live.gateway.spec.ts` | Unit tests | 17 tests |
+| `src/modules/payments/stripe-live.gateway.spec.ts` | Unit tests | 20 tests |
 | `src/modules/payments/stripe-live.gateway.ts` | Gateway | Stripe itself. |
 | `src/modules/payments/stripe.gateway.ts` | Gateway | Everything the payments module asks of Stripe, behind one interface. |
 | `src/modules/payments/dto/guest-checkout.dto.ts` | Requests | The delivery address of a guest order. |

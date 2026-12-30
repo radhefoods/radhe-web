@@ -1,10 +1,10 @@
 # Configuration
 
-The shop is configured by five environment variables, read once in `src/config/env.ts`, and by `next.config.ts`. None of the values is a secret: four are built into the scripts the browser loads, and the fifth is an address. A handful of further variables belong to the build, to the hosts and to the tools of the repository (the mock API, the smoke script, the browser tests). This document lists every variable the code reads, the one feature flag, and what each configuration file sets.
+The shop is configured by six environment variables, read once in `src/config/env.ts`, and by `next.config.ts`. None of the values is a secret: five are built into the scripts the browser loads (one of them the publishable key of Stripe, which is made to be public), and the sixth is an address. A handful of further variables belong to the build, to the hosts and to the tools of the repository (the mock API, the smoke script, the browser tests). This document lists every variable the code reads, the one feature flag, and what each configuration file sets.
 
 ## The variables of the shop
 
-`.env.example` names all five. A copy of it, `.env.local`, holds the values of a developer's machine and is not committed (`.gitignore` excludes every `.env*` file but the example). In production they are set in the dashboard of the host, with the same values on both hosts ([deployment](../deployment/README.md)).
+`.env.example` names all six. A copy of it, `.env.local`, holds the values of a developer's machine and is not committed (`.gitignore` excludes every `.env*` file but the example). In production they are set in the dashboard of the host, with the same values on both hosts ([deployment](../deployment/README.md)).
 
 | Variable | Read by | Visible | Default | What it does |
 | --- | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ The shop is configured by five environment variables, read once in `src/config/e
 | `API_INTERNAL_URL` | `src/config/env.ts` | Server only | The value of `NEXT_PUBLIC_API_URL` | The address of the API as the Next.js server reaches it, for example an internal address on the same host |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | `src/config/env.ts` | Public | Empty | The contact address. The code uses it in one place: `email` of the `Organization` block of the home page (`src/lib/seo/json-ld.tsx`), left out when empty |
 | `NEXT_PUBLIC_FEATURE_WHATSAPP` | `src/config/env.ts` | Public | Off | The feature flag below. Only the exact value `true` switches it on |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `src/config/env.ts` | Public | Empty | The publishable key of the Stripe account (`pk_test_…`, `pk_live_…`), for the checkout page of the shop (store-api.md 38). Optional: the API answers the key with every checkout (`publishableKey`), and this one is used only when the API answers none (`publishableKeyOf` in `src/features/checkout/stripe.ts`). Never a secret key (`sk_…`): the shop has none. The checkout page is not built yet ([checkout](../features/checkout.md#the-checkout-page-of-the-shop-in-work)), so nothing reads the value on a page today |
 
 No variable is required for the shop to start. Without `NEXT_PUBLIC_API_URL` a deployed shop looks for the API on `localhost:3000`, which answers nothing there, so in practice the first two must be set before the first build.
 

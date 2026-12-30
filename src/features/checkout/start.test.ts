@@ -6,6 +6,7 @@ import {
   attemptOf,
   checkoutInput,
   guestCheckoutInput,
+  shopCheckoutInput,
   startProblemOf,
   waitsForEmail,
 } from "./start";
@@ -73,6 +74,88 @@ describe("the body of the start call", () => {
       "marketingOptIn",
       "note",
     ]);
+  });
+});
+
+describe("the body of the start call of the checkout page (store-api.md 38)", () => {
+  it("asks for a checkout on the page of the shop, with the total on screen and the language", () => {
+    expect(shopCheckoutInput(bill, "de")).toEqual({
+      ui: "elements",
+      expectedTotal: 3097,
+      language: "de",
+    });
+  });
+
+  it("carries no note and no box: the page sends them with its form", () => {
+    const body = shopCheckoutInput(bill, "en");
+    expect(body).not.toHaveProperty("note");
+    expect(body).not.toHaveProperty("marketingOptIn");
+  });
+
+  it("is the same attempt while the cart is the same, so a page loaded again finds its session", () => {
+    const one = orderFingerprint(
+      attemptOf(shopCheckoutInput(bill, "en"), items),
+    );
+    expect(
+      orderFingerprint(attemptOf(shopCheckoutInput(bill, "en"), [...items])),
+    ).toBe(one);
+  });
+
+  it("is a new attempt when the bill or the cart changed", () => {
+    const one = orderFingerprint(
+      attemptOf(shopCheckoutInput(bill, "en"), items),
+    );
+    // A code or coins changed the total.
+    expect(
+      orderFingerprint(
+        attemptOf(
+          shopCheckoutInput({ totals: { total: 2797 } } as Bill, "en"),
+          items,
+        ),
+      ),
+    ).not.toBe(one);
+    // A quantity changed.
+    expect(
+      orderFingerprint(
+        attemptOf(shopCheckoutInput(bill, "en"), [
+          { variantId: "v1", quantity: 3 },
+          { variantId: "v2", quantity: 1 },
+        ]),
+      ),
+    ).not.toBe(one);
+    // A line was removed.
+    expect(
+      orderFingerprint(
+        attemptOf(shopCheckoutInput(bill, "en"), items.slice(0, 1)),
+      ),
+    ).not.toBe(one);
+  });
+
+  it("is another attempt than the one of Stripe's page", () => {
+    expect(
+      orderFingerprint(attemptOf(shopCheckoutInput(bill, "en"), items)),
+    ).not.toBe(
+      orderFingerprint(
+        attemptOf(checkoutInput(bill, "en", nothing, true), items),
+      ),
+    );
+  });
+
+  it("travels with a visitor's cart, code and proof like the start of Stripe's page", () => {
+    expect(
+      guestCheckoutInput(
+        shopCheckoutInput(bill, "en"),
+        items,
+        { discountCode: "DIWALI10", email: "", emailToken: null },
+        undefined,
+      ),
+    ).toEqual({
+      ui: "elements",
+      expectedTotal: 3097,
+      language: "en",
+      items,
+      discountCode: "DIWALI10",
+    });
   });
 });
 

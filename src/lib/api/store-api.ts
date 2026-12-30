@@ -47,6 +47,8 @@ import type {
   GuestCheckoutInput,
   GuestCheckoutResult,
   GuestHostedCheckoutInput,
+  CheckoutFormInput,
+  CheckoutFormSaved,
   HostedCheckout,
   HostedCheckoutInput,
   HostedCheckoutStarted,
@@ -613,6 +615,25 @@ export function createStoreApi(request: Requester) {
       localized<{ checkout: HostedCheckout }>(
         `/v1/store/checkout/sessions/${seg(checkoutId)}`,
         { ...o, query: { token } },
+      ),
+
+    // --- 38 Checkout on the page of the shop --------------------------------
+    /**
+     * The form of the checkout page (38), whole: sent when it changed and
+     * once more before the payment is confirmed, with or without a
+     * session. The answer has the form in the shape Stripe.js takes it.
+     * `409 CHECKOUT_NOT_OPEN` when the checkout was paid, closed or
+     * replaced.
+     */
+    saveCheckoutForm: (
+      checkoutId: string,
+      token: string,
+      input: CheckoutFormInput,
+      o?: CallOptions,
+    ) =>
+      localized<CheckoutFormSaved>(
+        `/v1/store/checkout/sessions/${seg(checkoutId)}/form`,
+        { ...o, method: "PUT", body: input, query: { token } },
       ),
 
     // --- 33 Cookie consent --------------------------------------------------
