@@ -680,6 +680,66 @@
       "unavailable": "Die Zahlungsseite kann gerade nicht geöffnet werden. Bitte versuchen Sie es gleich noch einmal."
     },
     "issuesTitle": "Einige Produkte können gerade nicht bestellt werden.",
+    "page": {
+      "metaTitle": "Kasse",
+      "title": "Kasse",
+      "back": "Zurück zum Warenkorb",
+      "secure": "Sichere Kasse",
+      "toSummary": "Bestellübersicht",
+      "done": "Vollständig",
+      "express": {
+        "title": "Express-Checkout",
+        "or": "oder Ihre Daten eingeben"
+      },
+      "contact": {
+        "title": "Kontakt",
+        "email": "E-Mail-Adresse",
+        "emailHint": "Hierhin senden wir Ihre Bestellbestätigung und Ihre Rechnung.",
+        "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+        "signedIn": "Die Adresse Ihres Kontos. Hierhin senden wir die E-Mails zu Ihrer Bestellung.",
+        "confirmed": "Für Ihren Rabattcode bestätigt. Hierhin senden wir die E-Mails zu Ihrer Bestellung.",
+        "haveAccount": "Sie haben schon ein Konto?",
+        "signIn": "Anmelden"
+      },
+      "delivery": {
+        "title": "Lieferadresse",
+        "saved": "Gespeicherte Adressen",
+        "addLine": "Adresszusatz hinzufügen",
+        "phone": "Telefonnummer (optional)",
+        "phoneHint": "Für den Fahrer, zum Beispiel 0151 12345678",
+        "phoneError": "Bitte geben Sie eine gültige Telefonnummer ein, zum Beispiel 0151 12345678."
+      },
+      "billing": {
+        "same": "Rechnungsadresse entspricht der Lieferadresse",
+        "title": "Rechnungsadresse"
+      },
+      "method": {
+        "title": "Versandart",
+        "standard": "Standardversand"
+      },
+      "payment": {
+        "title": "Zahlung",
+        "secure": "Ihre Zahlung wird verschlüsselt und von Stripe abgewickelt. Radhe Foods sieht Ihre Kartendaten nie.",
+        "loading": "Die Zahlungsarten werden geladen …",
+        "unavailable": "Die Zahlungsarten können gerade nicht geladen werden. Bitte versuchen Sie es gleich noch einmal.",
+        "failed": "Die Zahlung hat nicht geklappt. Bitte prüfen Sie Ihre Angaben oder wählen Sie eine andere Zahlungsart.",
+        "reopened": "Ihre Gesamtsumme hat sich geändert. Bitte geben Sie Ihre Zahlungsdaten noch einmal ein.",
+        "waitsForCode": "Die Zahlungsarten erscheinen hier, sobald Ihr Rabattcode bestätigt oder entfernt ist."
+      },
+      "summary": {
+        "title": "Bestellübersicht",
+        "quantityTimes": "{quantity} ×",
+        "scrollHint": "Für mehr scrollen",
+        "edit": "Warenkorb bearbeiten"
+      },
+      "legal": "Mit Ihrer Bestellung stimmen Sie unseren <terms>Allgemeinen Geschäftsbedingungen</terms> zu und nehmen unsere <privacy>Datenschutzerklärung</privacy> sowie unsere <withdrawal>Widerrufsbelehrung</withdrawal> zur Kenntnis.",
+      "place": "Zahlungspflichtig bestellen",
+      "total": "Gesamtsumme: {amount}",
+      "vat": "Alle Preise inkl. MwSt.",
+      "checkFields": "Bitte prüfen Sie die markierten Felder.",
+      "offline": "Wir konnten den Shop nicht erreichen. Bitte versuchen Sie es gleich noch einmal.",
+      "totalChanged": "Ihre Gesamtsumme hat sich geändert, während Sie hier waren. Bitte prüfen Sie sie und bestellen Sie noch einmal."
+    },
     "complete": {
       "metaTitle": "Ihre Bestellung",
       "confirmingTitle": "Einen Moment, wir bestätigen Ihre Zahlung",

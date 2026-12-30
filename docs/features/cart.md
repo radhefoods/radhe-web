@@ -1,16 +1,16 @@
 # Cart
 
-The cart collects the pack sizes a customer wants to order, lets them change the quantities, shows the bill the API works out for them, and leads to the payment page: since 2026-12-28 the shop has no checkout page, and the discount code, the coins, a note, the box for news and the way on stand in the cart's summary ([checkout](checkout.md); released 2026-12-28). Every visitor has one: a visitor's cart is kept in the browser, a signed-in customer's cart by the API.
+The cart collects the pack sizes a customer wants to order, lets them change the quantities, shows the bill the API works out for them with the discount code and the coins, and leads to the checkout page, where the order is placed and paid ([checkout](checkout.md)). Every visitor has one: a visitor's cart is kept in the browser, a signed-in customer's cart by the API.
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25. The page behind the link of a reminder email: 2026-12-27. The code, the coins, the note, the box for news and the way to the payment page in the summary: 2026-12-28 |
+| **Since** | October 2026 (the day is not recorded). The page as it is: 2026-11-24. The boxes of an order inside the summary: 2026-11-30. The cart of the header is a link to this page since 2026-12-07 (it opened a panel from 2026-11-30 until then). The total as large as the other amounts: 2026-12-25. A row without its line total and without the heart: 2026-12-25. The page behind the link of a reminder email: 2026-12-27. The code and the coins in the summary: 2026-12-28. The way on leads to the checkout page of the shop, which asks for the note and the box for marketing emails: built 2026-12-30 |
 | **Pages** | `/en/cart` · `/de/warenkorb`; `/en/cart/recover` · `/de/cart/recover` (the link of a reminder email) |
 | **Code** | `src/app/[locale]/(shop)/cart/page.tsx`, `src/components/cart`, `src/features/cart`, `src/lib/cart`, `src/components/shell/cart-link.tsx`; `src/app/[locale]/(plain)/cart/recover/page.tsx`, `src/components/public/cart-recover-view.tsx` |
 | **API** | [Cart](../api/endpoints.md#cart) |
-| **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider`; `sessionStorage` `rf.cart-extras.v1` (a visitor's code, the note, the box for news: [checkout](checkout.md#what-the-cart-keeps-for-the-order)) |
-| **Texts** | `cart`, `checkout` (the code, the coins, the note, the way on), `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart), `cartRecover` (the page of a reminder's link) |
+| **State** | `localStorage` `rf.cart.v2` for visitors; the API for customers, cached under the query key `["cart", locale]`; the context of `CartProvider`; `sessionStorage` `rf.cart-extras.v1` (a visitor's code, and the note and the box for marketing emails of the checkout page: [checkout](checkout.md#what-is-kept-for-the-order)) |
+| **Texts** | `cart`, `checkout` (the code, the coins, the way on), `product` (the stepper, "Your cart is full …"), `shipping` (the boxes of an order), `nav` (the spoken name of the header's cart), `cartRecover` (the page of a reminder's link) |
 | **Tests** | `e2e/checkout.spec.ts`, `e2e/shipping.spec.ts`, `src/lib/cart/guest-cart.test.ts`, `src/components/cart/bill-summary.test.tsx`, `src/components/cart/cart-checkout.test.tsx`, `src/features/cart/cart-extras.test.ts`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `src/features/cart/shipping.test.ts`, `src/lib/cart/recovery.test.ts`, `mocks/cart-recovery.test.ts`, `e2e/cart-recovery.spec.ts` (written on 2026-12-27, never run). No test opens the panel of the header's cart |
 | **Backend reference** | [reference/backend/store-api.md](../reference/backend/store-api.md), sections 8 and 35; [reference/backend/shopping-carts.md](../reference/backend/shopping-carts.md), section 8 |
 
@@ -25,10 +25,10 @@ The page is not for search engines (`robots: noindex, nofollow`). Its regions, i
 | Region | Content |
 | --- | --- |
 | Title | "Your cart", and beside it the count: "3 products · 4 items" (`CartCount`: the number of lines and the sum of the quantities). No count for an empty cart and until the cart is known |
-| Back from the payment page | Above the list, once: "You have not been charged. Your cart is as you left it." ([checkout](checkout.md#back-from-stripe-without-paying)) |
+| Back from a payment page of Stripe | Above the list, once, for the address `?checkout=cancelled`: "You have not been charged. Your cart is as you left it." ([checkout](checkout.md#the-carts-notice-that-nothing-was-charged)) |
 | A failed change | Above the list: "Your cart is full. Remove a product to add another." or the text of the API's error |
 | The list | One frosted panel, named "Your cart" for assistive technology, one row per pack size |
-| The summary | A frosted card beside the list from `lg`, under it below. It holds the bill, the code, the coins, the note, the box for news and the way to the payment page; for a bill priced by the box also the boxes of the order, under its button |
+| The summary | A frosted card beside the list from `lg`, under it below. It holds the bill, the code, the coins and the way to the checkout page; for a bill priced by the box also the boxes of the order, under its button |
 | The pill | Below `md`: the total and "Continue" · "Weiter", fixed above the tab bar; the button leads down to the way on in the summary |
 
 Below `lg` the order is list, summary. The page suggests no other products.
@@ -57,16 +57,14 @@ A line whose product is gone (`product` is `null`) shows "Currently not availabl
 | 2 | The free-delivery hint: "Add **{amount}** more for free delivery" with a bar, or "Delivery is free for this order"; the order value and "Free delivery from {amount}" under the ends of the bar | Under the flat fee, while the shop has a free tier ([shipping](shipping.md)) |
 | 3 | "Delivery: …" with `delivery.estimate` of the settings, behind a van | While the settings have an estimate (the checkout page said it until 2026-12-28) |
 | 4 | The totals: Subtotal, Product discount, Discount {code}, Coins redeemed, Delivery, Total with "Tax included."; "You will earn {coins} coins with this order." (the coins from the bill's `rewards.earn`; nothing about when they can be redeemed, owner, 2026-12-30; [rewards](rewards.md#coins-in-the-cart)) | Always ([the rows](../business-logic/cart-and-bill.md#the-rows-of-the-totals)) |
-| 5 | The discount code, and for a signed-in customer the coins. Under the total and above the note (owner, 2026-12-28; above the totals until then). No sentence about a code on the payment page stands under them (owner, the same day) | Always ([discount codes](discount-codes.md), [rewards](rewards.md)) |
-| 6 | "Add a note to your order", which opens "Note for Radhe (optional)", up to 500 characters | Always |
-| 7 | The box for marketing emails, with the sentence of the settings and no heading above it (owner, 2026-12-30), never ticked | While the newsletter is offered and the customer has not said yes already ([checkout](checkout.md#in-the-cart)) |
-| 8 | "Please sort out the marked products first.", and whatever the API answered to the button | While a line has an issue; after a refusal ([checkout](checkout.md#what-the-api-can-answer-and-what-the-customer-sees)) |
-| 9 | The way on. A signed-in customer: "Secure Checkout" · "Sicher zur Kasse". A visitor: "Sign in" and "Continue as guest". No sentence stands under the buttons (owner, 2026-12-30; [checkout](checkout.md#in-the-cart)) | The buttons work while the bill can be ordered and is up to date; otherwise they are switched off |
-| 10 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
-| 11 | "You pay in the next step, by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
-| 12 | "Keep shopping", a link to all products | Always |
+| 5 | The discount code, and for a signed-in customer the coins. Under the total (owner, 2026-12-28; above the totals until then). No sentence about a code on the payment page stands under them (owner, the same day). The checkout page shows the same two with the same bill | Always ([discount codes](discount-codes.md), [rewards](rewards.md)) |
+| 6 | "Please sort out the marked products first." | While a line has an issue |
+| 7 | The way on, to the checkout page. A signed-in customer: "Secure Checkout" · "Sicher zur Kasse". A visitor: "Sign in" and "Continue as guest". No sentence stands under them (owner, 2026-12-30; [checkout](checkout.md#in-the-cart)) | Links while the bill can be ordered and is up to date; otherwise disabled buttons of the same name |
+| 8 | The boxes of the order: one pill per box, a sentence on the room in the box and on what is missing for the next free box, and a thin meter (`BoxShipping`) | While the bill has `shipping` with at least one box ([shipping](shipping.md#delivery-by-the-box-the-pills)) |
+| 9 | "You pay in the next step, by credit or debit card, Apple Pay, Klarna, Google Pay, PayPal or Link.": the ways of paying the API names now, in its order ([payments](payments.md#the-sentences)); "You pay in the next step." while it names none | Always |
+| 10 | "Keep shopping", a link to all products | Always |
 
-Rows 4 to 9 are `CartCheckout`; what they send and what the API can answer is in [checkout](checkout.md). The button reads "Secure Checkout" · "Sicher zur Kasse", the owner's label (2026-12-28): in the morning for the button that led to the checkout page, and again after the release of the checkout on Stripe's page, where "Continue to payment" · "Weiter zur Zahlung" of the API's brief had stood for some hours. The button may not say that it places an order.
+Rows 4 to 7 are `CartCheckout`, and rows 4 and 5 in it `CartBill` (`src/components/cart/cart-bill.tsx`), which the checkout page shows too. The cart starts no checkout: the checkout page does, and asks for the note and the box for marketing emails, which stood here from 2026-12-28 until the checkout page was built ([checkout](checkout.md)). The way on reads "Secure Checkout" · "Sicher zur Kasse", the owner's label (2026-12-28). It may not say that it places an order.
 
 The boxes take the place of the free-delivery hint; the two never show together.
 
@@ -114,7 +112,7 @@ The page shows the headline "Back to your cart" · "Zurück zu Ihrem Warenkorb" 
 | --- | --- | --- |
 | Prices, line totals, delivery, discounts, the total | Printed from the bill | The API |
 | Whether the cart can be ordered | `bill.canOrder` | The API |
-| The way to the payment page | Open while `canOrder` is `true` and the bill on the page is the bill of the cart on the page | The browser (`src/components/cart/cart-checkout.tsx`) |
+| The way to the checkout page | Open while `canOrder` is `true` and the bill on the page is the bill of the cart on the page | The browser (`src/components/cart/cart-checkout.tsx`) |
 | A visitor's code | Kept for the tab and priced with every preview, so the bill of the cart is the bill of the order | The browser (`src/features/cart/use-bill.ts`, `src/features/cart/cart-extras.ts`) |
 | The most of a line | The stepper's plus stops at `ordering.maxQuantity` | The API gives the number; the browser stops |
 | Below the minimum of a product | The stepper goes down to 1; the API answers `quantity_below_minimum` and the line offers "Set to {min}" | The API |
@@ -129,7 +127,7 @@ The browser computes two things on the cart page: the length of the free-deliver
 
 | Step | Visitor | Customer |
 | --- | --- | --- |
-| The page opens | The server renders the title and reads the settings (`getSettings`) for the size of the placeholder, the delivery estimate, and the sentence and the switch of the box for news. The cart itself is read in the browser | The same |
+| The page opens | The server renders the title and reads the settings (`getSettings`) for the size of the placeholder and the delivery estimate. The cart itself is read in the browser | The same |
 | The cart | `localStorage` | `GET /v1/store/cart`, asked together with the session |
 | The bill | `POST /v1/store/cart/preview`, 350 ms after the last change, with the code the cart keeps | The answer of `GET /v1/store/cart` and of every change |
 | The way on | `POST /v1/store/guest/checkout/sessions` | `POST /v1/store/checkout/sessions` |
@@ -143,7 +141,7 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 
 - **Layout.** From `lg` two columns: the list, and the summary 380 px wide beside it, which stays in view while the page scrolls. From `sm` the list is one grid of four columns (picture, texts, stepper, bin) and every row a subgrid of it, so the steppers and the bins of all rows stand under each other. On phones the texts take the first row beside the picture; the stepper stands under them and the bin at the right end of that second row.
 - **The total.** "Total" and its amount are bold and exactly as large as the rows above them (16 px; owner, 2026-12-25: the amount stood at 28 px and the word at 18 px until then). One utility, `bill-total` in `src/app/globals.css`, sets every final amount of the shop: this summary, the pill on phones, the summary of the checkout, the bill, the card and the payment of an order, a row of the invoices ([typography](../design-system/README.md#typography)).
-- **The pill on phones.** Below `md` the total and "Continue" float above the tab bar. The button is a link to the way on in the summary (`#cart-way-on`), where the code, the note and a visitor's two choices stand; it starts no checkout itself. It follows the same rule as the buttons of the summary.
+- **The pill on phones.** Below `md` the total and "Continue" float above the tab bar. The button is a link to the way on in the summary (`#cart-way-on`), where the code and a visitor's two choices stand; it starts no checkout itself. It follows the same rule as the buttons of the summary.
 - **Keyboard and screen reader.** The stepper is a group named "Quantity of {name}" with the buttons "One less" and "One more"; the number is announced when it changes. A reduced price is read as "Price: …" and "Regular price: …". The summary is a landmark named "Summary".
 - **Motion.** The panels rise as they arrive, one after the other. An amount that changed drops into place (the total, the count beside the title); the bar runs to its length. The reduced-motion preference stills all of it ([motion](../design-system/motion.md)).
 
@@ -166,7 +164,8 @@ Answers are kept for 30 seconds (TanStack Query). An error of the first read sho
 | --- | --- |
 | `src/app/[locale]/(shop)/cart/page.tsx` | The page: title, count, the texts of the `shipping` namespace |
 | `src/components/cart/cart-view.tsx` | `CartView` (list, summary, pill, the states, the notice after a cancelled checkout), `CartLine`, `CartCount` |
-| `src/components/cart/cart-checkout.tsx` | `CartCheckout`: the code, the coins, the bill, the note, the box for news and the way to the payment page ([checkout](checkout.md)) |
+| `src/components/cart/cart-checkout.tsx` | `CartCheckout`: the bill and the way to the checkout page ([checkout](checkout.md)) |
+| `src/components/cart/cart-bill.tsx` | `CartBill`: the notes on free boxes, the totals, the discount code and the coins; the cart and the checkout page show it |
 | `src/components/cart/discount-code.tsx`, `src/components/cart/redeem-coins.tsx` | The discount code and the coins |
 | `src/features/cart/cart-extras.ts` | What the cart keeps beside its products for the tab |
 | `src/components/cart/bill-summary.tsx` | `BillTotals`: the rows of a bill |

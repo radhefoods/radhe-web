@@ -54,7 +54,7 @@ The state of each one (implemented, partially implemented, planned, deprecated) 
 | [Back-in-stock emails](features/back-in-stock.md) | "Notify me" for a pack size that cannot be ordered, the two pages its emails link to, the list in the account |
 | [Cookie consent](features/cookie-consent.md) | The cookie banner and the cookie settings on the API, and the record of a visitor's cart while analytics are allowed |
 | [Cart](features/cart.md) | The cart page, the summary, the cart of the header with its panel |
-| [Checkout](features/checkout.md) | From the cart to Stripe's payment page as a customer or as a guest, and the page after the payment (since 2026-12-28; the shop has no checkout page of its own any more) |
+| [Checkout](features/checkout.md) | The checkout page of the shop (the form, Stripe's payment fields inside the page, the button that places the order) for a customer or a guest, and the page after the payment |
 | [Shipping](features/shipping.md) | The flat delivery fee with its free-delivery hint, and delivery by the box |
 | [Discount codes](features/discount-codes.md) | Codes in the cart |
 | [Payments](features/payments.md) | The way to Stripe Checkout and back |

@@ -722,6 +722,29 @@ const STATUSES: readonly HostedCheckoutStatus[] = [
 ];
 
 /**
+ * What Stripe.js would know of a session it opened with this
+ * `clientSecret` (`GET /__mock/checkout-session`): its state and its
+ * total. For the stand-in of Stripe.js in the browser tests; the shop
+ * itself never asks.
+ */
+export function stripeSessionOf(clientSecret: string): {
+  status: HostedCheckoutStatus;
+  currency: "eur";
+  total: number;
+} {
+  const record = [...checkouts.values()].find(
+    (entry) =>
+      entry.clientSecret !== null && entry.clientSecret === clientSecret,
+  );
+  if (!record) throw validationFailed("clientSecret", "unknown session");
+  return {
+    status: settle(record).status,
+    currency: "eur",
+    total: record.total,
+  };
+}
+
+/**
  * `POST /__mock/checkout`, not part of the real API: `{ checkoutId, status,
  * reason? }` puts a checkout into a state as it is (`processing`: paid,
  * the order is being made; `failed` with the reason; `expired`,
@@ -731,11 +754,15 @@ const STATUSES: readonly HostedCheckoutStatus[] = [
  * form that was sent last, or with a wallet (`apple_pay`, `google_pay`,
  * `link`), which brings its own address. `{ clientSecret, pay: true }`
  * finds the checkout by what Stripe.js was opened with: the Stripe.js of
- * the browser tests knows nothing else.
+ * the browser tests knows nothing else. With `slow: true` the payment is
+ * there and the order takes a moment: the checkout is `processing` first,
+ * and paid after `slowMs` (`later` then gets the guest of the order).
  */
 export function controlCheckout(
   raw: unknown,
   mockBase: string,
+  slowMs = 0,
+  later: (record: CheckoutRecord, guestEmail: string | null) => void = () => {},
 ): { guestEmail: string | null; record: CheckoutRecord } {
   const body = objectBody(raw, [
     "checkoutId",
@@ -743,6 +770,7 @@ export function controlCheckout(
     "status",
     "reason",
     "pay",
+    "slow",
     "email",
     "wallet",
   ]);
@@ -754,11 +782,22 @@ export function controlCheckout(
       : checkouts.get(String(body.checkoutId));
   if (!record) throw validationFailed("checkoutId", "unknown checkout");
   if (body.pay === true) {
-    const paid = payCheckout(record, mockBase, {
+    const options = {
       email: typeof body.email === "string" ? body.email : undefined,
       wallet: WALLETS.find((wallet) => wallet === body.wallet) ?? null,
-    });
-    return { ...paid, record };
+    };
+    if (body.slow === true && settle(record).status === "open") {
+      // Paid, and the order is being made: the page after the payment
+      // asks until it is there.
+      record.status = "processing";
+      setTimeout(() => {
+        if (record.status !== "processing") return;
+        record.status = "open";
+        later(record, payCheckout(record, mockBase, options).guestEmail);
+      }, slowMs).unref();
+      return { guestEmail: null, record };
+    }
+    return { ...payCheckout(record, mockBase, options), record };
   }
   if (!STATUSES.includes(body.status as HostedCheckoutStatus)) {
     throw validationFailed(

@@ -160,7 +160,7 @@ Then in a browser, in a private window:
 
 1. The home page, a category, a product, the search.
 2. Sign in, open the account. (The session cookies are the API's, for `.radhefoods.de`: a customer who was signed in before the change is still signed in.)
-3. Put a product into the cart, go to the checkout, press Buy now, and come back from Stripe's page without paying. (Once the checkout on Stripe's page is released: press "Secure Checkout" in the cart and come back with Stripe's back arrow; the cart says "You have not been charged.")
+3. Put a product into the cart and press "Secure Checkout". With the checkout page of the shop released: the page shows Stripe's payment fields under "Payment", and "Back to cart" leads back with the cart as it was. (With the checkout on Stripe's page still live: come back with Stripe's back arrow; the cart says "You have not been charged.")
 4. Both languages; a legal page; the cookie page.
 
 For a day: the runtime logs of the new host, and Search Console → Sitemaps (the sitemap is read again without doing anything).

@@ -6,16 +6,16 @@ import {
   createAccount,
   discountCode,
   openPaidOrder,
-  payOnPaymentPage,
+  orderSummary,
+  payOnCheckoutPage,
   signedInMark,
   signupCode,
-  toPaymentPage,
-  wayOn,
+  toCheckoutPage,
 } from "./helpers";
 
 // The loyalty coins (reference/backend/rewards.md 8, the rules of
-// 2026-12-30): redeemed in the summary of the cart (on the checkout page
-// until 2026-12-28, store-api.md 37), shown on the bill and the order,
+// 2026-12-30): redeemed in the summary of the cart or of the checkout
+// page (store-api.md 38), shown on the bill and the order,
 // collected on the account's coins page, given with the sign-up,
 // explained on "How it works". A coin is one cent; an order earns with its
 // payment, and those coins are pending for 15 days.
@@ -116,9 +116,9 @@ test.describe("coins in the cart", () => {
     await box.getByRole("button", { name: "Redeem all" }).click();
     await expect(box).toContainText("100 coins redeemed");
     await expect(box).toContainText("€29.97");
-    await toPaymentPage(page);
-    await expect(page.getByText("29.97 EUR")).toBeVisible();
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page);
+    await expect(orderSummary(page)).toContainText("€29.97");
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
     await expect(page.getByText("Coins redeemed (100)")).toBeVisible();
     await expect(page.getByText("−€1.00")).toBeVisible();
@@ -149,7 +149,8 @@ test.describe("coins in the cart", () => {
     await expect(box.getByRole("spinbutton")).toBeVisible();
 
     // Redeemed, then the balance is gone before the checkout is started:
-    // the API refuses the start, the bill is loaded again without the coins.
+    // the API refuses the start on the checkout page, which says so, reads
+    // the bill again without the coins and starts the checkout of that one.
     await box.getByRole("button", { name: "Redeem all" }).click();
     await expect(box).toContainText("100 coins redeemed");
     await request.post(`${MOCK}/__mock/rewards`, {
@@ -157,21 +158,22 @@ test.describe("coins in the cart", () => {
         adjust: { email: "priya@example.com", coins: -100, reason: "misuse" },
       },
     });
-    await wayOn(page).click();
+    await toCheckoutPage(page);
     const alert = page
       .getByRole("alert")
       .filter({ hasText: "Your coins were not redeemed" });
     await expect(alert).toContainText("You have no coins to redeem.");
     await expect(alert).toContainText("You can place the order without them.");
-    await expect(page).toHaveURL(/\/en\/cart$/);
-    await expect(box).not.toContainText("coins redeemed");
-    await expect(box).toContainText("€30.97");
+    const order = orderSummary(page);
+    await expect(order).not.toContainText("coins redeemed");
+    await expect(order).toContainText("€30.97");
     // Without coins there is no box and no reason line.
-    await expect(box.getByRole("spinbutton")).toHaveCount(0);
+    await expect(order.getByRole("spinbutton")).toHaveCount(0);
 
-    // The next click goes on without them.
-    await toPaymentPage(page);
-    await expect(page.getByText("30.97 EUR")).toBeVisible();
+    // The order is placed without them.
+    await payOnCheckoutPage(page);
+    await openPaidOrder(page);
+    await expect(page.getByText("Coins redeemed")).toHaveCount(0);
   });
 });
 

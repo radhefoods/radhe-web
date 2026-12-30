@@ -680,6 +680,66 @@
       "unavailable": "The payment page cannot be opened right now. Please try again in a moment."
     },
     "issuesTitle": "Some products cannot be ordered right now.",
+    "page": {
+      "metaTitle": "Checkout",
+      "title": "Checkout",
+      "back": "Back to cart",
+      "secure": "Secure checkout",
+      "toSummary": "Order summary",
+      "done": "Complete",
+      "express": {
+        "title": "Express checkout",
+        "or": "or enter your details"
+      },
+      "contact": {
+        "title": "Contact",
+        "email": "Email address",
+        "emailHint": "Your order confirmation and invoice go here.",
+        "emailInvalid": "Enter a valid email address.",
+        "signedIn": "The address of your account. The emails about your order go here.",
+        "confirmed": "Confirmed for your discount code. The emails about your order go here.",
+        "haveAccount": "Already have an account?",
+        "signIn": "Sign in"
+      },
+      "delivery": {
+        "title": "Delivery address",
+        "saved": "Saved addresses",
+        "addLine": "Add address line 2",
+        "phone": "Phone number (optional)",
+        "phoneHint": "For the driver, for example 0151 12345678",
+        "phoneError": "Enter a valid phone number, for example 0151 12345678."
+      },
+      "billing": {
+        "same": "Billing address is the same as shipping address",
+        "title": "Billing address"
+      },
+      "method": {
+        "title": "Delivery method",
+        "standard": "Standard delivery"
+      },
+      "payment": {
+        "title": "Payment",
+        "secure": "Your payment is encrypted and processed by Stripe. Radhe Foods never sees your card details.",
+        "loading": "Loading the payment methods …",
+        "unavailable": "The payment methods cannot be loaded right now. Please try again in a moment.",
+        "failed": "The payment did not go through. Please check your details or choose another way to pay.",
+        "reopened": "Your total changed. Please enter your payment details again.",
+        "waitsForCode": "The payment methods show here once your discount code is confirmed or removed."
+      },
+      "summary": {
+        "title": "Order summary",
+        "quantityTimes": "{quantity} ×",
+        "scrollHint": "Scroll for more",
+        "edit": "Edit cart"
+      },
+      "legal": "By placing your order, you agree to our <terms>Terms and Conditions</terms> and acknowledge our <privacy>Privacy Policy</privacy> and <withdrawal>Cancellation Policy</withdrawal>.",
+      "place": "Order with obligation to pay",
+      "total": "Total: {amount}",
+      "vat": "All prices include VAT.",
+      "checkFields": "Please check the marked fields.",
+      "offline": "We could not reach the shop. Please try again in a moment.",
+      "totalChanged": "Your total changed while you were here. Please check it and place the order again."
+    },
     "complete": {
       "metaTitle": "Your order",
       "confirmingTitle": "One moment, we are confirming your payment",

@@ -7,11 +7,11 @@ import type { CartExtras } from "@/features/cart/cart-extras";
 import type { Bill } from "@/lib/api/types";
 import { CartCheckout } from "./cart-checkout";
 
-// The cart's way to the payment page (store-api.md 37), as the server
-// sends it: the bill, the code, the coins, the note, the box for news and
-// the way on, for a customer and for a visitor. No call is made here; what
-// the button sends is `start.test.ts`, what the API answers
-// `mocks/hosted-checkout.test.ts`.
+// The summary of the cart and its way to the checkout page (store-api.md
+// 38), as the server sends it: the bill, the code, the coins and the way
+// on, for a customer and for a visitor. The note and the box for marketing
+// emails are asked on the checkout page (`checkout-view.test.tsx`). No
+// call is made here: the checkout page starts its checkout itself.
 
 const state = vi.hoisted(() => ({
   mode: "customer" as "customer" | "guest",
@@ -75,8 +75,6 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-const NEWS = "Send me news and offers from Radhe Foods by email.";
-
 const BILL = {
   lines: [],
   canOrder: true,
@@ -119,8 +117,6 @@ function summary(
         hasIssues={false}
         refetch={() => {}}
         replace={() => {}}
-        newsText={NEWS}
-        newsOffered
         {...props}
       />
     </NextIntlClientProvider>,
@@ -132,6 +128,12 @@ const buttons = (markup: string) =>
   [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(
     ([, attributes, text]) =>
       `${text.replace(/<[^>]+>/g, "")}${/\sdisabled=""/.test(attributes) ? " (disabled)" : ""}`,
+  );
+
+/** The links of the summary as "text -> address". */
+const links = (markup: string) =>
+  [...markup.matchAll(/<a href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map(
+    ([, href, text]) => `${text.replace(/<[^>]+>/g, "")} -> ${href}`,
   );
 
 beforeEach(() => {
@@ -148,9 +150,9 @@ beforeEach(() => {
 });
 
 describe("the way on of a signed-in customer", () => {
-  it("is one button that leads to the payment", () => {
+  it("is one link that leads to the checkout page", () => {
     const markup = summary();
-    expect(buttons(markup)).toContain("Secure Checkout");
+    expect(links(markup)).toContain("Secure Checkout -> /checkout");
     // No choice between signing in and a guest.
     expect(markup).not.toContain("Continue as guest");
     expect(markup).not.toContain("/sign-in");
@@ -158,7 +160,7 @@ describe("the way on of a signed-in customer", () => {
 
   it("is in German", () => {
     const markup = summary({}, "de");
-    expect(buttons(markup)).toContain("Sicher zur Kasse");
+    expect(links(markup)).toContain("Sicher zur Kasse -> /checkout");
   });
 
   it("has no sentence under the buttons, in either language, for a customer and a visitor (owner, 2026-12-30)", () => {
@@ -221,14 +223,14 @@ describe("the way on of a visitor", () => {
     expect(markup).toMatch(
       /<a href="\/sign-in\?returnTo=%2Fcart"[^>]*>Sign in<\/a>/,
     );
-    expect(buttons(markup)).toContain("Continue as guest");
-    expect(buttons(markup)).not.toContain("Secure Checkout");
+    expect(links(markup)).toContain("Continue as guest -> /checkout");
+    expect(markup).not.toContain("Secure Checkout");
   });
 
   it("is in German", () => {
     const markup = summary({}, "de");
     expect(markup).toContain(">Anmelden</a>");
-    expect(buttons(markup)).toContain("Als Gast fortfahren");
+    expect(links(markup)).toContain("Als Gast fortfahren -> /checkout");
   });
 
   it("is disabled while the cart cannot be ordered", () => {
@@ -243,12 +245,11 @@ describe("the way on of a visitor", () => {
 });
 
 describe("the discount code in the cart", () => {
-  it("stands under the total and above the note (owner, 2026-12-28)", () => {
+  it("stands under the total and above the way on (owner, 2026-12-28)", () => {
     const markup = summary();
     const places = [
       "Tax included.",
       "Add a discount code",
-      "Add a note to your order",
       "Secure Checkout",
     ].map((text) => markup.indexOf(text));
     expect(places.every((place) => place >= 0)).toBe(true);
@@ -526,70 +527,22 @@ describe("the coins in the cart", () => {
   });
 });
 
-describe("the note", () => {
-  it("starts as one line and opens to a field of 500 characters", () => {
-    const closed = summary();
-    expect(buttons(closed)).toContain("Add a note to your order");
-    expect(closed).not.toContain("<textarea");
-
-    state.extras = { ...state.extras, note: "Ring twice" };
-    const open = summary();
-    expect(open).toMatch(
-      /<textarea id="cart-note"[^>]*maxLength="500"[^>]*>Ring twice<\/textarea>/,
-    );
-    expect(open).toContain("Note for Radhe (optional)");
-    expect(open).toContain("Up to 500 characters.");
-  });
-});
-
-describe("the box for news", () => {
-  const box = /<input id="cart-news"[^>]*type="checkbox"[^>]*>/;
-
-  it("stands in the cart with the words of the settings, never ticked for the customer", () => {
-    const markup = summary();
-    expect(markup).toMatch(box);
-    expect(markup).toContain(NEWS);
-    expect(markup.match(box)![0]).not.toContain("checked");
-    // A visitor is asked the same.
-    state.mode = "guest";
-    expect(summary()).toMatch(box);
-  });
-
-  it("is ticked only by the customer", () => {
-    state.extras = { ...state.extras, news: true };
-    expect(summary().match(box)![0]).toContain("checked");
-  });
-
-  it("has no heading above it, in either language, for a customer and a visitor", () => {
-    // The owner, 2026-12-30: the heading "Marketing emails" ·
-    // „Marketing-E-Mails“ of the settings is not shown in the cart; the
-    // box and its words stay as they were.
+describe("what the checkout page asks", () => {
+  it("is not asked in the cart: no note and no box for marketing emails", () => {
+    // Both stood here from 2026-12-28 until the checkout page came back
+    // (store-api.md 38); what was typed before is kept for that page.
+    state.extras = { ...state.extras, note: "Ring twice", news: true };
     for (const mode of ["customer", "guest"] as const) {
       state.mode = mode;
       for (const locale of ["en", "de"] as const) {
         const markup = summary({}, locale);
-        expect(markup).toMatch(box);
-        expect(markup).not.toContain("Marketing emails");
-        expect(markup).not.toContain("Marketing-E-Mails");
-        expect(markup).not.toContain("cart-news-heading");
-        expect(markup).not.toContain('role="group"');
-        // The words beside the box stay the API's alone.
-        const label = markup.slice(markup.indexOf('<label for="cart-news"'));
-        expect(
-          label.slice(0, label.indexOf("</label>")).replace(/<[^>]+>/g, ""),
-        ).toBe(NEWS);
+        expect(markup).not.toContain("<textarea");
+        expect(markup).not.toContain("Add a note to your order");
+        expect(markup).not.toContain("Notiz zur Bestellung");
+        expect(markup).not.toContain('type="checkbox"');
+        expect(markup).not.toContain('name="marketingOptIn"');
       }
     }
-  });
-
-  it("is not there without the words, while the newsletter is off, or for a customer whose news are on", () => {
-    expect(summary({ newsText: null })).not.toMatch(box);
-    expect(summary({ newsOffered: false })).not.toMatch(box);
-    state.newsOn = true;
-    expect(summary()).not.toMatch(box);
-    // A visitor has said nothing yet.
-    state.mode = "guest";
-    expect(summary()).toMatch(box);
   });
 });
 

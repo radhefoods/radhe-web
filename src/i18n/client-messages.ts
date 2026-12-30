@@ -33,6 +33,9 @@ const AREAS = {
   // and the page the customer comes back to from it.
   cart: ["checkout", "shipping"],
   checkout: ["checkout"],
+  // The checkout page of the shop (store-api.md 38): its own texts, the
+  // boxes of the bill, and the labels and errors of an address.
+  checkoutPage: ["checkout", "shipping", "address"],
   account: [
     "account",
     "address",

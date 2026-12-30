@@ -4,6 +4,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { stubStripe, type StripeStubOptions } from "./stripe-stub";
 
 // What the specs share: the mock API, the password of every test account,
 // and the way an account is made through the API since the sign-up asks
@@ -120,30 +121,71 @@ export const cartControl = (page: Page, name: string | RegExp) =>
 export const cartLines = (page: Page) =>
   page.getByRole("list", { name: "Your cart" });
 
-// --- The checkout on Stripe's page (store-api.md 37, 2026-12-28) -------------
+// --- The checkout page of the shop (store-api.md 38, 2026-12-30) -------------
 //
-// The shop has no checkout page: the summary of the cart holds the code,
-// the coins, a note, the box for news and the button that leads to the
-// payment page, where the order is placed and paid. The mock API plays
-// that page at `/__mock/checkout/<id>`: it asks nothing, "Pay by card"
-// makes the order and sends the browser to `/checkout/complete`, "Back"
-// sends it to the cart with `?checkout=cancelled`.
+// The summary of the cart holds the code, the coins and the link that
+// leads to the checkout page (`/en/checkout`, `/de/kasse`). That page asks
+// for the email address and the addresses, shows the bill with the note
+// and the box for marketing emails, and lets Stripe.js draw the payment
+// fields; its button places the order. Nobody is sent to a page at
+// Stripe. The mock API has no session at Stripe, so the specs answer the
+// request for Stripe.js with a stand-in (`stripe-stub.ts`): its payment
+// "fields" are one box to tick, and its `confirm` tells the mock that the
+// session was paid.
 
 /** The summary of the cart page: the code, the coins, the bill and the way on. */
 export const cartSummary = (page: Page) =>
   page.getByRole("complementary", { name: "Summary" });
 
 /**
- * The button of the cart that leads to the payment page: "Secure
- * Checkout" for a signed-in customer, "Continue as guest" for a visitor.
+ * The link of the cart that leads to the checkout page: "Secure Checkout"
+ * for a signed-in customer, "Continue as guest" for a visitor. While the
+ * cart cannot be ordered it is a disabled button of the same name, which
+ * `wayOnWaits` finds.
  */
 export const wayOn = (page: Page, who: "customer" | "guest" = "customer") =>
+  cartSummary(page).getByRole("link", {
+    name: who === "customer" ? "Secure Checkout" : "Continue as guest",
+  });
+
+/** The same way on while it waits: a button that cannot be pressed. */
+export const wayOnWaits = (
+  page: Page,
+  who: "customer" | "guest" = "customer",
+) =>
   cartSummary(page).getByRole("button", {
     name: who === "customer" ? "Secure Checkout" : "Continue as guest",
   });
 
-/** The address of the mock's payment page of a checkout. */
-export const PAYMENT_PAGE = /\/__mock\/checkout\/[0-9a-f]{24}$/;
+/** The address of the checkout page. */
+export const CHECKOUT_PAGE = /\/(en\/checkout|de\/kasse)$/;
+
+/** The payment "fields" the stand-in of Stripe.js draws: one box to tick. */
+export const paymentFields = (page: Page) =>
+  page.locator("[data-stripe-stub=payment]");
+
+/** The button of the checkout page that places the order. */
+export const orderButton = (page: Page) =>
+  page.getByRole("button", {
+    name: /^(Order with obligation to pay|Zahlungspflichtig bestellen)$/,
+  });
+
+/** The summary of the checkout page: the lines, the bill, the code, the coins, the note. */
+export const orderSummary = (page: Page) =>
+  page.getByRole("complementary", {
+    name: /^(Order summary|Bestellübersicht)$/,
+  });
+
+/** Who the specs order as when they type the form themselves. */
+export const GUEST = {
+  email: "stripe-guest@example.com",
+  firstName: "Stripe",
+  lastName: "Guest",
+  street: "Musterstraße",
+  houseNumber: "1",
+  postalCode: "10115",
+  city: "Berlin",
+};
 
 /** The address of the page the customer comes back to after paying. */
 export const completePage = (language: "en" | "de" = "en") =>
@@ -163,25 +205,89 @@ export async function signedInMark(page: Page) {
   });
 }
 
-/** From the cart to the mock's payment page. */
-export async function toPaymentPage(
-  page: Page,
-  who: "customer" | "guest" = "customer",
-) {
-  await wayOn(page, who).click();
-  await expect(page).toHaveURL(PAYMENT_PAGE);
+/**
+ * Waits until the checkout page can take an order: the checkout of the
+ * bill is started and Stripe.js (its stand-in) has drawn the payment
+ * fields, and the addresses of a signed-in customer have arrived.
+ */
+export async function checkoutPageReady(page: Page) {
+  await expect(page).toHaveURL(CHECKOUT_PAGE);
+  await expect(paymentFields(page)).toBeVisible();
+  await expect(page.locator("#checkout-address-fields")).not.toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
 }
 
 /**
- * Pays on the mock's payment page and waits for the thanks of the page the
- * browser comes back to. A visitor's order is made for the address
- * `stripe-guest@example.com` and "Stripe Guest", Musterstraße 1, 10115
- * Berlin; a customer's for the default address of the account, or the
- * same made-up one when it has none.
+ * From the cart to the checkout page, with the stand-in of Stripe.js.
+ *
+ * @param stripe how the stand-in behaves: wallet buttons, a declined
+ *               payment, another total
  */
-export async function payOnPaymentPage(page: Page) {
-  // "Pay by card, the order takes a moment" is another link.
-  await page.getByRole("link", { name: "Pay by card", exact: true }).click();
+export async function toCheckoutPage(
+  page: Page,
+  who: "customer" | "guest" = "customer",
+  stripe: StripeStubOptions = {},
+) {
+  await stubStripe(page, MOCK, stripe);
+  await wayOn(page, who).click();
+  await checkoutPageReady(page);
+}
+
+/**
+ * Opens the checkout page by its address, with the stand-in of Stripe.js.
+ */
+export async function openCheckoutPage(
+  page: Page,
+  language: "en" | "de" = "en",
+  stripe: StripeStubOptions = {},
+) {
+  await stubStripe(page, MOCK, stripe);
+  await page.goto(language === "en" ? "/en/checkout" : "/de/kasse");
+  await checkoutPageReady(page);
+}
+
+/**
+ * Types what the form of the checkout page still misses: the email
+ * address of a visitor, and the delivery address unless the page filled
+ * in the default address of the account.
+ */
+export async function fillCheckoutForm(
+  page: Page,
+  values: Partial<typeof GUEST> = {},
+) {
+  const all = { ...GUEST, ...values };
+  const email = page.locator("#checkout-email");
+  if ((await email.count()) > 0 && (await email.inputValue()) === "") {
+    await email.fill(all.email);
+  }
+  if ((await page.locator("#checkout-address-street").inputValue()) !== "") {
+    return;
+  }
+  for (const field of [
+    "firstName",
+    "lastName",
+    "street",
+    "houseNumber",
+    "postalCode",
+    "city",
+  ] as const) {
+    await page.locator(`#checkout-address-${field}`).fill(all[field]);
+  }
+}
+
+/**
+ * Fills in the checkout page, places the order and waits for the thanks
+ * of the page after the payment. A visitor's order is made for the
+ * address `stripe-guest@example.com` and "Stripe Guest", Musterstraße 1,
+ * 10115 Berlin; a customer's for the default address of the account, or
+ * the same made-up one when it has none.
+ */
+export async function payOnCheckoutPage(page: Page) {
+  await fillCheckoutForm(page);
+  await paymentFields(page).check();
+  await orderButton(page).click();
   await expect(page).toHaveURL(completePage());
   await expect(
     page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
@@ -210,13 +316,14 @@ export interface CheckoutStart {
     token: string;
     status: string;
     url: string | null;
+    ui?: string;
+    clientSecret?: string | null;
+    publishableKey?: string | null;
   } | null;
 }
 
 /**
- * Every call that starts a checkout from now on, with its answer. The
- * answer is read before the page gets it: the page leaves for the payment
- * page at once, and the body of an answer cannot be read after that.
+ * Every call that starts a checkout from now on, with its answer.
  */
 export async function checkoutStarts(page: Page): Promise<CheckoutStart[]> {
   const starts: CheckoutStart[] = [];
@@ -241,6 +348,38 @@ export async function checkoutStarts(page: Page): Promise<CheckoutStart[]> {
   );
   return starts;
 }
+
+/** One call that sends the form of the checkout page. */
+export interface CheckoutFormCall {
+  /** `/v1/store/checkout/sessions/<checkoutId>/form`. */
+  path: string;
+  /** Whether the call carried the token of the checkout. */
+  hasToken: boolean;
+  body: Record<string, unknown>;
+}
+
+/** Every call that sends the form of the checkout page from now on. */
+export function checkoutForms(page: Page): CheckoutFormCall[] {
+  const calls: CheckoutFormCall[] = [];
+  page.on("request", (sent) => {
+    const url = new URL(sent.url());
+    if (
+      sent.method() === "PUT" &&
+      /\/v1\/store\/checkout\/sessions\/[0-9a-f]{24}\/form$/.test(url.pathname)
+    ) {
+      calls.push({
+        path: url.pathname,
+        hasToken: (url.searchParams.get("token") ?? "") !== "",
+        body: sent.postDataJSON() as Record<string, unknown>,
+      });
+    }
+  });
+  return calls;
+}
+
+/** Answers the request for Stripe.js with the stand-in, for a page a spec opens itself. */
+export const stripeStandIn = (page: Page, stripe: StripeStubOptions = {}) =>
+  stubStripe(page, MOCK, stripe);
 
 /**
  * Makes the next call that starts a checkout fail with an answer of the

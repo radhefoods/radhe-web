@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { forgetCheckoutForm } from "@/features/checkout/form-store";
 
 /**
  * What the cart keeps beside its products until the order is paid
@@ -136,9 +137,13 @@ export function updateCartExtras(change: Partial<CartExtras>): void {
   store(parseCartExtras(JSON.stringify({ ...load(), ...change })));
 }
 
-/** After the order is paid: nothing of the cart is kept. */
+/**
+ * After the order is paid: nothing of the cart is kept, and nothing of
+ * the form of the checkout page either (store-api.md 38).
+ */
 export function forgetCartExtras(): void {
   store(NO_EXTRAS);
+  forgetCheckoutForm();
 }
 
 function subscribe(onChange: () => void): () => void {

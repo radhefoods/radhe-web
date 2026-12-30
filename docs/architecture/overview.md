@@ -55,7 +55,7 @@ Versions are those of `package.json`.
 | `src/components/home` | Hero carousel, product rows, the row of a category, the delivery promise, customer reviews |
 | `src/components/catalogue` | Product card, picture, price, add to cart, wishlist heart, the product page's parts, category cards, the icon of a category, the product list with `src/components/catalogue/filters` |
 | `src/components/cart` | The cart page, the bill, the bar towards free delivery, the boxes of an order, the cart bar of phones |
-| `src/components/checkout` | The page after the payment on Stripe's page (`CheckoutComplete`). The way there starts in the cart (`src/components/cart/cart-checkout.tsx`) |
+| `src/components/checkout` | The checkout page (`CheckoutView`, its parts, and `StripeFields` for the payment fields of Stripe.js) and the page after the payment (`CheckoutComplete`). The way there starts in the cart (`src/components/cart/cart-checkout.tsx`) |
 | `src/components/wishlist` | The wishlist page and its lists |
 | `src/components/auth` | Sign-in, sign-up, forgot and reset password, and the frame the four share: the slab with its green cover |
 | `src/components/account` | The account frame with its sidebar, the head of a page, the pieces its pages are drawn with (`account-ui.tsx`), overview, orders, payment, invoices, returns, reports, reviews, addresses, profile, referrals, coins, the guest order |
@@ -164,8 +164,9 @@ The server never sees a session: the refresh cookie travels to the API's own aut
 | `CookieConsent` | `src/components/shell/cookie-consent.tsx` | The cookie banner, drawn with the page until a choice is kept, and the cookie settings |
 | Shop frame | `src/app/[locale]/(shop)/layout.tsx` | `StockAlertsProvider` (whether "Notify me" is offered, from the settings) around `Header`, `InvitationNotice`, `<main id="main">`, `Footer`, `CartProblem`, `WishlistProblem`, `StockAlertNotice`, `CartSummaryBar`, `TabBar` |
 | Account frame | `src/app/[locale]/(shop)/account/layout.tsx` | Inside the shop frame: the texts of the account, `AccountShell` (the frame `AccountFrame` with the navigation and "Sign out", and the way to sign-in for a visitor), `noindex`. The wishlist page of the shop frame draws `AccountFrame` around a customer's lists itself |
+| Checkout frame | `src/app/[locale]/(checkout)/layout.tsx` | For the checkout page alone: `Header`, `<main id="main">` with `PaymentWaysProvider` and the texts of the page, `CartProblem`. No footer, no tab bar, no bar of the cart, no chat |
 | Plain frame | `src/app/[locale]/(plain)/layout.tsx` | The logo and the page; the texts of the email links |
-| `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `account`, `emailLinks`, `wishlist`, `withdraw` |
+| `AreaMessages` | `src/i18n/area-messages.tsx` | Adds the texts of one area to the base ones: `catalogue`, `signIn`, `cart`, `checkout`, `checkoutPage`, `account`, `emailLinks`, `wishlist`, `withdraw` |
 
 A page that fails is caught by the `error.tsx` of its route group; a failure of the frame itself by `src/app/global-error.tsx` ([error pages](../features/error-pages.md)).
 

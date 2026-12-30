@@ -163,7 +163,7 @@ The texts themselves are unchanged. A line of text is long on a wide screen (abo
 | Which types fall back to a file | `imprint` and `withdrawal` only (`FILE_UNTIL_PUBLISHED`) | `src/lib/legal/pages.ts` |
 | An open placeholder in a file | Warning on the page, `noindex, follow` | `PLACEHOLDER` in `src/components/legal/legal-text.tsx` |
 | A contact detail named in a file (`{{email}}`, `{{phone}}`, `{{hours}}`, `{{address}}`) | Filled in from the settings; a line whose detail is not stated is left out | `fillContact` in `src/features/legal/contact-tokens.ts` |
-| Which texts are accepted with an order | The API's: the box of the terms stands on Stripe's payment page since the checkout page went (2026-12-28), and the API records what was accepted. The shop sends no consent | The API; see [Checkout](checkout.md) |
+| Which texts are accepted with an order | The API's. The checkout page has no box to tick: the notice above its button names the terms, the privacy policy and the cancellation policy with a link each, and the order is placed with the button. The shop sends no consent | The API; see [Checkout](checkout.md#the-checkout-page) |
 
 ### The links of the footer
 

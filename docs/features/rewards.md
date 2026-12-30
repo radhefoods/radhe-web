@@ -79,7 +79,7 @@ The numbers above are examples; every one comes from the program. The sentences 
 
 ### Coins in the cart
 
-`RedeemCoins` (`src/components/cart/redeem-coins.tsx`) stands in the summary of the cart page, under the discount code, for signed-in customers ([cart](cart.md#the-summary)). Until the checkout page went (2026-12-28) it stood in the summary of that page. What it shows follows `bill.rewards`:
+`RedeemCoins` (`src/components/cart/redeem-coins.tsx`) stands in the summary of the cart page and in the summary of the checkout page, under the discount code, for signed-in customers ([cart](cart.md#the-summary), [checkout](checkout.md#the-checkout-page)). What it shows follows `bill.rewards`:
 
 | `bill.rewards` | What shows |
 | --- | --- |

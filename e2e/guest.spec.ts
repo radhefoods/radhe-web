@@ -14,18 +14,17 @@ import {
   discountCode,
   missingTexts,
   openPaidOrder,
-  payOnPaymentPage,
-  setCheckout,
-  toPaymentPage,
-  wayOn,
+  orderSummary,
+  payOnCheckoutPage,
+  toCheckoutPage,
 } from "./helpers";
 
-// Ordering without an account (doc 20, and store-api.md 37 since
-// 2026-12-28): a visitor goes from the cart to the payment page, which
-// asks for the email address and the address, and comes back to the thanks
-// and to the guest order page, which the emails lead to as well. The
-// payment page of the mock asks nothing: its guest is "Stripe Guest",
-// stripe-guest@example.com, Musterstraße 1, 10115 Berlin.
+// Ordering without an account (doc 20, and store-api.md 38 since
+// 2026-12-30): a visitor goes from the cart to the checkout page of the
+// shop, which asks for the email address and the address, pays there, and
+// comes to the thanks and to the guest order page, which the emails lead
+// to as well. The specs order as "Stripe Guest",
+// stripe-guest@example.com, Musterstraße 1, 10115 Berlin (`GUEST`).
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -52,11 +51,11 @@ async function seedGuestCart(page: Page, slug: string, quantity: number) {
   return id;
 }
 
-/** From the cart of a visitor to the thanks. */
+/** From the cart of a visitor over the checkout page to the thanks. */
 async function orderAsGuest(page: Page) {
   await page.goto("/en/cart");
-  await toPaymentPage(page, "guest");
-  await payOnPaymentPage(page);
+  await toCheckoutPage(page, "guest");
+  await payOnCheckoutPage(page);
 }
 
 /**
@@ -103,7 +102,7 @@ async function waitingGuestOrder(
 }
 
 test.describe("a guest orders", () => {
-  test("from the cart, pays on the payment page, and sees the order by its token", async ({
+  test("from the cart, pays on the checkout page, and sees the order by its token", async ({
     page,
   }) => {
     await seedGuestCart(page, "chakki-atta-5kg", 2);
@@ -112,8 +111,8 @@ test.describe("a guest orders", () => {
     await expect(cartLines(page)).toContainText("Chakki Atta");
     await expect(summary).toContainText("€30.97");
     // A guest has nothing to type in the cart: no address, no email
-    // address, nothing to accept. Stripe's page asks for all of it, and
-    // the cart has no sentence about it (owner, 2026-12-30).
+    // address, nothing to accept. The checkout page asks for all of it,
+    // and the cart has no sentence about it (owner, 2026-12-30).
     await expect(summary).not.toContainText("You enter your address");
     await expect(page.getByLabel("First name")).toHaveCount(0);
     await expect(page.getByLabel("Postcode")).toHaveCount(0);
@@ -127,9 +126,30 @@ test.describe("a guest orders", () => {
     await expect(summary).toContainText("Code DIWALI10 applied");
     await expect(summary).toContainText("€28.37");
 
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("28.37 EUR")).toBeVisible();
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page, "guest");
+    // The checkout page shows the same bill, with the code, and says
+    // what the button does.
+    const order = orderSummary(page);
+    await expect(order).toContainText("Chakki Atta");
+    await expect(order).toContainText("Code DIWALI10 applied");
+    await expect(order).toContainText("€28.37");
+    await expect(page.getByText("Total: €28.37")).toBeVisible();
+    await expect(page.getByText("All prices include VAT.")).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeEditable();
+    await expect(page.getByLabel("Country")).toHaveValue("Germany");
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Billing address is the same as shipping address",
+      }),
+    ).toBeChecked();
+    // No box to accept the terms: the notice above the button links them.
+    await expect(
+      page.getByRole("checkbox", { name: /Terms and Conditions/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Terms and Conditions" }),
+    ).toHaveAttribute("href", "/en/legal/terms");
+    await payOnCheckoutPage(page);
     await expect(
       page.getByText("Order RF-1085", { exact: true }),
     ).toBeVisible();
@@ -179,8 +199,8 @@ test.describe("a guest orders", () => {
     await expect(summary).toContainText("Code DIWALI10 applied");
     await expect(summary).toContainText("€28.37");
 
-    await toPaymentPage(page, "guest");
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page, "guest");
+    await payOnCheckoutPage(page);
     // The cart of the next order (the same products again) has no code.
     await page.goto("/en/cart");
     await expect(summary).toContainText("€30.97");
@@ -198,43 +218,38 @@ test.describe("a guest orders", () => {
     await seedGuestCart(page, "chakki-atta-5kg", 1);
     const starts = await checkoutStarts(page);
     await page.goto("/en/cart");
-    await toPaymentPage(page, "guest");
-    const checkout = starts[0].checkout!;
-    // The address is typed on Stripe's page: the shop never sees it
-    // before the payment, so it cannot send anybody to the sign-in.
+    await toCheckoutPage(page, "guest");
+    // The checkout is started before an address is typed: the start has
+    // none, and nobody is sent to the sign-in for an address that has an
+    // account.
     expect(starts[0].body).not.toHaveProperty("email");
-    await setCheckout(request, {
-      checkoutId: checkout.checkoutId,
-      pay: true,
-      email: "priya@example.com",
-    });
-    await page.goto(
-      `/en/checkout/complete?checkout=${checkout.checkoutId}&token=${checkout.token}`,
-    );
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
-    ).toBeVisible();
+    await page.getByLabel("Email address").fill("priya@example.com");
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
     await expect(page).toHaveURL(
       /\/en\/guest\/orders\/RF-1085\?token=[A-Za-z0-9_-]+$/,
     );
   });
 
-  test("the way back from the payment page without paying leaves no order and keeps the cart", async ({
+  test("the way back from the checkout page without paying leaves no order and keeps the cart and the form", async ({
     page,
   }) => {
     await seedGuestCart(page, "chakki-atta-5kg", 1);
     await page.goto("/en/cart");
-    await toPaymentPage(page, "guest");
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await toCheckoutPage(page, "guest");
+    await page.getByLabel("Email address").fill("gita@example.com");
+    await page.getByLabel("First name").fill("Gita");
+    await page.getByRole("link", { name: "Back to cart" }).click();
     await expect(page).toHaveURL(/\/en\/cart$/);
-    await expect(
-      page.getByText("You have not been charged. Your cart is as you left it."),
-    ).toBeVisible();
     // Nothing paid, nothing ordered: the cart is still there.
     await expect(cartControl(page, /Cart, 1 item/)).toBeVisible();
     await expect(cartSummary(page)).toContainText("€17.98");
-    await expect(wayOn(page, "guest")).toBeEnabled();
+    // What was typed is kept for the tab: the way on shows it again.
+    await toCheckoutPage(page, "guest");
+    await expect(page.getByLabel("Email address")).toHaveValue(
+      "gita@example.com",
+    );
+    await expect(page.getByLabel("First name")).toHaveValue("Gita");
   });
 
   test("a guest order that waits for its payment offers to pay now, and can be given up", async ({

@@ -305,27 +305,23 @@ function useCancelledCheckout(): boolean {
  * the order are a row of pills inside the summary, under the button
  * (`BoxShipping`).
  *
- * Since 2026-12-28 the shop has no checkout page (store-api.md 37): the
- * order is placed and paid on Stripe's page. The discount code, the
- * coins, a note, the box for news and the way on stand in the summary
- * (`CartCheckout`). A customer who turns back on Stripe's page lands here
- * with `?checkout=cancelled`: the cart says once that nothing was charged
- * and takes the parameter out of the address.
+ * The order is placed and paid on the checkout page of the shop
+ * (store-api.md 38, 2026-12-30; on Stripe's page from 2026-12-28 until
+ * then). The bill with the discount code and the coins, and the way to
+ * the checkout page, stand in the summary (`CartCheckout`); the note and
+ * the box for marketing emails are asked on the checkout page. An address
+ * with `?checkout=cancelled` (a customer who turned back on Stripe's page,
+ * store-api.md 37) still says once that nothing was charged and takes the
+ * parameter out of the address.
  */
 export function CartView({
   deliveryEstimate = null,
   boxBased = false,
-  newsText = null,
-  newsOffered = false,
 }: {
   /** `delivery.estimate` of the settings in the page's language, or `null`. */
   deliveryEstimate?: string | null;
   /** `shipping.boxBased` of the settings: only sizes the placeholder. */
   boxBased?: boolean;
-  /** `marketingConsent.text` of the settings in the page's language. */
-  newsText?: string | null;
-  /** `newsletter.enabled` of the settings. */
-  newsOffered?: boolean;
 }) {
   const t = useTranslations("cart");
   const tProduct = useTranslations("product");
@@ -428,16 +424,14 @@ export function CartView({
             </p>
           )}
 
-          {/* The bill, the code, the coins, the note, the box for news
-              and the way to the payment page (store-api.md 37). */}
+          {/* The bill, the code, the coins and the way to the checkout
+              page (store-api.md 38). */}
           <CartCheckout
             bill={bill}
             updating={updating}
             hasIssues={hasIssues}
             refetch={refetch}
             replace={replace}
-            newsText={newsText}
-            newsOffered={newsOffered}
           />
           {/* The boxes of the order, under the button (owner, 2026-11-30:
               "Box Pills"). They belong to the bill on the screen: while a

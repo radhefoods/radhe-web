@@ -80,7 +80,8 @@ Every form is checked in the browser first, for the customer's convenience, and 
 
 | Rule | Document |
 | --- | --- |
-| What the cart sends to start the checkout on Stripe's page, for a customer and for a visitor; the key that keeps a checkout from being started twice | [features/checkout.md](../features/checkout.md#what-is-sent) |
+| What the checkout page sends to start a checkout, for a customer and for a visitor; when a new one is started; the key that keeps a checkout from being started twice | [features/checkout.md](../features/checkout.md#the-start-call) |
+| The form of the checkout page: what is not valid, when it is sent, what is handed to Stripe.js; the steps of the click that places the order | [features/checkout.md](../features/checkout.md#the-form) |
 | The shop asks for no address: Stripe's page does, and the order is made after the payment | [features/checkout.md](../features/checkout.md#the-way-of-an-order) |
 | How a code is applied, refused and removed; a customer's code and a guest's | [features/discount-codes.md](../features/discount-codes.md) |
 | Redeeming coins in the cart | [features/rewards.md](../features/rewards.md) |

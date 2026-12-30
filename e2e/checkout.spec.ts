@@ -2,32 +2,41 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   MOCK,
   PASSWORD,
-  PAYMENT_PAGE,
   cartControl,
   cartLines,
   cartSummary,
+  checkoutForms,
+  checkoutPageReady,
   checkoutStarts,
   completePage,
   createAccount,
   discountCode,
   missingTexts,
+  openCheckoutPage,
   openPaidOrder,
-  payOnPaymentPage,
+  orderButton,
+  orderSummary,
+  paymentFields,
+  payOnCheckoutPage,
   refuseCheckoutStart,
   setCheckout,
   signedInMark,
   signupCode,
-  toPaymentPage,
+  stripeStandIn,
+  toCheckoutPage,
   wayOn,
+  wayOnWaits,
 } from "./helpers";
 
-// From the cart to the paid order (store-api.md 37, 2026-12-28). The shop
-// has no checkout page: the summary of the cart holds the discount code,
-// the coins, a note, the box for news and the button that leads to the
-// payment page of Stripe, where the customer gives the address, accepts
-// the terms, places the order and pays. The order is made after the
-// payment, and the browser comes back to `/checkout/complete`, which asks
-// how the checkout stands. The mock API plays the payment page.
+// From the cart to the paid order (store-api.md 38, 2026-12-30). The
+// summary of the cart holds the discount code, the coins and the link to
+// the checkout page of the shop. There the customer gives the email
+// address and the addresses, can add a note and tick the box for marketing
+// emails, pays in the fields Stripe.js draws, and places the order with
+// the one button. Nobody is sent to a page at Stripe. The order is made
+// after the payment, and the browser goes to `/checkout/complete`, which
+// asks how the checkout stands. Stripe.js is a stand-in here
+// (`stripe-stub.ts`); the mock API makes the order.
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -79,9 +88,9 @@ async function seedGuestCart(
   }, items);
 }
 
-/** The box for marketing emails, with the words of the settings. */
+/** The box for marketing emails of the checkout page, with the words of the settings. */
 const newsBox = (page: Page) =>
-  cartSummary(page).getByRole("checkbox", {
+  page.getByRole("checkbox", {
     name: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
   });
 
@@ -95,12 +104,12 @@ const completeAddress = (
 /** The two sentences that stood under the buttons until 2026-12-30 (owner). */
 const UNDER_THE_BUTTONS =
   /You enter your (delivery )?address|Your order is placed there|nächsten Seite ein|Zahlungsdienstleisters Stripe/;
-/** What only the button that places an order may say; that button is Stripe's. */
+/** What only the button that places an order may say: the one of the checkout page. */
 const ORDER_BUTTON =
   /Buy now|obligation to pay|Jetzt kaufen|zahlungspflichtig/i;
 
 test.describe("from the cart to the paid order", () => {
-  test("a visitor orders: cart, sign-up, back to the cart, payment page, the thanks, the order", async ({
+  test("a visitor orders: cart, sign-up, back to the cart, checkout page, the thanks, the order", async ({
     page,
   }) => {
     await page.goto("/en/products");
@@ -170,10 +179,21 @@ test.describe("from the cart to the paid order", () => {
     ).toHaveCount(0);
     await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
 
-    // The browser goes to the payment page, which asks for the total.
-    await toPaymentPage(page);
-    await expect(page.getByText("30.97 EUR")).toBeVisible();
-    await payOnPaymentPage(page);
+    // On to the checkout page, which shows the same bill. The email
+    // address is the account's and cannot be changed there.
+    await toCheckoutPage(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Checkout" }),
+    ).toBeVisible();
+    await expect(orderSummary(page)).toContainText("Chakki Atta");
+    await expect(orderSummary(page)).toContainText("€30.97");
+    await expect(page.getByText("priya@example.com")).toBeVisible();
+    await expect(page.locator("#checkout-email")).toHaveCount(0);
+    await expect(page.getByText("Standard delivery")).toBeVisible();
+    await expect(page.getByText("Total: €30.97")).toBeVisible();
+    // The new account has no address yet: the customer types one.
+    await expect(page.getByLabel("Street")).toHaveValue("");
+    await payOnCheckoutPage(page);
 
     // Back in the shop: the thanks, with the number of the order.
     await expect(
@@ -210,7 +230,7 @@ test.describe("from the cart to the paid order", () => {
     ).toBeVisible();
   });
 
-  test("in German the button leads to the payment, and the way back speaks German", async ({
+  test("in German the cart leads to the Kasse, whose button says what it does, and the thanks speak German", async ({
     page,
   }) => {
     const missing = missingTexts(page);
@@ -220,14 +240,48 @@ test.describe("from the cart to the paid order", () => {
     await expect(summary).toContainText("30,97 €");
     await expect(summary).toContainText("Inkl. MwSt.");
     await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
-    // The button that places the order is Stripe's: none of the shop
-    // says so (§ 312j BGB).
+    // Only the button that places the order says so (§ 312j BGB): the
+    // cart has none.
     await expect(page.getByRole("button", { name: ORDER_BUTTON })).toHaveCount(
       0,
     );
-    await summary.getByRole("button", { name: "Sicher zur Kasse" }).click();
-    await expect(page).toHaveURL(PAYMENT_PAGE);
-    await page.getByRole("link", { name: "Pay by card", exact: true }).click();
+    await stripeStandIn(page);
+    await summary.getByRole("link", { name: "Sicher zur Kasse" }).click();
+    await checkoutPageReady(page);
+    await expect(page).toHaveURL(/\/de\/kasse$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Kasse" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "Bestellübersicht" }),
+    ).toContainText("30,97 €");
+    await expect(page.getByText("Standardversand")).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Rechnungsadresse entspricht der Lieferadresse",
+      }),
+    ).toBeChecked();
+    await expect(
+      page.getByText(
+        "Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("Gesamtsumme: 30,97 €")).toBeVisible();
+    await expect(page.getByText("Alle Preise inkl. MwSt.")).toBeVisible();
+    // Stripe's fields are opened in the language of the page.
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __stripeStub: { locales: string[] } })
+            .__stripeStub.locales,
+      ),
+    ).toEqual(["de"]);
+    // The address of the account is in the form already.
+    await expect(page.getByLabel("Straße")).toHaveValue("Hauptstraße");
+    await paymentFields(page).check();
+    await page
+      .getByRole("button", { name: "Zahlungspflichtig bestellen" })
+      .click();
 
     await expect(page).toHaveURL(completePage("de"));
     await expect(
@@ -251,9 +305,33 @@ test.describe("from the cart to the paid order", () => {
     page,
   }) => {
     await seedCustomer(page);
+    const forms = checkoutForms(page);
     await page.goto("/en/cart");
-    await toPaymentPage(page);
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page);
+    // The form starts with the default address, which is offered as the
+    // saved one too.
+    await expect(page.getByLabel("First name")).toHaveValue("Priya");
+    await expect(page.getByLabel("Street")).toHaveValue("Hauptstraße");
+    await expect(page.getByLabel("Postcode")).toHaveValue("60311");
+    await expect(
+      page.getByRole("button", { name: /Hauptstraße 12, 60311 Frankfurt/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await payOnCheckoutPage(page);
+    // The form went to the API with the token of the checkout: no email
+    // address of a signed-in customer, and no billing address of its own.
+    const sent = forms.at(-1)!;
+    expect(sent.hasToken).toBe(true);
+    expect(sent.body).not.toHaveProperty("email");
+    expect(sent.body.billingAddress).toBeNull();
+    expect(sent.body.address).toMatchObject({
+      firstName: "Priya",
+      lastName: "Shah",
+      street: "Hauptstraße",
+      houseNumber: "12",
+      postalCode: "60311",
+      city: "Frankfurt am Main",
+      countryCode: "DE",
+    });
     await openPaidOrder(page);
     const shipping = page.getByRole("region", { name: "Shipping address" });
     await expect(shipping).toContainText("Priya Shah");
@@ -268,10 +346,9 @@ test.describe("from the cart to the paid order", () => {
   }) => {
     await seedCustomer(page);
     await page.goto("/en/cart");
-    await toPaymentPage(page);
-    await page
-      .getByRole("link", { name: "Pay by card, the order takes a moment" })
-      .click();
+    await toCheckoutPage(page, "customer", { slow: true });
+    await paymentFields(page).check();
+    await orderButton(page).click();
     // Paid, and the order is being made: the page asks until it is there.
     await expect(page).toHaveURL(completePage());
     await expect(
@@ -292,8 +369,8 @@ test.describe("from the cart to the paid order", () => {
   });
 });
 
-test.describe("what the cart asks and sends", () => {
-  test("a customer: the total and the language, no address and no consent, and no button that places an order", async ({
+test.describe("what the cart and the checkout page ask and send", () => {
+  test("a customer: the cart asks nothing, the start names the page of the shop, the total and the language", async ({
     page,
   }) => {
     await seedCustomer(page);
@@ -301,28 +378,71 @@ test.describe("what the cart asks and sends", () => {
     await page.goto("/en/cart");
     const summary = cartSummary(page);
     await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
-    // Nothing of the old checkout page: no address, no consent box, and
-    // no button that says it places the order.
+    // Nothing of the checkout page in the cart: no address, no box of
+    // any kind, no note, and no button that says it places the order.
     await expect(page.getByRole("button", { name: ORDER_BUTTON })).toHaveCount(
       0,
     );
-    await expect(
-      page.getByRole("checkbox", { name: /Terms and Conditions/ }),
-    ).toHaveCount(0);
+    await expect(summary.getByRole("checkbox")).toHaveCount(0);
     await expect(page.getByLabel("Postcode")).toHaveCount(0);
     await expect(page.getByRole("radio")).toHaveCount(0);
-    // The news box is offered, and never ticked for the customer.
-    await expect(newsBox(page)).not.toBeChecked();
+    await expect(
+      summary.getByRole("button", { name: "Add a note to your order" }),
+    ).toHaveCount(0);
+    // The cart starts nothing: the checkout page does.
+    expect(starts).toHaveLength(0);
 
-    await toPaymentPage(page);
+    await toCheckoutPage(page);
     expect(starts).toHaveLength(1);
     expect(starts[0].path).toBe("/v1/store/checkout/sessions");
     expect(starts[0].status).toBe(201);
     expect(starts[0].key).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
-    expect(starts[0].body).toEqual({ expectedTotal: 3097, language: "en" });
+    expect(starts[0].body).toEqual({
+      ui: "elements",
+      expectedTotal: 3097,
+      language: "en",
+    });
+    // No page at Stripe: the answer has what Stripe.js is opened with.
+    const checkout = starts[0].checkout!;
+    expect(checkout.url).toBeNull();
+    expect(checkout.ui).toBe("elements");
+    expect(checkout.clientSecret).toMatch(/^cs_test_/);
+    const stripe = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __stripeStub: {
+              keys: string[];
+              sessions: string[];
+              payment: { fields?: { billingDetails?: string } };
+            };
+          }
+        ).__stripeStub,
+    );
+    expect(stripe.keys).toEqual([checkout.publishableKey]);
+    expect(stripe.sessions).toEqual([checkout.clientSecret]);
+    // The shop's form asks for the name and the address: Stripe's fields
+    // do not ask again.
+    expect(stripe.payment.fields?.billingDetails).toBe("never");
+    // The secret stays in memory: in no address and in no storage.
+    expect(page.url()).not.toContain("secret");
+    expect(
+      await page.evaluate(() =>
+        JSON.stringify([
+          { ...window.sessionStorage },
+          { ...window.localStorage },
+        ]),
+      ),
+    ).not.toContain("_secret_");
+    // The news box is offered here, and never ticked for the customer.
+    await expect(newsBox(page)).not.toBeChecked();
+    // One button places the order, and says so.
+    await expect(orderButton(page)).toBeVisible();
+    // No field of the shop's own for a card.
+    await expect(page.getByLabel(/card number/i)).toHaveCount(0);
   });
 
-  test("a visitor: the cart of the browser with it, and the sign-in comes back to the cart", async ({
+  test("a visitor: the cart of the browser with the start, and the sign-in comes back to the cart", async ({
     page,
   }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
@@ -334,200 +454,462 @@ test.describe("what the cart asks and sends", () => {
       summary.getByRole("link", { name: "Sign in", exact: true }),
     ).toHaveAttribute("href", "/en/sign-in?returnTo=%2Fcart");
     await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
-    // No coins for a visitor, and no field at all until one is asked for
-    // (the code, the note): the email address is Stripe's page's to ask.
+    // No coins for a visitor, and no field at all until the code is
+    // asked for: the email address is the checkout page's to ask.
     await expect(summary.getByRole("spinbutton")).toHaveCount(0);
     await expect(summary.getByRole("textbox")).toHaveCount(0);
-    await expect(newsBox(page)).not.toBeChecked();
+    await expect(summary.getByRole("checkbox")).toHaveCount(0);
 
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("30.97 EUR")).toBeVisible();
+    await toCheckoutPage(page, "guest");
+    await expect(orderSummary(page)).toContainText("€30.97");
     expect(starts).toHaveLength(1);
     expect(starts[0].path).toBe("/v1/store/guest/checkout/sessions");
     // Analytics are declined in these tests: no key of a recorded cart.
     expect(starts[0].body).toEqual({
+      ui: "elements",
       expectedTotal: 3097,
       language: "en",
       items: [{ variantId: atta, quantity: 2 }],
     });
+    await expect(newsBox(page)).not.toBeChecked();
+    // The way to sign in is on the page, and comes back to the cart.
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Sign in" }),
+    ).toHaveAttribute("href", "/en/sign-in?returnTo=%2Fcart");
   });
 
-  test("a note and the box for news travel with the start, are kept for the way back, and are forgotten once the order is paid", async ({
+  test("a visitor's form: sent when it is valid, with the phone number as the API takes it, and handed to Stripe.js as the API answered", async ({
+    page,
+  }) => {
+    const atta = await variantId(page, "chakki-atta-5kg");
+    await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
+    const forms = checkoutForms(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page, "guest");
+
+    // The button says what is missing, at the fields, and sends nothing.
+    await orderButton(page).click();
+    await expect(
+      page.getByText("Please check the marked fields."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeFocused();
+    expect(forms).toHaveLength(0);
+
+    await page.getByLabel("Email address").fill("Gita@Example.com");
+    await page.getByLabel("First name").fill("Gita");
+    await page.getByLabel("Last name").fill("Patel");
+    await page.getByLabel("Street").fill("Musterstraße");
+    await page.getByLabel("House number").fill("12a");
+    await page.getByLabel("Postcode").fill("1011");
+    await page.getByLabel("City").fill("Berlin");
+    await page.getByLabel("Phone number (optional)").fill("0151 12345678");
+    await page.getByLabel("Phone number (optional)").blur();
+    await page.getByLabel("Postcode").blur();
+    await expect(page.getByText("Enter a 5-digit postcode.")).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(forms, "a form that is not valid is not sent").toHaveLength(0);
+
+    // Valid now: the whole form goes to the API a moment later.
+    await page.getByLabel("Postcode").fill("10115");
+    await expect.poll(() => forms.length).toBe(1);
+    expect(forms[0].hasToken).toBe(true);
+    expect(forms[0].body).toEqual({
+      email: "gita@example.com",
+      address: {
+        firstName: "Gita",
+        lastName: "Patel",
+        company: null,
+        street: "Musterstraße",
+        houseNumber: "12a",
+        additionalLine: null,
+        postalCode: "10115",
+        city: "Berlin",
+        countryCode: "DE",
+        phone: "+4915112345678",
+      },
+      billingAddress: null,
+      marketingOptIn: false,
+      note: null,
+    });
+    // What the API answered for Stripe went on to Stripe.js as it came.
+    const calls = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __stripeStub: { calls: [string, unknown][] };
+            }
+          ).__stripeStub.calls,
+      );
+    await expect
+      .poll(async () => (await calls()).map(([name]) => name))
+      .toEqual([
+        "updateEmail",
+        "updateShippingAddress",
+        "updateBillingAddress",
+      ]);
+    const handed = await calls();
+    expect(handed[0][1]).toBe("gita@example.com");
+    expect(handed[1][1]).toMatchObject({
+      name: "Gita Patel",
+      address: { country: "DE", postal_code: "10115", city: "Berlin" },
+    });
+    expect(handed[2][1]).toMatchObject({
+      name: "Gita Patel",
+      address: { country: "DE", postal_code: "10115" },
+    });
+
+    // A billing address of its own, without a phone number.
+    await page
+      .getByRole("checkbox", {
+        name: "Billing address is the same as shipping address",
+      })
+      .uncheck();
+    const billing = page.getByRole("group", { name: "Billing address" });
+    await expect(billing.getByLabel(/Phone number/)).toHaveCount(0);
+    await billing.getByLabel("First name").fill("Radha");
+    await billing.getByLabel("Last name").fill("Patel");
+    await billing.getByLabel("Street").fill("Hauptstraße");
+    await billing.getByLabel("House number").fill("3");
+    await billing.getByLabel("Postcode").fill("60311");
+    await billing.getByLabel("City").fill("Frankfurt am Main");
+    await expect
+      .poll(() => forms.at(-1)?.body.billingAddress)
+      .toEqual({
+        firstName: "Radha",
+        lastName: "Patel",
+        street: "Hauptstraße",
+        houseNumber: "3",
+        postalCode: "60311",
+        city: "Frankfurt am Main",
+        countryCode: "DE",
+      });
+
+    // The click sends the form once more, then confirms.
+    const before = forms.length;
+    await paymentFields(page).check();
+    await orderButton(page).click();
+    await expect(page).toHaveURL(completePage());
+    expect(forms.length).toBe(before + 1);
+    // The answer of that last call went to Stripe.js before the payment
+    // was confirmed, without a redirect of Stripe's own.
+    expect((await calls()).slice(-4)).toMatchObject([
+      ["updateEmail", "gita@example.com"],
+      ["updateShippingAddress", { name: "Gita Patel" }],
+      ["updateBillingAddress", { name: "Radha Patel" }],
+      ["confirm", { wallet: null }],
+    ]);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
+    ).toBeVisible();
+    await openPaidOrder(page);
+    await expect(
+      page.getByRole("region", { name: "Shipping address" }),
+    ).toContainText("Musterstraße 12a");
+    await expect(
+      page.getByRole("region", { name: "Billing address" }),
+    ).toContainText("Hauptstraße 3");
+  });
+
+  test("a note and the box for news travel with the form, are kept for the way back, and are forgotten once the order is paid", async ({
     page,
   }) => {
     const { atta } = await seedCustomer(page);
     const starts = await checkoutStarts(page);
+    const forms = checkoutForms(page);
     await page.goto("/en/cart");
-    const summary = cartSummary(page);
-    await summary
+    await toCheckoutPage(page);
+    const order = orderSummary(page);
+    await order
       .getByRole("button", { name: "Add a note to your order" })
       .click();
-    const note = summary.getByLabel("Note for Radhe (optional)");
-    await expect(summary).toContainText("Up to 500 characters.");
+    const note = order.getByLabel("Note for Radhe (optional)");
+    await expect(order).toContainText("Up to 500 characters.");
     await expect(note).toHaveAttribute("maxlength", "500");
     await note.fill("  Please ring twice.  ");
     await newsBox(page).check();
 
-    await toPaymentPage(page);
+    // Neither is part of the start: they go with the form.
     expect(starts[0].body).toEqual({
+      ui: "elements",
       expectedTotal: 3097,
       language: "en",
-      note: "Please ring twice.",
-      marketingOptIn: true,
     });
-    // The yes of a signed-in customer counts from the start.
-    const me = await (await page.request.get(`${MOCK}/v1/store/me`)).json();
-    expect(me.customer.communication.marketingOptIn).toBe(true);
+    await expect
+      .poll(() => forms.at(-1)?.body)
+      .toMatchObject({ note: "Please ring twice.", marketingOptIn: true });
 
-    // Back without paying: the note is where it was left, and the box is
-    // not asked again of a customer whose news are on.
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    // Back to the cart and on again: the note and the tick are where
+    // they were left, and the same checkout is still open.
+    await page.getByRole("link", { name: "Back to cart" }).click();
     await expect(page).toHaveURL(/\/en\/cart$/);
-    await expect(summary.getByLabel("Note for Radhe (optional)")).toHaveValue(
+    await toCheckoutPage(page);
+    await expect(order.getByLabel("Note for Radhe (optional)")).toHaveValue(
       "  Please ring twice.  ",
     );
-    await expect(wayOn(page)).toBeEnabled();
-    await expect(newsBox(page)).toHaveCount(0);
+    await expect(newsBox(page)).toBeChecked();
+    expect(starts[1].key).toBe(starts[0].key);
+    expect(starts[1].checkout!.checkoutId).toBe(starts[0].checkout!.checkoutId);
 
-    await toPaymentPage(page);
-    expect(starts[1].body).toEqual({
-      expectedTotal: 3097,
-      language: "en",
-      note: "Please ring twice.",
-    });
-    await payOnPaymentPage(page);
-    // The order carries the note.
+    await payOnCheckoutPage(page);
+    // The order carries the note, and the yes counts.
     const orders = await (
       await page.request.get(`${MOCK}/v1/store/orders/RF-1085`)
     ).json();
     expect(orders.order.note).toBe("Please ring twice.");
+    const me = await (await page.request.get(`${MOCK}/v1/store/me`)).json();
+    expect(me.customer.communication.marketingOptIn).toBe(true);
 
-    // A new cart starts without it.
+    // A new cart starts without the note, and the form is forgotten.
+    expect(
+      await page.evaluate(() => [
+        window.sessionStorage.getItem("rf.cart-extras.v1"),
+        window.sessionStorage.getItem("rf.checkout-form.v1"),
+      ]),
+    ).toEqual([null, null]);
     await page.request.put(`${MOCK}/v1/store/cart/items/${atta}`, {
       data: { quantity: 1 },
     });
     await page.goto("/en/cart");
+    await toCheckoutPage(page);
     await expect(
-      summary.getByRole("button", { name: "Add a note to your order" }),
+      order.getByRole("button", { name: "Add a note to your order" }),
     ).toBeVisible();
-    expect(
-      await page.evaluate(() =>
-        window.sessionStorage.getItem("rf.cart-extras.v1"),
-      ),
-    ).toBeNull();
+    // The box is not asked again of a customer whose news are on.
+    await expect(newsBox(page)).toHaveCount(0);
   });
 
-  test("the same click again sends the same key, a changed cart a new one", async ({
+  test("a page loaded again gets the same checkout, a changed bill a new one, and the form stays", async ({
     page,
   }) => {
     await seedCustomer(page);
     const starts = await checkoutStarts(page);
     await page.goto("/en/cart");
-    await toPaymentPage(page);
-    const first = page.url();
-    await page.getByRole("link", { name: "Back", exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    await toCheckoutPage(page);
+    const first = starts[0].checkout!;
+    await page.getByLabel("City").fill("Offenbach");
 
     // The same cart with the same wishes: the same attempt, and the API
-    // answers with the page that is still open.
-    await toPaymentPage(page);
+    // answers with the checkout that is still open.
+    await page.reload();
+    await checkoutPageReady(page);
     expect(starts).toHaveLength(2);
     expect(starts[1].key).toBe(starts[0].key);
     expect(starts[1].status).toBe(200);
-    expect(page.url()).toBe(first);
-    await page.getByRole("link", { name: "Back", exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    expect(starts[1].checkout!.checkoutId).toBe(first.checkoutId);
+    // What was typed is kept for the tab.
+    await expect(page.getByLabel("City")).toHaveValue("Offenbach");
 
-    // One bag more: another order, another key, another page.
-    await cartLines(page).getByRole("button", { name: "One more" }).click();
-    await expect(cartSummary(page)).toContainText("€43.96");
-    await toPaymentPage(page);
-    await expect(page.getByText("43.96 EUR")).toBeVisible();
-    expect(starts).toHaveLength(3);
+    // A code on the checkout page: another bill, another key, another
+    // checkout, and Stripe's fields are opened anew. The form stays.
+    await paymentFields(page).check();
+    const order = orderSummary(page);
+    await (await discountCode(page)).fill("diwali10");
+    await order.getByRole("button", { name: "Apply" }).click();
+    await expect(order).toContainText("€28.37");
+    await expect.poll(() => starts.length).toBe(3);
     expect(starts[2].key).not.toBe(starts[0].key);
     expect(starts[2].status).toBe(201);
-    expect(page.url()).not.toBe(first);
-
-    // The page of before the change is closed: nobody pays the old cart.
-    await page.goto(first);
+    expect(starts[2].body).toMatchObject({ expectedTotal: 2837 });
+    expect(starts[2].checkout!.checkoutId).not.toBe(first.checkoutId);
     await expect(
-      page.getByText("This payment page is no longer open."),
+      page.getByText(
+        "Your total changed. Please enter your payment details again.",
+      ),
     ).toBeVisible();
+    await expect(paymentFields(page)).not.toBeChecked();
+    await expect(page.getByLabel("City")).toHaveValue("Offenbach");
+    await expect(page.getByText("Total: €28.37")).toBeVisible();
+
+    // The checkout of before the change is closed: nobody pays the old bill.
+    const old = await (
+      await page.request.get(
+        `${MOCK}/v1/store/checkout/sessions/${first.checkoutId}?token=${first.token}`,
+      )
+    ).json();
+    expect(old.checkout.status).toBe("replaced");
+
+    await payOnCheckoutPage(page);
+    await openPaidOrder(page);
+    await expect(
+      page.locator("section[aria-labelledby='order-bill']"),
+    ).toContainText("€28.37");
+    await expect(
+      page.getByRole("region", { name: "Shipping address" }),
+    ).toContainText("Offenbach");
+  });
+
+  test("a payment Stripe refuses is said at the payment fields in Stripe's words, and nothing is ordered", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page, "customer", {
+      decline: "Your card was declined.",
+    });
+    await paymentFields(page).check();
+    await orderButton(page).click();
+    await expect(
+      page
+        .getByRole("region", { name: "Payment" })
+        .getByText("Your card was declined."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    // The button can be pressed again.
+    await expect(orderButton(page)).toBeEnabled();
+    const orders = await (
+      await page.request.get(`${MOCK}/v1/store/orders`)
+    ).json();
+    expect(orders.items).toHaveLength(0);
+  });
+
+  test("a total at Stripe that is not the bill's stops the order: the checkout is started again", async ({
+    page,
+  }) => {
+    await seedCustomer(page);
+    const starts = await checkoutStarts(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page, "customer", { total: 2000 });
+    await paymentFields(page).check();
+    await orderButton(page).click();
+    await expect(
+      page.getByText(
+        "Your total changed while you were here. Please check it and place the order again.",
+      ),
+    ).toBeVisible();
+    await expect.poll(() => starts.length).toBe(2);
+    expect(starts[1].key).not.toBe(starts[0].key);
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    const orders = await (
+      await page.request.get(`${MOCK}/v1/store/orders`)
+    ).json();
+    expect(orders.items).toHaveLength(0);
+  });
+
+  test("a wallet button pays without the form", async ({ page }) => {
+    const atta = await variantId(page, "chakki-atta-5kg");
+    await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
+    const forms = checkoutForms(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page, "guest", { wallets: ["link"] });
+    const express = page.getByRole("region", { name: "Express checkout" });
+    await expect(express).toBeVisible();
+    await express.locator("[data-stripe-stub=link]").click();
+    await expect(page).toHaveURL(completePage());
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
+    ).toBeVisible();
+    expect(forms).toHaveLength(0);
+  });
+
+  test("without a wallet at Stripe the row of the buttons is not shown", async ({
+    page,
+  }) => {
+    const atta = await variantId(page, "chakki-atta-5kg");
+    await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page, "guest");
+    await expect(
+      page.getByRole("region", { name: "Express checkout" }),
+    ).toBeHidden();
+    await expect(page.getByText("or enter your details")).toBeHidden();
   });
 });
 
-test.describe("when the payment page cannot be opened", () => {
-  test("a changed total is said, the cart shows the new one, and the next click goes on", async ({
+test.describe("when the checkout cannot be started", () => {
+  test("a total that changed is said, the page shows the new one, and its checkout is started", async ({
     page,
     request,
   }) => {
     const { atta } = await seedCustomer(page);
     await page.goto("/en/cart");
-    await expect(wayOn(page)).toBeEnabled();
-
-    await request.post(`${MOCK}/__mock/price`, {
-      data: { variantId: atta, price: 1399 },
-    });
-    await wayOn(page).click();
+    await expect(wayOn(page)).toBeVisible();
+    // The price rises between the bill of the page and its start call.
+    let raised = false;
+    await page.route(
+      (url) => url.pathname === "/v1/store/checkout/sessions",
+      async (route) => {
+        if (!raised && route.request().method() === "POST") {
+          raised = true;
+          await request.post(`${MOCK}/__mock/price`, {
+            data: { variantId: atta, price: 1399 },
+          });
+        }
+        await route.fallback();
+      },
+    );
+    await toCheckoutPage(page);
     const changed = page.getByRole("alert").filter({
       hasText: "Prices have changed, please check your cart",
     });
     await expect(changed).toContainText(
       "The total was €30.97 and is now €32.97.",
     );
-    await expect(page).toHaveURL(/\/en\/cart$/);
-    // The cart was read again.
-    await expect(cartSummary(page)).toContainText("€32.97");
-
-    await toPaymentPage(page);
-    await expect(page.getByText("32.97 EUR")).toBeVisible();
+    // The bill was read again, and its checkout is open.
+    await expect(orderSummary(page)).toContainText("€32.97");
+    await expect(page.getByText("Total: €32.97")).toBeVisible();
+    await payOnCheckoutPage(page);
   });
 
-  test("a product that sold out meanwhile is marked in the cart, and the button waits", async ({
+  test("a product that sold out meanwhile leads back to the cart, which marks it, and the way on waits", async ({
     page,
     request,
   }) => {
     const { atta } = await seedCustomer(page);
     await page.goto("/en/cart");
-    await expect(wayOn(page)).toBeEnabled();
+    await expect(wayOn(page)).toBeVisible();
     await request.post(`${MOCK}/__mock/stock`, {
       data: { variantId: atta, quantity: 1 },
     });
+    await stripeStandIn(page);
     await wayOn(page).click();
-    // The cart was read again: the line says what is wrong, with its fix.
+    // The checkout page cannot order this cart: the cart says why.
     await expect(
       page.getByText("Only 1 can be ordered right now."),
     ).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/cart$/);
     await expect(
       cartSummary(page).getByText("Please sort out the marked products first."),
     ).toBeVisible();
-    await expect(wayOn(page)).toBeDisabled();
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    await expect(wayOnWaits(page)).toBeDisabled();
 
     await page.getByRole("button", { name: "Set to 1" }).click();
-    await expect(wayOn(page)).toBeEnabled();
-    await toPaymentPage(page);
-    await expect(page.getByText("17.98 EUR")).toBeVisible();
+    await toCheckoutPage(page);
+    await expect(orderSummary(page)).toContainText("€17.98");
   });
 
-  test("when online payment is not set up, the cart says that the page cannot be opened now", async ({
+  test("an empty cart leads to the cart", async ({ page }) => {
+    await stripeStandIn(page);
+    await page.goto("/en/checkout");
+    await expect(page).toHaveURL(/\/en\/cart$/);
+    await expect(
+      page.getByRole("heading", { name: "Your cart is empty" }),
+    ).toBeVisible();
+  });
+
+  test("when online payment is not set up, the page says that the payment cannot be loaded, and tries again", async ({
     page,
     request,
   }) => {
     await seedCustomer(page);
     await page.goto("/en/cart");
-    await expect(wayOn(page)).toBeEnabled();
+    await expect(wayOn(page)).toBeVisible();
     await request.post(`${MOCK}/__mock/stripe`, { data: { enabled: false } });
+    await stripeStandIn(page);
     await wayOn(page).click();
-    const alert = page.getByText(
-      "The payment page cannot be opened right now. Please try again in a moment.",
-    );
-    await expect(alert).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/cart$/);
-    // Nothing changed in the cart: the button can be pressed again.
-    await expect(wayOn(page)).toBeEnabled();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    const payment = page.getByRole("region", { name: "Payment" });
+    await expect(
+      payment.getByText(
+        "The payment methods cannot be loaded right now. Please try again in a moment.",
+      ),
+    ).toBeVisible();
+    // The form can be filled in meanwhile; the order cannot be placed.
+    await expect(orderButton(page)).toBeDisabled();
     await request.post(`${MOCK}/__mock/stripe`, { data: { enabled: true } });
-    await toPaymentPage(page);
+    await payment.getByRole("button", { name: "Try again" }).click();
+    await expect(paymentFields(page)).toBeVisible();
+    await expect(orderButton(page)).toBeEnabled();
   });
 
   test("the network, a total too low for a card, the rate limit and a blocked account each get their sentence", async ({
@@ -536,57 +918,124 @@ test.describe("when the payment page cannot be opened", () => {
   }) => {
     await seedCustomer(page);
     await page.goto("/en/cart");
-    await expect(wayOn(page)).toBeEnabled();
-    const summary = cartSummary(page);
+    await expect(wayOn(page)).toBeVisible();
 
     // The API cannot be reached.
     const offline = (route: Route) =>
       route.request().method() === "POST" ? route.abort() : route.fallback();
-    await page.route("**/v1/store/checkout/sessions", offline);
+    const starts = (url: URL) => url.pathname === "/v1/store/checkout/sessions";
+    await page.route(starts, offline);
+    await stripeStandIn(page);
     await wayOn(page).click();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+    const payment = page.getByRole("region", { name: "Payment" });
+    const again = payment.getByRole("button", { name: "Try again" });
     await expect(
-      summary.getByText(
-        "The payment page cannot be opened right now. Please try again in a moment.",
+      payment.getByText(
+        "The payment methods cannot be loaded right now. Please try again in a moment.",
       ),
     ).toBeVisible();
-    await page.unroute("**/v1/store/checkout/sessions", offline);
+    await page.unroute(starts, offline);
 
     // Stripe charges nothing under 50 cents.
     await refuseCheckoutStart(page, 409, "ORDER_TOTAL_TOO_LOW");
-    await wayOn(page).click();
+    await again.click();
     await expect(
-      summary.getByText("The total is too low to be paid online."),
+      payment.getByText("The total is too low to be paid online."),
     ).toBeVisible();
     await expect(
-      summary.getByText("The payment page cannot be opened right now."),
+      payment.getByText("The payment methods cannot be loaded right now."),
     ).toHaveCount(0);
 
     await refuseCheckoutStart(page, 429, "RATE_LIMITED");
-    await wayOn(page).click();
+    await again.click();
     await expect(
-      summary.getByText("That was a lot of requests in a short time."),
+      payment.getByText("That was a lot of requests in a short time."),
     ).toBeVisible();
-    await expect(wayOn(page)).toBeEnabled();
 
     // Radhe blocks the account: the API refuses the start.
     await request.post(`${MOCK}/__mock/customer`, {
       data: { email: "priya@example.com", blocked: true },
     });
-    await wayOn(page).click();
+    await again.click();
     await expect(
-      summary.getByText("This account is blocked. Please contact Radhe."),
+      payment.getByText("This account is blocked. Please contact Radhe."),
     ).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    await expect(orderButton(page)).toBeDisabled();
+  });
+
+  test("a form the API refuses is said at its field, and a checkout that is closed is started again", async ({
+    page,
+    request,
+  }) => {
+    await seedCustomer(page);
+    const starts = await checkoutStarts(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page);
+
+    // The API names the field it refuses, in its own words.
+    let refused = false;
+    await page.route(
+      (url) => /\/checkout\/sessions\/[0-9a-f]{24}\/form$/.test(url.pathname),
+      async (route) => {
+        if (refused || route.request().method() !== "PUT") {
+          return route.fallback();
+        }
+        refused = true;
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          headers: {
+            "access-control-allow-origin": "http://localhost:3001",
+            "access-control-allow-credentials": "true",
+          },
+          body: JSON.stringify({
+            error: {
+              code: "VALIDATION_FAILED",
+              message: "Validation failed",
+              details: [
+                {
+                  field: "address.postalCode",
+                  problems: ["We do not deliver to this postcode."],
+                },
+              ],
+            },
+            requestId: "e2e-refused",
+          }),
+        });
+      },
+    );
+    await paymentFields(page).check();
+    await orderButton(page).click();
+    await expect(
+      page.getByText("We do not deliver to this postcode."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+
+    // The checkout expires behind the page's back: the click starts a
+    // new one, and the form stays.
+    await setCheckout(request, {
+      checkoutId: starts[0].checkout!.checkoutId,
+      status: "expired",
+    });
+    await page.getByLabel("Postcode").fill("60313");
+    await expect.poll(() => starts.length).toBe(2);
+    expect(starts[1].checkout!.checkoutId).not.toBe(
+      starts[0].checkout!.checkoutId,
+    );
+    await expect(paymentFields(page)).toBeVisible();
+    await expect(page.getByLabel("Postcode")).toHaveValue("60313");
+    await payOnCheckoutPage(page);
   });
 });
 
 test.describe("the page the customer comes back to", () => {
-  /** A checkout of a signed-in customer whose payment page is open. */
+  /** A checkout of a signed-in customer that is open on the checkout page. */
   async function openCheckout(page: Page) {
     await seedCustomer(page);
     const starts = await checkoutStarts(page);
     await page.goto("/en/cart");
-    await toPaymentPage(page);
+    await toCheckoutPage(page);
     const { checkout } = starts[0];
     if (!checkout) throw new Error("The checkout was not started.");
     return checkout;
@@ -697,7 +1146,7 @@ test.describe("the page the customer comes back to", () => {
     }
   });
 
-  test("a page that is still open says after ten seconds that nothing was paid, with the way back to it", async ({
+  test("a checkout that is still open says after ten seconds that nothing was paid, with the way to the cart", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -716,16 +1165,23 @@ test.describe("the page the customer comes back to", () => {
         name: "Your order has not been paid yet",
       }),
     ).toBeVisible({ timeout: 25_000 });
+    // A checkout on the page of the shop has no page at Stripe to go
+    // back to (`url` is null): the cart is the way on.
     await expect(
-      page.getByRole("main").getByRole("link", { name: "To the cart" }),
-    ).toBeVisible();
-    const back = page.getByRole("link", { name: "Back to the payment page" });
-    await expect(back).toHaveAttribute("href", checkout.url!);
+      page.getByRole("link", { name: "Back to the payment page" }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "To the cart" })
+      .click();
+    await expect(page).toHaveURL(/\/en\/cart$/);
 
-    // Paid there after all: the browser comes back to the thanks.
-    await back.click();
-    await expect(page).toHaveURL(PAYMENT_PAGE);
-    await payOnPaymentPage(page);
+    // Paid after all: the checkout page opens the same checkout again.
+    await toCheckoutPage(page);
+    await payOnCheckoutPage(page);
+    await expect(page).toHaveURL(
+      new RegExp(`checkout=${checkout.checkoutId}&token=`),
+    );
   });
 
   test("asks every second, then every three seconds, and stops after a minute with the word that an email follows", async ({
@@ -789,10 +1245,12 @@ test.describe("the page the customer comes back to", () => {
   });
 });
 
-test.describe("back from the payment page without paying", () => {
-  test("the cart says once that nothing was charged, and is as it was left", async ({
-    page,
-  }) => {
+test.describe("the notice of the cart that nothing was charged", () => {
+  // The checkout page of the shop sends nobody to the cart with this
+  // parameter: its way back is a plain link. The address stays for a
+  // payment page of Stripe that is still open somewhere (a checkout of
+  // before 2026-12-30) and for "Pay now" on a waiting order.
+  test("is said once, and the cart is as it was left", async ({ page }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
     await seedGuestCart(page, [{ variantId: atta, quantity: 2 }]);
     await page.goto("/en/cart");
@@ -800,15 +1258,8 @@ test.describe("back from the payment page without paying", () => {
     await (await discountCode(page)).fill("diwali10");
     await summary.getByRole("button", { name: "Apply" }).click();
     await expect(summary).toContainText("Code DIWALI10 applied");
-    await summary
-      .getByRole("button", { name: "Add a note to your order" })
-      .click();
-    await summary.getByLabel("Note for Radhe (optional)").fill("No onions");
 
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("28.37 EUR")).toBeVisible();
-    await page.getByRole("link", { name: "Back", exact: true }).click();
-
+    await page.goto("/en/cart?checkout=cancelled");
     // The parameter leaves the address; the notice is there.
     await expect(page).toHaveURL(/\/en\/cart$/);
     const notice = page.getByText(
@@ -818,10 +1269,7 @@ test.describe("back from the payment page without paying", () => {
     await expect(cartLines(page)).toContainText("Chakki Atta");
     await expect(summary).toContainText("Code DIWALI10 applied");
     await expect(summary).toContainText("€28.37");
-    await expect(summary.getByLabel("Note for Radhe (optional)")).toHaveValue(
-      "No onions",
-    );
-    await expect(wayOn(page, "guest")).toBeEnabled();
+    await expect(wayOn(page, "guest")).toBeVisible();
 
     // Said once: a reload does not say it again.
     await page.reload();
@@ -831,13 +1279,7 @@ test.describe("back from the payment page without paying", () => {
 
   test("in German, at the German address of the cart", async ({ page }) => {
     await seedCustomer(page);
-    await page.goto("/de/warenkorb");
-    await page
-      .getByRole("complementary", { name: "Übersicht" })
-      .getByRole("button", { name: "Sicher zur Kasse" })
-      .click();
-    await expect(page).toHaveURL(PAYMENT_PAGE);
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await page.goto("/de/cart?checkout=cancelled");
     await expect(page).toHaveURL(/\/de\/warenkorb$/);
     await expect(
       page.getByText(
@@ -861,24 +1303,56 @@ test.describe("back from the payment page without paying", () => {
   });
 });
 
-test.describe("the addresses of the checkout page that is gone", () => {
-  test("lead to the cart, in both languages", async ({ page }) => {
+test.describe("the addresses of the checkout page", () => {
+  test("are /en/checkout and /de/kasse, a page of its own frame that is not for search engines", async ({
+    page,
+  }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
     await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
-    await page.goto("/en/checkout");
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    const missing = missingTexts(page);
+    await openCheckoutPage(page, "en");
+    await expect(page).toHaveURL(/\/en\/checkout$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Your cart" }),
+      page.getByRole("heading", { level: 1, name: "Checkout" }),
     ).toBeVisible();
-    await expect(wayOn(page, "guest")).toBeVisible();
+    await expect(page.getByText("Secure checkout")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+      "content",
+      "no-referrer",
+    );
+    // The header of the shop, and nothing below the page that leads away.
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
 
-    await page.goto("/de/kasse");
-    await expect(page).toHaveURL(/\/de\/warenkorb$/);
+    await openCheckoutPage(page, "de");
+    await expect(page).toHaveURL(/\/de\/kasse$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Ihr Warenkorb" }),
+      page.getByRole("heading", { level: 1, name: "Kasse" }),
     ).toBeVisible();
+    // The English path under the German language finds the German one.
     await page.goto("/de/checkout");
-    await expect(page).toHaveURL(/\/de\/warenkorb$/);
+    await expect(page).toHaveURL(/\/de\/kasse$/);
+    expect(missing).toEqual([]);
+  });
+
+  test("on a phone the total is at the top, with the way down to the summary", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the line exists on phones only");
+    const atta = await variantId(page, "chakki-atta-5kg");
+    await seedGuestCart(page, [{ variantId: atta, quantity: 2 }]);
+    await openCheckoutPage(page);
+    const jump = page.getByRole("link", { name: /Order summary.*€30\.97/ });
+    await expect(jump).toBeVisible();
+    await jump.click();
+    await expect(orderSummary(page)).toBeInViewport();
+    // The button stands under the summary, the last thing of the page.
+    await expect(orderButton(page)).toBeVisible();
   });
 });
 
@@ -912,10 +1386,11 @@ test.describe("discount codes in the cart", () => {
     // No line of the cart names the code (owner, 2026-12-27).
     await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
 
-    // The payment page asks for that total, and the order keeps the code.
-    await toPaymentPage(page);
-    await expect(page.getByText("28.37 EUR")).toBeVisible();
-    await payOnPaymentPage(page);
+    // The checkout page shows that bill, and the order keeps the code.
+    await toCheckoutPage(page);
+    await expect(orderSummary(page)).toContainText("Code DIWALI10 applied");
+    await expect(orderSummary(page)).toContainText("€28.37");
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
     const bill = page.locator("section[aria-labelledby='order-bill']");
     await expect(bill).toContainText("Discount DIWALI10");
@@ -942,7 +1417,7 @@ test.describe("discount codes in the cart", () => {
     await expect(summary).toContainText("€30.97");
   });
 
-  test("a code that stopped applying is removed at the start of the checkout and the customer is told", async ({
+  test("a code that stopped applying is removed at the start of the checkout, and the checkout page says so", async ({
     page,
   }) => {
     const { atta } = await seedCustomer(page);
@@ -956,25 +1431,24 @@ test.describe("discount codes in the cart", () => {
     await page.request.put(`${MOCK}/v1/store/cart/items/${atta}`, {
       data: { quantity: 1 },
     });
+    await stripeStandIn(page);
     await wayOn(page).click();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
     const alert = page
       .getByRole("alert")
       .filter({ hasText: "Your discount code WELCOME5 was removed" });
     await expect(alert).toBeVisible();
-    // The API's own sentence for the reason (since 2026-12-24).
+    // With the reason: what the cart misses for the code.
     await expect(alert).toContainText(
-      "The goods in the cart are worth less than this code requires.",
+      "Add €7.01 more to your cart to use this discount code.",
     );
     await expect(alert).toContainText(
       "You can place the order without it or try another code.",
     );
-    await expect(summary).toContainText("€17.98");
-    await expect(page.getByLabel("Discount code")).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/cart$/);
-
-    // Without the code the cart goes on.
-    await toPaymentPage(page);
-    await expect(page.getByText("17.98 EUR")).toBeVisible();
+    // Without the code the order goes on: its checkout is open.
+    await checkoutPageReady(page);
+    await expect(orderSummary(page)).toContainText("€17.98");
+    await expect(orderSummary(page)).not.toContainText("WELCOME5");
   });
 });
 
@@ -1035,7 +1509,7 @@ test.describe("the cart", () => {
     ).toBeVisible();
     const summary = cartSummary(page);
     // The way on waits until the cart can be ordered; the sign-in does not.
-    await expect(wayOn(page, "guest")).toBeDisabled();
+    await expect(wayOnWaits(page, "guest")).toBeDisabled();
     await expect(
       summary.getByText("Please sort out the marked products first."),
     ).toBeVisible();
@@ -1062,7 +1536,7 @@ test.describe("the cart", () => {
     const summary = cartSummary(page);
     // Only what can be ordered is in the total.
     await expect(summary).toContainText("€4.49");
-    await expect(wayOn(page, "guest")).toBeDisabled();
+    await expect(wayOnWaits(page, "guest")).toBeDisabled();
 
     await page
       .getByRole("button", {

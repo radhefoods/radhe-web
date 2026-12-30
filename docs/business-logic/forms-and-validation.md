@@ -28,7 +28,7 @@ What all forms share:
 | `look` | Where | How it looks |
 | --- | --- | --- |
 | `plain` (the default) | The account, the sign-in pages | The label above a white field of 48 px; on the sign-in pages with a small icon at its start |
-| `float` | No page since the checkout page went on 2026-12-28 (it was the look of the guest's email address and of the address form there) | The label rests inside a field of 56 px and rises to its top edge, smaller, as soon as the field has the focus or a value; it is leaf-coloured while the field has the focus. It stays a real `label` of the input. The field keeps an invisible placeholder of one blank, by which the label knows whether the field is empty |
+| `float` | The checkout page: the email address of a visitor and the fields of the two addresses (`AddressFields` in `src/components/checkout/checkout-parts.tsx`) | The label rests inside a field of 56 px and rises to its top edge, smaller, as soon as the field has the focus or a value; it is leaf-coloured while the field has the focus. It stays a real `label` of the input. The field keeps an invisible placeholder of one blank, by which the label knows whether the field is empty |
 
 A refused field has a red outline and a pale red ground in both looks.
 
@@ -141,10 +141,10 @@ The limits of the report and the review are constants (`ISSUE_TEXT_MIN`, `ISSUE_
 | A visitor's email address, under a discount code that is for some email addresses (`AskEmail` in `src/components/cart/discount-code.tsx`) | `checkEmail` | "Please enter a valid email address." |
 | The confirmation code of that address (`ConfirmEmail` in the same file) | Digits only, six of them ("Confirm" is disabled until then) | None of its own: a wrong or dead code is the API's answer (`400 DISCOUNT_EMAIL_CODE_INVALID`), shown in its words |
 | Coins to redeem (`src/components/cart/redeem-coins.tsx`) | A whole number from 1 up. A number above the most allowed is sent and cut down by the API | "Enter a whole number of coins, 1 or more." (`checkout.rewards.invalid`); the API's reasons are in [rewards.md](../features/rewards.md) |
-| The note for the order (`#cart-note` in `src/components/cart/cart-checkout.tsx`) | At most 500 characters (the field takes no more; what the tab keeps is cut the same way); sent trimmed, and not at all when empty | None |
-| The box for news by email | Optional; never ticked by the shop | None |
+| The note for the order (`#checkout-note` in `src/components/checkout/checkout-view.tsx`, on the checkout page) | At most 500 characters (the field takes no more; what the tab keeps is cut the same way); sent trimmed, and not at all when empty | None |
+| The box for marketing emails (`#checkout-news`, on the checkout page) | Optional; never ticked by the shop | None |
 
-Nothing of this stops the way to the payment page: the code, the coins, the note and the box are optional. The button itself follows the bill ([cart and bill](cart-and-bill.md#canorder)). The delivery address, the billing address, the email address of a guest and the acceptance of the terms are asked on Stripe's page, by its own rules. See [checkout.md](../features/checkout.md).
+Nothing of this stops the way to the checkout page: the code, the coins, the note and the box are optional. The way on itself follows the bill ([cart and bill](cart-and-bill.md#canorder)). The email address of a guest, the delivery address and the billing address are asked on the checkout page, by the rules of [its form](../features/checkout.md#the-form); the terms are not ticked but named in the notice above the button.
 
 ## Other forms
 

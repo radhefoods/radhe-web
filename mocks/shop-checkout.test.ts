@@ -546,3 +546,64 @@ describe("the order of a checkout on the page of the shop", () => {
     }
   });
 });
+
+describe("what the stand-in for Stripe.js of the browser tests asks the mock", () => {
+  /** `GET /__mock/checkout-session`: what Stripe.js would know of a session. */
+  const sessionOf = (clientSecret: string) =>
+    fetch(
+      `${mock.base()}/__mock/checkout-session?clientSecret=${encodeURIComponent(clientSecret)}`,
+    );
+
+  it("answers the total and the status of an open session, found by its client secret", async () => {
+    const { api, bill, checkout } = await customerCheckout(
+      "session@example.com",
+    );
+    const open = await sessionOf(checkout.clientSecret!);
+    expect(open.status).toBe(200);
+    expect(await open.json()).toEqual({
+      status: "open",
+      currency: "eur",
+      total: bill.totals.total,
+    });
+
+    await api.saveCheckoutForm(checkout.checkoutId, checkout.token, form());
+    await mock.control("checkout", {
+      clientSecret: checkout.clientSecret,
+      pay: true,
+    });
+    // A checkout that is paid has no client secret any more: its session
+    // is over, and the page after the payment asks the API instead.
+    expect((await sessionOf(checkout.clientSecret!)).status).toBe(400);
+    const paid = await api.getCheckout(checkout.checkoutId, checkout.token);
+    expect(paid.checkout).toMatchObject({
+      status: "completed",
+      clientSecret: null,
+    });
+  });
+
+  it("knows no session for a client secret it did not make", async () => {
+    expect((await sessionOf("cs_test_unknown_secret_x")).status).toBe(400);
+    expect((await sessionOf("")).status).toBe(400);
+  });
+
+  it("a slow payment is processing first, and the form cannot be sent any more", async () => {
+    const { api, checkout } = await customerCheckout("slow@example.com");
+    await api.saveCheckoutForm(checkout.checkoutId, checkout.token, form());
+    await mock.control("checkout", {
+      clientSecret: checkout.clientSecret,
+      pay: true,
+      slow: true,
+    });
+    const waiting = await api.getCheckout(checkout.checkoutId, checkout.token);
+    expect(waiting.checkout.status).toBe("processing");
+    expect(waiting.checkout.order).toBeFalsy();
+    const refusal = await refusalOf(() =>
+      api.saveCheckoutForm(checkout.checkoutId, checkout.token, form()),
+    );
+    expect(refusal).toMatchObject({
+      status: 409,
+      code: "CHECKOUT_NOT_OPEN",
+      details: { status: "processing" },
+    });
+  });
+});

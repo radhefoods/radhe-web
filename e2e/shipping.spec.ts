@@ -12,15 +12,18 @@ import {
   createAccount,
   discountCode,
   openPaidOrder,
-  payOnPaymentPage,
+  orderSummary,
+  payOnCheckoutPage,
   settled,
-  toPaymentPage,
+  toCheckoutPage,
   wayOn,
+  wayOnWaits,
 } from "./helpers";
 
-// Delivery by the box in the cart and on the order page (the shop has no
-// checkout page since 2026-12-28, store-api.md 37: the code and the coins
-// of the scenarios 7 to 9 are entered in the summary of the cart)
+// Delivery by the box in the cart, on the checkout page and on the order
+// page (the code and the coins of the scenarios 7 to 9 are entered in the
+// summary of the cart; the checkout page, store-api.md 38, shows the same
+// bill)
 // (doc/BOX_BASED_SHIPPING_WEB_INTEGRATION.md): the ten scenarios of its
 // section 12, with the rules of its section 1 (39 € of goods per free box,
 // 25 kg per box, 6.99 € per paid box up to 20 € of goods and 4.99 € above),
@@ -212,8 +215,8 @@ test.describe("switched off (scenario 10)", () => {
     await expect(summary).not.toContainText("kg");
 
     // The payment page asks for the flat fee's total.
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("14.99 EUR")).toBeVisible();
+    await toCheckoutPage(page, "guest");
+    await expect(orderSummary(page)).toContainText("€14.99");
   });
 
   test("a free-delivery code is named at the delivery, without a discount row", async ({
@@ -545,9 +548,9 @@ test.describe("the order", () => {
     const order = cartSummary(page);
     await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("63.99 EUR")).toBeVisible();
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page, "guest");
+    await expect(orderSummary(page)).toContainText("€63.99");
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
 
     await expect(page).toHaveURL(/\/en\/guest\/orders\/RF-1085\?token=/);
@@ -575,8 +578,8 @@ test.describe("the order", () => {
     const ids = await stockThePacks(request);
     await seedCustomer(page, ids, [["light", 1]]);
     await page.goto("/en/cart");
-    await toPaymentPage(page);
-    await payOnPaymentPage(page);
+    await toCheckoutPage(page);
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
     await expect(
       page.getByRole("heading", { level: 1, name: "Order RF-1085" }),
@@ -585,30 +588,32 @@ test.describe("the order", () => {
     await expect(page.getByText(/Delivery: \d+ box/)).toHaveCount(0);
   });
 
-  test("a bill that changed with the rules is shown again before the payment page is opened", async ({
+  test("a bill that changed with the rules is said on the checkout page, which shows the new one before anything is paid", async ({
     page,
     request,
   }) => {
     const ids = await boxRules(request);
     await seedCustomer(page, ids, [["sack", 2]]);
     await page.goto("/en/cart");
-    const order = cartSummary(page);
-    await expect(order).toContainText("€63.99");
-    await expect(wayOn(page)).toBeEnabled();
+    await expect(cartSummary(page)).toContainText("€63.99");
+    await expect(wayOn(page)).toBeVisible();
     // The admin changes the fee of a paid box while the customer looks.
     await request.post(`${MOCK}/__mock/shipping`, {
       data: { feeTiers: [{ upTo: null, fee: 599 }] },
     });
-    await wayOn(page).click();
+    // The checkout page starts its checkout with the total of the cart:
+    // the API refuses it, the page says so and reads the bill again.
+    await toCheckoutPage(page);
     const changed = page
       .getByRole("alert")
       .filter({ hasText: "Prices have changed, please check your cart" });
     await expect(changed).toContainText(
       "The total was €63.99 and is now €64.99.",
     );
+    const order = orderSummary(page);
     await expect(order).toContainText("€5.99");
     await expect(order).toContainText("€64.99");
-    await expect(page).toHaveURL(/\/en\/cart$/);
+    await expect(page.getByText("Total: €64.99")).toBeVisible();
   });
 });
 
@@ -632,7 +637,7 @@ test.describe("heavy packs and many boxes", () => {
       ),
     ).toBeVisible();
     const summary = cartSummary(page);
-    await expect(wayOn(page, "guest")).toBeDisabled();
+    await expect(wayOnWaits(page, "guest")).toBeDisabled();
     // The bill and the box are those of the line that can be ordered.
     await expect(summary).toContainText(
       "Add €29.00 more to unlock free shipping.",

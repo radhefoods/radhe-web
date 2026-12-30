@@ -3,14 +3,19 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   MOCK,
   cartSummary,
+  checkoutPageReady,
   createAccount,
   discountCode,
   discountEmailCode,
   missingTexts,
   openPaidOrder,
-  payOnPaymentPage,
+  orderButton,
+  orderSummary,
+  payOnCheckoutPage,
+  paymentFields,
   settled,
-  toPaymentPage,
+  stripeStandIn,
+  toCheckoutPage,
   wayOn,
 } from "./helpers";
 
@@ -20,8 +25,8 @@ import {
 // the product page names the lowest price of the 30 days before where the
 // API says it was lower than the regular price; a code for some categories
 // or brands says what it is for; and a cart with none of its products is
-// told so. The code is entered in the summary of the cart (on the checkout
-// page until 2026-12-28, store-api.md 37).
+// told so. The code is entered in the summary of the cart; the checkout
+// page (store-api.md 38) shows the same bill and the same code.
 //
 // The shop keeps catalogue answers on its server for minutes. `next dev`
 // reads them afresh for a page that is asked for the way a hard reload asks
@@ -213,8 +218,8 @@ test.describe("an automatic discount", () => {
     await expect(page.getByRole("main")).toContainText("€19.84");
 
     await expect(cartSummary(page)).toContainText("€19.84");
-    await toPaymentPage(page);
-    await expect(page.getByText("19.84 EUR")).toBeVisible();
+    await toCheckoutPage(page);
+    await expect(orderSummary(page)).toContainText("€19.84");
   });
 });
 
@@ -523,7 +528,7 @@ test.describe("who a discount code is for", () => {
         request.method() === "POST" &&
         new URL(request.url()).pathname === "/v1/store/guest/checkout/sessions",
     );
-    await wayOn(page, "guest").click();
+    await toCheckoutPage(page, "guest");
     const body = (await sent).postDataJSON() as Record<string, unknown>;
     expect(body).toMatchObject({
       email: "gita@example.com",
@@ -536,10 +541,10 @@ test.describe("who a discount code is for", () => {
     );
     expect(body).not.toHaveProperty("address");
     expect(body).not.toHaveProperty("consent");
-    await expect(page.getByText("28.37 EUR")).toBeVisible();
+    await expect(orderSummary(page)).toContainText("€28.37");
 
     // The order is made with the discount after the payment.
-    await payOnPaymentPage(page);
+    await payOnCheckoutPage(page);
     await openPaidOrder(page);
     await expect(page.getByText("Discount VIP10")).toBeVisible();
     expect(missing).toEqual([]);
@@ -585,10 +590,13 @@ test.describe("who a discount code is for", () => {
     await expect(summary).toContainText("Code VIP10 applied");
     await expect(summary).toContainText("€28.37");
 
-    // Two hours later the proof has run out: no payment page is opened,
-    // the code stays, and the cart asks to confirm again.
+    // Two hours later the proof has run out: the checkout page starts no
+    // payment for this cart, the code stays, and the page asks to confirm
+    // again, at the code in its summary.
     await page.request.post(`${MOCK}/__mock/discount-email-proofs/expire`);
+    await stripeStandIn(page);
     await wayOn(page, "guest").click();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
     const alert = page
       .getByRole("alert")
       .filter({ hasText: "Your discount code VIP10 is not applied yet" });
@@ -598,21 +606,30 @@ test.describe("who a discount code is for", () => {
     await expect(alert).toContainText(
       "You can do that at the discount code, or remove the code to order without it.",
     );
-    await expect(page).toHaveURL(/\/en\/cart$/);
-    await expect(summary).toContainText("Code VIP10 is not applied yet");
-    await expect(summary).toContainText("€30.97");
+    const order = orderSummary(page);
+    await expect(order).toContainText("Code VIP10 is not applied yet");
+    await expect(order).toContainText("€30.97");
     await expect(
-      step(page).getByRole("button", { name: "Send code" }),
+      order
+        .getByRole("region", { name: "Confirm your email address" })
+        .getByRole("button", { name: "Send code" }),
     ).toBeVisible();
+    // Nothing can be paid meanwhile: no payment fields, and the button waits.
+    await expect(
+      page.getByText(
+        "The payment methods show here once your discount code is confirmed or removed.",
+      ),
+    ).toBeVisible();
+    await expect(paymentFields(page)).toHaveCount(0);
+    await expect(orderButton(page)).toBeDisabled();
 
-    // Without the code the cart goes on at the plain total.
-    await summary
-      .getByRole("button", { name: "Remove the code VIP10" })
-      .click();
+    // Without the code the order goes on at the plain total.
+    await order.getByRole("button", { name: "Remove the code VIP10" }).click();
     await expect(alert).toHaveCount(0);
-    await expect(summary).toContainText("€30.97");
-    await toPaymentPage(page, "guest");
-    await expect(page.getByText("30.97 EUR")).toBeVisible();
+    await checkoutPageReady(page);
+    await expect(order).toContainText("€30.97");
+    await expect(page.getByText("Total: €30.97")).toBeVisible();
+    await expect(orderButton(page)).toBeEnabled();
   });
 
   test("a confirmed address that is not on the code is told so", async ({

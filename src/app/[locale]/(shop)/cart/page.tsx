@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CartCount, CartView } from "@/components/cart/cart-view";
 import { getSettings } from "@/features/catalogue/data";
-import { marketingConsentText } from "@/features/newsletter/marketing-consent";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 
@@ -19,10 +18,9 @@ export default async function CartPage({
   params,
 }: PageProps<"/[locale]/cart">) {
   const locale = await localeOf(params);
-  // The settings the layout reads anyway: how long a delivery takes,
+  // The settings the layout reads anyway: how long a delivery takes, and
   // whether delivery is priced by the box (which only sizes the placeholder
-  // of the summary: the bill itself says it), and the words and the switch
-  // of the box for news by email (doc 29).
+  // of the summary: the bill itself says it).
   const [t, settings] = await Promise.all([
     getTranslations("cart"),
     getSettings(),
@@ -35,14 +33,12 @@ export default async function CartPage({
         </h1>
         <CartCount />
       </div>
-      {/* The texts of the boxes of a bill and of the way to the payment
+      {/* The texts of the boxes of a bill and of the way to the checkout
           page travel with this page, not with every page of the shop. */}
       <AreaMessages area="cart">
         <CartView
           deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
           boxBased={settings?.shipping?.boxBased ?? false}
-          newsText={marketingConsentText(settings, locale)}
-          newsOffered={settings?.newsletter?.enabled !== false}
         />
       </AreaMessages>
     </div>

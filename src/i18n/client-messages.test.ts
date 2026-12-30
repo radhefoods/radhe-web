@@ -27,14 +27,22 @@ const AREA_OF_FOLDER: Record<string, ClientArea> = {
 
 /** A client component that is rendered in another area than its folder says. */
 const AREA_OF_FILE: Record<string, ClientArea> = {
-  // The cart page: its view and what stands in its summary (the code,
-  // the coins and the way to the payment page, store-api.md 37). The bar
-  // and the toast of the same folder are on every page of the shop and get
-  // the basic namespaces only.
+  // The cart page: its view and what stands in its summary (the bill
+  // with the code and the coins, and the way to the checkout page). The
+  // bar and the toast of the same folder are on every page of the shop and
+  // get the basic namespaces only. The bill, the code and the coins stand
+  // in the summary of the checkout page too, whose area sends everything
+  // the cart's does.
   "components/cart/cart-view.tsx": "cart",
   "components/cart/cart-checkout.tsx": "cart",
+  "components/cart/cart-bill.tsx": "cart",
   "components/cart/discount-code.tsx": "cart",
   "components/cart/redeem-coins.tsx": "cart",
+  // The checkout page (store-api.md 38), in a frame of its own; the rest
+  // of its folder is the page after the payment.
+  "components/checkout/checkout-view.tsx": "checkoutPage",
+  "components/checkout/checkout-parts.tsx": "checkoutPage",
+  "components/checkout/stripe-fields.tsx": "checkoutPage",
   // The form of the page "Withdraw from a contract".
   "components/legal/withdraw-form.tsx": "withdraw",
 };
@@ -126,14 +134,18 @@ describe("translations sent to the browser", () => {
     expect(Object.keys(clientMessages(en, "account"))).toContain("orders");
     // The boxes of a bill travel with the pages that show a bill.
     expect(base).not.toContain("shipping");
-    for (const area of ["cart", "account"] as const) {
+    for (const area of ["cart", "checkoutPage", "account"] as const) {
       expect(Object.keys(clientMessages(en, area))).toContain("shipping");
     }
-    // The way from the cart to the payment page, and the page the
-    // customer comes back to: with those two pages only.
-    for (const area of ["cart", "checkout"] as const) {
+    // The cart, the checkout page and the page after the payment: the
+    // texts of the checkout travel with those three only.
+    for (const area of ["cart", "checkoutPage", "checkout"] as const) {
       expect(Object.keys(clientMessages(en, area))).toContain("checkout");
     }
+    // The form of the checkout page has the fields of an address.
+    expect(Object.keys(clientMessages(en, "checkoutPage"))).toContain(
+      "address",
+    );
     expect(Object.keys(clientMessages(en, "account"))).not.toContain(
       "checkout",
     );

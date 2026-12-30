@@ -11,7 +11,7 @@ Creating an account, signing in, choosing a new password and signing out. A visi
 | **API** | [Authentication](../api/endpoints.md#authentication) |
 | **State** | The session in httpOnly cookies set by the API; `localStorage` `rf.session.v1` (the hint that this browser signed in before); the TanStack Query entry `["session"]`; `returnTo`, `email`, `ref` and `token` in the address bar |
 | **Texts** | `auth`, `errors`, `common`, `nav` (the two lines of the cover), `profile` and `account` (sign-out) |
-| **Tests** | `e2e/checkout.spec.ts` ("signing in and the password": sign-in, sign-up, password reset, return addresses; the file was rewritten on 2026-12-28 for the checkout on Stripe's page and not run since), `e2e/referral.spec.ts`, `e2e/account.spec.ts`, `src/features/auth/validation.test.ts`, `src/lib/navigation/return-to.test.ts`, `mocks/signup.test.ts` |
+| **Tests** | `e2e/checkout.spec.ts` ("signing in and the password": sign-in, sign-up, password reset, return addresses), `e2e/referral.spec.ts`, `e2e/account.spec.ts`, `src/features/auth/validation.test.ts`, `src/lib/navigation/return-to.test.ts`, `mocks/signup.test.ts` |
 | **Backend reference** | [reference/backend/customer-auth.md](../reference/backend/customer-auth.md), [reference/backend/customer-accounts.md](../reference/backend/customer-accounts.md) (section 1) |
 
 How the session works (cookies, the silent refresh, the hint, what is cleared when a session ends) is in [architecture/authentication-and-security.md](../architecture/authentication-and-security.md). The rules of the fields are in [business-logic/forms-and-validation.md](../business-logic/forms-and-validation.md).

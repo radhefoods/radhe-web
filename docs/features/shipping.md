@@ -11,7 +11,7 @@ How the shop shows what delivery costs. The API knows two ways of pricing it: a 
 | **API** | [Cart](../api/endpoints.md#cart), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
 | **State** | None of its own: `shipping` and `delivery` of the bill, `shipping` and `deliveryFee` of the settings. The note on a lost free box is kept in the cart page |
 | **Texts** | `shipping`; `cart` (`freeMissing`, `freeReached`, `freeFromLabel`, `delivery`, `deliveryFree`, `issue.too_heavy`); `home` (`trustFree`, `card.perBox`); `product.info`; `orders.boxes` |
-| **Tests** | `e2e/shipping.spec.ts`, `e2e/checkout.spec.ts` (both rewritten on 2026-12-28 for the checkout on Stripe's page, not run since), `src/features/cart/shipping.test.ts`, `src/i18n/shipping-messages.test.ts`, `src/lib/format/weight.test.ts`, `mocks/shipping.test.ts` |
+| **Tests** | `e2e/shipping.spec.ts`, `e2e/checkout.spec.ts`, `src/features/cart/shipping.test.ts`, `src/i18n/shipping-messages.test.ts`, `src/lib/format/weight.test.ts`, `mocks/shipping.test.ts` |
 | **Backend reference** | [reference/backend/box-based-shipping-web-integration.md](../reference/backend/box-based-shipping-web-integration.md), [reference/backend/box-based-shipping.md](../reference/backend/box-based-shipping.md) |
 
 ## What the customer sees
@@ -37,7 +37,7 @@ The bill decides, not the settings. `shipping.boxBased` of the settings is read 
 
 ### Delivery by the box: the pills
 
-`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary of the cart page, under the way to the payment page ("Secure Checkout", or a visitor's two choices). It has no card of its own. Until the checkout page went (2026-12-28) it stood there too, under "Buy now". A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
+`BoxShipping` (`src/components/cart/box-shipping.tsx`) stands inside the summary of the cart page, under the way to the checkout page ("Secure Checkout", or a visitor's two choices), and inside the summary of the checkout page, under the note. It has no card of its own. A screen reader finds it as the region "Your box" or "Your boxes". Its parts, in order:
 
 1. **The pills**: one per box of `boxes`.
 2. **"… and {count} more"**, when `requiredBoxes` is larger than the list. The API lists the first 50 boxes.

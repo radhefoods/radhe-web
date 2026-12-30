@@ -84,7 +84,7 @@ Which status takes which tone is decided in the features (`ChipTone` is imported
 | `hint` | Muted line under the field |
 | `error` | Shown instead of the hint; marks the field invalid |
 | `inputRef` | The input itself, to focus it |
-| `look` | `plain` (default): the label above the field. `float`: the label rests inside the field and rises to its top edge with the focus or a value (no page uses it since the checkout page went on 2026-12-28) |
+| `look` | `plain` (default): the label above the field. `float`: the label rests inside the field and rises to its top edge with the focus or a value (the form of the checkout page) |
 | `icon` | A small icon at the start of a `plain` field, for the eye only (`aria-hidden`); the field makes room for it (`pl-11`). The floating look shows none |
 
 The control is `min-h-12` (`float`: `min-h-14`), `rounded-md`, 16 px text, a 1.5 px border in `field-line` (`#7f8b81`, 3.55 : 1 on white; `line-strong` at 1.54 : 1 until 2026-12-27) on `bg-white/90`. Hover darkens the border; with the focus one leaf line of 2 px lies along the edge, over the border, and nothing around it (the rule of every field, see [accessibility](accessibility.md)); `aria-invalid` turns it red on `red-50`, the line too; disabled is `bg-cloud/70`. The `red-50` of a refused field is an inset shadow that fills the field (its spread is `100vmax`), not a background, for the reason of the next paragraph. With an error the input carries `aria-invalid` and `aria-describedby`, and the message is a `role="alert"` in `red-800`. The floating look works on `:placeholder-shown`, which is why it sets a blank placeholder itself.

@@ -111,7 +111,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `wishlist` | The wishlist page and its lists |
 | `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields, the cover of their frame (`cover`) |
 | `address` | The address form |
-| `checkout` | The way from the cart to the payment page (the code, the coins, the note, the way on) and the page after the payment |
+| `checkout` | The checkout page (`page`), what it shares with the cart (the code, the coins, the note, the way on, the refusals of the start) and the page after the payment |
 | `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the eight legal pages |
 | `account` | The frame of the account with the groups of its navigation (`groups`) and the trail of a page (`trail`), its overview, the notifications page |
 | `orders` | Orders: list, detail, statuses, cancelling, the guest order (`guest`) |
@@ -151,6 +151,7 @@ A server component reads its texts with `getTranslations` and sends only the fin
 | `signIn` | `auth` | The sign-in, sign-up, forgot-password and reset-password pages |
 | `cart` | `checkout`, `shipping` | The cart page |
 | `checkout` | `checkout` | The page after the payment (`src/app/[locale]/(shop)/checkout/complete/page.tsx`) |
+| `checkoutPage` | `checkout`, `shipping`, `address` | The checkout page (`src/app/[locale]/(checkout)/layout.tsx`) |
 | `account` | `account`, `address`, `addressBook`, `documents`, `issues`, `orders`, `payment`, `profile`, `referral`, `returns`, `reviews`, `rewards`, `shipping`, `withdrawalStatus` | The layout of the account; the guest order page |
 | `emailLinks` | `unsubscribe`, `stockAlertLinks`, `newsletterConfirm`, `withdrawalStatus`, `cartRecover` | The layout of the plain pages |
 | `wishlist` | `wishlist`, `account` (a customer's lists stand in the frame of the account, with its navigation) | The wishlist page |

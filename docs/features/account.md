@@ -197,7 +197,7 @@ addresses    GET    /v1/store/me/addresses
 - **Screen reader.** The navigation is a `nav` named "Account"; the current entry carries `aria-current="page"`, and "Sign out" is a button among its links. The trail of a page is a `nav` named "You are here" (`account.trail`). A figure of the overview is read number first ("6 Orders, 2 on the way") and drawn with its title above the number.
 - **Motion.** A figure of the overview, a row that is a link and an entry of the navigation change their ground in 200 ms under the pointer; nothing rises.
 - The edit, standard and delete actions of a row are named with the person ("Edit the address of Anna Example") for screen readers.
-- The address form is used by the address book alone since the checkout page went (2026-12-28): Stripe's payment page asks for the addresses of an order ([checkout.md](checkout.md)). The form's uses `order` and `billing` and its look with floating labels are still in the file and used by nothing.
+- The address form is used by the address book alone. The checkout page has fields of its own for the addresses of an order (`AddressFields` in `src/components/checkout/checkout-parts.tsx`, [checkout.md](checkout.md#the-form)) and reads the address book to fill them; it saves nothing to it. The form's uses `order` and `billing` are still in the file and used by nothing.
 
 ## Not built
 

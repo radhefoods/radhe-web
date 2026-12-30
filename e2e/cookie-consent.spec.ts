@@ -8,8 +8,8 @@ import {
   MOCK,
   checkoutStarts,
   createAccount,
-  payOnPaymentPage,
-  toPaymentPage,
+  payOnCheckoutPage,
+  toCheckoutPage,
   wayOn,
 } from "./helpers";
 
@@ -306,11 +306,11 @@ test("a guest order takes the recorded cart with it", async ({
   // is made after the payment, and the record follows it then.
   const starts = await checkoutStarts(page);
   await page.goto("/en/cart");
-  await toPaymentPage(page, "guest");
+  await toCheckoutPage(page, "guest");
   expect(starts[0].body).toMatchObject({ cartKey: key });
   expect((await recorded(request)).carts[0].orderNumber).toBeNull();
 
-  await payOnPaymentPage(page);
+  await payOnCheckoutPage(page);
   await expect
     .poll(async () => (await recorded(request)).carts[0]?.orderNumber)
     .toMatch(/^RF-\d+$/);
@@ -347,11 +347,11 @@ test("where a visit came from is kept with a yes to analytics, goes with the car
     .poll(async () => (await recorded(request)).carts[0].previews)
     .toBeGreaterThan(0);
 
-  // The shop has no checkout page any more and says no step of its own
-  // (store-api.md 37): the start of a checkout is the API's to count. The
-  // way to the payment page and back leaves the cart as it was.
-  await toPaymentPage(page, "guest");
-  await page.getByRole("link", { name: "Back", exact: true }).click();
+  // The checkout page says no step of its own (store-api.md 37 and 38):
+  // the start of a checkout is the API's to count. The way to the
+  // checkout page and back leaves the cart as it was.
+  await toCheckoutPage(page, "guest");
+  await page.getByRole("link", { name: "Back to cart" }).click();
   await expect(page).toHaveURL(/\/en\/cart$/);
   expect((await recorded(request)).carts[0].items).toHaveLength(1);
   expect(bodies.filter((body) => body.includes('"step"'))).toEqual([]);
@@ -382,12 +382,12 @@ test("without a yes to analytics nothing of the visit is kept or sent", async ({
   await addAtta(page);
   await page.goto("/en/cart");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // To the payment page and back: the start of the checkout names no key
-  // of a cart either.
+  // To the checkout page and back: the start of the checkout names no
+  // key of a cart either.
   await expect(wayOn(page, "guest")).toBeEnabled();
-  await toPaymentPage(page, "guest");
+  await toCheckoutPage(page, "guest");
   expect(starts[0].body).not.toHaveProperty("cartKey");
-  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await page.getByRole("link", { name: "Back to cart" }).click();
   await expect(page).toHaveURL(/\/en\/cart$/);
   await page.waitForTimeout(1500);
 
@@ -461,7 +461,7 @@ test("a signed-in customer's visit: the source once after the first product, and
   await settings(page).getByRole("button", { name: "Decline all" }).click();
   await expect.poll(() => visitEntry(page)).toBeNull();
   await page.goto("/en/cart");
-  await toPaymentPage(page);
+  await toCheckoutPage(page);
   expect(bodies.filter((body) => body.includes('"step"'))).toEqual([]);
   expect((await recorded(request)).visits[0].calls).toBe(1);
 });

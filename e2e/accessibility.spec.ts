@@ -4,10 +4,11 @@ import {
   MOCK,
   createAccount,
   discountCode,
-  payOnPaymentPage,
+  orderButton,
+  payOnCheckoutPage,
   settled,
   signedInMark,
-  toPaymentPage,
+  toCheckoutPage,
   wayOn,
 } from "./helpers";
 
@@ -146,9 +147,11 @@ test.describe("public pages have no barriers axe can find", () => {
 });
 
 test.describe("the cart, the way to the payment and the account have no barriers axe can find", () => {
-  test("the cart with products, with all it asks before the payment, and the page the customer comes back to", async ({
+  test("the cart with products, the checkout page with all it asks, and the page after the payment", async ({
     page,
   }) => {
+    // Six scans of three pages: more than the usual time on a phone.
+    test.slow();
     await signIn(page);
     await open(page, "/en/products");
     await page
@@ -179,8 +182,7 @@ test.describe("the cart, the way to the payment and the account have no barriers
     await expect(wayOn(page)).toBeEnabled();
     await expectNoBarriers(page);
 
-    // The summary with everything open: the field of the code with a
-    // refusal, and the note.
+    // The summary with the field of the code open, and a refusal.
     const code = await discountCode(page);
     await code.fill("nope");
     await page
@@ -188,23 +190,46 @@ test.describe("the cart, the way to the payment and the account have no barriers
       .getByRole("button", { name: "Apply" })
       .click();
     await expect(page.getByText("This code does not exist.")).toBeVisible();
-    await page
-      .getByRole("button", { name: "Add a note to your order" })
-      .click();
-    await expect(page.getByLabel("Note for Radhe (optional)")).toBeVisible();
     await expectNoBarriers(page);
 
-    // Back from the payment page without paying: the cart with its notice.
-    await toPaymentPage(page);
-    await page.getByRole("link", { name: "Back", exact: true }).click();
+    // The cart with its notice that nothing was charged.
+    await open(page, "/en/cart?checkout=cancelled");
     await expect(
       page.getByText("You have not been charged. Your cart is as you left it."),
     ).toBeVisible();
     await expectNoBarriers(page);
 
-    // The page the customer comes back to: the thanks.
-    await toPaymentPage(page);
-    await payOnPaymentPage(page);
+    // The checkout page as it opens (the payment fields are a stand-in
+    // for Stripe's, which Stripe draws in frames of its own).
+    await toCheckoutPage(page);
+    await settled(page);
+    await expectNoBarriers(page);
+
+    // With everything open: the fields marked after a click on the
+    // button, a billing address of its own, and the note.
+    await page
+      .getByRole("checkbox", {
+        name: "Billing address is the same as shipping address",
+      })
+      .uncheck();
+    await page
+      .getByRole("button", { name: "Add a note to your order" })
+      .click();
+    await expect(page.getByLabel("Note for Radhe (optional)")).toBeVisible();
+    await orderButton(page).click();
+    await expect(
+      page.getByText("Please check the marked fields."),
+    ).toBeVisible();
+    await settled(page);
+    await expectNoBarriers(page);
+    await page
+      .getByRole("checkbox", {
+        name: "Billing address is the same as shipping address",
+      })
+      .check();
+
+    // The page after the payment: the thanks.
+    await payOnCheckoutPage(page);
     await expectNoBarriers(page);
   });
 

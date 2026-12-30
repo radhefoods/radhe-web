@@ -70,6 +70,7 @@ import {
   getCheckout,
   payCheckout,
   saveCheckoutForm,
+  stripeSessionOf,
   resetCheckouts,
   startCheckout,
   type CheckoutRecord,
@@ -2774,9 +2775,20 @@ route("GET", "/__mock/checkout/:checkoutId/cancel", (ctx) =>
   backFromCheckout(checkoutRecord(ctx.params.checkoutId), "cancelled"),
 );
 
+// Not part of the real API: what Stripe.js would know of the session of a
+// checkout on the page of the shop, for its stand-in in the browser tests.
+route("GET", "/__mock/checkout-session", (ctx) => ({
+  body: stripeSessionOf(ctx.url.searchParams.get("clientSecret") ?? ""),
+}));
+
 // Not part of the real API: puts a checkout into a state, or pays it.
 route("POST", "/__mock/checkout", (ctx) => {
-  const { record, guestEmail } = controlCheckout(ctx.body, mockBaseOf(ctx));
+  const { record, guestEmail } = controlCheckout(
+    ctx.body,
+    mockBaseOf(ctx),
+    ASYNC_SETTLE_MS,
+    newsAfterPayment,
+  );
   newsAfterPayment(record, guestEmail);
   return { status: 204 };
 });

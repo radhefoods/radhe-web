@@ -46,8 +46,8 @@ All say `noindex`. None needs a signed-in customer.
 | File | English | German | The page | Who | Feature |
 | --- | --- | --- | --- | --- | --- |
 | `src/app/[locale]/(shop)/cart/page.tsx` | `/en/cart` | `/de/warenkorb` | The cart | Visitors and customers | [Cart](../features/cart.md) |
-| `src/app/[locale]/(shop)/checkout/page.tsx` | `/en/checkout` | `/de/kasse` | No page: the addresses of the checkout page that went on 2026-12-28 lead to the cart | Everyone | [Checkout](../features/checkout.md#the-old-addresses) |
-| `src/app/[locale]/(shop)/checkout/complete/page.tsx` | `/en/checkout/complete` | `/de/checkout/complete` | The page Stripe's payment page sends the customer back to (`?checkout=` and `?token=`) | Whoever holds the token | [Checkout](../features/checkout.md#the-page-after-the-payment) |
+| `src/app/[locale]/(checkout)/checkout/page.tsx` | `/en/checkout` | `/de/kasse` | The checkout page: the form, Stripe's payment fields, the summary and the button that places the order. In a frame of its own | Everyone; a visitor orders as a guest | [Checkout](../features/checkout.md#the-checkout-page) |
+| `src/app/[locale]/(shop)/checkout/complete/page.tsx` | `/en/checkout/complete` | `/de/checkout/complete` | The page after the payment (`?checkout=` and `?token=`) | Whoever holds the token | [Checkout](../features/checkout.md#the-page-after-the-payment) |
 | `src/app/[locale]/(shop)/wishlist/page.tsx` | `/en/wishlist` | `/de/merkliste` | The wishlist; for a customer inside the frame of the account, which the page draws itself | Visitors and customers | [Wishlist](../features/wishlist.md) |
 | `src/app/[locale]/(shop)/sign-in/page.tsx` | `/en/sign-in` | `/de/anmelden` | Sign-in; takes `?returnTo=` and `?email=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md) |
 | `src/app/[locale]/(shop)/sign-up/page.tsx` | `/en/sign-up` | `/de/registrieren` | Sign-up; takes `?returnTo=` and `?ref=` | A signed-in customer is sent on to `returnTo` | [Authentication](../features/authentication.md), [Referrals](../features/referrals.md) |
@@ -110,6 +110,7 @@ A folder in round brackets groups pages under one layout and is not part of the 
 | – | `src/app/[locale]/layout.tsx` | The root layout: `<html lang>`, texts, providers, cookie banner. `generateStaticParams` names `en` and `de` |
 | `(shop)` | `src/app/[locale]/(shop)/layout.tsx` | Header, footer, tab bar, the cart bar of phones; reads categories, settings and the published legal pages |
 | `(shop)/account` | `src/app/[locale]/(shop)/account/layout.tsx` | The account's navigation and its guard, inside the shop frame |
+| `(checkout)` | `src/app/[locale]/(checkout)/layout.tsx` | The header and the page: no footer, no tab bar, no cart bar. The checkout page alone |
 | `(plain)` | `src/app/[locale]/(plain)/layout.tsx` | The logo only: no navigation, no cart, no language switch. The pages behind the links of emails that need no sign-in |
 | `styleguide` | none of its own | Under the root layout alone; the page writes its own `<main>` |
 
