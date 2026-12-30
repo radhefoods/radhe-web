@@ -252,7 +252,7 @@ Section 23, and [customer-accounts.md](../reference/backend/customer-accounts.md
 | `PUT /v1/store/checkout/rewards` | `api.redeemCoins` | `{ coins? }`; `{}` for as many as allowed | `Bill` | customer | `src/components/cart/redeem-coins.tsx` |
 | `DELETE /v1/store/checkout/rewards` | `api.removeCoins` | – | `Bill` | customer | `src/components/cart/redeem-coins.tsx` |
 
-Section 24, and [rewards.md](../reference/backend/rewards.md). All five take the language as `Accept-Language`. The rules are kept for 300 seconds on the server and asked without a language; an API without coins, or one that does not answer, leaves the section of the page out. `redeemCoins` answers `400 REWARDS_NOT_APPLICABLE` with `details.reason`. See [features/rewards.md](../features/rewards.md).
+Section 24, and [rewards.md](../reference/backend/rewards.md). All five take the language as `Accept-Language`. The rules are kept for 300 seconds on the server and asked without a language; an API without coins, or one that does not answer, leaves the section of the page out. `redeemCoins` answers `400 REWARDS_NOT_APPLICABLE` with `details.reason`. Since 2026-12-30 the answers carry the rules of that day (`earning.order.percent` and `pendingDays`, `redemption.centsPerCoin`, `expiry.validityDays`; the account's `availableAmount`, `pending`, `pendingAmount`, `nextAvailableAt`, `expiringCoins` and `coins[]`; `availableAt`, `expiresAt` and `pending` on a row of the history; `available` and `availableAmount` in `rewards` of a bill; `centsPerCoin` in `rewards` of an order); no call was added or removed. `getMyRewards` is also called from `src/components/cart/cart-checkout.tsx`, for the days under the cart's total. See [features/rewards.md](../features/rewards.md).
 
 ## Back-in-stock emails
 

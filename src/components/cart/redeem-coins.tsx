@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
-import { useMyRewards } from "@/features/account/rewards";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
 import { hasErrorCode } from "@/lib/api/errors";
@@ -17,14 +16,16 @@ import { compactInput } from "./discount-code";
 /**
  * The coins of the cart (REWARDS 8; on the checkout page until the order
  * moved to Stripe's page, store-api.md 37), under the discount code and
- * built like it: while the bill allows coins, a box with what the customer
- * has and the most this cart takes, a number field (the most, to begin
- * with), "Redeem" and "Redeem all"; once applied, the coins with what they
- * save and a "Remove" link. While the bill names a reason instead, that
- * reason in a line (nothing for `no_coins`: a customer without coins is
- * not told about them here). Every answer of the API is the full bill and
- * is handed up, so the row and the total change at once. The bill is the
- * API's bill: nothing is computed here.
+ * built like it: while the bill allows coins, a box with the coins the
+ * customer can redeem now and their value ("You have 141 coins (€1.41).",
+ * the bill's `available` and `availableAmount` since 2026-12-30; pending
+ * coins are not among them) and the most this cart takes, a number field
+ * (the most, to begin with), "Redeem" and "Redeem all"; once applied, the
+ * coins with what they save and a "Remove" link. While the bill names a
+ * reason instead, that reason in a line (nothing for `no_coins`: a
+ * customer without coins is not told about them here). Every answer of
+ * the API is the full bill and is handed up, so the row and the total
+ * change at once. The bill is the API's bill: nothing is computed here.
  */
 export function RedeemCoins({
   rewards,
@@ -48,9 +49,6 @@ export function RedeemCoins({
   const [problem, setProblem] = useState(false);
   /** Anything else that went wrong: the network, the rate limit. */
   const [error, setError] = useState<unknown>(null);
-  const offering = !!rewards && !rewards.applied && rewards.maxCoins > 0;
-  // The balance for the first sentence; the bill itself has no balance.
-  const mine = useMyRewards(offering);
 
   async function redeem(coins?: number) {
     if (busy) return;
@@ -146,7 +144,6 @@ export function RedeemCoins({
   }
 
   const value = typed ?? String(rewards.maxCoins);
-  const balance = mine.data?.account.available ?? null;
   const errorId = "checkout-coins-error";
   const shownReason = problem
     ? t("invalid")
@@ -167,13 +164,12 @@ export function RedeemCoins({
         {t("label")}
       </label>
       <p className="text-sm">
-        {balance !== null && (
-          <>
-            <span className="font-semibold">
-              {t("balance", { coins: balance })}
-            </span>{" "}
-          </>
-        )}
+        <span className="font-semibold">
+          {t("balance", {
+            coins: rewards.available,
+            amount: formatMoney(rewards.availableAmount, locale),
+          })}
+        </span>{" "}
         {t("upTo", {
           coins: rewards.maxCoins,
           amount: formatMoney(rewards.maxAmount, locale),

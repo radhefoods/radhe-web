@@ -16,6 +16,10 @@ import { CartCheckout } from "./cart-checkout";
 const state = vi.hoisted(() => ({
   mode: "customer" as "customer" | "guest",
   newsOn: false,
+  /** `earning.order.pendingDays` of the program; `null` while it is not known. */
+  pendingDays: null as number | null,
+  /** Whether the cart asked for the customer's coins. */
+  askedForProgram: false,
   extras: {
     discountCode: null,
     email: "",
@@ -39,7 +43,19 @@ vi.mock("@/features/session/session", () => ({
   }),
 }));
 vi.mock("@/features/account/rewards", () => ({
-  useMyRewards: () => ({ data: undefined }),
+  useMyRewards: (enabled = true) => {
+    state.askedForProgram = enabled;
+    return {
+      data:
+        enabled && state.pendingDays !== null
+          ? {
+              program: {
+                earning: { order: { pendingDays: state.pendingDays } },
+              },
+            }
+          : undefined,
+    };
+  },
 }));
 vi.mock("@/features/cart/cart-extras", async (original) => ({
   ...(await original<typeof import("@/features/cart/cart-extras")>()),
@@ -131,6 +147,8 @@ const buttons = (markup: string) =>
 beforeEach(() => {
   state.mode = "customer";
   state.newsOn = false;
+  state.pendingDays = null;
+  state.askedForProgram = false;
   state.extras = {
     discountCode: null,
     email: "",
@@ -421,24 +439,96 @@ describe("a code under its minimum", () => {
 });
 
 describe("the coins in the cart", () => {
-  it("are offered to a customer whose bill allows them", () => {
-    const markup = summary({
-      bill: {
-        ...BILL,
-        rewards: {
-          requested: null,
-          coins: 0,
-          amount: 0,
-          applied: false,
-          reason: null,
-          maxCoins: 99,
-          maxAmount: 26,
-          earn: 26,
-        },
-      } as Bill,
-    });
+  /** A customer with 141 coins on a bill that takes 100 of them. */
+  const REWARDS: NonNullable<Bill["rewards"]> = {
+    requested: 0,
+    coins: 0,
+    amount: 0,
+    applied: false,
+    reason: null,
+    maxCoins: 100,
+    maxAmount: 100,
+    available: 141,
+    availableAmount: 141,
+    earn: 22,
+  };
+  const withCoins = (rewards: Partial<NonNullable<Bill["rewards"]>> = {}) =>
+    ({ ...BILL, rewards: { ...REWARDS, ...rewards } }) as Bill;
+
+  it("are offered with the coins the customer can redeem and their value, from the bill", () => {
+    const markup = summary({ bill: withCoins() });
     expect(buttons(markup)).toContain("Redeem");
-    expect(markup).toContain("You will earn 26 coins with this order.");
+    expect(markup).toContain("You have 141 coins (€1.41).");
+    expect(markup).toContain("Redeem up to 100 coins for €1.00.");
+    const german = summary({ bill: withCoins() }, "de");
+    expect(german).toContain("Sie haben 141 Coins (1,41\u00a0€).");
+    expect(german).toContain("Bis zu 100 Coins für 1,00\u00a0€ einlösen.");
+    // One coin is one coin.
+    expect(
+      summary({ bill: withCoins({ available: 1, availableAmount: 1 }) }),
+    ).toContain("You have 1 coin (€0.01).");
+  });
+
+  it("say under the total what the order will earn and after how many days it can be redeemed", () => {
+    state.pendingDays = 15;
+    const markup = summary({ bill: withCoins() });
+    expect(markup).toContain(
+      "You will earn 22 coins with this order. They can be redeemed 15 days after the payment.",
+    );
+    expect(summary({ bill: withCoins() }, "de")).toContain(
+      "Mit dieser Bestellung erhalten Sie 22 Coins. Sie sind 15 Tage nach der Zahlung einlösbar.",
+    );
+    // The days are the program's, whatever they are.
+    state.pendingDays = 1;
+    expect(summary({ bill: withCoins({ earn: 1 }) })).toContain(
+      "You will earn 1 coin with this order. They can be redeemed 1 day after the payment.",
+    );
+  });
+
+  it("say what the order will earn alone while the program is not known, and nothing of days that are none", () => {
+    const markup = summary({ bill: withCoins() });
+    expect(state.askedForProgram).toBe(true);
+    expect(markup).toContain("You will earn 22 coins with this order.");
+    expect(markup).not.toContain("They can be redeemed");
+    state.pendingDays = 0;
+    expect(summary({ bill: withCoins() })).not.toContain(
+      "They can be redeemed",
+    );
+  });
+
+  it("promise nothing, and do not ask for the program, while the order earns nothing", () => {
+    state.pendingDays = 15;
+    const markup = summary({ bill: withCoins({ earn: 0 }) });
+    expect(markup).not.toContain("You will earn");
+    expect(state.askedForProgram).toBe(false);
+    // A bill without coins at all: a visitor, or an API without the program.
+    expect(summary()).not.toContain("You will earn");
+    expect(state.askedForProgram).toBe(false);
+  });
+
+  it("name the coins that are redeemed, and why none can be", () => {
+    const applied = summary({
+      bill: withCoins({ requested: 59, coins: 59, amount: 59, applied: true }),
+    });
+    expect(applied).toContain("59 coins redeemed");
+    expect(applied).toContain("You save €0.59.");
+    expect(applied).not.toContain("You have 141 coins");
+    // Every coin is pending: the API says `no_coins`, the cart says nothing.
+    const none = summary({
+      bill: withCoins({
+        maxCoins: 0,
+        maxAmount: 0,
+        available: 0,
+        availableAmount: 0,
+        reason: "no_coins",
+      }),
+    });
+    expect(none).not.toContain("Redeem coins");
+    expect(none).not.toContain("You have no coins to redeem.");
+    const refused = summary({
+      bill: withCoins({ maxCoins: 0, maxAmount: 0, reason: "code_applied" }),
+    });
+    expect(refused).toContain("Coins cannot be combined with a discount code.");
   });
 });
 

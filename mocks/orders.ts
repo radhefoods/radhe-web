@@ -58,19 +58,17 @@ import {
   stripe,
 } from "./payments.ts";
 import {
+  CENTS_PER_COIN,
+  coinTermsNow,
   notApplicable,
+  refundCoins,
   releaseCoins,
   reserveCoins,
-  rewards as rewardRules,
 } from "./rewards.ts";
 import { billOf, findVariant, packSizeOf, variantImageUrl } from "./views.ts";
 import { linkCartToOrder, optionalCartKey } from "./cookie-consent.ts";
 
 const ADDRESS_LIMIT = 10;
-
-/** Percent of the goods one coin takes off, for the order's record. */
-const rewardsPercentPerCoin = () =>
-  rewardRules.settings.redemption.percentPerCoin;
 
 // --- Fixtures that orders and tests change, and how to restore them ----------
 
@@ -1110,10 +1108,16 @@ function placeOrder(
       ? {
           coins: bill.rewards.coins,
           amount: bill.rewards.amount,
-          percentPerCoin: rewardsPercentPerCoin(),
+          // What a coin was worth; an order from before 2026-12-30 names
+          // a percent of the goods instead (rewards.md 3).
+          centsPerCoin: CENTS_PER_COIN,
+          percentPerCoin: null,
           state: "reserved",
         }
       : null,
+    // The rules of the coins as they stand now: the payment credits the
+    // coins by them. A guest has no coins.
+    coinTerms: customer.kind === "registered" ? coinTermsNow() : null,
     // What was agreed when the order was placed: the boxes, their weights
     // and the fee. It does not change when the rules change afterwards.
     shipping: bill.shipping
@@ -1347,5 +1351,8 @@ export function cancelOrderRecord(
   // `creditedAmount` of this answer is therefore from before it.
   const answer = { order: orderDetail(order, locale) };
   issueCancellationInvoice(order);
+  // A paid order that is cancelled gives back the coins spent on it and
+  // loses the coins it earned (rewards.md 3); an unpaid one has neither.
+  refundCoins(order);
   return answer;
 }

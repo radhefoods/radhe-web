@@ -6,15 +6,8 @@ import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
 import { formatMoney } from "@/lib/format/money";
 
-const INTL_LOCALE: Record<Locale, string> = { en: "en-GB", de: "de-DE" };
-
-/** `1` → "1%" / "1 %"; up to four decimals, as the admin may set them. */
-function percent(value: number, locale: Locale): string {
-  const number = new Intl.NumberFormat(INTL_LOCALE[locale], {
-    maximumFractionDigits: 4,
-  }).format(value);
-  return locale === "de" ? `${number} %` : `${number}%`;
-}
+/** The payment the reward of an order is said for: 100 euros. */
+const REWARD_PER = 10_000;
 
 /**
  * The rules of the coins in words, from `GET /v1/store/rewards/program`
@@ -22,6 +15,13 @@ function percent(value: number, locale: Locale): string {
  * and minimums the admin set. A rule that is switched off is left out.
  * Used on the account's coins page and on the public "How it works"
  * page; renders on the server as well as in the browser.
+ *
+ * The rules of 2026-12-30: the reward of an order is `earning.order
+ * .percent` of what is paid, which is that many coins for a payment of
+ * 100 euros, and it is said so; the coins come with the payment and can
+ * be redeemed `pendingDays` later; a coin is worth `redemption
+ * .centsPerCoin`; coins are valid `expiry.validityDays` from the day they
+ * are credited.
  *
  * `look`: two panes of glass with an icon before each headline (`panes`,
  * the public page), or two plain lists that stand on the page, their
@@ -45,7 +45,13 @@ export function RewardsRules({
 
   const earn: string[] = [];
   if (earning.order) {
-    earn.push(t("rules.order", { rate: earning.order.coinsPerEuro }));
+    earn.push(
+      t("rules.order", {
+        coins: earning.order.percent,
+        amount: formatMoney(REWARD_PER, locale),
+      }),
+    );
+    earn.push(t("rules.orderPending", { days: earning.order.pendingDays }));
   }
   if (campaign?.active) {
     earn.push(
@@ -76,7 +82,7 @@ export function RewardsRules({
   if (redemption) {
     redeem.push(
       t("rules.worth", {
-        percent: percent(redemption.percentPerCoin * 100, locale),
+        amount: formatMoney(100 * redemption.centsPerCoin, locale),
       }),
     );
     if (redemption.maxDiscount) {
@@ -117,7 +123,7 @@ export function RewardsRules({
     redeem.push(t("rules.noRedeem"));
   }
   if (expiry) {
-    redeem.push(t("rules.expiry", { months: expiry.inactivityMonths }));
+    redeem.push(t("rules.expiry", { days: expiry.validityDays }));
   }
 
   const plain = look === "plain";

@@ -466,11 +466,13 @@ test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
     request,
   }) => {
     const ids = await boxRules(request);
-    // 100 coins take 5 % off the goods.
-    await request.post(`${MOCK}/__mock/rewards`, {
-      data: { settings: { redemption: { percentPerCoin: 0.05 } } },
-    });
     await seedCustomer(page, ids, [["full", 1]]);
+    // 195 coins are 1.95 €: the 100 of the sign-up and 95 more.
+    await request.post(`${MOCK}/__mock/rewards`, {
+      data: {
+        adjust: { email: "priya@example.com", coins: 95, reason: "goodwill" },
+      },
+    });
     await page.goto("/en/cart");
     const order = cartSummary(page);
     const pill = order

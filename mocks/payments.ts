@@ -23,7 +23,8 @@ import type {
 import { countDiscount, releaseDiscount } from "./discounts.ts";
 import {
   creditCoins,
-  earnOnDelivery,
+  earnOnPayment,
+  refundCoins,
   releaseCoins,
   spendCoins,
 } from "./rewards.ts";
@@ -318,9 +319,11 @@ export function settlePayment(
     { issuedAt: now, paidAt: now },
   );
   // The payment counts the use of the code and spends the coins; the cart
-  // lets go of both.
+  // lets go of both. The order earns its coins with the payment, on what
+  // was paid; they are pending for 15 days (rewards.md 1, since 2026-12-30).
   countDiscount(order);
   spendCoins(order);
+  earnOnPayment(order);
   customer.discountCode = null;
   customer.rewardCoins = null;
   order.payment = {
@@ -433,6 +436,8 @@ export function refundOrder(order: OrderRecord): void {
   if (order.payment.paidAmount === 0) return;
   order.payment.refundedAmount = order.payment.paidAmount;
   order.paymentStatus = "refunded";
+  // The coins spent on the order come back; the coins it earned go.
+  refundCoins(order);
 }
 
 /** What asking Stripe finds: a completed page is settled, an expired one forgotten. */
@@ -1108,7 +1113,7 @@ export function decideReturn(
       },
     );
     // The coins of the credited goods come back; the coins the order
-    // earned shrink to what is paid for now (REWARDS 3).
+    // earned shrink to what is still paid, delivery included (REWARDS 3).
     creditCoins(order, returnedRewards, request.returnNumber, after);
   }
 }
@@ -1135,8 +1140,6 @@ export function advanceOrder(order: OrderRecord, action: OrderAction): void {
       order.delivery.dispatchedAt ??= now;
       order.delivery.deliveredAt = now;
       for (const item of order.items) item.deliveredQuantity = item.quantity;
-      // Nothing is earned before the delivery (REWARDS 1).
-      earnOnDelivery(order);
       break;
     case "refund":
       refundOrder(order);

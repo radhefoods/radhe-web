@@ -10,9 +10,14 @@ import { useMyRewards } from "@/features/account/rewards";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
-import type { RewardTransaction } from "@/lib/api/types";
+import type {
+  RewardsCredit,
+  RewardTransaction,
+  RewardTransactionType,
+} from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format/dates";
+import { formatMoney } from "@/lib/format/money";
 import { AccountHeading } from "./account-heading";
 import { row, rows, RowsSkeleton, Section, textLink } from "./account-ui";
 
@@ -47,36 +52,125 @@ function signed(coins: number, locale: Locale): string {
   return coins < 0 ? `−${number}` : `+${number}`;
 }
 
-/** One movement: what it was, when, and the coins with their sign. */
-function HistoryRow({ row: movement }: { row: RewardTransaction }) {
+/**
+ * What gave or took coins, in words: "Order RF-1084", "Welcome coins";
+ * a link to the order when one is named. Coins without a `type` are the
+ * ones from before 2026-12-30, which the API answers as one entry.
+ */
+function CoinsLabel({
+  type,
+  orderNumber,
+}: {
+  type: RewardTransactionType | null | undefined;
+  orderNumber: string | null | undefined;
+}) {
+  const t = useTranslations("rewards");
+  const label = type
+    ? t(`type.${type}`, { orderNumber: orderNumber ?? "" })
+    : t("creditEarlier");
+  return (
+    <p className="font-bold">
+      {orderNumber ? (
+        <Link
+          href={{
+            pathname: "/account/orders/[orderNumber]",
+            params: { orderNumber },
+          }}
+          className={cn(textLink, "font-bold")}
+        >
+          {label}
+        </Link>
+      ) : (
+        label
+      )}
+    </p>
+  );
+}
+
+/**
+ * The dates of coins that were credited, as the API names them: "Pending"
+ * with the day they can be redeemed while they cannot be yet, and the day
+ * they expire; nothing for coins that could be redeemed at once and never
+ * expire.
+ */
+function CoinsDates({
+  pending,
+  availableAt,
+  expiresAt,
+}: {
+  pending: boolean;
+  availableAt: string | null | undefined;
+  expiresAt: string | null | undefined;
+}) {
   const t = useTranslations("rewards");
   const locale = useLocale() as Locale;
-  const label = t(`type.${movement.type}`, {
-    orderNumber: movement.orderNumber ?? "",
-  });
+  return (
+    <>
+      {pending && <Chip tone="wheat">{t("pendingChip")}</Chip>}
+      {pending && availableAt && (
+        <span>
+          {t("redeemableFrom", { date: formatDate(availableAt, locale) })}
+        </span>
+      )}
+      {expiresAt && (
+        <span>{t("validUntil", { date: formatDate(expiresAt, locale) })}</span>
+      )}
+    </>
+  );
+}
+
+/**
+ * The coins of one credit that are still the customer's: where they came
+ * from, from when they can be redeemed, until when they are valid, and
+ * how many they are with their value.
+ */
+function CreditRow({ credit }: { credit: RewardsCredit }) {
+  const t = useTranslations("rewards");
+  const locale = useLocale() as Locale;
   return (
     <li className={cn(row, "justify-between")}>
       <div className="min-w-0 [overflow-wrap:anywhere]">
-        <p className="font-bold">
-          {movement.orderNumber ? (
-            <Link
-              href={{
-                pathname: "/account/orders/[orderNumber]",
-                params: { orderNumber: movement.orderNumber },
-              }}
-              className={cn(textLink, "font-bold")}
-            >
-              {label}
-            </Link>
-          ) : (
-            label
-          )}
+        <CoinsLabel type={credit.type} orderNumber={credit.orderNumber} />
+        <p className="text-ink-muted flex flex-wrap items-center gap-2 text-sm empty:hidden">
+          <CoinsDates
+            pending={credit.state === "pending"}
+            availableAt={credit.availableAt}
+            expiresAt={credit.expiresAt}
+          />
         </p>
+      </div>
+      <p className="text-ink shrink-0 font-semibold whitespace-nowrap tabular-nums">
+        {t("creditCoins", {
+          coins: credit.coins,
+          amount: formatMoney(credit.amount, locale),
+        })}
+      </p>
+    </li>
+  );
+}
+
+/**
+ * One movement: what it was, when, and the coins with their sign; on a
+ * row that gave coins, whether they are pending still and until when they
+ * are valid.
+ */
+function HistoryRow({ row: movement }: { row: RewardTransaction }) {
+  const t = useTranslations("rewards");
+  const locale = useLocale() as Locale;
+  return (
+    <li className={cn(row, "justify-between")}>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <CoinsLabel type={movement.type} orderNumber={movement.orderNumber} />
         <p className="text-ink-muted flex flex-wrap items-center gap-2 text-sm">
           {formatDate(movement.at, locale)}
           {movement.state === "reserved" && (
             <Chip tone="wheat">{t("held")}</Chip>
           )}
+          <CoinsDates
+            pending={movement.pending === true}
+            availableAt={movement.availableAt}
+            expiresAt={movement.expiresAt}
+          />
         </p>
       </div>
       <p
@@ -94,17 +188,19 @@ function HistoryRow({ row: movement }: { row: RewardTransaction }) {
 }
 
 /**
- * The coins page of the account (REWARDS 8): the balance large with what
- * was earned and redeemed in all, the expiry date when set, the rules in
- * words from the program, and the history with a label per movement.
- * Everything comes from `GET /v1/store/me/rewards` and the history route;
- * nothing is computed here.
+ * The coins page of the account (REWARDS 8): the coins that can be
+ * redeemed now, large, with their value; the pending ones with their value
+ * and the day the next of them can be redeemed; what was earned and
+ * redeemed in all; the coins that expire next; the rules in words from the
+ * program; the coins by credit with their dates; and the history with a
+ * label per movement. Everything comes from `GET /v1/store/me/rewards` and
+ * the history route; nothing is computed here.
  *
  * Nothing stands in a box (owner, 2026-12-25: design A01): the balance is
- * a large figure with its two sums beside their names, the rules are two
- * lists, the history is rows between hairlines. With room (56.25 rem of
- * the page's column) the balance stands left of the rules and the history
- * runs under both.
+ * a large figure with its sums beside their names, the rules are two
+ * lists, the credits and the history are rows between hairlines. With room
+ * (56.25 rem of the page's column) the balance stands left of the rules
+ * and the credits and the history run under both.
  */
 export function RewardsView() {
   const t = useTranslations("rewards");
@@ -154,8 +250,24 @@ export function RewardsView() {
                 </b>
                 <span>{t("balanceUnit")}</span>
               </p>
+              <p className="text-ink-muted">
+                {t("balanceValue", {
+                  amount: formatMoney(mine.account.availableAmount, locale),
+                })}
+              </p>
             </div>
             <dl className="grid gap-1.5">
+              {mine.account.pending > 0 && (
+                <div className={sum}>
+                  <dt className={sumLabel}>{t("pending")}</dt>
+                  <dd className={sumValue}>
+                    {t("valued", {
+                      coins: mine.account.pending,
+                      amount: formatMoney(mine.account.pendingAmount, locale),
+                    })}
+                  </dd>
+                </div>
+              )}
               <div className={sum}>
                 <dt className={sumLabel}>{t("earnedTotal")}</dt>
                 <dd className={sumValue}>{mine.account.earnedTotal}</dd>
@@ -176,9 +288,17 @@ export function RewardsView() {
               {!mine.program.enabled && (
                 <p className="text-wheat-800 font-semibold">{t("paused")}</p>
               )}
-              {mine.account.expiresAt && (
+              {mine.account.pending > 0 && mine.account.nextAvailableAt && (
+                <p>
+                  {t("nextAvailable", {
+                    date: formatDate(mine.account.nextAvailableAt, locale),
+                  })}
+                </p>
+              )}
+              {mine.account.expiresAt && mine.account.expiringCoins > 0 && (
                 <p className="text-wheat-800 font-semibold">
                   {t("expires", {
+                    coins: mine.account.expiringCoins,
                     date: formatDate(mine.account.expiresAt, locale),
                   })}
                 </p>
@@ -204,6 +324,23 @@ export function RewardsView() {
               {/* The public "How it works" page shows the same rules as
                   two panes of glass; here they stand on the page. */}
               <RewardsRules program={mine.program} look="plain" />
+            </Section>
+          )}
+
+          {mine.account.coins.length > 0 && (
+            <Section
+              title={t("creditsTitle")}
+              titleId="rewards-credits"
+              className="@[56.25rem]:col-span-2"
+            >
+              <ul className={rows}>
+                {mine.account.coins.map((credit, index) => (
+                  <CreditRow
+                    key={credit.id ?? `credit-${index}`}
+                    credit={credit}
+                  />
+                ))}
+              </ul>
             </Section>
           )}
 

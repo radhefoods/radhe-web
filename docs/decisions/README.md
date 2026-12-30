@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-30 | The coin rules of 2026-12-30 in the shop: the reward of an order said as coins for every 100 euros paid, credited with the payment and redeemable 15 days later; "100 coins = €1.00"; a validity per credit; the coins page with the coins that can be redeemed, the pending ones and the coins by credit; "You have 141 coins (€1.41)." and the days under the total in the cart |
 | 2026-12-30 | A discount code is named once: the row of the bill reads "Discount {code}" · "Rabatt {code}", and no product row carries a tag of the code (the pill left the rows of an order, the last place; `DiscountTag` removed) |
 | 2026-12-29 | A discount code under its minimum waits in the field: the API's amount to add under it, following the cart; a customer's code is sent again after the cart changed, a visitor's is kept with the cart; nothing is worked out in the shop |
 | 2026-12-29 | "Indian" in place of "South Asian" in the shop's own texts (footer, "About us", the newsletter's line), English and German; legal texts and the API's product content untouched |

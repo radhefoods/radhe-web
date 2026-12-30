@@ -46,7 +46,7 @@ Four features are built and wait for a switch in the admin panel: **delivery by 
 | [Account](account.md) | Implemented | 2026-10 | The overview since 2026-11-01; the look of every page since 2026-12-25 (design A01 "Hairline Sidebar": no boxes, lists as rows between hairlines) |
 | [Orders](orders.md) | Implemented | 2026-10-16 | Tracking is a link to the carrier; the guest's order page since 2026-11-01; the cancellation invoice of a cancelled paid order is named as such since 2026-12-17 |
 | [Returns and problem reports](returns-and-reports.md) | Implemented | 2026-10 | Problem reports since 2026-11-01; neither is offered for a guest's order |
-| [Rewards](rewards.md) | Implemented, switched off in the live API | 2026-11-02 | `GET /v1/store/rewards/program` answered `enabled: false` on 2026-11-25. Switched on in the admin panel |
+| [Rewards](rewards.md) | Implemented, switched off in the live API | 2026-11-02 | `GET /v1/store/rewards/program` answered `enabled: false` on 2026-11-25. Switched on in the admin panel. The rules of 2026-12-30 (coins with the payment on what was paid, 15 days pending, 100 coins = 1.00 euro, a validity per credit) are built since that day |
 | [Referrals](referrals.md) | Implemented | 2026-11-01 | |
 | [Reviews](reviews.md) | Implemented | 2026-11-02 | One review per delivered order; products carry no stars |
 

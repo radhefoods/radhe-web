@@ -119,7 +119,9 @@ import {
 } from "./payments.ts";
 import {
   adjust as adjustCoins,
+  ageCoins,
   changeRewardsSettings,
+  grantEarlier,
   grantReview,
   grantWelcome,
   historyOf,
@@ -2405,10 +2407,31 @@ route("DELETE", "/v1/store/checkout/rewards", (ctx) => ({
 }));
 
 // Not part of the real API: the admin changes the rules of the coins
-// (parts of the settings document, REWARDS 4) or adjusts a balance.
+// (parts of the settings document, REWARDS 4) or adjusts a balance
+// (`adjust`); time passes for the coins of a customer (`age`: `days`
+// later, pending coins can be redeemed and old ones have expired); a
+// customer has coins from before 2026-12-30 (`earlier`).
 route("POST", "/__mock/rewards", (ctx) => {
-  const body = objectBody(ctx.body, ["settings", "adjust"]);
+  const body = objectBody(ctx.body, ["settings", "adjust", "age", "earlier"]);
   if (body.settings !== undefined) changeRewardsSettings(body.settings);
+  if (body.age !== undefined) {
+    const age = objectBody(body.age, ["email", "days"]);
+    const customer = customerByEmail(String(age.email).toLowerCase());
+    if (!customer) throw validationFailed("age.email", "unknown customer");
+    if (typeof age.days !== "number" || age.days <= 0) {
+      throw validationFailed("age.days", "days must be a positive number");
+    }
+    ageCoins(customer, age.days);
+  }
+  if (body.earlier !== undefined) {
+    const earlier = objectBody(body.earlier, ["email", "coins"]);
+    const customer = customerByEmail(String(earlier.email).toLowerCase());
+    if (!customer) throw validationFailed("earlier.email", "unknown customer");
+    if (typeof earlier.coins !== "number" || earlier.coins <= 0) {
+      throw validationFailed("earlier.coins", "coins must be above 0");
+    }
+    grantEarlier(customer, earlier.coins);
+  }
   if (body.adjust !== undefined) {
     const adjust = objectBody(body.adjust, [
       "email",

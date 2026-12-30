@@ -40,7 +40,7 @@ The summary of the cart page ([cart](cart.md#the-summary)) holds what Stripe's p
 | Order | Part | Content |
 | --- | --- | --- |
 | 1 | Notes on free boxes | When a code or coins cost a free box ([shipping](shipping.md)) |
-| 2 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0 |
+| 2 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order. They can be redeemed {days} days after the payment." while `rewards.earn` is above 0 (the days are `earning.order.pendingDays` of the coins program; [rewards](rewards.md#coins-in-the-cart)) |
 | 3 | Discount code | "Add a discount code" opens the field, with "Apply"; an applied code is a tile with "Remove" ([discount codes](discount-codes.md)). A visitor's code that is for some email addresses asks for the address under the code, then for the six digits sent to it ([who a code is for](discount-codes.md#who-a-code-is-for)) |
 | 4 | Coins | For signed-in customers ([rewards](rewards.md)) |
 | 5 | A note | "Add a note to your order" opens the field "Note for Radhe (optional)", three lines high, at most 500 characters ("Up to 500 characters."). It stays open once something is typed |

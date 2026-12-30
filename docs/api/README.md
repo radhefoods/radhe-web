@@ -211,7 +211,7 @@ All in `src/lib/api/types.ts`. The field-by-field reference is the backend's ([s
 | `Wishlist`, `WishlistSummary` | A list with its products; a list as an entry of the lists |
 | `Issue`, `OrderIssues` | A problem report; the reports of an order and what can be reported |
 | `Review`, `ReviewPage`, `MyReview` | A published review; a page with the summary; the customer's own review with its status |
-| `RewardsProgram`, `MyRewards`, `RewardTransaction` | The rules of the coins; the customer's balance; one movement |
+| `RewardsProgram`, `MyRewards`, `RewardsCredit`, `RewardTransaction` | The rules of the coins; the customer's coins (those that can be redeemed, the pending ones, the totals); the coins of one credit with their dates; one movement |
 | `Banner`, `Faqs`, `BlogPostSummary`, `BlogPost` | The content the admin keeps |
 
 ## 10. Adding a call

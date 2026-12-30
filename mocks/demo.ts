@@ -14,7 +14,7 @@ import {
   releaseStock,
   settlePayment,
 } from "./payments.ts";
-import { adjust, grantReview, grantWelcome } from "./rewards.ts";
+import { adjust, backdate, grantReview, grantWelcome } from "./rewards.ts";
 import {
   CONSENT_TYPES,
   db,
@@ -79,6 +79,11 @@ function paidOrder(
   const record = order(customer, items, placedDaysAgo, mockBase);
   settlePayment(record, "card");
   record.payment.paidAt = record.placedAt;
+  // The coins came with the payment: their dates count from that day.
+  const earned = db.rewardTransactions.find(
+    (row) => row.key === `order:${record.orderNumber}`,
+  );
+  if (earned) backdate(earned, placedDaysAgo);
   return record;
 }
 
@@ -100,12 +105,13 @@ export function seedDemoAccount(
     phone: "+4915112345678",
   });
 
-  // The coins (REWARDS): 100 for the sign-up, then what the orders earn.
+  // The coins (REWARDS): 100 for the sign-up, then what the orders earn
+  // with their payments; the coins of an order are pending for 15 days.
   grantWelcome(customer);
   const welcomeRow = db.rewardTransactions.find(
     (row) => row.customerId === customer.id && row.type === "welcome",
   );
-  if (welcomeRow) welcomeRow.at = daysAgo(45);
+  if (welcomeRow) backdate(welcomeRow, 45);
 
   try {
     // RF-1085: delivered and paid by card, with a return request waiting.
@@ -122,10 +128,6 @@ export function seedDemoAccount(
     advanceOrder(delivered, "deliver");
     delivered.delivery.dispatchedAt = daysAgo(11);
     delivered.delivery.deliveredAt = daysAgo(10);
-    const earnedRow = db.rewardTransactions.find(
-      (row) => row.key === `order:${delivered.orderNumber}`,
-    );
-    if (earnedRow) earnedRow.at = daysAgo(10);
     createReturn(
       delivered,
       {
@@ -238,14 +240,14 @@ export function seedDemoAccount(
   const reviewRow = db.rewardTransactions.find(
     (row) => row.key === "review:66fb0000000000000000e001",
   );
-  if (reviewRow) reviewRow.at = daysAgo(7);
+  if (reviewRow) backdate(reviewRow, 7);
   const goodwill = adjust(
     customer,
     50,
     "goodwill",
     "Thank you for your patience with the dented cartons.",
   );
-  if (goodwill) goodwill.at = daysAgo(4);
+  if (goodwill) backdate(goodwill, 4);
   const meera = newCustomer({
     email: "meera@example.com",
     locale: "en",

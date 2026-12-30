@@ -88,7 +88,7 @@ Every page of the account but the overview begins with `AccountHeading` (`src/co
 | Addresses | `counts.addresses` | "For your deliveries" | `/account/addresses` |
 | Coins | `rewards.available` | "Redeem in the cart" | `/account/coins` |
 
-   The coins figure exists only while `rewards.enabled`.
+   The coins figure exists only while `rewards.enabled`. It is the coins that can be redeemed now: coins that are pending (the coins of an order, for 15 days after its payment; since 2026-12-30) are not in it and show on the coins page ([rewards.md](rewards.md#the-coins-page-of-the-account)).
 5. **"Your latest orders"**: the four newest as rows between hairlines (see [orders.md](orders.md)) with the link "All orders". Without any order: "No orders yet", "Your orders appear here as soon as you place one." and the button "Browse the range" to `/products`.
 6. **Beside the orders** where the page's column is at least 51.25 rem wide, below them otherwise: "Standard address" (its label in small capitals, the address, or "No address saved yet.", and "Manage addresses") and "Invite friends" (the code, the link with "Copy link", "3 signed up · 1 ordered" and, while the coins program is on, what an invitation earns, "All invitations"; see [referrals.md](referrals.md)).
 

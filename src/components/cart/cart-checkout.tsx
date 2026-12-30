@@ -8,6 +8,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { controlStyles } from "@/components/ui/field";
 import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
+import { useMyRewards } from "@/features/account/rewards";
 import { useCart } from "@/features/cart/cart";
 import {
   NOTE_MAX,
@@ -161,6 +162,15 @@ export function CartCheckout({
     bill.discount?.applied && missingForBox !== null ? boxesLostByCode : 0;
   const lostByCoins =
     bill.rewards?.applied && missingForBox !== null ? boxesLostByCoins : 0;
+  // The coins this order will bring with its payment (the bill's `earn`),
+  // and the days after which they can be redeemed. The bill does not name
+  // the days: they are the program's (`earning.order.pendingDays`), read
+  // with the customer's coins while the bill promises some; until they
+  // are known the line stands without its second sentence.
+  const earnedCoins = bill.rewards?.earn ?? 0;
+  const pendingDays =
+    useMyRewards(earnedCoins > 0).data?.program.earning.order?.pendingDays ??
+    null;
 
   // The box is offered while the newsletter is, with the API's words, and
   // not to a customer whose news are on already (doc 29).
@@ -304,10 +314,15 @@ export function CartCheckout({
           freeDeliveryCode={freeDeliveryCode}
           regularDeliveryFee={shipping?.regularFee}
         />
-        {(bill.rewards?.earn ?? 0) > 0 && (
-          <p className="text-leaf-700 mt-3 flex items-center gap-2 text-sm font-semibold">
-            <Coins aria-hidden="true" className="size-4 shrink-0" />
-            {t("rewards.earn", { coins: bill.rewards!.earn })}
+        {earnedCoins > 0 && (
+          <p className="text-leaf-700 mt-3 flex items-start gap-2 text-sm font-semibold">
+            <Coins aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span>
+              {t("rewards.earn", { coins: earnedCoins })}
+              {pendingDays !== null && pendingDays > 0 && (
+                <> {t("rewards.earnPending", { days: pendingDays })}</>
+              )}
+            </span>
           </p>
         )}
       </div>

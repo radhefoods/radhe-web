@@ -13,10 +13,12 @@ import {
   wayOn,
 } from "./helpers";
 
-// The loyalty coins (doc/REWARDS.md 8): redeemed in the summary of the
-// cart (on the checkout page until 2026-12-28, store-api.md 37), shown on
-// the bill and the order, collected on the account's coins page, given
-// with the sign-up, explained on "How it works".
+// The loyalty coins (reference/backend/rewards.md 8, the rules of
+// 2026-12-30): redeemed in the summary of the cart (on the checkout page
+// until 2026-12-28, store-api.md 37), shown on the bill and the order,
+// collected on the account's coins page, given with the sign-up,
+// explained on "How it works". A coin is one cent; an order earns with its
+// payment, and those coins are pending for 15 days.
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`);
@@ -28,9 +30,9 @@ async function variantId(page: Page, slug: string): Promise<string> {
 }
 
 /**
- * A new customer (100 welcome coins) with an address and two bags of atta
- * in the stored cart: 25.98 of goods, 4.99 delivery. 100 coins at 0.01 %
- * take 26 cents off; 99 do the same, so 99 is the most the bill allows.
+ * A new customer (100 welcome coins, worth 1.00) with an address and two
+ * bags of atta in the stored cart: 25.98 of goods, 4.99 delivery, 30.97
+ * in all. The bill allows all 100 coins.
  * The browser gets the session and the mark that it signed in before.
  */
 async function seedCustomer(page: Page, email = "priya@example.com") {
@@ -62,29 +64,33 @@ test.describe("coins in the cart", () => {
     await seedCustomer(page);
     await page.goto("/en/cart");
     const box = summary(page);
-    await expect(box).toContainText("You have 100 coins.");
-    await expect(box).toContainText("Redeem up to 99 coins for €0.26.");
-    await expect(box).toContainText("You will earn 26 coins with this order.");
+    await expect(box).toContainText("You have 100 coins (€1.00).");
+    await expect(box).toContainText("Redeem up to 100 coins for €1.00.");
+    // On the total, delivery included: 30.97 earn 31 coins.
+    await expect(box).toContainText(
+      "You will earn 31 coins with this order. They can be redeemed 15 days after the payment.",
+    );
     const field = box.getByRole("spinbutton", { name: "Coins to redeem" });
-    await expect(field).toHaveValue("99");
+    await expect(field).toHaveValue("100");
 
-    // 59 coins would take 15 cents off; 56 do the same, 56 are taken.
+    // 59 coins take 59 cents off.
     await field.fill("59");
     await page.getByRole("button", { name: "Redeem", exact: true }).click();
-    await expect(box).toContainText("56 coins redeemed");
-    await expect(box).toContainText("You save €0.15.");
-    await expect(box).toContainText("Coins redeemed (56)");
-    await expect(box).toContainText("−€0.15");
-    await expect(box).toContainText("€30.82");
+    await expect(box).toContainText("59 coins redeemed");
+    await expect(box).toContainText("You save €0.59.");
+    await expect(box).toContainText("Coins redeemed (59)");
+    await expect(box).toContainText("−€0.59");
+    await expect(box).toContainText("€30.38");
+    await expect(box).toContainText("You will earn 30 coins with this order.");
     await expect(field).toHaveCount(0);
 
     await page.getByRole("button", { name: "Remove the coins" }).click();
     await expect(box).not.toContainText("Coins redeemed");
     await expect(box).toContainText("€30.97");
     await page.getByRole("button", { name: "Redeem all" }).click();
-    await expect(box).toContainText("99 coins redeemed");
-    await expect(box).toContainText("You save €0.26.");
-    await expect(box).toContainText("€30.71");
+    await expect(box).toContainText("100 coins redeemed");
+    await expect(box).toContainText("You save €1.00.");
+    await expect(box).toContainText("€29.97");
 
     // A number that is not one is refused in the form.
     await page.getByRole("button", { name: "Remove the coins" }).click();
@@ -108,14 +114,14 @@ test.describe("coins in the cart", () => {
     await page.goto("/en/cart");
     const box = summary(page);
     await box.getByRole("button", { name: "Redeem all" }).click();
-    await expect(box).toContainText("99 coins redeemed");
-    await expect(box).toContainText("€30.71");
+    await expect(box).toContainText("100 coins redeemed");
+    await expect(box).toContainText("€29.97");
     await toPaymentPage(page);
-    await expect(page.getByText("30.71 EUR")).toBeVisible();
+    await expect(page.getByText("29.97 EUR")).toBeVisible();
     await payOnPaymentPage(page);
     await openPaidOrder(page);
-    await expect(page.getByText("Coins redeemed (99)")).toBeVisible();
-    await expect(page.getByText("−€0.26")).toBeVisible();
+    await expect(page.getByText("Coins redeemed (100)")).toBeVisible();
+    await expect(page.getByText("−€1.00")).toBeVisible();
   });
 
   test("give way to the reason while coins cannot be used, and are dropped at the start of the checkout when they stopped applying", async ({
@@ -145,7 +151,7 @@ test.describe("coins in the cart", () => {
     // Redeemed, then the balance is gone before the checkout is started:
     // the API refuses the start, the bill is loaded again without the coins.
     await box.getByRole("button", { name: "Redeem all" }).click();
-    await expect(box).toContainText("99 coins redeemed");
+    await expect(box).toContainText("100 coins redeemed");
     await request.post(`${MOCK}/__mock/rewards`, {
       data: {
         adjust: { email: "priya@example.com", coins: -100, reason: "misuse" },
@@ -170,13 +176,14 @@ test.describe("coins in the cart", () => {
 });
 
 test.describe("the coins in the account", () => {
-  test("show on the overview, the coins page with the rules and the history, and the order", async ({
+  test("show on the overview, the coins page with the pending coins, the rules, the credits and the history, and the order", async ({
     page,
     request,
   }) => {
     await seedCustomer(page);
     const api = page.request;
-    // An order with 56 coins, paid and delivered, through the API.
+    // An order with 56 coins (0.56), paid and delivered, through the API:
+    // 30.41 are paid and earn 30 coins, which are pending for 15 days.
     const bill = await (
       await api.put(`${MOCK}/v1/store/checkout/rewards`, {
         data: { coins: 56 },
@@ -219,7 +226,7 @@ test.describe("the coins in the account", () => {
     const tile = page.getByRole("link", {
       name: /Coins Redeem in the cart/,
     });
-    await expect(tile).toContainText("70");
+    await expect(tile).toContainText("44");
     await page
       .getByRole("navigation", { name: "Account" })
       .getByRole("link", { name: "Coins" })
@@ -228,38 +235,93 @@ test.describe("the coins in the account", () => {
     await expect(
       page.getByRole("heading", { name: "Your coins" }),
     ).toBeVisible();
-    await expect(page.getByText("70coins")).toBeVisible();
-    await expect(page.getByText("Earned in all")).toBeVisible();
-    await expect(page.getByText("126", { exact: true })).toBeVisible();
-    await expect(page.getByText("Redeemed in all")).toBeVisible();
-    await expect(page.getByText("56", { exact: true })).toBeVisible();
+    const balance = page.locator("section[aria-labelledby='rewards-balance']");
+    await expect(balance).toContainText("Available coins");
+    await expect(balance.getByText("44coins")).toBeVisible();
+    await expect(balance).toContainText("worth €0.44");
+    await expect(balance).toContainText("Pending coins");
+    await expect(balance).toContainText("30 (€0.30)");
+    await expect(balance).toContainText("The next can be redeemed from");
+    await expect(balance).toContainText("Earned in all");
+    await expect(balance.getByText("130", { exact: true })).toBeVisible();
+    await expect(balance).toContainText("Redeemed in all");
+    await expect(balance.getByText("56", { exact: true })).toBeVisible();
+    // The welcome coins are the ones that expire first.
+    await expect(balance).toContainText(/44 coins expire on \d+ \w+ \d{4}\./);
     await expect(
       page.getByText(
-        "1 coin per euro of goods, counted when the order is delivered.",
+        "100 coins for every €100.00 you pay for an order, delivery included.",
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("100 coins take 1% off the goods of an order."),
+      page.getByText(
+        "The coins of an order are credited with its payment and can be redeemed 15 days later.",
+      ),
     ).toBeVisible();
+    await expect(page.getByText("100 coins = €1.00.")).toBeVisible();
     await expect(page.getByText("At most €5.00 per order.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Coins are valid for 365 days from the day they are credited.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("off the goods of an order")).toHaveCount(0);
+
+    // The coins by credit: the pending ones first, each with its dates.
+    const credits = page
+      .locator("section[aria-labelledby='rewards-credits']")
+      .getByRole("listitem");
+    await expect(credits).toHaveCount(2);
+    await expect(credits.nth(0)).toContainText(`Order ${orderNumber}`);
+    await expect(credits.nth(0)).toContainText("Pending");
+    await expect(credits.nth(0)).toContainText(/redeemable from \d+ \w+ \d{4}/);
+    await expect(credits.nth(0)).toContainText(/valid until \d+ \w+ \d{4}/);
+    await expect(credits.nth(0)).toContainText("30 coins (€0.30)");
+    await expect(credits.nth(1)).toContainText("Welcome coins");
+    await expect(credits.nth(1)).not.toContainText("Pending");
+    await expect(credits.nth(1)).toContainText(/valid until \d+ \w+ \d{4}/);
+    await expect(credits.nth(1)).toContainText("44 coins (€0.44)");
+
     const rows = page
-      .getByRole("list")
-      .filter({ hasText: "Welcome coins" })
+      .locator("section[aria-labelledby='rewards-history']")
       .getByRole("listitem");
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0)).toContainText(`Order ${orderNumber}`);
-    await expect(rows.nth(0)).toContainText("+26");
+    await expect(rows.nth(0)).toContainText("+30");
+    await expect(rows.nth(0)).toContainText("Pending");
+    await expect(rows.nth(0)).toContainText(/redeemable from \d+ \w+ \d{4}/);
     await expect(rows.nth(1)).toContainText(`Redeemed on ${orderNumber}`);
     await expect(rows.nth(1)).toContainText("−56");
+    await expect(rows.nth(1)).not.toContainText("valid until");
     await expect(rows.nth(2)).toContainText("Welcome coins");
     await expect(rows.nth(2)).toContainText("+100");
+    await expect(rows.nth(2)).toContainText(/valid until \d+ \w+ \d{4}/);
 
     await rows.nth(1).getByRole("link").click();
     await expect(page).toHaveURL(
       new RegExp(`/en/account/orders/${orderNumber}$`),
     );
     await expect(page.getByText("Coins redeemed (56)")).toBeVisible();
-    await expect(page.getByText("−€0.15")).toBeVisible();
+    await expect(page.getByText("−€0.56")).toBeVisible();
+
+    // 15 days after the payment the coins of the order can be redeemed.
+    await request.post(`${MOCK}/__mock/rewards`, {
+      data: { age: { email: "priya@example.com", days: 15 } },
+    });
+    await page.goto("/en/account/coins");
+    await expect(balance.getByText("74coins")).toBeVisible();
+    await expect(balance).toContainText("worth €0.74");
+    await expect(balance).not.toContainText("Pending coins");
+    await expect(credits).toHaveCount(2);
+    await expect(credits.nth(0)).not.toContainText("Pending");
+    await expect(rows.nth(0)).not.toContainText("Pending");
+    // And the cart offers them.
+    await api.put(
+      `${MOCK}/v1/store/cart/items/${await variantId(page, "chakki-atta-5kg")}`,
+      { data: { quantity: 2 } },
+    );
+    await page.goto("/en/cart");
+    await expect(summary(page)).toContainText("You have 74 coins (€0.74).");
   });
 
   test("say so while the program is paused, and the page stays reachable with a balance", async ({
@@ -325,10 +387,31 @@ test.describe("the public page", () => {
       page.getByRole("heading", { name: "Collect coins" }),
     ).toBeVisible();
     await expect(
+      page.getByText(
+        "With every paid order you collect coins, and you redeem them in the cart for money off the goods.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "100 coins for every €100.00 you pay for an order, delivery included.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "The coins of an order are credited with its payment and can be redeemed 15 days later.",
+      ),
+    ).toBeVisible();
+    await expect(
       page.getByText("100 coins for creating your account."),
     ).toBeVisible();
     await expect(
       page.getByText("25 coins for a published review."),
+    ).toBeVisible();
+    await expect(page.getByText("100 coins = €1.00.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Coins are valid for 365 days from the day they are credited.",
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Your coins" }),

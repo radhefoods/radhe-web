@@ -52,7 +52,7 @@ import {
   type Translated,
   type VariantRecord,
 } from "./data/catalogue.ts";
-import { redeemOnBill } from "./rewards.ts";
+import { coinsToEarn, redeemOnBill } from "./rewards.ts";
 import { marksOf, namedBy, searchCatalogue, termsOf } from "./search.ts";
 import {
   REFUSAL_MESSAGES,
@@ -1525,6 +1525,9 @@ export function billOf(
       ? deliveryFeeFor(paidForGoods)
       : 0;
   const totals = totalsOf(lines, fee);
+  // What the order will bring with its payment: counted on the total,
+  // delivery included (rewards.md 3, since 2026-12-30).
+  if (rewards) rewards.earn = coinsToEarn(totals.total);
   // The value of goods at which this cart is delivered free: under the box
   // rules, the threshold once for every box it needs.
   const freeFrom = shipping

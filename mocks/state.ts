@@ -619,6 +619,16 @@ export interface OrderRecord {
   /** The coins redeemed on the order, or `null` (REWARDS 4). */
   rewards: OrderRewards | null;
   /**
+   * The rules the order was placed with (REWARDS 3): the coins per euro
+   * paid, the days until its coins can be redeemed and the validity of
+   * its coins (`null`: they do not expire). Absent on a guest's order.
+   */
+  coinTerms?: {
+    rate: number;
+    pendingDays: number;
+    validityDays: number | null;
+  } | null;
+  /**
    * The boxes the order was placed with; absent or `null` on an order that
    * paid the flat fee. A later change of the rules leaves it as it is.
    */
@@ -664,8 +674,10 @@ export interface PasswordResetRecord {
 /** The coins of one customer (REWARDS 4): the sums of the ledger. */
 export interface RewardAccountRecord {
   customerId: string;
-  /** Spendable; below zero after coins were taken back. */
+  /** Can be redeemed now; below zero after coins were taken back. */
   available: number;
+  /** Credited, not redeemable yet. */
+  pending: number;
   /** Held by orders that wait for their payment. */
   reserved: number;
   earned: number;
@@ -697,6 +709,17 @@ export interface RewardTransactionRecord {
   reason: string | null;
   note: string | null;
   at: string;
+  /**
+   * On a row that gave coins (a credit): the day they can be redeemed
+   * (`null`: at once), whether they wait for that day still, the day they
+   * expire (`null`: never), and how many of them are still the customer's.
+   */
+  availableAt?: string | null;
+  pending?: boolean;
+  expiresAt?: string | null;
+  remaining?: number;
+  /** On a `redeem` row: the credits the coins were taken from. */
+  lots?: { id: string; coins: number; expiresAt: string | null }[];
 }
 
 /** The cart behind the link of a reminder email (doc 35). */

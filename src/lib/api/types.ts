@@ -2209,7 +2209,12 @@ export interface BlogQuery {
   q?: string;
 }
 
-// --- 24 Points and rewards (doc/REWARDS.md) ---------------------------------
+// --- 24 Points and rewards (reference/backend/rewards.md) -------------------
+//
+// The rules of 2026-12-30: an order earns coins with its payment, on what
+// was paid (delivery included); those coins are pending for some days and
+// can be redeemed after them; a coin has a fixed value in cents; every
+// credit has its own expiry date.
 
 /** Why coins cannot be redeemed on a bill, or stopped applying (REWARDS 7). */
 export type RewardsReason =
@@ -2224,10 +2229,11 @@ export type RewardsReason =
 
 /**
  * The coins on a customer's bill (REWARDS 5): what the chosen coins take
- * off, or why not; `maxCoins` and `maxAmount` the most this cart allows
- * right now; `earn` the coins the order will bring at delivery with the
- * current rules. `applied: false` with `reason: null` means nothing was
- * chosen yet.
+ * off, or why not; `available` and `availableAmount` the coins the
+ * customer can redeem now and their value (pending coins do not count);
+ * `maxCoins` and `maxAmount` the most this cart allows right now; `earn`
+ * the coins the order will bring with its payment as the rules stand now.
+ * `applied: false` with `reason: null` means nothing was chosen yet.
  */
 export interface BillRewards {
   /** Coins asked for; `null` for "as many as allowed"; `0` for none yet. */
@@ -2238,28 +2244,47 @@ export interface BillRewards {
   reason: RewardsReason | null;
   maxCoins: number;
   maxAmount: Cents;
+  /** Coins that can be redeemed now. */
+  available: number;
+  /** What they are worth. */
+  availableAmount: Cents;
   earn: number;
 }
 
-/** The coins of an order: held until paid, then used. */
+/**
+ * The coins of an order: held until paid, then used. One of
+ * `centsPerCoin` and `percentPerCoin` is `null`: an order since 2026-12-30
+ * says what a coin was worth in cents, an order from before the percent of
+ * the goods one coin took off.
+ */
 export interface OrderRewards {
   coins: number;
   amount: Cents;
-  /** Percent of the goods one coin took off. */
-  percentPerCoin: number;
+  /** The value of one coin in cents; `null` on an order from before 2026-12-30. */
+  centsPerCoin: number | null;
+  /** Percent of the goods one coin took off; `null` on an order since 2026-12-30. */
+  percentPerCoin: number | null;
   state: "reserved" | "used" | "released";
 }
 
 /**
  * `GET /v1/store/rewards/program`: the rules as the admin set them; a rule
- * that is switched off is `null`. `redemption.percentPerCoin` is the
- * percent of the goods one coin takes off: 0.01 means 100 coins give 1 %.
- * Caps and minimums are cents.
+ * that is switched off is `null`. Caps and minimums are cents.
  */
 export interface RewardsProgram {
   enabled: boolean;
   earning: {
-    order: { coinsPerEuro: number } | null;
+    /**
+     * What an order earns: `percent` is the reward in percent of what is
+     * paid (50: 50 coins for a payment of 100 euros), `coinsPerEuro` the
+     * same as coins per euro paid, `pendingDays` the days after the
+     * payment until the coins of an order can be redeemed.
+     */
+    order: {
+      coinsPerEuro: number;
+      percent: number;
+      pendingDays: number;
+    } | null;
     welcome: number | null;
     referral: { inviter: number | null; invitee: number | null };
     review: number | null;
@@ -2273,7 +2298,10 @@ export interface RewardsProgram {
     } | null;
   };
   redemption: {
-    percentPerCoin: number;
+    /** The value of one coin in cents: 1 means 100 coins are one euro. */
+    centsPerCoin: number;
+    /** Always `null` since 2026-12-30; before, the percent of the goods per coin. */
+    percentPerCoin: number | null;
     minCoins: number | null;
     minRedeemValue: Cents | null;
     minOrderValue: Cents | null;
@@ -2281,20 +2309,58 @@ export interface RewardsProgram {
     maxDiscount: Cents | null;
     combinableWithDiscountCodes: boolean;
   } | null;
-  expiry: { inactivityMonths: number } | null;
+  /** Coins expire `validityDays` after the day they are credited; `null`: they do not expire. */
+  expiry: { validityDays: number } | null;
+}
+
+/**
+ * The coins of one credit, as far as they are still the customer's
+ * (`account.coins[]`). Coins that were credited before 2026-12-30 are one
+ * entry without `id`, `type` and dates.
+ */
+export interface RewardsCredit {
+  id?: Id | null;
+  type?: RewardTransactionType | null;
+  orderNumber?: string | null;
+  /** What is left of the credit. */
+  coins: number;
+  /** Its value. */
+  amount: Cents;
+  creditedAt?: IsoDateTime | null;
+  /** The day the coins can be redeemed; `null`: at once. */
+  availableAt?: IsoDateTime | null;
+  /** The day the coins expire; `null`: never. */
+  expiresAt?: IsoDateTime | null;
+  state: "pending" | "available";
 }
 
 /** The coins of the customer: `available` is never below 0, `balance` is exact. */
 export interface RewardsAccount {
+  /** Coins that can be redeemed now. */
   available: number;
+  /** What they are worth. */
+  availableAmount: Cents;
   balance: number;
+  /** Coins that were credited and cannot be redeemed yet. */
+  pending: number;
+  /** What they will be worth. */
+  pendingAmount: Cents;
   /** Held by orders that wait for their payment. */
   reserved: number;
   earnedTotal: number;
   redeemedTotal: number;
   lastActivityAt: IsoDateTime | null;
-  /** When the idle balance expires, while the expiry is on. */
+  /** The day the next pending coins can be redeemed. */
+  nextAvailableAt: IsoDateTime | null;
+  /** The next day on which coins expire; `null` when none do. */
   expiresAt: IsoDateTime | null;
+  /** How many expire that day; `0` when none do. */
+  expiringCoins: number;
+  /**
+   * The coins by credit: the pending ones first, by the day they become
+   * redeemable, then the available ones, by the day they expire.
+   */
+  coins: RewardsCredit[];
 }
 
 /** `GET /v1/store/me/rewards`. */
@@ -2318,7 +2384,10 @@ export type RewardTransactionType =
   | "adjustment"
   | "expiry";
 
-/** One movement of the history (`GET /v1/store/me/rewards/transactions`). */
+/**
+ * One movement of the history (`GET /v1/store/me/rewards/transactions`).
+ * `availableAt`, `expiresAt` and `pending` are set on rows that gave coins.
+ */
 export interface RewardTransaction {
   id: Id;
   type: RewardTransactionType;
@@ -2330,6 +2399,12 @@ export interface RewardTransaction {
   reference: string | null;
   /** Of an adjustment by Radhe Foods. */
   reason: string | null;
+  /** The day the coins of this row can be redeemed; `null`: at once. */
+  availableAt?: IsoDateTime | null;
+  /** The day the coins of this row expire; `null`: never. */
+  expiresAt?: IsoDateTime | null;
+  /** Whether the coins of this row cannot be redeemed yet. */
+  pending?: boolean | null;
   at: IsoDateTime;
 }
 

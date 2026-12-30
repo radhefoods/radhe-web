@@ -503,11 +503,11 @@ describe("codes and coins (scenarios 7 to 9)", () => {
 
   it("9: coins worth 1.95 € on 39.00 € bring the delivery fee back", async () => {
     await boxRules();
-    // 100 coins take 5 % off the goods.
-    await mock.control("rewards", {
-      settings: { redemption: { percentPerCoin: 0.05 } },
-    });
     const { api } = await customerWith(["full", 1]);
+    // 195 coins are 1.95 €: the 100 of the sign-up and 95 more.
+    await mock.control("rewards", {
+      adjust: { email: "priya@example.com", coins: 95, reason: "goodwill" },
+    });
     expect((await api.getCart()).totals.deliveryFee).toBe(0);
     const bill = await api.redeemCoins();
     expect(bill.rewards).toMatchObject({ applied: true, amount: 195 });
