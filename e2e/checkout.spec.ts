@@ -913,7 +913,7 @@ test.describe("discount codes in the cart", () => {
     await apply.click();
     await expect(summary).toContainText("Code DIWALI10 applied");
     await expect(summary).toContainText("You save €2.60.");
-    await expect(summary).toContainText("Discount code DIWALI10");
+    await expect(summary).toContainText("Discount DIWALI10");
     await expect(summary).toContainText("−€2.60");
     await expect(summary).toContainText("€28.37");
     await expect(field).toBeHidden();
@@ -926,9 +926,13 @@ test.describe("discount codes in the cart", () => {
     await payOnPaymentPage(page);
     await openPaidOrder(page);
     const bill = page.locator("section[aria-labelledby='order-bill']");
-    await expect(bill).toContainText("Discount code DIWALI10");
+    await expect(bill).toContainText("Discount DIWALI10");
     await expect(bill).toContainText("−€2.60");
     await expect(bill).toContainText("€28.37");
+    // No row of the order names the code (discount-codes.md 10, 2026-12-30).
+    await expect(
+      page.locator("section[aria-labelledby='order-items']"),
+    ).not.toContainText("DIWALI10");
   });
 
   test("removing the code brings the plain bill back", async ({ page }) => {
@@ -942,7 +946,7 @@ test.describe("discount codes in the cart", () => {
       .getByRole("button", { name: "Remove the code DIWALI10" })
       .click();
     await expect(page.getByLabel("Discount code")).toBeVisible();
-    await expect(summary).not.toContainText("Discount code DIWALI10");
+    await expect(summary).not.toContainText("Discount DIWALI10");
     await expect(summary).toContainText("€30.97");
   });
 

@@ -230,8 +230,8 @@ test.describe("switched off (scenario 10)", () => {
     await expect(order).toContainText("Code FREESHIP applied");
     await expect(order).toContainText("Free delivery.");
     await expect(order).toContainText("with code FREESHIP");
-    // Nothing off the goods: no "Discount code" row, no "You save €0.00".
-    await expect(order).not.toContainText("Discount code FREESHIP");
+    // Nothing off the goods: no "Discount" row of a code, no "You save €0.00".
+    await expect(order).not.toContainText("Discount FREESHIP");
     await expect(order).not.toContainText("€0.00");
     await expect(order).toContainText("€10.00");
     await expect(order).not.toContainText("€14.99");
@@ -422,7 +422,7 @@ test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
     await expect(order).toContainText(
       "With this discount one box is no longer free. Add €7.80 more to get it free again.",
     );
-    await expect(order).toContainText("Discount code DIWALI10");
+    await expect(order).toContainText("Discount DIWALI10");
     await expect(order).toContainText("−€7.80");
     await expect(order).toContainText("2 boxes: 1 free, 1 chargeable");
     await expect(order).toContainText("€75.19");
@@ -455,7 +455,7 @@ test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
     await expect(order).toContainText("2 boxes, free with code FREESHIP");
     // What the delivery would have cost is struck through beside "Free".
     await expect(order.locator("s", { hasText: "€4.99" })).toHaveCount(1);
-    await expect(order).not.toContainText("Discount code FREESHIP");
+    await expect(order).not.toContainText("Discount FREESHIP");
     await expect(order).not.toContainText("€0.00");
     await expect(order).toContainText("€59.00");
     await expect(order).not.toContainText("€63.99");

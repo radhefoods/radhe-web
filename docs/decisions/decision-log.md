@@ -2,6 +2,20 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## A discount code is named once: "Discount {code}" in the bill, no tag on a product (2026-12-30)
+
+The owner's decision, as the backend's document states it ([reference/backend/discount-codes.md](../reference/backend/discount-codes.md), section 10, "How a code is shown"): "A code is named in one place: the row of the bill, with all it took off." "No product carries a tag of the code." "The row of the bill reads 'Discount' and the code: 'Discount DWARKA5', in German 'Rabatt DWARKA5', never 'Discount code DWARKA5' or 'Rabattcode DWARKA5'." The brief for the shop: "Implement only this; change no other text, colour, design, calculation or API call. The backend is finished." The feature is in [discount codes](../features/discount-codes.md#on-the-bill).
+
+| Decision | Reason |
+| --- | --- |
+| The pill of a code is gone from the rows of an order (the account's order page and the guest's, which are one component), and with it the component `DiscountTag` (`src/components/cart/discount-tag.tsx`), its text `cart.discountTag` and its three tests. It replaces the rule of 2026-12-27, which kept the pill on the page of an order | The brief. The order page was the last place that drew it; nothing else used the component or the text |
+| No other place had to change: the rows of the cart show no code since 2026-12-27, the page after the payment has no product rows, the rows of a return and of a problem report show the product and its quantity, and an invoice is the API's PDF | Searched in the code: `discountAmount` and the code of a bill or an order were read on a product row in `src/components/account/order-detail.tsx` alone |
+| A row keeps what it had: the price per pack, the regular price struck through beside a reduced one, the percentage of a product discount on a line of the cart, the quantity and the amount of the row | "Keep unit price, struck-through regular price, percentage badge and row amount" |
+| The row of the bill reads "Discount {code}" · "Rabatt {code}" (`cart.discountCode`), wherever `BillTotals` prints a bill: the summary of the cart and the bill of an order, for a customer and a guest. The code stands as the API answers it | The owner's words. One text and one component, so one change |
+| "Product discount" · "Produktrabatt", the field of a code with its label "Discount code" · "Rabattcode", its messages and every amount stay | "Leave … as they are" |
+| `discountAmount` stays in the types of a bill line and of an order item, and nothing of the API's answers or of a call changed | "Keep discountAmount in the types." The API answers what it answered; the share of a row is what a return is credited at |
+| The copies in `docs/reference/backend/` (the index, `discount-codes.md`, `invoices.md`, `store-api.md`) are as the API's session left them, not edited by this change | They are the backend's documents; the shop's side is this section |
+
 ## A discount code under its minimum waits in the field (2026-12-29)
 
 The brief of the API's session: since 2026-12-29 the API says the exact amount to add when the goods in the cart are worth less than a code requires ("Add €10.50 more to your cart to use this discount code." · „Legen Sie noch Artikel im Wert von 10,50 € in den Warenkorb, um diesen Rabattcode zu nutzen.“), with `minOrderValue` and `missingAmount` on the bill's `discount` and in `details` of `DISCOUNT_NOT_APPLICABLE`. "The website shows that text, lets it follow the cart, and takes it away when the minimum is reached." "Implement only what is listed here." "Do not build the sentence in the website and do not compute the amount there." "Keep the place and the look of the message of the discount field as they are." The feature is in [discount codes](../features/discount-codes.md#a-code-under-its-minimum).

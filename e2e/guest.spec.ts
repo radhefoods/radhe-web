@@ -145,7 +145,7 @@ test.describe("a guest orders", () => {
     await expect(
       page.getByRole("region", { name: "Shipping address" }),
     ).toContainText("Stripe Guest");
-    await expect(page.getByText("Discount code DIWALI10")).toBeVisible();
+    await expect(page.getByText("Discount DIWALI10")).toBeVisible();
     await expect(page.getByRole("region", { name: "Payment" })).toContainText(
       "Paid on",
     );

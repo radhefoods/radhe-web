@@ -5,7 +5,6 @@ import { Check, ExternalLink, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/cart/bill-summary";
-import { DiscountTag } from "@/components/cart/discount-tag";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -635,13 +634,10 @@ export function OrderBody({
                             {formatMoney(item.regularUnitPrice, locale)}
                           </s>
                         </>
-                      )}{" "}
-                      {/* The code of the order where it reached the row,
-                          as on the invoice. */}
-                      <DiscountTag
-                        code={order.discount?.code}
-                        amount={item.discountAmount}
-                      />
+                      )}
+                      {/* Nothing of a discount code stands on a row: the
+                          code is named once, in the bill (discount-codes.md
+                          10, the owner, 2026-12-30). */}
                     </p>
                     {delivered && item.deliveredQuantity !== item.quantity && (
                       <p className="text-wheat-800 text-sm font-semibold">

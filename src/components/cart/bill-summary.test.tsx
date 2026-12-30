@@ -5,7 +5,6 @@ import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
 import type { Totals } from "@/lib/api/types";
 import { BillTotals } from "./bill-summary";
-import { DiscountTag } from "./discount-tag";
 
 // The rows of the bill as the page shows them (doc 8.1 and 9.2): every
 // amount is a field of the API's totals, and nothing is worked out.
@@ -55,7 +54,7 @@ describe("BillTotals", () => {
     ).toEqual([
       "Subtotal €43.29",
       "Product discount −€2.10",
-      "Discount code WELCOME3 −€3.00",
+      "Discount WELCOME3 −€3.00",
       "Delivery €4.99",
       "Total €43.18",
     ]);
@@ -69,7 +68,7 @@ describe("BillTotals", () => {
     ).toEqual([
       "Zwischensumme 43,29 €",
       "Produktrabatt −2,10 €",
-      "Rabattcode WELCOME3 −3,00 €",
+      "Rabatt WELCOME3 −3,00 €",
       "Lieferung 4,99 €",
       "Gesamtsumme 43,18 €",
     ]);
@@ -121,7 +120,7 @@ describe("BillTotals", () => {
       rows(render(<BillTotals totals={older} discountCode="WELCOME3" />)),
     ).toEqual([
       "Subtotal €41.19",
-      "Discount code WELCOME3 −€3.00",
+      "Discount WELCOME3 −€3.00",
       "Delivery €4.99",
       "Total €43.18",
     ]);
@@ -135,32 +134,23 @@ describe("BillTotals", () => {
       );
     }
   });
-});
 
-describe("DiscountTag", () => {
-  it("is a pill with the code in bold capitals and what it took off the row", () => {
-    const markup = render(<DiscountTag code="welcome3" amount={29} />);
-    expect(markup).toContain("data-discount-tag");
-    expect(markup).toContain("rounded-full");
-    expect(markup).toContain("bg-leaf-50");
-    expect(markup).toMatch(
-      /<b class="[^"]*font-bold[^"]*uppercase[^"]*">welcome3<\/b>/,
+  it('names the row of a code "Discount" and the code, never "Discount code"', () => {
+    // discount-codes.md 10 (the owner, 2026-12-30): "Discount DWARKA5",
+    // in German "Rabatt DWARKA5", the code as the API answers it.
+    const english = render(
+      <BillTotals totals={TOTALS} discountCode="DWARKA5" />,
     );
-    expect(markup).toContain("−€0.29");
-    expect(markup).toContain("Discount code: ");
-  });
-
-  it("says it in German", () => {
-    const markup = render(<DiscountTag code="WELCOME3" amount={29} />, "de");
-    expect(markup).toContain("Rabattcode: ");
-    expect(markup.replace(/\u00a0/g, " ")).toContain("−0,29 €");
-  });
-
-  it("is nothing on a row the code did not reach, and without a code", () => {
-    expect(render(<DiscountTag code="WELCOME3" amount={0} />)).toBe("");
-    expect(render(<DiscountTag code={null} amount={29} />)).toBe("");
-    expect(render(<DiscountTag code={undefined} amount={undefined} />)).toBe(
-      "",
+    expect(english).toContain(">Discount DWARKA5</dt>");
+    expect(english).not.toContain("Discount code");
+    const german = render(
+      <BillTotals totals={TOTALS} discountCode="DWARKA5" />,
+      "de",
     );
+    expect(german).toContain(">Rabatt DWARKA5</dt>");
+    expect(german).not.toContain("Rabattcode");
+    // The row of the reduced prices keeps its name.
+    expect(english).toContain(">Product discount</dt>");
+    expect(german).toContain(">Produktrabatt</dt>");
   });
 });

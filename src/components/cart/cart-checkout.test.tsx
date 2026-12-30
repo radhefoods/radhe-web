@@ -262,6 +262,9 @@ describe("the discount code in the cart", () => {
     });
     expect(markup).toContain("Code DIWALI10 applied");
     expect(buttons(markup)).toContain("Remove");
+    // The row of the bill reads "Discount" and the code (discount-codes.md 10).
+    expect(markup).toContain(">Discount DIWALI10</dt>");
+    expect(markup).not.toContain("Discount code DIWALI10");
   });
 
   it("asks a visitor for the address under a code that is for some addresses", () => {
@@ -361,7 +364,7 @@ describe("a code under its minimum", () => {
     expect(markup).not.toContain("is not applied yet");
     expect(buttons(markup)).not.toContain("Remove");
     expect(buttons(markup)).not.toContain("Add a discount code");
-    expect(markup).not.toContain("Discount code SAVE5");
+    expect(markup).not.toContain("Discount SAVE5");
   });
 
   it("shows the German sentence as the API sent it, with its non-breaking space", () => {

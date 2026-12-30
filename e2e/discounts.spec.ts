@@ -251,7 +251,7 @@ test.describe("a discount code for one category", () => {
     // No line of the cart names the code (owner, 2026-12-27): it stands
     // once, with its amount, in the rows of the bill.
     await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
-    await expect(summary).toContainText(/Discount code\s*RICE10\s*−€0\.60/);
+    await expect(summary).toContainText(/Discount\s*RICE10\s*−€0\.60/);
 
     // A code for a brand within a category: both must match.
     await summary
@@ -541,7 +541,7 @@ test.describe("who a discount code is for", () => {
     // The order is made with the discount after the payment.
     await payOnPaymentPage(page);
     await openPaidOrder(page);
-    await expect(page.getByText("Discount code VIP10")).toBeVisible();
+    await expect(page.getByText("Discount VIP10")).toBeVisible();
     expect(missing).toEqual([]);
   });
 
@@ -696,7 +696,7 @@ test.describe("a discount code under its minimum", () => {
     await expect(field).toHaveValue("welcome5");
     await expect(field).toHaveAttribute("aria-invalid", "true");
     // Nothing is kept with the cart.
-    await expect(cartSummary(page)).not.toContainText("Discount code WELCOME5");
+    await expect(cartSummary(page)).not.toContainText("Discount WELCOME5");
 
     // A second bag: 25.98 of goods. The code is sent again and applies.
     await oneMore(page).click();
