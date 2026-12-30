@@ -40,11 +40,11 @@ The summary of the cart page ([cart](cart.md#the-summary)) holds what Stripe's p
 | Order | Part | Content |
 | --- | --- | --- |
 | 1 | Notes on free boxes | When a code or coins cost a free box ([shipping](shipping.md)) |
-| 2 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order. They can be redeemed {days} days after the payment." while `rewards.earn` is above 0 (the days are `earning.order.pendingDays` of the coins program; [rewards](rewards.md#coins-in-the-cart)) |
+| 2 | The totals | [The rows of the bill](../business-logic/cart-and-bill.md#the-rows-of-the-totals); under them "You will earn {coins} coins with this order." while `rewards.earn` is above 0, and no sentence about when they can be redeemed (owner, 2026-12-30; [rewards](rewards.md#coins-in-the-cart)) |
 | 3 | Discount code | "Add a discount code" opens the field, with "Apply"; an applied code is a tile with "Remove" ([discount codes](discount-codes.md)). A visitor's code that is for some email addresses asks for the address under the code, then for the six digits sent to it ([who a code is for](discount-codes.md#who-a-code-is-for)) |
 | 4 | Coins | For signed-in customers ([rewards](rewards.md)) |
 | 5 | A note | "Add a note to your order" opens the field "Note for Radhe (optional)", three lines high, at most 500 characters ("Up to 500 characters."). It stays open once something is typed |
-| 6 | News by email | The box for marketing emails (`MarketingConsentBox`, `id="cart-news"`): above it the small heading `marketingConsent.label` of the settings ("Marketing emails" · „Marketing-E-Mails“, since 2026-12-28; none while the API sends none), beside it the admin's sentence `marketingConsent.text`, both exactly as the API sends them. Never ticked by default, never required. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
+| 6 | News by email | The box for marketing emails (`MarketingConsentBox`, `id="cart-news"`): beside it the admin's sentence `marketingConsent.text`, exactly as the API sends it. **No heading above it (owner, 2026-12-30):** the API's heading `marketingConsent.label` ("Marketing emails" · „Marketing-E-Mails“) stood here from 2026-12-28 until that day and was removed at the owner's word ("Remove the heading 'Marketing emails' above the marketing consent checkbox. Keep the existing checkbox and consent text unchanged."), as at the sign-up; the profile keeps it. Never ticked by default, never required. Not shown for a signed-in customer whose news are on already (`communication.marketingOptIn`), while `newsletter.enabled` is `false`, and while the settings carry no sentence ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
 | 7 | Alerts | Whatever stops or changed the order (the table below) |
 | 8 | The way on | See below |
 
@@ -168,7 +168,7 @@ The fingerprint (`attemptOf`) is a 32-bit FNV-1a hash of the body and the lines,
 
 | When | Call | Notes |
 | --- | --- | --- |
-| The cart page is rendered | `GET /v1/store/settings` on the server | The delivery estimate, the heading and the sentence of the box for news (`marketingConsent.label`, `marketingConsent.text`) and whether the newsletter is offered |
+| The cart page is rendered | `GET /v1/store/settings` on the server | The delivery estimate, the sentence of the box for news (`marketingConsent.text`; the heading `marketingConsent.label` is not read for the cart since 2026-12-30) and whether the newsletter is offered |
 | The cart | `GET /v1/store/cart` (a customer), `POST /v1/store/cart/preview` (a visitor, with the code, and with `email` and `discountEmailToken` for a code that needs them) | [Cart](cart.md#data-and-api) |
 | A code, the coins | `PUT`/`DELETE /v1/store/checkout/discount`, `PUT`/`DELETE /v1/store/checkout/rewards` (a customer); the preview (a visitor's code) | The answered bill replaces the one on the page |
 | The button | `POST /v1/store/checkout/sessions` or `POST /v1/store/guest/checkout/sessions` | With `Idempotency-Key` |

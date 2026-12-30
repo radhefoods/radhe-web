@@ -8,7 +8,6 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { controlStyles } from "@/components/ui/field";
 import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
-import { useMyRewards } from "@/features/account/rewards";
 import { useCart } from "@/features/cart/cart";
 import {
   NOTE_MAX,
@@ -77,8 +76,9 @@ function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
  *   says that the payment page takes a code too (owner, the same day);
  * - a note for Radhe, up to 500 characters;
  * - the box for news by email (29), never ticked for the customer, with
- *   the words of the settings, while the newsletter is offered and the
- *   customer has not said yes already;
+ *   the words of the settings and no heading above it (owner,
+ *   2026-12-30), while the newsletter is offered and the customer has
+ *   not said yes already;
  * - the way on: one button for a customer; for a visitor the sign-in
  *   (which comes back to the cart) or the same button as a guest. Under it
  *   the sentence that names Stripe and says where the order is placed. The
@@ -100,7 +100,6 @@ export function CartCheckout({
   hasIssues,
   refetch,
   replace,
-  newsLabel = null,
   newsText,
   newsOffered,
 }: {
@@ -112,8 +111,6 @@ export function CartCheckout({
   refetch: () => void;
   /** A bill the API answered to a change of the code or the coins. */
   replace: (bill: Bill) => void;
-  /** `marketingConsent.label` of the settings in the page's language; `null`: no heading. */
-  newsLabel?: string | null;
   /** `marketingConsent.text` of the settings in the page's language; `null`: no box. */
   newsText: string | null;
   /** `newsletter.enabled` of the settings. */
@@ -162,15 +159,6 @@ export function CartCheckout({
     bill.discount?.applied && missingForBox !== null ? boxesLostByCode : 0;
   const lostByCoins =
     bill.rewards?.applied && missingForBox !== null ? boxesLostByCoins : 0;
-  // The coins this order will bring with its payment (the bill's `earn`),
-  // and the days after which they can be redeemed. The bill does not name
-  // the days: they are the program's (`earning.order.pendingDays`), read
-  // with the customer's coins while the bill promises some; until they
-  // are known the line stands without its second sentence.
-  const earnedCoins = bill.rewards?.earn ?? 0;
-  const pendingDays =
-    useMyRewards(earnedCoins > 0).data?.program.earning.order?.pendingDays ??
-    null;
 
   // The box is offered while the newsletter is, with the API's words, and
   // not to a customer whose news are on already (doc 29).
@@ -314,15 +302,13 @@ export function CartCheckout({
           freeDeliveryCode={freeDeliveryCode}
           regularDeliveryFee={shipping?.regularFee}
         />
-        {earnedCoins > 0 && (
-          <p className="text-leaf-700 mt-3 flex items-start gap-2 text-sm font-semibold">
-            <Coins aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>
-              {t("rewards.earn", { coins: earnedCoins })}
-              {pendingDays !== null && pendingDays > 0 && (
-                <> {t("rewards.earnPending", { days: pendingDays })}</>
-              )}
-            </span>
+        {/* What the order will bring, and no more (owner, 2026-12-30):
+            when those coins can be redeemed is said in the rules of the
+            coins, not here. */}
+        {(bill.rewards?.earn ?? 0) > 0 && (
+          <p className="text-leaf-700 mt-3 flex items-center gap-2 text-sm font-semibold">
+            <Coins aria-hidden="true" className="size-4 shrink-0" />
+            {t("rewards.earn", { coins: bill.rewards!.earn })}
           </p>
         )}
       </div>
@@ -443,7 +429,6 @@ export function CartCheckout({
         {asksForNews && (
           <MarketingConsentBox
             id="cart-news"
-            label={newsLabel}
             text={newsText}
             checked={extras.news}
             onChange={(news) => updateCartExtras({ news })}

@@ -650,7 +650,6 @@
       "removeNamed": "Remove the coins",
       "invalid": "Enter a whole number of coins, 1 or more.",
       "earn": "You will earn {coins, plural, one {# coin} other {# coins}} with this order.",
-      "earnPending": "They can be redeemed {days, plural, one {# day} other {# days}} after the payment.",
       "removedTitle": "Your coins were not redeemed",
       "removedText": "You can place the order without them.",
       "reason": {

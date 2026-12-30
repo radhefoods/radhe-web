@@ -650,7 +650,6 @@
       "removeNamed": "Coins entfernen",
       "invalid": "Geben Sie eine ganze Zahl von Coins ein, mindestens 1.",
       "earn": "Mit dieser Bestellung erhalten Sie {coins, plural, one {# Coin} other {# Coins}}.",
-      "earnPending": "Sie sind {days, plural, one {# Tag} other {# Tage}} nach der Zahlung einlösbar.",
       "removedTitle": "Ihre Coins wurden nicht eingelöst",
       "removedText": "Sie können die Bestellung ohne sie aufgeben.",
       "reason": {

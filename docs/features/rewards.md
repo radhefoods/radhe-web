@@ -90,7 +90,7 @@ The numbers above are examples; every one comes from the program. The sentences 
 
 The figures are examples; each is the bill's own. Once coins are on the bill, the totals carry the row "Coins redeemed (300)" with the amount as a minus (`BillTotals`; also on the order).
 
-Under the totals of the cart, while `bill.rewards.earn` is above zero: "You will earn 22 coins with this order. They can be redeemed 15 days after the payment." The coins are the bill's `earn`. The days are not on the bill: they are `earning.order.pendingDays` of the program, read with `GET /v1/store/me/rewards` while the bill promises coins. Until that answer is there, when it fails, and for 0 days, the first sentence stands alone.
+Under the totals of the cart, while `bill.rewards.earn` is above zero: "You will earn 22 coins with this order." · „Mit dieser Bestellung erhalten Sie 22 Coins.“ The coins are the bill's `earn`, and the line says no more (owner, 2026-12-30, in the evening: "Remove the sentence: 'They can be redeemed 15 days after the payment.' Keep only the dynamic text"). For some hours of that day a second sentence named the days after which those coins can be redeemed, read from the program; when they can be redeemed is said in the rules ("How it works" and the coins page) and by "Pending" on the coins page. The cart makes no call for the customer's coins.
 
 The reasons, as worded in the cart:
 
@@ -179,7 +179,6 @@ The owner changed the rules of the coins and the API follows them ([rewards.md](
 coins page     GET    /v1/store/me/rewards                         available and pending coins with their values, the credits, totals, canRedeem, the program
                GET    /v1/store/me/rewards/transactions?page=1&limit=20   the history, page by page
 cart           GET    /v1/store/cart                               the bill with its `rewards`
-               GET    /v1/store/me/rewards                         only while the bill promises coins (`earn` above 0), for `pendingDays`
                PUT    /v1/store/checkout/rewards   { coins } | {}  -> the bill with the coins priced in
                DELETE /v1/store/checkout/rewards                   -> the bill without them
 how it works   GET    /v1/store/rewards/program                    on the server, cached like the settings
@@ -187,7 +186,7 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 ```
 
 - Every answer of the two `checkout/rewards` calls is the whole bill; it replaces the bill on the page and in the cache (`replace` of `useBill`), so the row and the total change at once.
-- The history is read again at every visit; the coins of the customer (and with them the program, for the days under the cart's total) are reused for 30 seconds.
+- The history is read again at every visit; the coins of the customer are reused for 30 seconds.
 - An error that is not a refusal (network, rate limit) shows as an alert under the box.
 
 ## Behaviour
@@ -214,7 +213,7 @@ overview       GET    /v1/store/me/overview                        `rewards.enab
 | `src/components/account/rewards-view.tsx` | The coins that can be redeemed and the pending ones, the notes, the rules, the coins by credit, the history |
 | `src/components/rewards/rewards-rules.tsx` | The rules of the program in words |
 | `src/components/cart/redeem-coins.tsx` | The box of the cart |
-| `src/components/cart/cart-checkout.tsx` | Places the box, the "You will earn" line with the days of the program, and the note when coins stopped applying |
+| `src/components/cart/cart-checkout.tsx` | Places the box, the "You will earn" line, and the note when coins stopped applying |
 | `src/components/cart/bill-summary.tsx` | The row "Coins redeemed" of every bill |
 | `src/features/account/rewards.ts` | `useMyRewards` and its cache key |
 | `src/app/[locale]/(shop)/how-it-works/page.tsx` | Reads the public program and shows the rules |

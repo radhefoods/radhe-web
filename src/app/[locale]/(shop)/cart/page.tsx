@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CartCount, CartView } from "@/components/cart/cart-view";
 import { getSettings } from "@/features/catalogue/data";
-import {
-  marketingConsentLabel,
-  marketingConsentText,
-} from "@/features/newsletter/marketing-consent";
+import { marketingConsentText } from "@/features/newsletter/marketing-consent";
 import { AreaMessages } from "@/i18n/area-messages";
 import { localeOf } from "@/i18n/locale";
 
@@ -44,7 +41,6 @@ export default async function CartPage({
         <CartView
           deliveryEstimate={settings?.delivery.estimate[locale] ?? null}
           boxBased={settings?.shipping?.boxBased ?? false}
-          newsLabel={marketingConsentLabel(settings, locale)}
           newsText={marketingConsentText(settings, locale)}
           newsOffered={settings?.newsletter?.enabled !== false}
         />

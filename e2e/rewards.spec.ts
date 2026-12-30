@@ -67,9 +67,9 @@ test.describe("coins in the cart", () => {
     await expect(box).toContainText("You have 100 coins (€1.00).");
     await expect(box).toContainText("Redeem up to 100 coins for €1.00.");
     // On the total, delivery included: 30.97 earn 31 coins.
-    await expect(box).toContainText(
-      "You will earn 31 coins with this order. They can be redeemed 15 days after the payment.",
-    );
+    await expect(box).toContainText("You will earn 31 coins with this order.");
+    // When they can be redeemed is not said here (owner, 2026-12-30).
+    await expect(box).not.toContainText("They can be redeemed");
     const field = box.getByRole("spinbutton", { name: "Coins to redeem" });
     await expect(field).toHaveValue("100");
 

@@ -315,7 +315,6 @@ function useCancelledCheckout(): boolean {
 export function CartView({
   deliveryEstimate = null,
   boxBased = false,
-  newsLabel = null,
   newsText = null,
   newsOffered = false,
 }: {
@@ -323,8 +322,6 @@ export function CartView({
   deliveryEstimate?: string | null;
   /** `shipping.boxBased` of the settings: only sizes the placeholder. */
   boxBased?: boolean;
-  /** `marketingConsent.label` of the settings in the page's language. */
-  newsLabel?: string | null;
   /** `marketingConsent.text` of the settings in the page's language. */
   newsText?: string | null;
   /** `newsletter.enabled` of the settings. */
@@ -439,7 +436,6 @@ export function CartView({
             hasIssues={hasIssues}
             refetch={refetch}
             replace={replace}
-            newsLabel={newsLabel}
             newsText={newsText}
             newsOffered={newsOffered}
           />

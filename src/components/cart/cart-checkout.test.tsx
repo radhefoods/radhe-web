@@ -16,10 +16,8 @@ import { CartCheckout } from "./cart-checkout";
 const state = vi.hoisted(() => ({
   mode: "customer" as "customer" | "guest",
   newsOn: false,
-  /** `earning.order.pendingDays` of the program; `null` while it is not known. */
-  pendingDays: null as number | null,
-  /** Whether the cart asked for the customer's coins. */
-  askedForProgram: false,
+  /** How often the cart asked for the customer's coins. */
+  askedForCoins: 0,
   extras: {
     discountCode: null,
     email: "",
@@ -43,18 +41,10 @@ vi.mock("@/features/session/session", () => ({
   }),
 }));
 vi.mock("@/features/account/rewards", () => ({
-  useMyRewards: (enabled = true) => {
-    state.askedForProgram = enabled;
-    return {
-      data:
-        enabled && state.pendingDays !== null
-          ? {
-              program: {
-                earning: { order: { pendingDays: state.pendingDays } },
-              },
-            }
-          : undefined,
-    };
+  // Nothing in the cart asks for the customer's coins: the bill has them.
+  useMyRewards: () => {
+    state.askedForCoins += 1;
+    return { data: undefined };
   },
 }));
 vi.mock("@/features/cart/cart-extras", async (original) => ({
@@ -147,8 +137,7 @@ const buttons = (markup: string) =>
 beforeEach(() => {
   state.mode = "customer";
   state.newsOn = false;
-  state.pendingDays = null;
-  state.askedForProgram = false;
+  state.askedForCoins = 0;
   state.extras = {
     discountCode: null,
     email: "",
@@ -469,41 +458,33 @@ describe("the coins in the cart", () => {
     ).toContain("You have 1 coin (€0.01).");
   });
 
-  it("say under the total what the order will earn and after how many days it can be redeemed", () => {
-    state.pendingDays = 15;
-    const markup = summary({ bill: withCoins() });
-    expect(markup).toContain(
-      "You will earn 22 coins with this order. They can be redeemed 15 days after the payment.",
-    );
-    expect(summary({ bill: withCoins() }, "de")).toContain(
-      "Mit dieser Bestellung erhalten Sie 22 Coins. Sie sind 15 Tage nach der Zahlung einlösbar.",
-    );
-    // The days are the program's, whatever they are.
-    state.pendingDays = 1;
-    expect(summary({ bill: withCoins({ earn: 1 }) })).toContain(
-      "You will earn 1 coin with this order. They can be redeemed 1 day after the payment.",
-    );
-  });
-
-  it("say what the order will earn alone while the program is not known, and nothing of days that are none", () => {
-    const markup = summary({ bill: withCoins() });
-    expect(state.askedForProgram).toBe(true);
-    expect(markup).toContain("You will earn 22 coins with this order.");
+  it("say under the total what the order will earn, and nothing of when it can be redeemed", () => {
+    // The owner, 2026-12-30: only "You will earn 11 coins with this order."
+    const markup = summary({ bill: withCoins({ earn: 11 }) });
+    expect(markup).toContain("You will earn 11 coins with this order.</p>");
     expect(markup).not.toContain("They can be redeemed");
-    state.pendingDays = 0;
-    expect(summary({ bill: withCoins() })).not.toContain(
-      "They can be redeemed",
+    expect(markup).not.toMatch(/days? after the payment/);
+    const german = summary({ bill: withCoins({ earn: 11 }) }, "de");
+    expect(german).toContain(
+      "Mit dieser Bestellung erhalten Sie 11 Coins.</p>",
     );
+    expect(german).not.toContain("nach der Zahlung");
+    expect(german).not.toContain("einlösbar");
+    expect(summary({ bill: withCoins({ earn: 1 }) })).toContain(
+      "You will earn 1 coin with this order.</p>",
+    );
+    // The line and the box are the bill's: no call for the customer's coins.
+    expect(state.askedForCoins).toBe(0);
+    expect(en.checkout.rewards).not.toHaveProperty("earnPending");
+    expect(de.checkout.rewards).not.toHaveProperty("earnPending");
   });
 
-  it("promise nothing, and do not ask for the program, while the order earns nothing", () => {
-    state.pendingDays = 15;
-    const markup = summary({ bill: withCoins({ earn: 0 }) });
-    expect(markup).not.toContain("You will earn");
-    expect(state.askedForProgram).toBe(false);
+  it("promise nothing while the order earns nothing", () => {
+    expect(summary({ bill: withCoins({ earn: 0 }) })).not.toContain(
+      "You will earn",
+    );
     // A bill without coins at all: a visitor, or an API without the program.
     expect(summary()).not.toContain("You will earn");
-    expect(state.askedForProgram).toBe(false);
   });
 
   it("name the coins that are redeemed, and why none can be", () => {
@@ -566,32 +547,26 @@ describe("the box for news", () => {
     expect(summary().match(box)![0]).toContain("checked");
   });
 
-  it("has the heading of the settings above it (since 2026-12-28)", () => {
+  it("has no heading above it, in either language, for a customer and a visitor", () => {
+    // The owner, 2026-12-30: the heading "Marketing emails" ·
+    // „Marketing-E-Mails“ of the settings is not shown in the cart; the
+    // box and its words stay as they were.
     for (const mode of ["customer", "guest"] as const) {
       state.mode = mode;
-      const markup = summary({ newsLabel: "Marketing emails" });
-      expect(markup).toContain(
-        '<p id="cart-news-heading" class="text-sm font-semibold">Marketing emails</p>',
-      );
-      expect(markup).toContain(
-        'role="group" aria-labelledby="cart-news-heading"',
-      );
-      expect(markup.indexOf('id="cart-news-heading"')).toBeLessThan(
-        markup.indexOf('<label for="cart-news"'),
-      );
-      // The words beside the box stay the API's alone.
-      const label = markup.slice(markup.indexOf('<label for="cart-news"'));
-      expect(
-        label.slice(0, label.indexOf("</label>")).replace(/<[^>]+>/g, ""),
-      ).toBe(NEWS);
+      for (const locale of ["en", "de"] as const) {
+        const markup = summary({}, locale);
+        expect(markup).toMatch(box);
+        expect(markup).not.toContain("Marketing emails");
+        expect(markup).not.toContain("Marketing-E-Mails");
+        expect(markup).not.toContain("cart-news-heading");
+        expect(markup).not.toContain('role="group"');
+        // The words beside the box stay the API's alone.
+        const label = markup.slice(markup.indexOf('<label for="cart-news"'));
+        expect(
+          label.slice(0, label.indexOf("</label>")).replace(/<[^>]+>/g, ""),
+        ).toBe(NEWS);
+      }
     }
-  });
-
-  it("stands without a heading when the settings give none", () => {
-    const markup = summary();
-    expect(markup).toMatch(box);
-    expect(markup).not.toContain("cart-news-heading");
-    expect(markup).not.toContain('role="group"');
   });
 
   it("is not there without the words, while the newsletter is off, or for a customer whose news are on", () => {
