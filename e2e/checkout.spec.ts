@@ -92,8 +92,9 @@ const completeAddress = (
 ) =>
   `/${language}/checkout/complete?checkout=${checkout.checkoutId}&token=${checkout.token}`;
 
-const STRIPE_SENTENCE =
-  "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there.";
+/** The two sentences that stood under the buttons until 2026-12-30 (owner). */
+const UNDER_THE_BUTTONS =
+  /You enter your (delivery )?address|Your order is placed there|nächsten Seite ein|Zahlungsdienstleisters Stripe/;
 /** What only the button that places an order may say; that button is Stripe's. */
 const ORDER_BUTTON =
   /Buy now|obligation to pay|Jetzt kaufen|zahlungspflichtig/i;
@@ -124,11 +125,9 @@ test.describe("from the cart to the paid order", () => {
     await expect(summary).toContainText("You pay in the next step");
 
     // A visitor chooses in the cart: to sign in, or to go on as a guest.
+    // No sentence stands under the two (owner, 2026-12-30).
     await expect(wayOn(page, "guest")).toBeEnabled();
-    await expect(summary).toContainText(
-      "You enter your address on the next page.",
-    );
-    await expect(summary).toContainText(STRIPE_SENTENCE);
+    await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
     // A new customer creates an account from the sign-in page and comes
     // back to the cart.
     await summary.getByRole("link", { name: "Sign in", exact: true }).click();
@@ -169,9 +168,7 @@ test.describe("from the cart to the paid order", () => {
     await expect(
       summary.getByRole("link", { name: "Sign in", exact: true }),
     ).toHaveCount(0);
-    await expect(summary).not.toContainText(
-      "You enter your address on the next page.",
-    );
+    await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
 
     // The browser goes to the payment page, which asks for the total.
     await toPaymentPage(page);
@@ -222,9 +219,7 @@ test.describe("from the cart to the paid order", () => {
     const summary = page.getByRole("complementary", { name: "Übersicht" });
     await expect(summary).toContainText("30,97 €");
     await expect(summary).toContainText("Inkl. MwSt.");
-    await expect(summary).toContainText(
-      "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab.",
-    );
+    await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
     // The button that places the order is Stripe's: none of the shop
     // says so (§ 312j BGB).
     await expect(page.getByRole("button", { name: ORDER_BUTTON })).toHaveCount(
@@ -305,7 +300,7 @@ test.describe("what the cart asks and sends", () => {
     const starts = await checkoutStarts(page);
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await expect(summary).toContainText(STRIPE_SENTENCE);
+    await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
     // Nothing of the old checkout page: no address, no consent box, and
     // no button that says it places the order.
     await expect(page.getByRole("button", { name: ORDER_BUTTON })).toHaveCount(
@@ -338,10 +333,7 @@ test.describe("what the cart asks and sends", () => {
     await expect(
       summary.getByRole("link", { name: "Sign in", exact: true }),
     ).toHaveAttribute("href", "/en/sign-in?returnTo=%2Fcart");
-    await expect(summary).toContainText(
-      "You enter your address on the next page.",
-    );
-    await expect(summary).toContainText(STRIPE_SENTENCE);
+    await expect(summary).not.toContainText(UNDER_THE_BUTTONS);
     // No coins for a visitor, and no field at all until one is asked for
     // (the code, the note): the email address is Stripe's page's to ask.
     await expect(summary.getByRole("spinbutton")).toHaveCount(0);

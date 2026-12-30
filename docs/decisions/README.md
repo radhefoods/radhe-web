@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-30 | In the cart, no sentence under the buttons of the way on: "You enter your address on the next page." and "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." are gone; English and German |
 | 2026-12-30 | In the cart, the line under the total says only "You will earn {coins} coins with this order." (the sentence about the 15 days is gone), and the box for marketing emails has no heading above it; English and German |
 | 2026-12-30 | The coin rules of 2026-12-30 in the shop: the reward of an order said as coins for every 100 euros paid, credited with the payment and redeemable 15 days later; "100 coins = €1.00"; a validity per credit; the coins page with the coins that can be redeemed, the pending ones and the coins by credit; "You have 141 coins (€1.41)." in the cart (the days under the cart's total were taken out again the same day, see the row above) |
 | 2026-12-30 | A discount code is named once: the row of the bill reads "Discount {code}" · "Rabatt {code}", and no product row carries a tag of the code (the pill left the rows of an order, the last place; `DiscountTag` removed) |

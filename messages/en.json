@@ -671,9 +671,7 @@
     "way": {
       "pay": "Secure Checkout",
       "signIn": "Sign in",
-      "guest": "Continue as guest",
-      "guestNote": "You enter your address on the next page.",
-      "stripe": "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there."
+      "guest": "Continue as guest"
     },
     "start": {
       "totalChangedTitle": "Prices have changed, please check your cart",

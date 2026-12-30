@@ -671,9 +671,7 @@
     "way": {
       "pay": "Sicher zur Kasse",
       "signIn": "Anmelden",
-      "guest": "Als Gast fortfahren",
-      "guestNote": "Ihre Adresse geben Sie auf der nächsten Seite ein.",
-      "stripe": "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab."
+      "guest": "Als Gast fortfahren"
     },
     "start": {
       "totalChangedTitle": "Die Preise haben sich geändert, bitte prüfen Sie Ihren Warenkorb",

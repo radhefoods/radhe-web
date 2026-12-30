@@ -80,9 +80,9 @@ function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
  *   2026-12-30), while the newsletter is offered and the customer has
  *   not said yes already;
  * - the way on: one button for a customer; for a visitor the sign-in
- *   (which comes back to the cart) or the same button as a guest. Under it
- *   the sentence that names Stripe and says where the order is placed. The
- *   button does not place an order and does not say so.
+ *   (which comes back to the cart) or the same button as a guest. No
+ *   sentence stands under the buttons (owner, 2026-12-30). The button
+ *   does not place an order and does not say so.
  *
  * The button asks the API for the page (`POST …/checkout/sessions`) with
  * the total on screen and one `Idempotency-Key` per attempt: the same cart
@@ -490,7 +490,8 @@ export function CartCheckout({
       </div>
 
       {/* The way on. The button leads to the payment page; it does not
-          place the order (that is Stripe's button) and does not say so. */}
+          place the order (that is Stripe's button) and does not say so.
+          Nothing stands under the buttons (owner, 2026-12-30). */}
       <div id="cart-way-on" className="flex scroll-mt-28 flex-col gap-3">
         {isCustomer ? (
           <Button
@@ -533,14 +534,8 @@ export function CartCheckout({
             >
               {t("way.guest")}
             </Button>
-            <p className="text-ink-muted text-center text-[0.8125rem] leading-snug">
-              {t("way.guestNote")}
-            </p>
           </>
         )}
-        <p className="text-ink-muted text-center text-[0.8125rem] leading-snug">
-          {t("way.stripe")}
-        </p>
       </div>
     </>
   );

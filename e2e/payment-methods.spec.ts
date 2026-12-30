@@ -190,9 +190,10 @@ test.describe("the ways of paying follow the API", () => {
       "You pay in the next step, by credit or debit card or Klarna.",
     );
 
-    // The sentence that names Stripe names no way of paying.
-    await expect(page.locator("#main")).toContainText(
-      "You enter your delivery address and pay on the secure page of our payment provider Stripe.",
+    // No other sentence of the cart names a way of paying (the one that
+    // named Stripe under the buttons went on 2026-12-30).
+    await expect(page.locator("#main")).not.toContainText(
+      "You enter your delivery address",
     );
     expect(await page.locator("#main").innerText()).not.toMatch(
       /PayPal|Apple Pay|Google Pay/,

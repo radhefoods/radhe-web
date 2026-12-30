@@ -148,24 +148,42 @@ beforeEach(() => {
 });
 
 describe("the way on of a signed-in customer", () => {
-  it("is one button that leads to the payment, and the sentence that names Stripe", () => {
+  it("is one button that leads to the payment", () => {
     const markup = summary();
     expect(buttons(markup)).toContain("Secure Checkout");
-    expect(markup).toContain(
-      "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there.",
-    );
-    // No choice between signing in and a guest, and no line about it.
+    // No choice between signing in and a guest.
     expect(markup).not.toContain("Continue as guest");
-    expect(markup).not.toContain("You enter your address on the next page.");
     expect(markup).not.toContain("/sign-in");
   });
 
   it("is in German", () => {
     const markup = summary({}, "de");
     expect(buttons(markup)).toContain("Sicher zur Kasse");
-    expect(markup).toContain(
-      "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab.",
-    );
+  });
+
+  it("has no sentence under the buttons, in either language, for a customer and a visitor (owner, 2026-12-30)", () => {
+    for (const locale of ["en", "de"] as const) {
+      for (const mode of ["customer", "guest"] as const) {
+        state.mode = mode;
+        const markup = summary({}, locale);
+        // The way on ends with its last button.
+        expect(markup).toMatch(
+          /<div id="cart-way-on"[^>]*>(?:(?!<p[\s>]).)*<\/(?:a|button)><\/div>$/,
+        );
+        expect(markup).not.toContain("You enter your address");
+        expect(markup).not.toContain("You enter your delivery address");
+        expect(markup).not.toContain("Your order is placed there");
+        expect(markup).not.toContain("nächsten Seite");
+        expect(markup).not.toContain("Zahlungsdienstleisters");
+        expect(markup).not.toContain("Dort schließen Sie");
+        expect(markup).not.toContain("Stripe");
+      }
+    }
+    // The two texts are gone, not only unused.
+    for (const messages of [en, de]) {
+      expect(messages.checkout.way).not.toHaveProperty("guestNote");
+      expect(messages.checkout.way).not.toHaveProperty("stripe");
+    }
   });
 
   it("never says that the button places the order", () => {
@@ -205,17 +223,12 @@ describe("the way on of a visitor", () => {
     );
     expect(buttons(markup)).toContain("Continue as guest");
     expect(buttons(markup)).not.toContain("Secure Checkout");
-    expect(markup).toContain("You enter your address on the next page.");
-    expect(markup).toContain("Your order is placed there.");
   });
 
   it("is in German", () => {
     const markup = summary({}, "de");
     expect(markup).toContain(">Anmelden</a>");
     expect(buttons(markup)).toContain("Als Gast fortfahren");
-    expect(markup).toContain(
-      "Ihre Adresse geben Sie auf der nächsten Seite ein.",
-    );
   });
 
   it("is disabled while the cart cannot be ordered", () => {

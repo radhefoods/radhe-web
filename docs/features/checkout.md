@@ -55,8 +55,9 @@ The code and the coins stand under the total and directly above the note since 2
 | Who | What shows |
 | --- | --- |
 | A signed-in customer | One button: "Secure Checkout" · "Sicher zur Kasse" (the owner's label, 2026-12-28), with an arrow |
-| A visitor | "Sign in" · "Anmelden" (the filled button; the sign-in page, which comes back to the cart), "Continue as guest" · "Als Gast fortfahren" (the same call as a guest), and "You enter your address on the next page." · "Ihre Adresse geben Sie auf der nächsten Seite ein." |
-| Both, under the buttons | "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." · "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab." |
+| A visitor | "Sign in" · "Anmelden" (the filled button; the sign-in page, which comes back to the cart), "Continue as guest" · "Als Gast fortfahren" (the same call as a guest) |
+
+Nothing stands under the buttons since 2026-12-30. Until then a visitor read "You enter your address on the next page." · "Ihre Adresse geben Sie auf der nächsten Seite ein." under "Continue as guest", and everyone read under the buttons "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." · "Lieferadresse und Zahlung geben Sie auf der sicheren Seite unseres Zahlungsdienstleisters Stripe ein. Dort schließen Sie Ihre Bestellung ab."; the owner had both taken out ("Remove the entire highlighted text block from the cart summary"), and the two texts are deleted. The cart still says "You pay in the next step, by …" under the boxes ([cart](cart.md#the-summary), row 11), which names no payment provider.
 
 The button of the cart does not place an order, and does not say so: no "Buy now", no "Order with obligation to pay". That button is Stripe's. "Secure Checkout" and "Continue as guest" are switched off while `bill.canOrder` is `false` and while the bill on the page is not the latest; pressed, they show the spinner until the browser has left. A page the browser brings back from its cache (the back button on Stripe's page) shows the button at rest again.
 

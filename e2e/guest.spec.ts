@@ -112,10 +112,9 @@ test.describe("a guest orders", () => {
     await expect(cartLines(page)).toContainText("Chakki Atta");
     await expect(summary).toContainText("€30.97");
     // A guest has nothing to type in the cart: no address, no email
-    // address, nothing to accept. Stripe's page asks for all of it.
-    await expect(summary).toContainText(
-      "You enter your address on the next page.",
-    );
+    // address, nothing to accept. Stripe's page asks for all of it, and
+    // the cart has no sentence about it (owner, 2026-12-30).
+    await expect(summary).not.toContainText("You enter your address");
     await expect(page.getByLabel("First name")).toHaveCount(0);
     await expect(page.getByLabel("Postcode")).toHaveCount(0);
     await expect(
