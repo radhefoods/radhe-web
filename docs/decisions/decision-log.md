@@ -2,6 +2,35 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The chat button "Ask Radhe" and the notice in the menu (2026-12-31)
+
+The owner's brief: "Replace the floating chatbot icon with a premium clickable button labelled 'Ask Radhe'.", "Replace 'Radhe Assistant' with 'Radhe AI' and remove the separate AI badge.", "Remove the highlighted disclaimer paragraph (You are chatting with an AI assistant. …) from the chat conversation. Keep necessary privacy and AI information accessible through the chatbot menu.", "Slightly reduce the font size of the welcome message.", "Maintain the existing theme and chatbot functionality." The feature is in [AI chatbot](../features/chatbot.md); it replaces the round button, the badge and the notice under the welcome of the section of 2026-12-28.
+
+| Decision | Reason |
+| --- | --- |
+| The button is a pill of 52 px in the leaf gradient: a spark on a white disc, then "Ask Radhe" · "Radhe fragen" in bold white, a fine light line inside the edge, the leaf shadow. Open, it is a round button with a cross | The brief. The colours, the shadow and the easing are the ones the round button had; the spark says "AI" where the badge no longer does |
+| Its name is "Ask Radhe: open chat with the AI assistant" · "Radhe fragen: Chat mit dem KI-Assistenten öffnen" | What a screen reader says must hold the words the button shows (WCAG 2.5.3), and "Ask Radhe" alone does not say that a chat with an AI opens |
+| The strip at the right edge in which the button keeps clear of bars is 200 px instead of 96 | The button is as wide as its words (about 150 px in English, 170 in German) |
+| The head shows the assistant's name alone, without the badge "AI" · "KI" | The brief |
+| "Radhe AI" is not written into the shop. The name stays the API's `chat.name`, which the admin sets (Admin Panel, the chatbot's settings); the shop's own word for the moment before the texts are read is "Radhe AI" in both languages, and the mock answers "Radhe AI" | The API also puts the name into what the model is told ("You are Radhe Assistant, the AI assistant of …"). A name written into the shop would leave the head saying "Radhe AI" and the assistant calling itself "Radhe Assistant", and the admin's field would change nothing a customer sees. The default of the API is the backend's to change |
+| The notice is no longer in the conversation. The menu has "AI and privacy" · "KI und Datenschutz" above "Delete chat": it shows the notice of the API, word for word, in a band under the head, until its cross is pressed | The brief. The text stays the API's (the number of days follows its settings), and it stays one press away at any moment of a conversation, not only at its start |
+| The welcome is 14 px, the answers stay 15 px | "Slightly": one step of the shop's sizes |
+| Not changed: the mark in the head, the suggestions, the foot, every call, the window's size and place | The brief: "Only implement the requested changes" |
+
+To know: the backend's guide ([chatbot.md](../reference/backend/chatbot.md), section 4) asks for the notice "always visible at the start of a conversation" and for the word "AI" beside the name, as the way to tell a customer that an AI answers (Article 50 of the EU AI Act) and what happens to the messages. After this change that is said by the welcome of the API ("I am the AI assistant of …"), by the name once the admin has set "Radhe AI", and by the menu. The welcome and the name are the admin's texts: whoever takes "AI" out of both leaves the menu as the only place. That is the owner's decision; the shop does not check the texts.
+
+## A banner can be clicked with a mouse (2026-12-31)
+
+The owner: "I have added a banner link through the Admin Panel, but the banner is still not clickable." The cause was in the shop, not in the admin panel or the API ([home](../features/home.md#behaviour)).
+
+| Decision | Reason |
+| --- | --- |
+| The carousel takes the pointer for itself only when a press has become a drag (6 px sideways), not at the press | A browser sends the click of a taken pointer to the element that took it, so the link under the press never got it. Seen in a browser: a click with the mouse on a linked banner changed nothing, a tap on a phone followed the link |
+| A press that leaves the carousel before it is a drag ends there | Without the pointer taken, the carousel would not hear where such a press is let go, and would wait for it |
+| The link carries the hand of a link by its own class | "Display the pointer cursor when hovering over clickable banners": it showed already, by the browser's own rule for links; now it does not depend on that |
+| Not changed: the glide, the six seconds, the loop, the dots, "Pause", the rule that a drag never opens a link, the new tab for an address of another site | "Preserve the existing slider animations and automatic rotation" |
+| `e2e/catalogue.spec.ts`: a new test presses a banner with the mouse, a finger and Enter, opens the link of another site in a new tab and drags without opening anything. The older test of the carousel now waits for the glide to end before it drags | The older test only read the link's address, which is why the fault was never seen. It also failed before this change: it dragged while the track was still on its way from the fourth slide to the first, and a track taken on its way carries on from where it stands |
+
 ## The checkout page of the shop, designed without a handed-over design (2026-12-31)
 
 No design came with the brief of 2026-12-30, and the owner was asked for it. The owner: "you can design checkout page by your self. be areative and thouthful and made it like mordern checkout page design." So the page is built to the brief's order of parts and its calls, in the design system of the shop, and its look is the developer's proposal for the owner to judge. The feature is in [Checkout](../features/checkout.md); the foundation is the section below.

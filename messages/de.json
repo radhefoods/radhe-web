@@ -1743,11 +1743,13 @@
     "popular": "Beliebte Kategorien"
   },
   "chat": {
-    "open": "Chat mit dem KI-Assistenten öffnen",
+    "ask": "Radhe fragen",
+    "open": "Radhe fragen: Chat mit dem KI-Assistenten öffnen",
     "close": "Chat schließen",
-    "title": "KI-Assistent",
-    "ai": "KI",
+    "title": "Radhe AI",
     "menu": "Chat-Optionen",
+    "about": "KI und Datenschutz",
+    "aboutClose": "Hinweis schließen",
     "delete": "Chat löschen",
     "deleteQuestion": "Diesen Chat löschen? Alles, was darin geschrieben wurde, wird sofort gelöscht.",
     "deleteConfirm": "Löschen",

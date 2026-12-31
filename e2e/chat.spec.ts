@@ -25,7 +25,7 @@ import { MOCK, createAccount, settled } from "./helpers";
 // The first visit of a page compiles it in `next dev`.
 test.describe.configure({ timeout: 180_000 });
 
-const OPEN = "Open chat with the AI assistant";
+const OPEN = "Ask Radhe: open chat with the AI assistant";
 const KEY = "rf.chat.v1";
 
 test.beforeEach(async ({ page, request }) => {
@@ -57,7 +57,7 @@ const keyNow = (page: Page) =>
 async function openChat(page: Page, path = "/en") {
   await page.goto(path);
   await button(page).click();
-  await expect(chat(page).locator("[data-chat-notice]")).toBeVisible();
+  await expect(chat(page).locator("[data-chat-welcome]")).toBeVisible();
 }
 
 async function say(page: Page, text: string) {
@@ -86,6 +86,9 @@ test.describe("the chat button", () => {
     });
     await page.goto("/en");
     await expect(button(page)).toHaveAccessibleName(OPEN);
+    // A button with its words, not a bare mark (owner, 2026-12-31).
+    await expect(button(page)).toHaveText("Ask Radhe");
+    await expect(button(page)).toHaveCSS("cursor", "pointer");
     await expect(button(page)).toHaveAttribute("aria-expanded", "false");
     await expect(chat(page)).toHaveCount(0);
     expect(calls).toEqual([]);
@@ -93,10 +96,14 @@ test.describe("the chat button", () => {
     await button(page).click();
     await expect(chat(page)).toBeVisible();
     await expect(button(page)).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      chat(page).getByRole("heading", { name: /Radhe Assistant\s*AI/ }),
-    ).toBeVisible();
-    await expect(chat(page).locator("[data-chat-notice]")).toContainText(
+    // The name alone, without a badge beside it.
+    await expect(chat(page).getByRole("heading")).toHaveText("Radhe AI");
+    // The notice is not part of the conversation: the menu shows it.
+    await expect(chat(page).locator("[data-chat-welcome]")).toContainText(
+      "I am the AI assistant",
+    );
+    await expect(chat(page).locator("[data-chat-notice]")).toHaveCount(0);
+    await expect(chat(page).getByRole("log")).not.toContainText(
       "You are chatting with an AI assistant",
     );
     await expect(chat(page).getByRole("log")).toHaveAttribute(
@@ -120,15 +127,45 @@ test.describe("the chat button", () => {
     await switchOn(request);
     await page.goto("/de");
     await expect(button(page)).toHaveAccessibleName(
-      "Chat mit dem KI-Assistenten öffnen",
+      "Radhe fragen: Chat mit dem KI-Assistenten öffnen",
     );
+    await expect(button(page)).toHaveText("Radhe fragen");
     await button(page).click();
-    await expect(
-      chat(page).getByRole("heading", { name: /Radhe Assistent\s*KI/ }),
-    ).toBeVisible();
+    await expect(chat(page).getByRole("heading")).toHaveText("Radhe AI");
+    await chat(page).getByRole("button", { name: "Chat-Optionen" }).click();
+    await page.getByRole("menuitem", { name: "KI und Datenschutz" }).click();
     await expect(chat(page).locator("[data-chat-notice]")).toContainText(
       "Sie chatten mit einem KI-Assistenten",
     );
+  });
+
+  test('"AI and privacy" of the menu shows the notice, and its cross takes it away', async ({
+    page,
+    request,
+  }) => {
+    await switchOn(request);
+    await openChat(page);
+    const notice = chat(page).locator("[data-chat-notice]");
+    await expect(notice).toHaveCount(0);
+    const menu = chat(page).getByRole("button", { name: "Chat options" });
+    await menu.click();
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "AI and privacy",
+      "Delete chat",
+    ]);
+    await page.getByRole("menuitem", { name: "AI and privacy" }).click();
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("You are chatting with an AI assistant");
+    await expect(notice).toContainText("Amazon Web Services");
+    // It stands above the conversation, which goes on under it.
+    const close = notice.getByRole("button", { name: "Close the notice" });
+    await expect(close).toBeFocused();
+    await say(page, "How do I pay?");
+    await expect(notice).toBeVisible();
+    await close.click();
+    await expect(notice).toHaveCount(0);
+    await expect(menu).toBeFocused();
+    await expect(replies(page)).toHaveCount(1);
   });
 
   // The checkout page, which had no button either, is gone since
@@ -326,7 +363,7 @@ test.describe("reloading, deleting, signing out", () => {
     await switchOn(request);
     await page.reload();
     await button(page).click();
-    await expect(chat(page).locator("[data-chat-notice]")).toBeVisible();
+    await expect(chat(page).locator("[data-chat-welcome]")).toBeVisible();
     await expect(replies(page)).toHaveCount(0);
     await expect.poll(() => keyNow(page)).toBeNull();
   });
@@ -464,6 +501,9 @@ test.describe("accessibility", () => {
     await openChat(page);
     await say(page, "basmati");
     await say(page, "I want to talk to a human");
+    await chat(page).getByRole("button", { name: "Chat options" }).click();
+    await page.getByRole("menuitem", { name: "AI and privacy" }).click();
+    await expect(chat(page).locator("[data-chat-notice]")).toBeVisible();
     await settled(page);
     const results = await new AxeBuilder({ page })
       .include("[data-chat-window]")

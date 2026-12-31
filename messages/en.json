@@ -1743,11 +1743,13 @@
     "popular": "Popular categories"
   },
   "chat": {
-    "open": "Open chat with the AI assistant",
+    "ask": "Ask Radhe",
+    "open": "Ask Radhe: open chat with the AI assistant",
     "close": "Close chat",
-    "title": "AI assistant",
-    "ai": "AI",
+    "title": "Radhe AI",
     "menu": "Chat options",
+    "about": "AI and privacy",
+    "aboutClose": "Close the notice",
     "delete": "Delete chat",
     "deleteQuestion": "Delete this chat? Everything said in it is deleted at once.",
     "deleteConfirm": "Delete",

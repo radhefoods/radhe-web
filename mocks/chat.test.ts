@@ -55,8 +55,8 @@ describe("the texts of the window", () => {
     const { chat: en } = await api.getChat({ locale: "en" });
     const { chat: de } = await api.getChat({ locale: "de" });
     if (!en.enabled || !de.enabled) throw new Error("The chat is off.");
-    expect(en.name).toBe("Radhe Assistant");
-    expect(de.name).toBe("Radhe Assistent");
+    expect(en.name).toBe("Radhe AI");
+    expect(de.name).toBe("Radhe AI");
     expect(en.welcome).toContain("AI assistant");
     expect(de.welcome).toContain("KI-Assistent");
     expect(en.notice).toContain("You are chatting with an AI assistant");

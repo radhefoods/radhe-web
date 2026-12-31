@@ -2,6 +2,7 @@
 
 import {
   EllipsisVertical,
+  Info,
   MessageCircle,
   SendHorizontal,
   Trash2,
@@ -51,16 +52,18 @@ const ROUND_TOOL =
  * pressed; the window then stays on the page, open or closed, and keeps
  * the conversation while the customer moves through the shop.
  *
- * The head names the assistant with the word "AI" beside it, and holds
- * the menu with "Delete chat" and the button that closes the window.
- * The body is a log: the welcome of the assistant, under it the notice
- * that an AI answers and what happens to the messages, the suggested
- * questions until the customer has written, then the conversation. The
- * foot holds the field (Enter sends, Shift and Enter break the line), a
- * counter near the limit, and the link to customer support, which stays
- * whatever happens. Every text of the assistant, the welcome, the notice
- * and the suggestions are the API's; the shop's own words are the labels
- * and the sentences for what went wrong.
+ * The head names the assistant, and holds the menu with "AI and
+ * privacy" and "Delete chat" and the button that closes the window. The
+ * body is a log: the welcome of the assistant, the suggested questions
+ * until the customer has written, then the conversation. The notice that
+ * an AI answers and what happens to the messages is not part of the
+ * conversation (owner, 2026-12-31): "AI and privacy" of the menu shows
+ * it in a band under the head, until it is closed. The foot holds the
+ * field (Enter sends, Shift and Enter break the line), a counter near
+ * the limit, and the link to customer support, which stays whatever
+ * happens. Every text of the assistant, its name, the welcome, the
+ * notice and the suggestions are the API's; the shop's own words are the
+ * labels and the sentences for what went wrong.
  *
  * @param phone  the screen is as narrow as a phone's
  * @param bottom how far above the foot of the page the window of a wide
@@ -92,15 +95,23 @@ export function ChatWindow({
   const { texts, state, draft, problem } = chat;
   const screen = useVisibleScreen(phone);
   const [confirming, setConfirming] = useState(false);
+  /** The notice about the AI and the messages shows, asked for in the menu. */
+  const [about, setAbout] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const question = useRef<HTMLDivElement>(null);
-  /** The menu closes because "Delete chat" was chosen: the question gets the focus. */
-  const asking = useRef(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  const aboutClose = useRef<HTMLButtonElement>(null);
+  /**
+   * The menu closes because one of its entries was chosen: what the entry
+   * opened gets the focus, the question of "Delete chat" or the notice.
+   */
+  const chosen = useRef<"delete" | "about" | null>(null);
   const fieldId = useId();
   const counterId = useId();
   const problemId = useId();
+  const noticeId = useId();
 
   useEffect(onReady, [onReady]);
 
@@ -129,7 +140,7 @@ export function ChatWindow({
 
   // The window opened before its texts were there, so there was no field
   // to focus: on a wide screen the field gets the focus once it is. (On
-  // a phone it would raise the keyboard over the welcome and the notice.)
+  // a phone it would raise the keyboard over the welcome.)
   useEffect(() => {
     if (ready && !phone && document.activeElement === content.current) {
       field.current?.focus({ preventScroll: true });
@@ -201,7 +212,7 @@ export function ChatWindow({
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           // On a phone the field would raise the keyboard over the
-          // welcome and the notice: the window itself takes the focus.
+          // welcome: the window itself takes the focus.
           (phone ? content.current : (field.current ?? content.current))?.focus(
             { preventScroll: true },
           );
@@ -245,15 +256,13 @@ export function ChatWindow({
           >
             <MessageCircle className="size-5" />
           </span>
-          <Dialog.Title className="font-display text-ink flex min-w-0 flex-1 items-center gap-2 text-lg leading-tight">
-            <span className="truncate">{name}</span>
-            <span className="bg-leaf-50 text-leaf-800 shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tracking-wide">
-              {t("ai")}
-            </span>
+          <Dialog.Title className="font-display text-ink min-w-0 flex-1 truncate text-lg leading-tight">
+            {name}
           </Dialog.Title>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
+                ref={menu}
                 type="button"
                 aria-label={t("menu")}
                 className={ROUND_TOOL}
@@ -266,17 +275,32 @@ export function ChatWindow({
                 align="end"
                 sideOffset={6}
                 onCloseAutoFocus={(event) => {
-                  if (!asking.current) return;
-                  asking.current = false;
+                  const opened = chosen.current;
+                  if (!opened) return;
+                  chosen.current = null;
                   event.preventDefault();
-                  question.current?.querySelector("button")?.focus();
+                  if (opened === "about") aboutClose.current?.focus();
+                  else question.current?.querySelector("button")?.focus();
                 }}
                 className="glass-pop animate-dropdown-in z-[60] min-w-44 rounded-2xl p-1.5"
               >
+                {/* That an AI answers and what happens to the messages:
+                    one press away at any time. */}
+                <DropdownMenu.Item
+                  disabled={!texts}
+                  onSelect={() => {
+                    chosen.current = "about";
+                    setAbout(true);
+                  }}
+                  className="data-[highlighted]:bg-ink/6 text-ink flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[0.9375rem] font-semibold outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"
+                >
+                  <Info aria-hidden="true" className="size-4" />
+                  {t("about")}
+                </DropdownMenu.Item>
                 <DropdownMenu.Item
                   disabled={state.pending || chat.deleting}
                   onSelect={() => {
-                    asking.current = true;
+                    chosen.current = "delete";
                     setConfirming(true);
                   }}
                   className="data-[highlighted]:bg-ink/6 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[0.9375rem] font-semibold text-red-800 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"
@@ -291,6 +315,36 @@ export function ChatWindow({
             <X aria-hidden="true" className="size-5" />
           </Dialog.Close>
         </header>
+
+        {about && texts && (
+          <section
+            aria-label={t("about")}
+            data-chat-notice=""
+            className="border-ink/6 bg-leaf-50/70 flex max-h-[45%] shrink-0 items-start gap-2 border-b py-2.5 pr-2 pl-4"
+          >
+            <p
+              id={noticeId}
+              className="text-ink-muted min-w-0 flex-1 scrollbar-thin self-stretch overflow-y-auto py-1 text-[0.8125rem] leading-relaxed"
+            >
+              <span className="text-ink font-semibold">{t("about")}: </span>
+              {texts.notice}
+            </p>
+            <button
+              ref={aboutClose}
+              type="button"
+              aria-label={t("aboutClose")}
+              // The focus comes here from the menu: the notice is read with it.
+              aria-describedby={noticeId}
+              onClick={() => {
+                setAbout(false);
+                menu.current?.focus();
+              }}
+              className="hover:bg-ink/8 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full transition-[background-color] duration-150"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </section>
+        )}
 
         <div
           ref={log}
@@ -328,18 +382,14 @@ export function ChatWindow({
           {texts && (
             <>
               <AssistantBubble name={name}>
-                <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                {/* A size under the answers (owner, 2026-12-31). */}
+                <p
+                  data-chat-welcome=""
+                  className="text-[0.875rem] [overflow-wrap:anywhere] whitespace-pre-wrap"
+                >
                   {texts.welcome}
                 </p>
               </AssistantBubble>
-              {/* That an AI answers and what happens to the messages:
-                always at the start of a conversation. */}
-              <p
-                data-chat-notice=""
-                className="text-ink-subtle px-1 text-xs leading-relaxed"
-              >
-                {texts.notice}
-              </p>
 
               {chat.restoring && (
                 <p className="text-ink-muted flex items-center gap-2 text-sm">

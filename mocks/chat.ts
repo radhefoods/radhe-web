@@ -74,7 +74,8 @@ export function chatbotSetting(): { enabled: boolean } {
 }
 
 const TEXTS = {
-  name: { en: "Radhe Assistant", de: "Radhe Assistent" },
+  // The name the owner asked for on 2026-12-31; the admin sets it.
+  name: { en: "Radhe AI", de: "Radhe AI" },
   welcome: {
     en: "Hello! I am the AI assistant of Radhe Foods. Ask me about products, delivery, payment or your order.",
     de: "Hallo! Ich bin der KI-Assistent von Radhe Foods. Fragen Sie mich zu Produkten, Lieferung, Zahlung oder Ihrer Bestellung.",

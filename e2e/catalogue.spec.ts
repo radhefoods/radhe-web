@@ -375,6 +375,10 @@ test.describe("the shop at a glance", () => {
       await expect(
         carousel.getByRole("button", { name: "Go to slide 1 of 4" }),
       ).toHaveAttribute("aria-current", "true");
+      // The glide from the fourth slide to the first has ended: a hand
+      // that takes the track on its way carries on from where it stands,
+      // which is another slide than the first.
+      await page.waitForTimeout(900);
       const box = (await slides.first().boundingBox())!;
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width * 0.7, y);
@@ -421,6 +425,66 @@ test.describe("the shop at a glance", () => {
       await expect.poll(covered).toBe(true);
       await expect(page).toHaveURL(/\/en$/);
     }
+  });
+
+  test("a press on a banner follows its link, with the mouse, a finger and the keyboard", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/en");
+    const carousel = page.getByRole("region", { name: "Offers and news" });
+    const first = carousel.getByRole("group").first();
+    const link = first.getByRole("link");
+    await expect(link).toBeVisible();
+    // The whole picture is the link, and says so under a mouse.
+    const picture = (await first.getByRole("img").boundingBox())!;
+    const area = (await link.boundingBox())!;
+    expect(Math.abs(area.width - picture.width)).toBeLessThan(1);
+    expect(Math.abs(area.height - picture.height)).toBeLessThan(1);
+    await expect(link).toHaveCSS("cursor", "pointer");
+    // Stopped, so that the pressed slide is the first one for sure.
+    await carousel.getByRole("button", { name: "Pause", exact: true }).click();
+    // A press that does not move is a click (owner, 2026-12-31: the
+    // banners could not be clicked: the carousel took every press for
+    // itself, to follow a drag, and the click never reached the link).
+    const x = area.x + area.width * 0.3;
+    const y = area.y + area.height * 0.4;
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(page).toHaveURL(/\/en\/category\/snacks$/);
+
+    // The keyboard: Enter on the link of the shown slide.
+    await page.goto("/en");
+    await carousel.getByRole("group").first().getByRole("link").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/en\/category\/snacks$/);
+
+    if (isMobile) return;
+    // A link to another site opens in a new tab; the shop stays.
+    await page.goto("/en");
+    await carousel.getByRole("button", { name: "Pause", exact: true }).click();
+    await carousel.getByRole("button", { name: "Go to slide 3 of 4" }).click();
+    const third = carousel.getByRole("group").nth(2);
+    await expect(third.getByRole("link")).toBeVisible();
+    // The glide of the track has ended.
+    await page.waitForTimeout(900);
+    const [tab] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.mouse.click(x, y),
+    ]);
+    await tab.close();
+    await expect(page).toHaveURL(/\/en$/);
+    // A drag still turns the slide and opens nothing.
+    await page.mouse.move(area.x + area.width * 0.7, y);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width * 0.5, y, { steps: 8 });
+    await page.mouse.move(area.x + area.width * 0.3, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(
+      carousel.getByRole("button", { name: "Go to slide 4 of 4" }),
+    ).toHaveAttribute("aria-current", "true");
+    await expect(page).toHaveURL(/\/en$/);
+    expect(page.context().pages()).toHaveLength(1);
   });
 
   test("a product row turns by its arrows on wide screens", async ({

@@ -28,11 +28,26 @@ function launcher(locale: "en" | "de" = "en"): string {
 describe("the chat button", () => {
   it("has its name in both languages", () => {
     expect(launcher("en")).toContain(
-      'aria-label="Open chat with the AI assistant"',
+      'aria-label="Ask Radhe: open chat with the AI assistant"',
     );
     expect(launcher("de")).toContain(
-      'aria-label="Chat mit dem KI-Assistenten öffnen"',
+      'aria-label="Radhe fragen: Chat mit dem KI-Assistenten öffnen"',
     );
+  });
+
+  it('says "Ask Radhe" beside its mark, and its name begins with the words it shows', () => {
+    for (const [locale, words] of [
+      ["en", "Ask Radhe"],
+      ["de", "Radhe fragen"],
+    ] as const) {
+      const html = launcher(locale);
+      // The words on the button, and nothing else to read on it.
+      expect(html.replace(/<[^>]+>/g, "")).toBe(words);
+      // What is said aloud holds what is seen (WCAG 2.5.3).
+      expect(html).toContain(`aria-label="${words}: `);
+      // The mark is a picture without a name of its own.
+      expect(html).toMatch(/<span aria-hidden="true"[^>]*><svg/);
+    }
   });
 
   it("says that the window is closed, and that it opens a dialog", () => {

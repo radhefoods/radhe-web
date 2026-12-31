@@ -121,8 +121,9 @@ function Slide({
       />
     </span>
   );
-  // The outline of a focused link stays inside the rounded box.
-  const link = "block focus-visible:outline-offset-[-4px]";
+  // The whole picture is the link, with the hand of a link over it. The
+  // outline of a focused link stays inside the rounded box.
+  const link = "block cursor-pointer focus-visible:outline-offset-[-4px]";
   if (!linkUrl) return picture;
   if (isExternal) {
     return (
@@ -326,7 +327,11 @@ export function HeroCarousel({
       moved: false,
       gaveUp: false,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    // The pointer is not taken yet: a press that never moves is a click,
+    // and a click goes to what was pressed, the banner's link. A captured
+    // pointer would send it here instead, and the link would never hear
+    // of it (owner, 2026-12-31: the banners could not be clicked with a
+    // mouse).
     setDragging(true);
     setDragPx(base);
     setTrack({ position: taken.position, glide: false });
@@ -342,13 +347,15 @@ export function HeroCarousel({
       // A finger that goes up or down wants the page, not the slides.
       if (Math.abs(dy) > Math.abs(dx)) {
         state.gaveUp = true;
-        event.currentTarget.releasePointerCapture(event.pointerId);
         setDragging(false);
         setDragPx(0);
         setTrack((current) => ({ ...current, glide: true }));
         return;
       }
       state.moved = true;
+      // Now it is a drag: the track follows the pointer wherever it goes,
+      // also beyond the carousel, until it is let go.
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
     // Never further than one slide to either side: beyond the copies
     // there is no picture.
@@ -454,6 +461,15 @@ export function HeroCarousel({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        // A press that left the carousel before it became a drag is let
+        // go elsewhere: it ends here. A drag holds the pointer and ends
+        // where it is let go (taking the pointer is itself told as a
+        // leaving of the picture under it).
+        onPointerLeave={(event) => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+            endDrag(event);
+          }
+        }}
         onClickCapture={onClickCapture}
         className={cn(
           // Edge to edge on phones; from `sm` a rounded glass-edged tile

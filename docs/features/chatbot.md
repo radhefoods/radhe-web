@@ -1,17 +1,17 @@
 # AI chatbot
 
-A chat window in which an AI assistant answers questions about products, delivery, payment, returns, the account and, for a signed-in customer, their own orders. The API asks the language model and writes every answer; the shop draws a round button in the corner of its pages, the window behind it, and what the five calls of the API answer. The shop holds no key, calls no model and writes no text of the assistant.
+A chat window in which an AI assistant answers questions about products, delivery, payment, returns, the account and, for a signed-in customer, their own orders. The API asks the language model and writes every answer; the shop draws the button "Ask Radhe" in the corner of its pages, the window behind it, and what the five calls of the API answer. The shop holds no key, calls no model and writes no text of the assistant.
 
 | | |
 | --- | --- |
 | **Status** | Implemented, switched off in the live API: `GET /v1/store/settings` answered `chatbot.enabled: false` and `GET /v1/store/chat` answered `{ "chat": { "enabled": false } }` on 2026-12-28 |
-| **Since** | 2026-12-28 |
+| **Since** | 2026-12-28; the button with its words, the head without a badge, the notice in the menu and the smaller welcome since 2026-12-31 ([decision log](../decisions/decision-log.md#the-chat-button-ask-radhe-and-the-notice-in-the-menu-2026-12-31)) |
 | **Pages** | No page of its own. The button stands on every page under the shop layout (`src/app/[locale]/(shop)`): the home page, the lists, the product page, the cart, the account, the guest's order page, the content and legal pages, sign-in and sign-up, and the page after the payment (`/checkout/complete`). Not on the pages behind email links (`(plain)`), and not on the style guide. Not on the checkout page either (`/en/checkout` · `/de/kasse`), which has a frame of its own without the button ([checkout](checkout.md#the-checkout-page)) |
 | **Code** | `src/components/chat`, `src/features/chat`, `src/app/[locale]/(shop)/layout.tsx`, `src/features/session/session.ts` (`customerFresh`, and the key that goes with the session) |
 | **API** | [AI chatbot](../api/endpoints.md#ai-chatbot) |
 | **State** | `sessionStorage` `rf.chat.v1`: the key of the conversation, nothing else. The conversation on the screen and whether the window is open live in the memory of the page. The texts of the window in the TanStack Query cache under `["chat", locale]` |
 | **Texts** | `chat` (sent to the browser only while the assistant is on), four sentences of `errors`. The name of the assistant, the welcome, the notice, the suggestions and every answer are the API's |
-| **Tests** | `e2e/chat.spec.ts` (written, never run), `mocks/chat.test.ts`, `src/features/chat/reply-text.test.ts`, `src/features/chat/conversation.test.ts`, `src/features/chat/clearance.test.ts`, `src/features/chat/problem.test.ts`, `src/components/chat/chat-messages.test.tsx`, `src/components/chat/chat-launcher.test.tsx` |
+| **Tests** | `e2e/chat.spec.ts` (first run on 2026-12-31, [testing](../development/testing.md)), `mocks/chat.test.ts`, `src/features/chat/reply-text.test.ts`, `src/features/chat/conversation.test.ts`, `src/features/chat/clearance.test.ts`, `src/features/chat/problem.test.ts`, `src/components/chat/chat-messages.test.tsx`, `src/components/chat/chat-launcher.test.tsx` |
 | **Backend reference** | [reference/backend/chatbot.md](../reference/backend/chatbot.md), sections 1, 2 and 4; section 36 of [reference/backend/store-api.md](../reference/backend/store-api.md) |
 
 **Switched off until the admin switches it on.** `GET /v1/store/settings` carries `chatbot { enabled }`. While it is `false`, or the settings have no such field, or the settings could not be read, the shop draws nothing of the chat and sends none of its texts to the browser. The settings are kept for five minutes on the shop's server, so the button appears and goes within five minutes of the switch; a prerendered page follows with its next rendering.
@@ -20,21 +20,23 @@ A chat window in which an AI assistant answers questions about products, deliver
 
 ### The button
 
-`ChatLauncher` (`src/components/chat/chat-launcher.tsx`): a round button of 56 px in the leaf gradient with a speech bubble, fixed in the bottom right corner (16 px from the edge on a phone, 20 px from `sm`), above the page content (`z-40`, the level of the header and the tab bar; the cookie banner and every dialog are above it).
+`ChatLauncher` (`src/components/chat/chat-launcher.tsx`): a pill of 52 px height in the leaf gradient with a fine light line inside its edge, fixed in the bottom right corner (16 px from the edge on a phone, 20 px from `sm`), above the page content (`z-40`, the level of the header and the tab bar; the cookie banner and every dialog are above it). It holds a spark on a white disc of 40 px and, beside it, its words in bold white. Until 2026-12-31 it was a round button of 56 px with a speech bubble and no words.
 
 | | |
 | --- | --- |
-| Name | "Open chat with the AI assistant" · "Chat mit dem KI-Assistenten öffnen" |
+| Words on it | "Ask Radhe" · "Radhe fragen" (`chat.ask`) |
+| Name | "Ask Radhe: open chat with the AI assistant" · "Radhe fragen: Chat mit dem KI-Assistenten öffnen" (`chat.open`). It begins with the words the button shows, so what is said aloud holds what is seen |
 | State | `aria-expanded`, `aria-haspopup="dialog"`, `aria-controls` once the window is on the page (Radix `Dialog.Trigger`) |
-| While the window is open | The button shows a cross; a press closes the window |
-| While the window loads | A spinner in the button, `aria-busy` |
+| Under a pointer | The hand of a link, a shade brighter, a deeper shadow; pressed, it gives a little |
+| While the window is open | A round button of 52 px with a cross; a press closes the window. (On a phone the window covers it) |
+| While the window loads | A spinner on the disc in the place of the spark, `aria-busy` |
 | In print | Not printed |
 
-**Clear of what stands at the foot of the page.** The button measures the page instead of assuming it (`useFootRoom` in `src/features/chat/use-foot-clearance.ts`, the rule in `src/features/chat/clearance.ts`). Whatever carries one of the marks `data-tab-bar` (the tab bar of a phone), `data-foot-bar` (the line of the cart above the tab bar, the pill of the cart page with the total and "Continue", the buying bar of a product page) or `data-cookie-banner` (the banner while it asks) and stands within the 96 px at the right edge is stood clear of by 12 px. The measurement is repeated when a bar comes or goes, changes its size, or the window is resized, and the button moves with a short transition.
+**Clear of what stands at the foot of the page.** The button measures the page instead of assuming it (`useFootRoom` in `src/features/chat/use-foot-clearance.ts`, the rule in `src/features/chat/clearance.ts`). Whatever carries one of the marks `data-tab-bar` (the tab bar of a phone), `data-foot-bar` (the line of the cart above the tab bar, the pill of the cart page with the total and "Continue", the buying bar of a product page) or `data-cookie-banner` (the banner while it asks) and stands within the 200 px at the right edge (the button with its words and the room around it; 96 px for the round button until 2026-12-31) is stood clear of by 12 px. The measurement is repeated when a bar comes or goes, changes its size, or the window is resized, and the button moves with a short transition.
 
 | Screen | Where the button stands |
 | --- | --- |
-| A wide screen | 20 px above the foot. The cookie banner stands at the left and is not in its way |
+| A wide screen | 20 px above the foot. The cookie banner stands at the left and is not in its way; on a window so narrow that the banner reaches into the 200 px, the button stands above it |
 | A phone | 12 px above the tab bar; above the line of the cart or the buying bar when one shows; above the cookie banner while it asks, and down again once it is answered |
 | A phone so small that the banner leaves less than 88 px above it | At the foot, under the banner (which is above it), until the banner is answered |
 | Before the page is measured (the server's page) | `5.25rem` plus the safe area above the foot on a phone, 20 px from `md` |
@@ -54,8 +56,9 @@ From top to bottom:
 
 | Part | Content |
 | --- | --- |
-| Head | The mark of the chat, `chat.name` as the title of the dialog with the badge "AI" · "KI", the menu "Chat options" with "Delete chat", and "Close chat" |
-| Body, a log (`role="log"`, `aria-live="polite"`, named "Chat messages") | `chat.welcome` as the first bubble of the assistant; under it `chat.notice` in small print, always there; then up to six `chat.suggestions` as buttons, until the customer has written; then the conversation. The newest message is scrolled into view |
+| Head | The mark of the chat, `chat.name` as the title of the dialog ("Radhe AI" once the admin has set it; no badge beside it since 2026-12-31), the menu "Chat options" with "AI and privacy" · "KI und Datenschutz" and "Delete chat", and "Close chat" |
+| The notice, only after "AI and privacy" of the menu | A band under the head, on a tint of leaf: "AI and privacy:" and `chat.notice` as the API words it (that an AI answers, that its answers can be wrong, what not to type, who processes the messages and how long they are kept), with a cross "Close the notice" · "Hinweis schließen". It stays while the conversation goes on under it, until the cross is pressed or the page is loaded anew. At most 45 % of the window's height; a longer notice scrolls |
+| Body, a log (`role="log"`, `aria-live="polite"`, named "Chat messages") | `chat.welcome` as the first bubble of the assistant, in 14 px (a size under the 15 px of the answers, since 2026-12-31); then up to six `chat.suggestions` as buttons, until the customer has written; then the conversation. The newest message is scrolled into view. `chat.notice` is not part of the conversation since 2026-12-31 (the row above) |
 | Foot | A message about what went wrong, when something did; the field "Your message" with the round send button; the link "Contact customer support" · "Kundenservice kontaktieren", always there; the counter near the limit |
 
 The field is a text area of one line that grows to about five. **Enter sends, Shift and Enter break the line**; Enter does not send while an input method composes a word. It takes no more than `chat.limits.messageLength` characters (`maxLength`); in the last fifth of the limit (at least the last 20 characters) a counter shows, "470/500", read out as "30 characters left". The send button is disabled while the field is empty, while a message is on its way, and for five seconds after a `429`.
@@ -120,6 +123,8 @@ On a phone, following a link to the shop or a product card closes the window, wh
 | Case | What happens | Decided by |
 | --- | --- | --- |
 | Whether the button shows | `chatbot.enabled === true` in the settings | The API; read in `chatOffered` (`src/features/chat/offered.ts`) |
+| The name of the assistant | `chat.name`, in the head, as the name of the dialog and before every answer for a screen reader. The admin sets it (Admin Panel, the chatbot's settings, 1 to 40 characters per language), and the API puts the same name into what the model is told about itself, so the shop does not replace it with a word of its own. Until the texts of the window are read, the head says "Radhe AI" (`chat.title`) | The API; the admin |
+| That an AI answers | Said by the name once it is "Radhe AI", by the welcome of the API ("I am the AI assistant of …", the admin's text), and by the notice behind "AI and privacy". The shop shows the welcome and the name as they come: an admin who takes the word "AI" out of both leaves the notice in the menu as the only place that says it | The admin; the shop for the menu |
 | The language of the window's texts | `GET /v1/store/chat?locale=` with the language of the page | The API |
 | The language of an answer | The language the customer writes in, else the language of the page (sent as `locale` with every message) | The API |
 | What the assistant says, which products and contact details go with it, whether it is the fallback | – | The API |
@@ -143,7 +148,7 @@ Every call goes through the shop's API client like every other call of the brows
 
 ## Behaviour
 
-- **Keyboard.** Tab reaches the button on every page. Opening the window puts the focus into the field on a wide screen and on the window itself on a phone (the field would raise the keyboard over the welcome and the notice). Escape closes the window from inside it and from the button, and the focus returns to the button; Escape pressed elsewhere on the page belongs to what is used there. The log can be focused and scrolled with the arrow keys. After "Delete chat" in the menu the focus goes to "Cancel" of the question, and after the answer back to the field.
+- **Keyboard.** Tab reaches the button on every page. Opening the window puts the focus into the field on a wide screen and on the window itself on a phone (the field would raise the keyboard over the welcome). Escape closes the window from inside it and from the button, and the focus returns to the button; Escape pressed elsewhere on the page belongs to what is used there. The log can be focused and scrolled with the arrow keys. After "Delete chat" in the menu the focus goes to "Cancel" of the question, and after the answer back to the field. After "AI and privacy" the focus goes to the cross of the notice, which is described by the notice, so a screen reader reads it; the cross gives the focus back to the menu's button.
 - **Screen reader.** The window is a dialog named by the assistant's name. New messages are announced politely by the log; each bubble begins with who speaks ("You:", the assistant's name). Problems are alerts.
 - **Motion.** The window pops in on a wide screen and slides up on a phone, the dots pulse, the button moves when a bar comes or goes. All of it rests under `prefers-reduced-motion` by the rule in `globals.css`.
 - **One look.** The shop has a light look only; the window uses the tokens of the theme (`glass-pop`, `text-ink`, the leaf colours), so it would follow a dark set of tokens if the shop ever had one.
@@ -165,8 +170,8 @@ Every call goes through the shop's API client like every other call of the brows
 | File | What it is |
 | --- | --- |
 | `src/app/[locale]/(shop)/layout.tsx` | Draws `ChatLauncher` inside `AreaMessages area="chat"` while `chatOffered(settings)` |
-| `src/components/chat/chat-launcher.tsx` | The button, the dialog's root, the lazy import of the window, where both stand |
-| `src/components/chat/chat-window.tsx` | The window: head, log, foot, the question of "Delete chat", focus and Escape |
+| `src/components/chat/chat-launcher.tsx` | The button with its words, the dialog's root, the lazy import of the window, where both stand |
+| `src/components/chat/chat-window.tsx` | The window: head, the notice of the menu, log, foot, the question of "Delete chat", focus and Escape |
 | `src/components/chat/chat-messages.tsx` | The bubbles, the text of a reply with its links, the product cards, the contact details, the thumbs, the dots |
 | `src/features/chat/use-chat.ts` | `useChat`: the texts, sending with the one retry after a `404`, the history, rating, deleting, what went wrong |
 | `src/features/chat/conversation.ts` | What the screen shows of a conversation, as a reducer; the counter of the field |

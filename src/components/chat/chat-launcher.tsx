@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
@@ -17,20 +17,23 @@ const ChatWindow = dynamic(
   { ssr: false },
 );
 
-/** The button is 56 px wide and high. */
-const BUTTON = 56;
+/** The button is 52 px high; as wide as its words, and round while the window is open. */
+const BUTTON = 52;
 /** The room between the button and what stands under it, and the window above it. */
 const GAP = 12;
 /** The room to the foot of a page with nothing at its foot. */
 const EDGE = 20;
 
 /**
- * The chat button of the AI assistant (doc 36): round, in the bottom
- * right corner of every shop page, above the page and clear of whatever
- * stands at its foot (the tab bar and the bars above it on a phone, the
- * cookie banner while it asks). The shop layout draws it only while the
- * settings say the assistant is on; the pages behind email links have
- * another frame and no button.
+ * The chat button of the AI assistant (doc 36): a pill in the leaf
+ * gradient that says "Ask Radhe" beside a spark on a white disc (owner,
+ * 2026-12-31: a button with its words in the place of the round one with
+ * a speech bubble), in the bottom right corner of every shop page, above
+ * the page and clear of whatever stands at its foot (the tab bar and the
+ * bars above it on a phone, the cookie banner while it asks). While the
+ * window is open it is a round button with a cross. The shop layout draws
+ * it only while the settings say the assistant is on; the pages behind
+ * email links have another frame and no button.
  *
  * A press opens the chat window and loads it: until then nothing of the
  * chat is on the page but this button, and no call is made. The window
@@ -91,17 +94,26 @@ export function ChatLauncher({ support }: { support: ChatSupport | null }) {
             buttonBottom === undefined ? undefined : { bottom: buttonBottom }
           }
           className={cn(
-            "leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass fixed right-4 z-40 grid size-14 place-items-center rounded-full text-white transition-[bottom,box-shadow,filter,transform,translate,scale] duration-200 hover:brightness-[1.04] active:scale-95 sm:right-5 print:hidden",
+            "leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass fixed right-4 z-40 flex h-13 cursor-pointer items-center rounded-full text-white ring-1 ring-white/25 transition-[bottom,box-shadow,filter,transform,translate,scale] duration-200 ring-inset hover:brightness-[1.04] active:scale-[0.97] sm:right-5 print:hidden",
+            ready && open ? "w-13 justify-center" : "gap-2.5 pr-5 pl-1.5",
             // Until the page is measured: above the tab bar of a phone.
             "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-5",
           )}
         >
-          {loading ? (
-            <Spinner />
-          ) : open ? (
+          {ready && open ? (
             <X aria-hidden="true" className="size-6" />
           ) : (
-            <MessageCircle aria-hidden="true" className="size-6" />
+            <>
+              <span
+                aria-hidden="true"
+                className="text-leaf-700 grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgb(23_33_27/0.18)]"
+              >
+                {loading ? <Spinner /> : <Sparkles className="size-5" />}
+              </span>
+              <span className="text-[0.9375rem] leading-none font-bold tracking-[-0.01em] whitespace-nowrap">
+                {t("ask")}
+              </span>
+            </>
           )}
         </button>
       </Dialog.Trigger>

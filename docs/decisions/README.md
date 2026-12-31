@@ -61,6 +61,8 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2026-12-31 | The chat button "Ask Radhe" (a pill with its words in the place of the round button), the head without the badge, the name left to the admin, the notice behind "AI and privacy" of the menu, the welcome a size smaller |
+| 2026-12-31 | A banner can be clicked with a mouse: the carousel takes the pointer only once a press is a drag |
 | 2026-12-31 | The checkout page of the shop, designed without a handed-over design at the owner's word: a frame of its own, the steps and the summary, Stripe's payment fields inside the page, one checkout per bill, the cart keeps the code and the coins, the note and the box for marketing emails moved to the page; not released |
 | 2026-12-30 | Late night: one checkout page on the website (store-api.md 38), the foundation without the page: the calls, the form, what is handed to Stripe.js, the packages of the release "dahlia", Stripe and Link in the Content Security Policy, the mock; the page waits for the approved design, and the cart still leads to Stripe's page |
 | 2026-12-30 | In the cart, no sentence under the buttons of the way on: "You enter your address on the next page." and "You enter your delivery address and pay on the secure page of our payment provider Stripe. Your order is placed there." are gone; English and German |

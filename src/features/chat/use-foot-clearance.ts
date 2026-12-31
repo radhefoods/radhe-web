@@ -3,8 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FOOT_OBSTACLES, footClearance } from "./clearance";
 
-/** The chat button with the room around it. */
-const BUTTON_STRIP = 96;
+/** The chat button with its words ("Ask Radhe", "Radhe fragen") and the room around it. */
+const BUTTON_STRIP = 200;
 /** The chat window of a wide screen (380 px) with the room around it. */
 const WINDOW_STRIP = 420;
 /** What must stay above a bar for the button to stand there. */
