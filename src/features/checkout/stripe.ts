@@ -145,7 +145,7 @@ export type PlaceOutcome =
   | { kind: "total_changed" };
 
 /**
- * The click on "Order with obligation to pay", once the form is valid:
+ * The click on "Buy now", once the form is valid:
  * the form is sent once more, its answer handed to Stripe.js, the total
  * compared, and the payment confirmed. A way of paying that leaves the
  * page (PayPal, Klarna, the bank's own check) does not come back here: the

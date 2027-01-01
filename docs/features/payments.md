@@ -23,7 +23,7 @@ the checkout page   →  POST /v1/store/checkout/sessions  (a guest: POST /v1/st
                     →  { checkout: { checkoutId, token, clientSecret, publishableKey, url: null } }
                     →  Stripe.js, loaded from js.stripe.com, opened with publishableKey and clientSecret
                     →  Stripe's Express Checkout Element (wallet buttons) and Payment Element (the ways of paying), inside the page
-                    →  "Order with obligation to pay": Stripe.js confirms the payment
+                    →  "Buy now": Stripe.js confirms the payment
                     →  /{language}/checkout/complete?checkout=…&token=…   (the order is made by the API)
 ```
 

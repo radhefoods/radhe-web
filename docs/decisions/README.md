@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2027-01-01 | The order button of the checkout page reads "Buy now" · "Jetzt kaufen" in the place of "Order with obligation to pay" · "Zahlungspflichtig bestellen"; the cart's "Secure Checkout" · "Sicher zur Kasse" as before; open for the owner: the terms still name the old button |
 | 2027-01-01 | The cookie banner wider again: at most 720 px from `sm`, 20 px from both edges, so its text takes three lines in both languages; below 940 px the chat button stands above it |
 | 2027-01-01 | The cookie banner a little wider: at most 544 px from `sm` in the place of 448 px, so its text takes four lines in both languages; the phone as before |
 | 2027-01-01 | The cookie banner in the owner's design: a cookie and "Your privacy matters to us", a new text, "Accept" filled, "Decline" outlined and as large, "Customise" as a link; what it asks and records as before |

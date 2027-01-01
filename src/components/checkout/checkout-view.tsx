@@ -153,7 +153,7 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   `lg`, under them on a phone, so that it stands right above the
  *   button there;
  * - the box for marketing emails, the notice of the legal texts, and the
- *   button "Order with obligation to pay" with the total once more.
+ *   button "Buy now" with the total once more.
  *
  * Nothing is computed here: every amount is the bill's. The page starts a
  * checkout for the bill on the screen (`useShopCheckout`) and a new one

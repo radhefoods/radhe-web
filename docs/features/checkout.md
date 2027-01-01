@@ -29,7 +29,7 @@ the checkout page   /en/checkout · /de/kasse
   →  the form (email, delivery address, billing address, note, box for marketing emails)
        PUT /v1/store/checkout/sessions/{checkoutId}/form?token={token}
   →  { stripe: { email, shipping, billing }, … }   handed to Stripe.js unchanged
-  →  "Order with obligation to pay": the form once more, then Stripe.js confirms the payment
+  →  "Buy now": the form once more, then Stripe.js confirms the payment
   →  /{language}/checkout/complete?checkout={checkoutId}&token={token}
 ```
 
@@ -73,7 +73,7 @@ The four steps are joined by a thin line with a round mark each; the mark of a s
 | 9 | Marketing emails | The box `MarketingConsentBox` (`id="checkout-news"`) with the admin's sentence `marketingConsent.text` as the API sends it, without a heading. Never ticked by default. Shown only while the settings give the sentence and offer the newsletter, and not to a customer whose marketing emails are on ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
 | 10 | Alerts | What stops the click ([below](#the-click)) |
 | 11 | Legal notice | "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Right of Withdrawal." (the page's own name since 2027-01-01; "Cancellation Policy" until then; the German sentence did not change) · „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“ The three names link `/legal/terms`, `/legal/privacy` and `/legal/withdrawal` in a new tab. There is no box to accept them |
-| 12 | The button | "Order with obligation to pay" · "Zahlungspflichtig bestellen" (§ 312j BGB), with a lock. Under it the total once more ("Total: {amount}" · "Gesamtsumme: {amount}"), "All prices include VAT." · "Alle Preise inkl. MwSt.", and the marks of the ways of paying the API names |
+| 12 | The button | "Buy now" · "Jetzt kaufen" (the owner's words of 2027-01-01; "Order with obligation to pay" · "Zahlungspflichtig bestellen" until then), with a lock. It is the one button of the shop that places an order, and § 312j (3) BGB asks that its words say the order costs money: "kaufen" is among the wordings the reasons of that law name as clear enough; the decision log has what the owner still has to change in the terms. Under it the total once more ("Total: {amount}" · "Gesamtsumme: {amount}"), "All prices include VAT." · "Alle Preise inkl. MwSt.", and the marks of the ways of paying the API names |
 
 **The states of the page:**
 
@@ -193,7 +193,7 @@ The fingerprint (`attemptOf`) is a 32-bit FNV-1a hash of the body and the lines,
 | `409 LEGAL_DOCUMENTS_MISSING`, `409 COMPANY_DETAILS_MISSING`, `503 PAYMENTS_NOT_CONFIGURED`, `502 PAYMENT_PROVIDER_ERROR`, no network, no publishable key | In the payment step "The payment methods cannot be loaded right now. Please try again in a moment." and "Try again" | "Try again" starts with a new key |
 | `403 CUSTOMER_BLOCKED`, `429`, anything else | In the payment step the text of the error ([error handling](../api/error-handling.md)) and "Try again" | – |
 
-`startProblemOf` in `src/features/checkout/start.ts` reads the answer. The button "Order with obligation to pay" waits while there is no open checkout.
+`startProblemOf` in `src/features/checkout/start.ts` reads the answer. The button "Buy now" waits while there is no open checkout.
 
 ### A visitor's code that waits for its address
 
@@ -252,7 +252,7 @@ A form that is not valid is never sent. One call runs after the other; the click
 
 ### The click
 
-"Order with obligation to pay" (`placeOrder` in `src/features/checkout/stripe.ts`):
+"Buy now" (`placeOrder` in `src/features/checkout/stripe.ts`):
 
 | Step | When it fails |
 | --- | --- |

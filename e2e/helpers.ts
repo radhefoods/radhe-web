@@ -167,7 +167,7 @@ export const paymentFields = (page: Page) =>
 /** The button of the checkout page that places the order. */
 export const orderButton = (page: Page) =>
   page.getByRole("button", {
-    name: /^(Order with obligation to pay|Zahlungspflichtig bestellen)$/,
+    name: /^(Buy now|Jetzt kaufen)$/,
   });
 
 /** The summary of the checkout page: the lines, the bill, the code, the coins, the note. */

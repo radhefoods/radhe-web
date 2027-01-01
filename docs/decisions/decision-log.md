@@ -2,6 +2,20 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The order button reads "Buy now" (2027-01-01)
+
+The owner's word: "Update the following button wording across Radhe Foods in both English and German.", with the cart page as "Secure Checkout" · "Sicher zur Kasse" and the checkout page as "Buy now" · "Jetzt kaufen"; "Apply these exact labels consistently wherever these buttons appear.", "Ensure the withdrawal option remains clearly accessible and legally compliant with applicable German consumer protection requirements.", "Do not change any other text, design, functionality or unrelated components."
+
+| Decision | Reason |
+| --- | --- |
+| The button of the checkout page that places the order (`checkout.shop.place`) reads "Buy now" · "Jetzt kaufen" in the place of "Order with obligation to pay" · "Zahlungspflichtig bestellen" | The owner's table. The button is drawn in one place (`src/components/checkout/checkout-view.tsx`), so the label is the same wherever it shows: beside the summary from `lg`, at the end of the page on a phone |
+| The cart's button is not touched | `checkout.way.pay` has read "Secure Checkout" · "Sicher zur Kasse" since the owner's answer of 2026-12-28 (the section "The cart's summary: the code and the coins under the total, and 'Secure Checkout' again" below); it is drawn in one place as well (`src/components/cart/cart-checkout.tsx`), for a customer and for a visitor |
+| "Jetzt kaufen" is taken as a wording that § 312j (3) BGB allows | The law asks for "zahlungspflichtig bestellen" or a wording as clear. The reasons of the law (Bundestag paper 17/7745) name "kaufen" among the wordings that are; "Jetzt kaufen" is the label large German shops use. This is the shop's reading of the law and no legal advice; the owner was told so |
+| The button keeps its place, its lock, its size and colour, and the total with "All prices include VAT." under it | Only the words were asked for; the total right at the button is part of what § 312j (2) BGB asks |
+| Nothing changes about the withdrawal: the notice above the button names the Right of Withdrawal · Widerrufsbelehrung and links it in a new tab; the footer of every shop page links "Right of withdrawal" and "Withdraw from contract"; the page of an order has its withdrawal button | The owner asks that it stays reachable. None of these was touched, and the browser test of the checkout page reads the notice and its three links |
+| **Open, for the owner: the terms still name the old button.** The published terms (version 4 of 2027-01-01) say in 2.2 and in 2.4 "By clicking the button 'Order with obligation to pay' …" · „Mit dem Klick auf die Schaltfläche ‚Zahlungspflichtig bestellen' …" | The texts are the API's, written in the admin panel, and the shop changes no legal text. Until a new version says "Buy now" · „Jetzt kaufen", the terms describe a button the page does not have, at the very sentence that says when the customer makes a binding offer. The sample terms of the mock (`mocks/state.ts`) say the same as the published ones and were left so |
+| The tests that name the button follow: `checkout-view.test.tsx`, `orderButton` in `e2e/helpers.ts`, the German order in `e2e/checkout.spec.ts` | The design changed, not the behaviour. The test that keeps "Buy now" and "Jetzt kaufen" off the cart's button stays as it was |
+
 ## The cookie banner wider again (2027-01-01)
 
 The owner's word, after the 544 px of the section below: "increse width of the cookie banner more".

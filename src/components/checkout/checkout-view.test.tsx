@@ -279,7 +279,7 @@ describe("the order of the page", () => {
       "Payment",
       "Order summary",
       "By placing your order",
-      "Order with obligation to pay",
+      "Buy now",
       "Total: €30.97",
       "All prices include VAT.",
     ].map((words) => page.lastIndexOf(words));
@@ -300,7 +300,7 @@ describe("the order of the page", () => {
       "2 bis 4 Werktage",
       "Zahlung",
       "Bestellübersicht",
-      "Zahlungspflichtig bestellen",
+      "Jetzt kaufen",
       "Gesamtsumme: 30,97 €",
       "Alle Preise inkl. MwSt.",
     ]) {
@@ -532,7 +532,7 @@ describe("the payment", () => {
     expect(page).not.toContain("Loading the payment methods");
     expect(page).not.toContain("Try again");
     expect(markup).toMatch(
-      /<button[^>]*disabled[^>]*>[^<]*(<[^>]+>[^<]*)*Order with obligation to pay/,
+      /<button[^>]*disabled[^>]*>[^<]*(<[^>]+>[^<]*)*Buy now/,
     );
 
     // A customer's code is the account's: nothing waits.
@@ -631,15 +631,13 @@ describe("the legal notice and the button", () => {
       "Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.",
     );
     expect(markup).toMatch(
-      /<button[^>]*>(?:(?!<\/button>).)*Zahlungspflichtig bestellen<\/button>/,
+      /<button[^>]*>(?:(?!<\/button>).)*Jetzt kaufen<\/button>/,
     );
   });
 
   it("waits until Stripe's fields are there", () => {
     const button = (markup: string) =>
-      markup.match(
-        /<button[^>]*>(?:(?!<\/button>).)*Order with obligation to pay<\/button>/,
-      )![0];
+      markup.match(/<button[^>]*>(?:(?!<\/button>).)*Buy now<\/button>/)![0];
     expect(button(view())).toMatch(/\sdisabled=""/);
     // With a checkout the fields are still Stripe's to draw.
     state.shop = shop({ checkout: OPEN, starting: false });
@@ -650,12 +648,12 @@ describe("the legal notice and the button", () => {
 describe("a cart that cannot be ordered", () => {
   it("shows the placeholder, not the page: the cart says why", () => {
     state.bill = { ...BILL, canOrder: false };
-    expect(view()).not.toContain("Order with obligation to pay");
+    expect(view()).not.toContain("Buy now");
     state.bill = BILL;
     state.items = [];
-    expect(view()).not.toContain("Order with obligation to pay");
+    expect(view()).not.toContain("Buy now");
     state.shop = shop({ starting: false, problem: { kind: "cart_empty" } });
     state.items = [{ variantId: "v1", quantity: 2 }];
-    expect(view()).not.toContain("Order with obligation to pay");
+    expect(view()).not.toContain("Buy now");
   });
 });

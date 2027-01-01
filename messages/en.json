@@ -731,7 +731,7 @@
         "edit": "Edit cart"
       },
       "legal": "By placing your order, you agree to our <terms>Terms and Conditions</terms> and acknowledge our <privacy>Privacy Policy</privacy> and <withdrawal>Right of Withdrawal</withdrawal>.",
-      "place": "Order with obligation to pay",
+      "place": "Buy now",
       "total": "Total: {amount}",
       "vat": "All prices include VAT.",
       "checkFields": "Please check the marked fields.",

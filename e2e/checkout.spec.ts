@@ -279,9 +279,7 @@ test.describe("from the cart to the paid order", () => {
     // The address of the account is in the form already.
     await expect(page.getByLabel("Straße")).toHaveValue("Hauptstraße");
     await paymentFields(page).check();
-    await page
-      .getByRole("button", { name: "Zahlungspflichtig bestellen" })
-      .click();
+    await page.getByRole("button", { name: "Jetzt kaufen" }).click();
 
     await expect(page).toHaveURL(completePage("de"));
     await expect(
