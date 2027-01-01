@@ -122,11 +122,11 @@ describe("consent", () => {
     // As the API answers since 2026-11-11: it says which texts are accepted.
     const published: LegalSummary[] = [
       { ...legal("imprint", 4), requiresConsent: false },
-      { ...legal("shipping", 2), requiresConsent: false },
-      { ...legal("refund", 1), requiresConsent: false },
       { ...legal("terms", 3), requiresConsent: true },
       { ...legal("privacy", 2), requiresConsent: true },
       { ...legal("withdrawal", 5), requiresConsent: false },
+      { ...legal("guarantee", 2), requiresConsent: false },
+      { ...legal("accessibility", 1), requiresConsent: false },
     ];
     expect(consentVersions(published)).toEqual({ terms: 3, privacy: 2 });
     expect(missingLegalTypes(published)).toEqual([]);

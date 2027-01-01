@@ -155,11 +155,13 @@ export const shippingMarks = new Map<
 
 // --- Legal pages (doc 6, `doc/LEGAL_PAGES.md`) --------------------------------
 
-/** The eight legal pages, in the order the API answers them. */
+/**
+ * The six legal pages the shop reads, in the order the API answers them.
+ * The shipping information and the refund policy were two more until
+ * 2027-01-01 (store-api.md 40): the API answers `404` for their keys.
+ */
 export const LEGAL_TYPES = [
   "imprint",
-  "shipping",
-  "refund",
   "terms",
   "privacy",
   "withdrawal",
@@ -175,8 +177,6 @@ export const CONSENT_TYPES = ["terms", "privacy"] as const;
 /** The address of each page in both languages, as the API has it by default. */
 export const LEGAL_SLUGS: Record<LegalType, Translated> = {
   imprint: { en: "imprint", de: "impressum" },
-  shipping: { en: "shipping", de: "versand" },
-  refund: { en: "refund-policy", de: "rueckerstattung" },
   terms: { en: "terms", de: "agb" },
   privacy: { en: "privacy", de: "datenschutz" },
   withdrawal: { en: "withdrawal", de: "widerruf" },
@@ -209,10 +209,11 @@ const SAMPLE_NOTE = {
   de: "_Beispieltext der Mock-API. Der echte Text wird im Admin-Bereich gepflegt._",
 };
 
-// As a shop in the middle of moving its legal pages to the panel: the terms,
-// the privacy policy and the right of withdrawal are published in both
-// languages, the shipping information in German only and with texts for
-// search engines; the imprint and the refund policy are still drafts.
+// As a shop in the middle of moving its legal pages to the panel: the terms
+// and the privacy policy are published in both languages, the right of
+// withdrawal in German only and with texts for search engines (until
+// 2027-01-01 the shipping information was that page); the imprint, the
+// legal guarantee and the accessibility statement are still drafts.
 export const legalDocuments: LegalRecord[] = [
   {
     type: "imprint",
@@ -221,34 +222,6 @@ export const legalDocuments: LegalRecord[] = [
     content: {
       en: `${SAMPLE_NOTE.en}\n\n## Provider\n\nRadhe Foods, Musterstraße 1, 60311 Frankfurt am Main.`,
       de: `${SAMPLE_NOTE.de}\n\n## Anbieter\n\nRadhe Foods, Musterstraße 1, 60311 Frankfurt am Main.`,
-    },
-    publishedAt: "2026-11-11T08:00:00.000Z",
-    published: false,
-  },
-  {
-    type: "shipping",
-    version: 2,
-    title: { en: "Shipping information", de: "Versandinformationen" },
-    content: {
-      de: `${SAMPLE_NOTE.de}\n\n## Liefergebiet\n\nWir liefern innerhalb Deutschlands.\n\n## Lieferzeit\n\nIhre Bestellung ist in der Regel in 2 bis 4 Werktagen bei Ihnen.\n\n<script>window.pasted = true</script>`,
-    },
-    publishedAt: "2026-11-11T09:00:00.000Z",
-    published: true,
-    seo: {
-      title: {
-        en: "Shipping | Radhe Foods",
-        de: "Versand | Radhe Foods",
-      },
-      description: { de: "So liefert Radhe Foods Ihre Bestellung." },
-    },
-  },
-  {
-    type: "refund",
-    version: 1,
-    title: { en: "Refund policy", de: "Rückerstattungsrichtlinie" },
-    content: {
-      en: `${SAMPLE_NOTE.en}\n\n## Refunds\n\nWe refund to the payment method you paid with.`,
-      de: `${SAMPLE_NOTE.de}\n\n## Erstattungen\n\nWir erstatten auf das Zahlungsmittel, mit dem Sie bezahlt haben.`,
     },
     publishedAt: "2026-11-11T08:00:00.000Z",
     published: false,
@@ -282,12 +255,20 @@ export const legalDocuments: LegalRecord[] = [
     type: "withdrawal",
     version: 1,
     title: { en: "Right of withdrawal", de: "Widerrufsbelehrung" },
+    // In German only, and with a tag somebody pasted: the shop shows the
+    // text on the English page too and renders no HTML.
     content: {
-      en: `${SAMPLE_NOTE.en}\n\n## Right of withdrawal\n\nYou have the right to withdraw from this contract within fourteen days without giving any reason.`,
-      de: `${SAMPLE_NOTE.de}\n\n## Widerrufsrecht\n\nSie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.`,
+      de: `${SAMPLE_NOTE.de}\n\n## Widerrufsrecht\n\nSie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.\n\n<script>window.pasted = true</script>`,
     },
     publishedAt: "2026-11-11T08:30:00.000Z",
     published: true,
+    seo: {
+      title: {
+        en: "Withdrawal | Radhe Foods",
+        de: "Widerruf | Radhe Foods",
+      },
+      description: { de: "So widerrufen Sie einen Kauf bei Radhe Foods." },
+    },
   },
   // Drafts until the owner publishes them, as in the API: the shop shows
   // its own file for both until then.

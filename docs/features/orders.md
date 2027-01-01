@@ -57,9 +57,11 @@ While the order loads, three grey blocks stand in its place. When the API has no
 | Line | Content |
 | --- | --- |
 | "Accepted at the checkout" | `acceptedTerms.documents`: the texts the customer accepted, each as a link named by its title alone ("Terms and Conditions", "Privacy Policy"). No number of a version is shown (owner, 2026-12-28: "Display only the document names") |
-| "In force on the day of the order" | `acceptedTerms.applicable`: the versions of the other legal pages at that moment (the right of withdrawal, shipping, refunds and the rest). Empty on an order of before 2026-12-26 and absent from an older API: the line is left out then |
+| "In force on the day of the order" | `acceptedTerms.applicable`: the versions of the other legal pages at that moment (the right of withdrawal, the imprint and the rest). Empty on an order of before 2026-12-26 and absent from an older API: the line is left out then |
 
 Each link leads to the legal page with `?version=N`, the text as it was on the day of the purchase; the page says so when that is no longer the current version ([legal pages](legal-pages.md#a-text-published-in-the-admin-panel)). The names are the shop's short ones (`orders.legalTexts.names`).
+
+**A page that was removed.** The shipping information and the refund policy were legal pages until 2027-01-01 ([legal pages](legal-pages.md#the-two-pages-that-were-removed-on-2027-01-01)). An order placed before may name `shipping` or `refund` in `acceptedTerms.applicable` (none does today: neither was ever published). Such an entry is shown by its name as plain text, "Shipping information" · "Versandinformationen" or "Refund policy" · "Rückerstattung", without a link: there is no page to show it. A type the shop has neither a page nor a name for is left out, and the page never fails on one (`isLegalType` in `src/lib/legal/pages.ts`; `src/components/account/order-documents-links.test.tsx`).
 
 ### Withdrawing from the contract
 

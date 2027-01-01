@@ -25,9 +25,10 @@ import {
   type StaticLegalName,
 } from "./static-legal-page";
 
-// The eight legal pages of the API (imprint, shipping information, refund
-// policy, terms, privacy policy, right of withdrawal, legal guarantee,
-// accessibility statement): the version that applies now, as the admin
+// The six legal pages of the API (imprint, terms, privacy policy, right
+// of withdrawal, legal guarantee, accessibility statement; the shipping
+// information and the refund policy were two more until 2027-01-01): the
+// version that applies now, as the admin
 // wrote it (plain text or Markdown). A page without a published version
 // answers 404; the imprint, the right of withdrawal, the legal guarantee
 // and the accessibility statement show the shop's file until then.

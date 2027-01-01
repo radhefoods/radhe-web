@@ -3,29 +3,28 @@ import {
   FOOTER_LEGAL_HREF,
   LEGAL_NAME,
   footerLegalPages,
+  isLegalType,
   legalTitle,
   legalVersionOf,
   ownTitle,
 } from "./pages";
 
 describe("the legal pages of the footer", () => {
-  it("links all ten when the admin has published the six of the API", () => {
+  it("links all eight when the admin has published the six of the API", () => {
     expect(
       footerLegalPages([
         "imprint",
-        "shipping",
-        "refund",
         "terms",
         "privacy",
         "withdrawal",
+        "guarantee",
+        "accessibility",
       ]),
     ).toEqual([
       "terms",
       "withdrawal",
       "withdraw",
       "guarantee",
-      "shipping",
-      "refund",
       "privacy",
       "cookies",
       "accessibility",
@@ -34,19 +33,46 @@ describe("the legal pages of the footer", () => {
   });
 
   it("leaves out a page that is not published and would answer 404", () => {
-    expect(footerLegalPages(["shipping", "terms", "privacy"])).toEqual([
+    expect(footerLegalPages(["terms", "withdrawal"])).toEqual([
       "terms",
       "withdrawal",
       "withdraw",
       "guarantee",
-      "shipping",
-      "privacy",
       "cookies",
       "accessibility",
       "imprint",
     ]);
     // Not even the terms are linked while there are none.
     expect(footerLegalPages(["privacy"])).not.toContain("terms");
+  });
+
+  it("never links the two pages that were removed on 2027-01-01, whatever the API lists", () => {
+    const pages: string[] = footerLegalPages([
+      "shipping" as never,
+      "refund" as never,
+      "terms",
+      "privacy",
+    ]);
+    expect(pages).toEqual([
+      "terms",
+      "withdrawal",
+      "withdraw",
+      "guarantee",
+      "privacy",
+      "cookies",
+      "accessibility",
+      "imprint",
+    ]);
+    expect(Object.keys(FOOTER_LEGAL_HREF)).not.toContain("shipping");
+    expect(Object.keys(FOOTER_LEGAL_HREF)).not.toContain("refund");
+    expect(Object.values(FOOTER_LEGAL_HREF).join(" ")).not.toMatch(
+      /shipping|refund/,
+    );
+    expect(isLegalType("shipping")).toBe(false);
+    expect(isLegalType("refund")).toBe(false);
+    expect(isLegalType("terms")).toBe(true);
+    // A name every object carries is no page either.
+    expect(isLegalType("toString")).toBe(false);
   });
 
   it("always links the pages that are the shop's own: they do not wait for the panel", () => {

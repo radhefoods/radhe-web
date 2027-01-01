@@ -1,11 +1,11 @@
 # Legal pages
 
-The pages of legal text every visitor can reach from the footer: terms, privacy policy, shipping information, refund policy, right of withdrawal, imprint (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Eight are written, versioned and published by Radhe Foods in the admin panel and come from the API (the legal guarantee and the accessibility statement since 2026-12-26; both show a file of the shop until they are published). The cookie page is a file of the shop, and "Withdraw from a contract" is a page of the shop with a form that the API receives. An order links to each text in the version it was placed under.
+The pages of legal text every visitor can reach from the footer: terms, privacy policy, right of withdrawal, imprint (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Six are written, versioned and published by Radhe Foods in the admin panel and come from the API (the legal guarantee and the accessibility statement since 2026-12-26; both show a file of the shop until they are published). The cookie page is a file of the shop, and "Withdraw from a contract" is a page of the shop with a form that the API receives. An order links to each text in the version it was placed under. The shipping information and the refund policy were two more pages of the API until 2027-01-01 ([below](#the-two-pages-that-were-removed-on-2027-01-01)).
 
 | | |
 | --- | --- |
 | **Status** | Implemented |
-| **Since** | 2026-10 (terms and privacy from the API, three pages from files); six from the API since 2026-11-11; the legal guarantee, the accessibility statement and "Withdraw from a contract" since 2026-12-24; since 2026-12-27 eight from the API, earlier versions by `?version=N`, the withdrawal sent to the API and the page of its status |
+| **Since** | 2026-10 (terms and privacy from the API, three pages from files); six from the API since 2026-11-11; the legal guarantee, the accessibility statement and "Withdraw from a contract" since 2026-12-24; since 2026-12-27 eight from the API, earlier versions by `?version=N`, the withdrawal sent to the API and the page of its status; six from the API since 2027-01-01, when the shipping information and the refund policy were removed |
 | **Pages** | See the table of addresses below |
 | **Code** | `src/app/[locale]/(shop)/legal`, `src/app/[locale]/(shop)/withdraw-from-contract`, `src/components/legal`, `src/features/legal`, `src/lib/legal`, `content/legal`, `scripts/check-content.mjs` |
 | **API** | [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts) |
@@ -20,8 +20,6 @@ The pages of legal text every visitor can reach from the footer: terms, privacy 
 | --- | --- | --- | --- | --- |
 | Terms and Conditions | `/en/legal/terms` · `/de/rechtliches/agb` | `terms` | The API | 404 |
 | Privacy policy | `/en/legal/privacy` · `/de/rechtliches/datenschutz` | `privacy` | The API | 404 |
-| Shipping information | `/en/legal/shipping` · `/de/rechtliches/versand` | `shipping` | The API | 404 |
-| Refund policy | `/en/legal/refund-policy` · `/de/rechtliches/rueckerstattung` | `refund` | The API | 404 |
 | Imprint (Impressum) | `/en/legal/imprint` · `/de/rechtliches/impressum` | `imprint` | The API; until a text is published, `content/legal/imprint.en.md` or `content/legal/imprint.de.md` | The file |
 | Right of withdrawal | `/en/legal/withdrawal` · `/de/rechtliches/widerruf` | `withdrawal` | The API; until a text is published, `content/legal/withdrawal.en.md` or `content/legal/withdrawal.de.md` | The file |
 | Cookies and storage | `/en/legal/cookies` · `/de/rechtliches/cookies` | – | Always `content/legal/cookies.en.md` or `content/legal/cookies.de.md` | – |
@@ -29,11 +27,29 @@ The pages of legal text every visitor can reach from the footer: terms, privacy 
 | Accessibility statement | `/en/legal/accessibility` · `/de/rechtliches/barrierefreiheit` | `accessibility` | `content/legal/accessibility.en.md` or `content/legal/accessibility.de.md` | Since 2026-12-26; the file until it is published (a draft in the panel on 2026-12-27: the API answered `404 LEGAL_DOCUMENT_NOT_FOUND`) |
 | Withdraw from a contract | `/en/withdraw-from-contract` · `/de/vertrag-widerrufen` | – | The page itself (`withdraw` of the texts) | – |
 
-The API knows eight types of legal text (the legal guarantee and the accessibility statement since 2026-12-26). The cookie page is none of them: it is a file of the shop, and a change to it is a change to the shop. For the two new types the API's default addresses are `garantie` and `barrierefreiheit`; the shop keeps its own addresses of 2026-12-24 for them, which the footer has linked since.
+The shop reads six types of legal text from the API (the legal guarantee and the accessibility statement since 2026-12-26; `shipping` and `refund` were two more until 2027-01-01). The cookie page is none of them here: it is a file of the shop, and a change to it is a change to the shop (the API has a type `cookies` since 2026-12-31, which the shop does not read yet). For the two new types the API's default addresses are `garantie` and `barrierefreiheit`; the shop keeps its own addresses of 2026-12-24 for them, which the footer has linked since.
 
 The addresses are fixed in `src/i18n/routing.ts` and are the API's default ones. The admin can change an address in the panel; the shop asks the API by type (`LEGAL_HREF` in `src/lib/legal/pages.ts`), so its pages keep answering under the addresses above and do not follow a changed one.
 
-Three old addresses redirect permanently (`next.config.ts`): `/legal/preorder-terms` and `/en/legal/preorder-terms` to `/en/legal/terms`, `/de/rechtliches/vorbestellbedingungen` to `/de/rechtliches/agb`.
+Seven old addresses redirect permanently (`next.config.ts`): `/legal/preorder-terms` and `/en/legal/preorder-terms` to `/en/legal/terms`, `/de/rechtliches/vorbestellbedingungen` to `/de/rechtliches/agb`, and the four of the two pages that were removed on 2027-01-01 (next section).
+
+## The two pages that were removed on 2027-01-01
+
+The shop had pages for the shipping information (`shipping`; `/en/legal/shipping` · `/de/rechtliches/versand`) and the refund policy (`refund`; `/en/legal/refund-policy` · `/de/rechtliches/rueckerstattung`). The owner removed both on 2027-01-01 (store-api.md 40 of the backend): German law asks for neither as a page of its own. Delivery is explained on the page on delivery and payment and in the terms; money is given back under the right of withdrawal, the statutory liability for defects and the terms. No text was ever published for either, so both addresses answered 404 and the footer never linked them on the live shop.
+
+| What | Since 2027-01-01 |
+| --- | --- |
+| The two routes (the folders "shipping" and "refund-policy" beside the other legal pages in `src/app/[locale]/(shop)/legal`), their addresses in `src/i18n/routing.ts`, the two entries of `LEGAL_HREF` and of `FOOTER_ORDER`, the two values of `LegalType` | Gone |
+| The footer's label and the description for search engines of each (`footer.shipping`, `footer.refund`, `legal.descriptions.shipping`, `legal.descriptions.refund`), in both languages | Gone |
+| `/en/legal/shipping` | Redirects permanently (308) to `/en/delivery-and-payment` |
+| `/de/rechtliches/versand` | Redirects permanently to `/de/lieferung-und-zahlung` |
+| `/en/legal/refund-policy` | Redirects permanently to `/en/legal/withdrawal` |
+| `/de/rechtliches/rueckerstattung` | Redirects permanently to `/de/rechtliches/widerruf` |
+| The footer, the sitemap | Neither links or lists the two, whatever `GET /v1/store/legal` answers: a type the shop has no page for is ignored (`isLegalType`) |
+| An order that names `shipping` or `refund` in `acceptedTerms.applicable` | The name as plain text, without a link ([orders](orders.md#the-legal-texts-of-an-order)). The two names of `orders.legalTexts.names` stay in the texts for that |
+| The API | `GET /v1/store/legal` never lists the two; `GET /v1/store/legal/{key}` answers `404 LEGAL_DOCUMENT_NOT_FOUND` for `shipping`, `versand`, `refund`, `refund-policy` and `rueckerstattung`. The shop never asks for them |
+
+The redirects are entries of `redirects()` in `next.config.ts`, the mechanism the pre-order terms use since 2026-10-16; they run before the proxy. No other page linked either of the two: the FAQ's word search (`src/features/content/faq-nav.ts`) uses "shipping" and "versand" as words customers type, not as pages.
 
 ## What the customer sees
 
@@ -134,7 +150,7 @@ Every date, number and note is the API's; the page adds no deadline of its own. 
 
 | State | What shows |
 | --- | --- |
-| Terms, privacy, shipping or refund not published | The "not found" page, status 404; the footer does not link it |
+| Terms or privacy not published | The "not found" page, status 404; the footer does not link it |
 | Imprint or withdrawal not published | The file, with the warning while it has placeholders |
 | The API cannot be reached | The [error page](error-pages.md) with "Try again". The files of the shop are not affected; the legal guarantee and the accessibility statement then show their texts without the lines of the contact details |
 
@@ -159,20 +175,21 @@ The texts themselves are unchanged. A line of text is long on a wide screen (abo
 | Case | What happens | Decided by |
 | --- | --- | --- |
 | Which text and which version applies, its title, its publication date | Shown as sent | The API (the admin panel) |
-| No published version of a type | `LEGAL_DOCUMENT_NOT_FOUND` counts as "none"; so does `BAD_REQUEST`, which an API that knows only `terms` and `privacy` answers to the other four types | `getLegalDocument` in `src/features/legal/data.ts` |
-| Which types fall back to a file | `imprint` and `withdrawal` only (`FILE_UNTIL_PUBLISHED`) | `src/lib/legal/pages.ts` |
+| No published version of a type | `LEGAL_DOCUMENT_NOT_FOUND` counts as "none"; so does `BAD_REQUEST`, which an API that knows only `terms` and `privacy` answers to the other types | `getLegalDocument` in `src/features/legal/data.ts` |
+| Which types fall back to a file | `imprint`, `withdrawal`, `guarantee` and `accessibility` (`FILE_UNTIL_PUBLISHED`) | `src/lib/legal/pages.ts` |
 | An open placeholder in a file | Warning on the page, `noindex, follow` | `PLACEHOLDER` in `src/components/legal/legal-text.tsx` |
 | A contact detail named in a file (`{{email}}`, `{{phone}}`, `{{hours}}`, `{{address}}`) | Filled in from the settings; a line whose detail is not stated is left out | `fillContact` in `src/features/legal/contact-tokens.ts` |
 | Which texts are accepted with an order | The API's. The checkout page has no box to tick: the notice above its button names the terms, the privacy policy and the cancellation policy with a link each, and the order is placed with the button. The shop sends no consent | The API; see [Checkout](checkout.md#the-checkout-page) |
 
 ### The links of the footer
 
-The legal column is built by `footerLegalPages` from the list of published pages (`GET /v1/store/legal`) and the pages that are the shop's own, always in this order (`FOOTER_ORDER`): terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, refund, privacy, cookies, accessibility, legal notice. The labels are the shop's own short ones from `footer` ("Terms and Conditions", "Right of withdrawal", "Withdraw from a contract", "Legal Guarantee", "Shipping information", "Refund policy", "Privacy", "Cookies", "Accessibility", "Imprint"; in German "AGB", "Widerrufsbelehrung", "Vertrag widerrufen", "Gesetzliche Gewährleistung", "Versandinformationen", "Rückerstattung", "Datenschutz", "Cookies", "Barrierefreiheit", "Impressum"), not the titles typed in the panel. Where each leads is `FOOTER_LEGAL_HREF`. The English name of the Impressum is "Imprint" since 2027-01-01 (owner; "Legal notice" until then), in the footer and in every other English text of the shop that names the page; the heading of the published page is the title of the admin panel.
+The legal column is built by `footerLegalPages` from the list of published pages (`GET /v1/store/legal`) and the pages that are the shop's own, always in this order (`FOOTER_ORDER`): terms, right of withdrawal, withdraw from a contract, legal guarantee, privacy, cookies, accessibility, imprint (until 2027-01-01 the shipping information and the refund policy stood between the legal guarantee and the privacy policy). The labels are the shop's own short ones from `footer` ("Terms and Conditions", "Right of withdrawal", "Withdraw from contract", "Legal Guarantee", "Privacy", "Cookies", "Accessibility", "Imprint"; in German "AGB", "Widerrufsbelehrung", "Vertrag widerrufen", "Gesetzliche Gewährleistung", "Datenschutz", "Cookies", "Barrierefreiheit", "Impressum"), not the titles typed in the panel. Where each leads is `FOOTER_LEGAL_HREF`. The English name of the Impressum is "Imprint" since 2027-01-01 (owner; "Legal notice" until then), in the footer and in every other English text of the shop that names the page; the heading of the published page is the title of the admin panel.
 
 | The API answers | Links shown |
 | --- | --- |
-| All eight published | All ten |
-| `shipping`, `terms`, `privacy` | Terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, privacy, cookies, accessibility, imprint |
+| All six published | All eight |
+| `terms`, `withdrawal` | Terms, right of withdrawal, withdraw from a contract, legal guarantee, cookies, accessibility, imprint |
+| `terms`, `privacy` and a type the shop has no page for (`shipping`, `refund`, `cookies`) | The eight; the other type is ignored |
 | Nothing published | Right of withdrawal, withdraw from a contract, legal guarantee, cookies, accessibility, imprint |
 | No answer at all | Terms and privacy with those six |
 
@@ -222,7 +239,7 @@ The table of the file lists `rf_customer_access`, `rf_customer_refresh`, `NEXT_L
 | `GET /v1/store/legal` | The server, once per request for the footer (`getPublishedLegal`), asked in English for both languages | 300 seconds | `null`: the footer of the last row above |
 | `GET /v1/store/legal` | The sitemap | An hour | The sitemap fails as a whole |
 
-The eight pages of the API read `?version=` from their address and are therefore rendered for each request; the answers of the API are kept for 300 seconds (`REVALIDATE.legal`), so a newly published version shows within five minutes. Until 2026-12-27 the pages themselves were kept for that time (`revalidate = 300`). The files are read from the disk of the server; `next.config.ts` adds `content/legal` to what a host deploys (`outputFileTracingIncludes`).
+The six pages of the API read `?version=` from their address and are therefore rendered for each request; the answers of the API are kept for 300 seconds (`REVALIDATE.legal`), so a newly published version shows within five minutes. Until 2026-12-27 the pages themselves were kept for that time (`revalidate = 300`). The files are read from the disk of the server; `next.config.ts` adds `content/legal` to what a host deploys (`outputFileTracingIncludes`).
 
 ## Not built
 
@@ -234,13 +251,14 @@ The eight pages of the API read `?version=` from their address and are therefore
 - The admin's own addresses of the legal guarantee and the accessibility statement (`garantie`, `barrierefreiheit` by default): the shop keeps its addresses of 2026-12-24.
 - An accessibility statement that follows the shop by itself, a form for reporting a barrier, and an examination by an independent body.
 - Cookie settings or a consent choice: there is nothing optional to choose.
-- A legal page of the API with a type other than the eight: the footer and the sitemap ignore it.
+- A legal page of the API with a type other than the six: the footer and the sitemap ignore it. That holds for `cookies`, which the API has since 2026-12-31: the cookie page is still the shop's file.
+- A page of the shop for the shipping information or for the refund policy: removed on 2027-01-01, see above.
 
 ## Code map
 
 | File | What it is |
 | --- | --- |
-| `src/app/[locale]/(shop)/legal` | Nine pages; eight call `LegalDocumentPage` with their type and the `?version=` of the address, the cookie page calls `StaticLegalPage` |
+| `src/app/[locale]/(shop)/legal` | Seven pages; six call `LegalDocumentPage` with their type and the `?version=` of the address, the cookie page calls `StaticLegalPage` |
 | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | "Withdraw from a contract": the head, the form on its card, the line about the letter |
 | `src/app/[locale]/(plain)/withdrawal/status/page.tsx`, `src/components/public/withdrawal-status-view.tsx` | The page behind the status link of the emails about a withdrawal |
 | `src/components/public/withdrawal-details.tsx` | `WithdrawalDetails`: one declaration with its status in words, shared with the page of an order |
@@ -252,7 +270,7 @@ The eight pages of the API read `?version=` from their address and are therefore
 | `src/components/legal/static-legal-page.tsx` | A page from a file, its metadata, the contact details filled in, the warning about placeholders |
 | `src/components/legal/legal-text.tsx` | The Markdown renderer, shared with the FAQ and the blog; `PLACEHOLDER` |
 | `src/features/legal/data.ts` | `getLegalDocument`, `getPublishedLegal` |
-| `src/lib/legal/pages.ts` | `LEGAL_HREF`, `SHOP_LEGAL_HREF`, `FOOTER_LEGAL_HREF`, `FILE_UNTIL_PUBLISHED`, `footerLegalPages`, `legalTitle`, `legalVersionOf`, `ownTitle` |
+| `src/lib/legal/pages.ts` | `LEGAL_HREF`, `SHOP_LEGAL_HREF`, `FOOTER_LEGAL_HREF`, `FILE_UNTIL_PUBLISHED`, `footerLegalPages`, `isLegalType`, `legalTitle`, `legalVersionOf`, `ownTitle` |
 | `src/components/shell/footer.tsx` | The legal column |
 | `src/components/shell/cookie-consent.tsx` | The cookie banner and the cookie settings ([cookie consent](cookie-consent.md)) |
 | `content/legal` | Ten Markdown files: imprint, withdrawal, cookies, guarantee and accessibility, in English and German |

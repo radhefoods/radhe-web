@@ -50,9 +50,9 @@ describe("the structured data of a legal page", () => {
   it("names the page, the language of its text and its last change", () => {
     expect(
       webPageJsonLd({
-        url: `${SITE}/en/legal/shipping`,
-        name: "Shipping information",
-        description: "How we deliver.",
+        url: `${SITE}/en/legal/withdrawal`,
+        name: "Right of withdrawal",
+        description: "How to withdraw.",
         // A German text on the English page.
         language: "de",
         modified: "2026-11-11T09:00:00.000Z",
@@ -60,10 +60,10 @@ describe("the structured data of a legal page", () => {
     ).toMatchObject({
       "@context": "https://schema.org",
       "@type": "WebPage",
-      "@id": `${SITE}/en/legal/shipping#webpage`,
-      url: `${SITE}/en/legal/shipping`,
-      name: "Shipping information",
-      description: "How we deliver.",
+      "@id": `${SITE}/en/legal/withdrawal#webpage`,
+      url: `${SITE}/en/legal/withdrawal`,
+      name: "Right of withdrawal",
+      description: "How to withdraw.",
       inLanguage: "de",
       dateModified: "2026-11-11T09:00:00.000Z",
       // A legal page keeps the name of the business (owner, 2026-12-25).

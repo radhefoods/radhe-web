@@ -112,7 +112,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields, the cover of their frame (`cover`) |
 | `address` | The address form |
 | `checkout` | The checkout page (`page`), what it shares with the cart (the code, the coins, the note, the way on, the refusals of the start) and the page after the payment |
-| `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the eight legal pages |
+| `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the six legal pages |
 | `account` | The frame of the account with the groups of its navigation (`groups`) and the trail of a page (`trail`), its overview, the notifications page |
 | `orders` | Orders: list, detail, statuses, cancelling, the guest order (`guest`) |
 | `payment` | The payment of an order and the way back from the payment page |

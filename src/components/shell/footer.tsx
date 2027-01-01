@@ -39,8 +39,8 @@ function Column({
   links: { href: Href; label: ReactNode; key: string }[];
   /**
    * The links run in two columns, each as wide as its longest link: the
-   * longest list in one column would make the footer as tall as its ten
-   * links and leave the room beside it empty, and two equal columns are
+   * longest list in one column would make the footer as tall as its
+   * eight links and leave the room beside it empty, and two equal columns are
    * too narrow for a long German name ("Gesetzliche Gewährleistung"),
    * which breaks only where even that is too wide (a phone of 360 px).
    * Below `md` the list stands across the footer.
@@ -230,8 +230,8 @@ export async function Footer({
       <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-9">
         {newsletter && <NewsletterBand />}
 
-        {/* From `xl` five columns. "Legal" is the widest: its ten links
-            stand in two columns, so the footer is five links tall. */}
+        {/* From `xl` five columns. "Legal" is the widest: its eight links
+            stand in two columns, so the footer is four links tall. */}
         <div className="grid grid-cols-2 gap-x-[1.625rem] gap-y-8 md:grid-cols-[minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,2fr)] xl:grid-cols-[1.4fr_0.65fr_0.8fr_1.9fr_1.5fr]">
           {/* Below `xl` the block spans the footer, and from `sm` the
               profiles stand at its right end in the line of the logo: a

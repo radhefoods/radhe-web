@@ -22,10 +22,21 @@ import type {
 } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatDay } from "@/lib/format/dates";
-import { LEGAL_HREF } from "@/lib/legal/pages";
+import { LEGAL_HREF, isLegalType } from "@/lib/legal/pages";
 import { Block, textLink } from "./account-ui";
 
 // --- The legal texts of an order ---------------------------------------------
+
+/**
+ * The legal pages that were removed and that an old order may still name
+ * (store-api.md 40, 2027-01-01). The names they had on this page stay in
+ * the texts for such an order; there is no page to link them to.
+ */
+const REMOVED_LEGAL_TYPES = ["shipping", "refund"] as const;
+type RemovedLegalType = (typeof REMOVED_LEGAL_TYPES)[number];
+
+const isRemoved = (type: string): type is RemovedLegalType =>
+  (REMOVED_LEGAL_TYPES as readonly string[]).includes(type);
 
 function LegalVersionList({
   label,
@@ -42,12 +53,17 @@ function LegalVersionList({
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {versions.map(({ type, version }) => (
           <li key={type}>
-            <Link
-              href={{ pathname: LEGAL_HREF[type], query: { version } }}
-              className={textLink}
-            >
-              {t(`names.${type}`)}
-            </Link>
+            {isLegalType(type) ? (
+              <Link
+                href={{ pathname: LEGAL_HREF[type], query: { version } }}
+                className={textLink}
+              >
+                {t(`names.${type}`)}
+              </Link>
+            ) : (
+              // A page that was removed: its name, and nothing to open.
+              isRemoved(type) && t(`names.${type}`)
+            )}
           </li>
         ))}
       </ul>
@@ -62,13 +78,16 @@ function LegalVersionList({
  * title alone (owner, 2026-12-28: no version numbers on the page) and
  * links to its legal page with `?version=N`, which shows the text as it
  * was on that day. An
- * order of before 2026-12-26 has no second list; a type this shop has no
- * page for is left out.
+ * order of before 2026-12-26 has no second list. A page that was removed
+ * since (the shipping information, the refund policy; 2027-01-01) is
+ * named as plain text, without a link: there is no page to show it. Any
+ * other type this shop has neither a page nor a name for is left out, and
+ * the page never fails on one.
  */
 export function OrderLegalTexts({ order }: { order: OrderDetail }) {
   const t = useTranslations("orders.legalTexts");
   const known = (versions: LegalVersionRef[] | undefined) =>
-    (versions ?? []).filter(({ type }) => type in LEGAL_HREF);
+    (versions ?? []).filter(({ type }) => isLegalType(type) || isRemoved(type));
   const accepted = known(order.acceptedTerms.documents);
   const applicable = known(order.acceptedTerms.applicable);
   if (accepted.length === 0 && applicable.length === 0) return null;

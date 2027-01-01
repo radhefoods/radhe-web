@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2027-01-01 | Two legal pages removed, the shipping information and the refund policy: their old addresses redirect, an old order names them without a link, the mock's one-language sample is the right of withdrawal |
 | 2027-01-01 | The Impressum is called "Imprint" in English, wherever the shop names the page; the heading of the published page stays the admin's title |
 | 2026-12-31 | The chat button "Ask Radhe" (a pill with its words in the place of the round button), the head without the badge, the name left to the admin, the notice behind "AI and privacy" of the menu, the welcome a size smaller |
 | 2026-12-31 | A banner can be clicked with a mouse: the carousel takes the pointer only once a press is a drag |

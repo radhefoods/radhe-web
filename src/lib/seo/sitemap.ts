@@ -7,7 +7,7 @@ import type {
   LegalType,
   LocalizedSlugs,
 } from "@/lib/api/types";
-import { LEGAL_HREF } from "@/lib/legal/pages";
+import { LEGAL_HREF, isLegalType } from "@/lib/legal/pages";
 import { pageUrl } from "./alternates";
 
 type Href = Parameters<typeof pageUrl>[0];
@@ -199,13 +199,14 @@ export function buildSitemap(
         }),
     ),
     ...legal
-      // A type this shop has no page for is not an address of it. A page
+      // A type this shop has no page for is not an address of it (the
+      // shipping information and the refund policy since 2027-01-01). A page
       // that always shows a text (the legal guarantee, the accessibility
       // statement: the API's text, else the shop's file) is listed with
       // the static pages already, and not twice.
       .filter(
         ({ type }) =>
-          type in LEGAL_HREF &&
+          isLegalType(type) &&
           !STATIC_PAGES.some(({ href }) => href === LEGAL_HREF[type]),
       )
       .flatMap(({ type, publishedAt }) =>

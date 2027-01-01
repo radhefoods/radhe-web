@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import type { LegalType } from "@/lib/api/types";
 
-// The legal pages of the shop. Eight are written and published by the
+// The legal pages of the shop. Six are written and published by the
 // admin in the panel and come from the API (doc 6, `doc/LEGAL_PAGES.md`):
-// the imprint, the shipping information, the refund policy, the terms,
-// the privacy policy, the right of withdrawal and, since 2026-12-26, the
-// legal guarantee and the accessibility statement. The cookie page
-// describes the shop itself and stays a file of the shop.
+// the imprint, the terms, the privacy policy, the right of withdrawal
+// and, since 2026-12-26, the legal guarantee and the accessibility
+// statement. The cookie page describes the shop itself and stays a file
+// of the shop. The shipping information and the refund policy were pages
+// of the API until 2027-01-01 (owner: German law asks for neither as a
+// page of its own, and no text was ever published for either); their old
+// addresses are redirected (`next.config.ts`).
 
 /**
  * The page of each legal text. The addresses are the API's default ones
@@ -16,8 +19,6 @@ import type { LegalType } from "@/lib/api/types";
  */
 export const LEGAL_HREF = {
   imprint: "/legal/imprint",
-  shipping: "/legal/shipping",
-  refund: "/legal/refund-policy",
   terms: "/legal/terms",
   privacy: "/legal/privacy",
   withdrawal: "/legal/withdrawal",
@@ -56,7 +57,7 @@ export const SHOP_LEGAL_HREF = {
 
 export type ShopLegalPage = keyof typeof SHOP_LEGAL_HREF;
 
-/** A legal page of the footer: one of the API's eight, or one of the shop's. */
+/** A legal page of the footer: one of the API's six, or one of the shop's. */
 export type FooterLegalPage = LegalType | ShopLegalPage;
 
 /** Where each legal page of the footer is. */
@@ -69,8 +70,6 @@ const FOOTER_ORDER: readonly FooterLegalPage[] = [
   // Right under the text that explains the right it exercises.
   "withdraw",
   "guarantee",
-  "shipping",
-  "refund",
   "privacy",
   "cookies",
   "accessibility",
@@ -110,6 +109,15 @@ export function footerLegalPages(
  * else, and nothing legal changes).
  */
 export const LEGAL_NAME = "Radhe Foods";
+
+/**
+ * Whether the shop has a page for a type the API names. An order may name
+ * one it has none for: a page that was removed (`shipping`, `refund`) or
+ * one that is new to the shop.
+ */
+export function isLegalType(type: string): type is LegalType {
+  return Object.hasOwn(LEGAL_HREF, type);
+}
 
 /**
  * `?version=N` of a legal page: an earlier published version, linked from

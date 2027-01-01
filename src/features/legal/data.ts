@@ -37,7 +37,7 @@ export const getPublishedLegal = cache(
 /**
  * One legal page in the version that applies now; `null` when the admin
  * has published none. An API older than 2026-11-11 knows `terms` and
- * `privacy` only and answers `400 BAD_REQUEST` to the other four types:
+ * `privacy` only and answers `400 BAD_REQUEST` to the other types:
  * for the shop that is a page without a published text as well.
  *
  * With `version`, an earlier published version of the page: the text as

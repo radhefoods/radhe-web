@@ -68,8 +68,8 @@ test.describe("help and legal pages", () => {
       expect(response.status(), href).toBe(200);
     }
     // The legal pages the admin has published, and those with a file of
-    // the shop. The refund policy is a draft: it would answer 404 and has
-    // no link.
+    // the shop. The shipping information and the refund policy are no
+    // pages since 2027-01-01 and have no link.
     await expect(
       page
         .getByRole("contentinfo")
@@ -80,7 +80,6 @@ test.describe("help and legal pages", () => {
       "Right of withdrawal",
       "Withdraw from contract",
       "Legal Guarantee",
-      "Shipping information",
       "Privacy",
       "Cookies",
       "Accessibility",
@@ -354,13 +353,13 @@ test.describe("help and legal pages", () => {
   test("a legal page shows the text the admin published, with what search engines need", async ({
     page,
   }) => {
-    await page.goto("/de/rechtliches/versand");
+    await page.goto("/de/rechtliches/widerruf");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Versandinformationen" }),
+      page.getByRole("heading", { level: 1, name: "Widerrufsbelehrung" }),
     ).toBeVisible();
-    await expect(page.getByText(/^Version 2, veröffentlicht am/)).toBeVisible();
+    await expect(page.getByText(/^Veröffentlicht am \d/)).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 2, name: "Liefergebiet" }),
+      page.getByRole("heading", { level: 2, name: "Widerrufsrecht" }),
     ).toBeVisible();
     // HTML in the text is not rendered and cannot run.
     expect(await page.evaluate(() => "pasted" in (window as object))).toBe(
@@ -371,26 +370,26 @@ test.describe("help and legal pages", () => {
     // The title the admin wrote for search engines names the business
     // already. A legal page keeps that name (owner, 2026-12-25: the shop
     // is "Radhe" to its customers everywhere else).
-    await expect(page).toHaveTitle("Versand | Radhe Foods");
+    await expect(page).toHaveTitle("Widerruf | Radhe Foods");
     const head = page.locator("head");
     await expect(head.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      "So liefert Radhe Foods Ihre Bestellung.",
+      "So widerrufen Sie einen Kauf bei Radhe Foods.",
     );
     await expect(head.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      "http://localhost:3001/de/rechtliches/versand",
+      "http://localhost:3001/de/rechtliches/widerruf",
     );
     await expect(
       head.locator('link[rel="alternate"][hreflang="en"]'),
-    ).toHaveAttribute("href", "http://localhost:3001/en/legal/shipping");
+    ).toHaveAttribute("href", "http://localhost:3001/en/legal/withdrawal");
     await expect(head.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
-      "Versand | Radhe Foods",
+      "Widerruf | Radhe Foods",
     );
     await expect(head.locator('meta[property="og:url"]')).toHaveAttribute(
       "content",
-      "http://localhost:3001/de/rechtliches/versand",
+      "http://localhost:3001/de/rechtliches/widerruf",
     );
     await expect(head.locator('meta[name="robots"]')).toHaveCount(0);
     const data = JSON.parse(
@@ -400,9 +399,9 @@ test.describe("help and legal pages", () => {
     );
     expect(data).toMatchObject({
       "@type": "WebPage",
-      url: "http://localhost:3001/de/rechtliches/versand",
+      url: "http://localhost:3001/de/rechtliches/widerruf",
       inLanguage: "de",
-      dateModified: "2026-11-11T09:00:00.000Z",
+      dateModified: "2026-11-11T08:30:00.000Z",
     });
     // The text is in the language of the page: nothing to mark.
     await expect(page.locator("main [lang]")).toHaveCount(0);
@@ -411,17 +410,17 @@ test.describe("help and legal pages", () => {
   test("a text written in one language is shown in the other too, marked as what it is", async ({
     page,
   }) => {
-    await page.goto("/en/legal/shipping");
+    await page.goto("/en/legal/withdrawal");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Shipping information" }),
+      page.getByRole("heading", { level: 1, name: "Right of withdrawal" }),
     ).toBeVisible();
     // The day alone: no number of a version is shown (owner, 2026-12-28).
     await expect(page.getByText(/^Published on \d/)).toBeVisible();
     await expect(page.getByText(/Version \d/)).toHaveCount(0);
     await expect(page.locator('main [lang="de"]')).toContainText(
-      "Wir liefern innerhalb Deutschlands.",
+      "Sie haben das Recht, binnen vierzehn Tagen",
     );
-    await expect(page).toHaveTitle("Shipping | Radhe Foods");
+    await expect(page).toHaveTitle("Withdrawal | Radhe Foods");
   });
 
   test("a legal page without texts for search engines gets the shop's", async ({
@@ -456,20 +455,35 @@ test.describe("help and legal pages", () => {
     await expect(page.locator("mark")).toHaveCount(0);
   });
 
-  test("a legal page without a published text does not exist", async ({
+  // The shipping information and the refund policy were legal pages until
+  // 2027-01-01 (store-api.md 40): the owner removed both.
+  test("the old addresses of the shipping information and the refund policy lead on, each in its language", async ({
     page,
+    request,
   }) => {
-    for (const path of [
-      "/en/legal/refund-policy",
-      "/de/rechtliches/rueckerstattung",
+    for (const [from, to] of [
+      ["/en/legal/shipping", "/en/delivery-and-payment"],
+      ["/de/rechtliches/versand", "/de/lieferung-und-zahlung"],
+      ["/en/legal/refund-policy", "/en/legal/withdrawal"],
+      ["/de/rechtliches/rueckerstattung", "/de/rechtliches/widerruf"],
     ]) {
-      const response = await page.goto(path);
-      expect(response?.status(), path).toBe(404);
+      const moved = await request.get(from, { maxRedirects: 0 });
+      expect(moved.status(), from).toBe(308);
+      expect(moved.headers()["location"], from).toBe(to);
+      // And the page it leads to is there.
+      expect((await request.get(to)).status(), to).toBe(200);
     }
+    // No page of the shop links either of them.
+    await page.goto("/de");
     await expect(
       page
         .getByRole("contentinfo")
-        .getByRole("link", { name: /Rückerstattung/ }),
+        .getByRole("link", { name: /Rückerstattung|Versandinformationen/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(
+        'a[href*="/rechtliches/versand"], a[href*="/rechtliches/rueckerstattung"], a[href*="/legal/shipping"], a[href*="/legal/refund-policy"]',
+      ),
     ).toHaveCount(0);
   });
 
@@ -931,7 +945,7 @@ test.describe("for search engines", () => {
       "http://localhost:3001/en/products/basmati-rice-5kg",
       "http://localhost:3001/de/produkte/basmati-reis-5kg",
       "http://localhost:3001/de/rechtliches/agb",
-      "http://localhost:3001/en/legal/shipping",
+      "http://localhost:3001/en/legal/withdrawal",
       "http://localhost:3001/de/rechtliches/widerruf",
       "http://localhost:3001/de/rechtliches/cookies",
       "http://localhost:3001/en/faq",
@@ -947,10 +961,18 @@ test.describe("for search engines", () => {
     expect(xml).not.toContain("/account");
     expect(xml).not.toContain("preorder-terms");
     // A legal page carries the day its version was published; one without
-    // a published text is not listed (the refund policy, the imprint).
-    expect(xml).toContain("<lastmod>2026-11-11T09:00:00.000Z</lastmod>");
-    expect(xml).not.toContain("refund-policy");
+    // a published text is not listed (the imprint).
+    expect(xml).toContain("<lastmod>2026-11-11T08:30:00.000Z</lastmod>");
     expect(xml).not.toContain("/rechtliches/impressum");
+    // The two legal pages that were removed on 2027-01-01 have no address.
+    for (const removed of [
+      "/legal/shipping",
+      "/rechtliches/versand",
+      "refund-policy",
+      "rueckerstattung",
+    ]) {
+      expect(xml, removed).not.toContain(removed);
+    }
   });
 
   test("a product page carries canonical, languages, a picture and an offer per size", async ({

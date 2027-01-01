@@ -115,7 +115,7 @@ describe("buildSitemap", () => {
       categories: [{ id: "c1", slugs: { en: "recipes", de: "rezepte" } }],
     },
     [
-      { type: "shipping", publishedAt: "2026-11-11T09:00:00.000Z" },
+      { type: "imprint", publishedAt: "2026-11-11T09:00:00.000Z" },
       { type: "terms", publishedAt: "2026-09-01T08:00:00.000Z" },
       { type: "privacy", publishedAt: "2026-09-01T08:00:00.000Z" },
     ],
@@ -143,33 +143,43 @@ describe("buildSitemap", () => {
     expect(urls).toContain(`${SITE}/en/legal/terms`);
     expect(urls).toContain(`${SITE}/de/rechtliches/agb`);
     expect(urls).toContain(`${SITE}/de/rechtliches/datenschutz`);
-    const shipping = sitemap.find(
-      (entry) => entry.url === `${SITE}/de/rechtliches/versand`,
+    const imprint = sitemap.find(
+      (entry) => entry.url === `${SITE}/de/rechtliches/impressum`,
     );
-    expect(shipping).toMatchObject({
+    expect(imprint).toMatchObject({
       lastModified: "2026-11-11T09:00:00.000Z",
       priority: 0.2,
       alternates: {
         languages: {
-          en: `${SITE}/en/legal/shipping`,
-          de: `${SITE}/de/rechtliches/versand`,
-          "x-default": `${SITE}/en/legal/shipping`,
+          en: `${SITE}/en/legal/imprint`,
+          de: `${SITE}/de/rechtliches/impressum`,
+          "x-default": `${SITE}/en/legal/imprint`,
         },
       },
     });
   });
 
+  it("has neither address of the two legal pages that were removed on 2027-01-01", () => {
+    const removed = /\/(shipping|versand|refund-policy|rueckerstattung)$/;
+    expect(urls.filter((url) => removed.test(url))).toEqual([]);
+    // Not even when an API still names them.
+    const named = buildSitemap([], [], { posts: [], categories: [] }, [
+      { type: "shipping" as never, publishedAt: "2026-11-11T09:00:00.000Z" },
+      { type: "refund" as never, publishedAt: "2026-11-11T09:00:00.000Z" },
+      { type: "terms", publishedAt: "2026-09-01T08:00:00.000Z" },
+    ]);
+    expect(named.filter(({ url }) => removed.test(url))).toEqual([]);
+    expect(named.map(({ url }) => url)).toContain(`${SITE}/en/legal/terms`);
+    for (const { alternates } of named) {
+      expect(JSON.stringify(alternates ?? {})).not.toMatch(
+        /legal\/shipping|rechtliches\/versand|refund-policy|rueckerstattung/,
+      );
+    }
+  });
+
   it("leaves out a legal page without a published text", () => {
-    // The refund policy would answer 404; the imprint and the right of
-    // withdrawal would show a template of the shop.
-    for (const unpublished of [
-      "refund-policy",
-      "rueckerstattung",
-      "imprint",
-      "impressum",
-      "withdrawal",
-      "widerruf",
-    ]) {
+    // The right of withdrawal would show a template of the shop.
+    for (const unpublished of ["withdrawal", "widerruf"]) {
       expect(urls.some((url) => url.endsWith(`/${unpublished}`))).toBe(false);
     }
     // Without an answer of the API, none of the six.

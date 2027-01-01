@@ -180,6 +180,31 @@ const nextConfig: NextConfig = {
         destination: "/de/rechtliches/agb",
         permanent: true,
       },
+      // The shipping information and the refund policy were legal pages
+      // until 2027-01-01 (store-api.md 40). What the first would have said
+      // is on the page on delivery and payment; money is given back under
+      // the right of withdrawal. Each old address leads there, in its
+      // language, for good.
+      {
+        source: "/en/legal/shipping",
+        destination: "/en/delivery-and-payment",
+        permanent: true,
+      },
+      {
+        source: "/de/rechtliches/versand",
+        destination: "/de/lieferung-und-zahlung",
+        permanent: true,
+      },
+      {
+        source: "/en/legal/refund-policy",
+        destination: "/en/legal/withdrawal",
+        permanent: true,
+      },
+      {
+        source: "/de/rechtliches/rueckerstattung",
+        destination: "/de/rechtliches/widerruf",
+        permanent: true,
+      },
     ];
   },
   async headers() {

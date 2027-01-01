@@ -353,20 +353,26 @@ export interface ShopFooter {
  * the legal guarantee and the accessibility statement came on 2026-12-24.
  * `terms` and `privacy` are accepted at checkout (`requiresConsent`) and
  * must be published before any order can be placed; the others inform.
+ * The shipping information (`shipping`) and the refund policy (`refund`)
+ * were types until 2027-01-01, when the owner removed both pages
+ * (store-api.md 40).
  */
 export type LegalType =
   | "imprint"
-  | "shipping"
-  | "refund"
   | "terms"
   | "privacy"
   | "withdrawal"
   | "guarantee"
   | "accessibility";
 
-/** A legal page in one of its published versions, as an order names it. */
+/**
+ * A legal page in one of its published versions, as an order names it.
+ * The type is the API's word: an order keeps the pages that were in force
+ * when it was placed, so it may name one the shop has no page for (a
+ * removed one, `shipping` or `refund`, or one that is new to the shop).
+ */
 export interface LegalVersionRef {
-  type: LegalType;
+  type: LegalType | (string & {});
   version: number;
 }
 

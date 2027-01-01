@@ -101,7 +101,7 @@ test.describe("public pages have no barriers axe can find", () => {
     "/en/delivery-and-payment",
     "/en/legal/terms",
     // A German text on the English page: its language is named.
-    "/en/legal/shipping",
+    "/en/legal/withdrawal",
     "/de/rechtliches/impressum",
     "/en/legal/cookies",
     "/en/about-us",

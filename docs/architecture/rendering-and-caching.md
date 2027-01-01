@@ -69,7 +69,7 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 | `/blog/[slug]` | `revalidate = 300`; `generateStaticParams` returns `[]` | At its first visit, then kept and renewed after 300 s | The post |
 | `/categories`, `/faq` | `revalidate = 300` | Built per language, renewed after 300 s | Categories and first products; the FAQ |
 | `/delivery-and-payment` | `revalidate = 0` | At every request (since 2026-12-20) | The settings (kept 300 s) |
-| `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal`, `/legal/shipping`, `/legal/refund-policy` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
+| `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
 | `/how-it-works`, `/legal/cookies` | – | Built per language, renewed after 300 s | The rules of the coins; a file |
 | `/cart` | – | Built per language, renewed after 300 s | The settings; the cart itself is the browser's |
 | `/checkout/complete` | – | Built per language | Nothing of its own; the state of the checkout is asked in the browser |

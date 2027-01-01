@@ -31,8 +31,6 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/legal/privacy/page.tsx` | `/en/legal/privacy` | `/de/rechtliches/datenschutz` | Privacy policy | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/imprint/page.tsx` | `/en/legal/imprint` | `/de/rechtliches/impressum` | Imprint | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/withdrawal/page.tsx` | `/en/legal/withdrawal` | `/de/rechtliches/widerruf` | Right of withdrawal | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/legal/shipping/page.tsx` | `/en/legal/shipping` | `/de/rechtliches/versand` | Shipping information | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/legal/refund-policy/page.tsx` | `/en/legal/refund-policy` | `/de/rechtliches/rueckerstattung` | Refund policy | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/cookies/page.tsx` | `/en/legal/cookies` | `/de/rechtliches/cookies` | Cookies and storage, from a file of the shop | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/guarantee/page.tsx` | `/en/legal/guarantee` | `/de/rechtliches/gewaehrleistung` | The legal guarantee, from a file of the shop | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/accessibility/page.tsx` | `/en/legal/accessibility` | `/de/rechtliches/barrierefreiheit` | The accessibility statement, from a file of the shop | [Legal pages](../features/legal-pages.md) |
@@ -138,6 +136,10 @@ The matcher leaves out `/api`, `/_next`, `/_vercel` and every path with a dot (f
 | Any path on the bare domain | The same path on `www` | Permanent | Only when `NEXT_PUBLIC_SITE_URL` is an `https` address that starts with `www.` ([configuration](configuration.md)) |
 | `/legal/preorder-terms`, `/en/legal/preorder-terms` | `/en/legal/terms` | Permanent | Always |
 | `/de/rechtliches/vorbestellbedingungen` | `/de/rechtliches/agb` | Permanent | Always |
+| `/en/legal/shipping` | `/en/delivery-and-payment` | Permanent | Always. The shipping information was a legal page until 2027-01-01 ([legal pages](../features/legal-pages.md#the-two-pages-that-were-removed-on-2027-01-01)) |
+| `/de/rechtliches/versand` | `/de/lieferung-und-zahlung` | Permanent | Always |
+| `/en/legal/refund-policy` | `/en/legal/withdrawal` | Permanent | Always. The refund policy was a legal page until 2027-01-01 |
+| `/de/rechtliches/rueckerstattung` | `/de/rechtliches/widerruf` | Permanent | Always |
 
 Pages redirect themselves where one thing has several addresses:
 

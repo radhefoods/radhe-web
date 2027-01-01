@@ -2,6 +2,20 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## Two legal pages removed: the shipping information and the refund policy (2027-01-01)
+
+The backend's brief (`retail-website-legal-pages-removed-2027-01-01.md`, store-api.md 40): the owner decided on 2027-01-01 to remove two of the legal pages. "German law asks for neither as a page of its own. Delivery is explained on the page on delivery and payment and in the terms; money is given back under the right of withdrawal, the statutory liability for defects and the terms. No text was ever published for either page, so both addresses showed nothing." The API has seven types since; the shop read eight and reads six now (the seventh, `cookies`, is still a file of the shop).
+
+| Decision | Reason |
+| --- | --- |
+| The two routes, their addresses in the routing, the two entries of `LEGAL_HREF` and of `FOOTER_ORDER` and the two values of `LegalType` are gone. The footer's legal column holds eight links at most, in the order it had without the two | The brief. The live footer never showed the two: neither was published |
+| The four old addresses redirect permanently, as entries of `redirects()` in `next.config.ts` beside the ones of the pre-order terms: the shipping information to the page on delivery and payment, the refund policy to the right of withdrawal, each in its language | The brief names the targets and asks for the mechanism the shop has. A link somebody kept, or a search result, leads to what the page would have said |
+| The footer and the sitemap ask `isLegalType` (a new helper of `src/lib/legal/pages.ts`) whether the shop has a page for a type, in the place of `type in LEGAL_HREF` | A type the API names and the shop has no page for must be ignored, and `in` also says yes to a name every object carries ("toString") |
+| An order that names `shipping` or `refund` among its legal texts shows the name as plain text, without a link. The two names of `orders.legalTexts.names` stay in the texts for it; the footer's two labels and the two descriptions for search engines are removed. A type with neither a page nor a name (today `cookies`) is left out, as before | The brief asks for plain text without a link and for no new label; the backend says "Show its name without a link." The names existed and are used by the page of an order, not by the two pages. No such order exists today |
+| `LegalVersionRef.type` is the API's word: any string | An order keeps what was in force when it was placed, so its list can name a type the shop does not know, and the code must say so to be made to handle it |
+| The mock follows the API: six types, `404` for the keys of the two. Its sample of a text in one language with texts for search engines and a pasted tag, which the shipping information was, is the right of withdrawal now | The tests of those cases need a published page, and the mock shows every case without being changed (decision of 2026-11-11). The terms and the privacy policy are the consent of the checkout and stay in both languages |
+| Not changed: the word search of the FAQ ("shipping", "versand"), the page on delivery and payment, the other legal pages, the checkout, the cookie banner | The brief |
+
 ## The Impressum is called "Imprint" in English (2027-01-01)
 
 The owner: "in english its text must be Imprint and in german Impressum." Until this day the shop called the page "Legal notice" in English. The German name was "Impressum" already and did not change.

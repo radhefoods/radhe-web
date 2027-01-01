@@ -12,11 +12,11 @@ const mock = startMockApi();
 
 const ALL: LegalType[] = [
   "imprint",
-  "shipping",
-  "refund",
   "terms",
   "privacy",
   "withdrawal",
+  "guarantee",
+  "accessibility",
 ];
 
 const home: AddressInput = {
@@ -38,18 +38,17 @@ describe("the list of legal pages", () => {
   it("holds the published pages only, in the order of the types", async () => {
     const { items } = await mock.guestApi().listLegal({ locale: "de" });
     expect(items.map((page) => page.type)).toEqual([
-      "shipping",
       "terms",
       "privacy",
       "withdrawal",
     ]);
-    expect(items[0]).toEqual({
-      type: "shipping",
-      version: 2,
-      title: "Versandinformationen",
-      publishedAt: "2026-11-11T09:00:00.000Z",
-      slug: "versand",
-      slugs: { en: "shipping", de: "versand" },
+    expect(items[2]).toEqual({
+      type: "withdrawal",
+      version: 1,
+      title: "Widerrufsbelehrung",
+      publishedAt: "2026-11-11T08:30:00.000Z",
+      slug: "widerruf",
+      slugs: { en: "withdrawal", de: "widerruf" },
       requiresConsent: false,
     });
   });
@@ -87,20 +86,20 @@ describe("one legal page", () => {
   it("answers a text that exists in one language for both, and says which it is", async () => {
     const { document } = await mock
       .guestApi()
-      .getLegal("shipping", { locale: "en" });
-    expect(document.title).toBe("Shipping information");
+      .getLegal("withdrawal", { locale: "en" });
+    expect(document.title).toBe("Right of withdrawal");
     expect(document.contentLanguage).toBe("de");
-    expect(document.content).toContain("## Liefergebiet");
+    expect(document.content).toContain("## Widerrufsrecht");
     expect(document.seo).toEqual({
-      title: "Shipping | Radhe Foods",
+      title: "Withdrawal | Radhe Foods",
       // Written in German only.
-      description: "So liefert Radhe Foods Ihre Bestellung.",
+      description: "So widerrufen Sie einen Kauf bei Radhe Foods.",
     });
   });
 
   it("does not exist while it is not published, nor under a key that names no page", async () => {
     const api = mock.guestApi();
-    for (const key of ["imprint", "refund", "impressum", "returns"]) {
+    for (const key of ["imprint", "impressum", "returns"]) {
       const error = await api.getLegal(key as LegalType).catch((e) => e);
       expect(hasErrorCode(error, "LEGAL_DOCUMENT_NOT_FOUND"), key).toBe(true);
       expect(error.status).toBe(404);
@@ -108,6 +107,35 @@ describe("one legal page", () => {
     await mock.control("legal/publish", { type: "imprint", published: true });
     const { document } = await api.getLegal("imprint", { locale: "de" });
     expect(document.title).toBe("Impressum");
+  });
+
+  it("does not exist for the two pages that were removed on 2027-01-01, by any of their keys", async () => {
+    const api = mock.guestApi();
+    for (const key of [
+      "shipping",
+      "versand",
+      "refund",
+      "refund-policy",
+      "rueckerstattung",
+    ]) {
+      for (const version of [undefined, 1]) {
+        const error = await api
+          .getLegal(key as LegalType, { version })
+          .catch((e) => e);
+        expect(hasErrorCode(error, "LEGAL_DOCUMENT_NOT_FOUND"), key).toBe(true);
+        expect(error.status).toBe(404);
+      }
+    }
+    // Nor can one be published: the mock has no such page.
+    const response = await fetch(`${mock.base()}/__mock/legal/publish`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "shipping", published: true }),
+    });
+    expect(response.ok).toBe(false);
+    const { items } = await api.listLegal();
+    expect(items.map((page) => page.type)).not.toContain("shipping");
+    expect(items.map((page) => page.type)).not.toContain("refund");
   });
 });
 
@@ -217,7 +245,7 @@ describe("the consent of the checkout", () => {
     const { api, addressId, expectedTotal } =
       await readyToOrder("eight@example.com");
     const versions = consentVersions((await api.listLegal()).items);
-    await mock.control("legal/republish", { type: "shipping" });
+    await mock.control("legal/republish", { type: "withdrawal" });
     const result = await api.checkout(
       { addressId, expectedTotal, consent: { accepted: true, versions } },
       "legal-attempt-0003",
@@ -241,7 +269,7 @@ describe("the consent of the checkout", () => {
     for (const { type, version } of applicable) {
       expect(accepted).not.toContain(type);
       // Each links to the text as it was on the day of the purchase.
-      const { document } = await api.getLegal(type, { version });
+      const { document } = await api.getLegal(type as LegalType, { version });
       expect(document.version).toBe(version);
     }
   });

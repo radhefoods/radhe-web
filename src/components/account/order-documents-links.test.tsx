@@ -101,6 +101,59 @@ describe("the legal texts of an order", () => {
     expect(html).toContain('href="/legal/privacy?version=4"');
     expect(html).toContain('href="/legal/withdrawal?version=2"');
   });
+
+  // The shipping information and the refund policy were legal pages until
+  // 2027-01-01 (store-api.md 40). An order placed before may name them.
+  const old = {
+    acceptedTerms: {
+      at: "2026-12-26T10:00:00.000Z",
+      documents: [{ type: "terms", version: 1 }],
+      applicable: [
+        { type: "withdrawal", version: 2 },
+        { type: "shipping", version: 2 },
+        { type: "refund", version: 1 },
+        // A type the shop has never heard of.
+        { type: "returns", version: 3 },
+        // A name every object carries is no type.
+        { type: "toString", version: 1 },
+      ],
+    },
+  } as unknown as OrderDetail;
+
+  it("names a page that was removed since as plain text, without a link", () => {
+    for (const [locale, shipping, refund] of [
+      ["en", "Shipping information", "Refund policy"],
+      ["de", "Versandinformationen", "Rückerstattung"],
+    ] as const) {
+      const html = render(<OrderLegalTexts order={old} />, locale);
+      const text = textOf(html);
+      expect(text).toContain(shipping);
+      expect(text).toContain(refund);
+      // The pages that exist are linked as before; nothing else is.
+      expect(html.match(/<a /g)).toHaveLength(2);
+      expect(html).toContain('href="/legal/terms?version=1"');
+      expect(html).toContain('href="/legal/withdrawal?version=2"');
+      expect(html).not.toMatch(
+        /href="[^"]*(shipping|refund|versand|rueckerstattung)/i,
+      );
+    }
+  });
+
+  it("leaves out a type it has neither a page nor a name for, and does not fail on it", () => {
+    const html = render(<OrderLegalTexts order={old} />);
+    expect(html.match(/<li/g)).toHaveLength(4);
+    expect(html).not.toContain("returns");
+    expect(html).not.toContain("toString");
+    // An order that names nothing the shop knows shows no list at all.
+    const unknown = {
+      acceptedTerms: {
+        at: "2026-12-26T10:00:00.000Z",
+        documents: [],
+        applicable: [{ type: "returns", version: 3 }],
+      },
+    } as unknown as OrderDetail;
+    expect(render(<OrderLegalTexts order={unknown} />)).toBe("");
+  });
 });
 
 describe("the payment of an order", () => {

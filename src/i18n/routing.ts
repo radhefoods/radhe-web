@@ -120,13 +120,10 @@ export const routing = defineRouting({
       en: "/legal/withdrawal",
       de: "/rechtliches/widerruf",
     },
-    // The addresses of the six legal pages are the default ones of the
-    // API (`doc/LEGAL_PAGES.md`); the cookie page is a page of the shop.
-    "/legal/shipping": { en: "/legal/shipping", de: "/rechtliches/versand" },
-    "/legal/refund-policy": {
-      en: "/legal/refund-policy",
-      de: "/rechtliches/rueckerstattung",
-    },
+    // The addresses of the legal pages are the default ones of the API
+    // (`doc/LEGAL_PAGES.md`); the cookie page is a page of the shop. The
+    // shipping information and the refund policy had pages until
+    // 2027-01-01: their old addresses are redirected (`next.config.ts`).
     "/legal/cookies": { en: "/legal/cookies", de: "/rechtliches/cookies" },
     // Pages of the shop too (2026-12-24): the legal guarantee, the
     // accessibility statement, and the page that withdraws from a contract
