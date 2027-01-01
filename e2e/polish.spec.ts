@@ -65,9 +65,10 @@ test.describe("the cookie banner", () => {
     const html = await (await request.get("/en")).text();
     const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
     expect(markup).toContain("data-cookie-banner");
-    expect(markup).toContain("Accept all");
-    expect(markup).toContain("Decline all");
-    expect(markup).toContain("Manage preferences");
+    expect(markup).toContain("Your privacy matters to us");
+    expect(markup).toContain(">Accept<");
+    expect(markup).toContain(">Decline<");
+    expect(markup).toContain(">Customise<");
   });
 
   test("is never drawn for a visitor whose choice is kept", async ({

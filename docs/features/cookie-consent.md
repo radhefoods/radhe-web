@@ -5,13 +5,13 @@ A visitor chooses which kinds of cookies the shop may use: a banner asks on the 
 | | |
 | --- | --- |
 | **Status** | Implemented; offered by the live API since 2026-12-26 |
-| **Since** | 2026-12-26. Until then a notice with "OK": the shop stored only what it needs to work |
+| **Since** | 2026-12-26. Until then a notice with "OK": the shop stored only what it needs to work. The banner's look and words of today since 2027-01-01 |
 | **Pages** | Every page: the banner, the cookie settings (a sheet), the link "Cookie settings" in the footer |
 | **Code** | `src/features/consent`, `src/components/shell/cookie-consent.tsx`, `src/components/shell/cookie-settings-link.tsx`, `src/features/cart/cart-tracker.tsx`, `src/features/cart/cart-key-share.ts`, `src/lib/cart/cart-key.ts`, `src/features/cart/cart-visit.tsx`, `src/features/cart/cart-visit-share.ts`, `src/lib/cart/visit-source.ts` |
 | **API** | [Cookie consent and the record of carts](../api/endpoints.md#cookie-consent-and-the-record-of-carts) |
 | **State** | `localStorage` `rf.cookie-consent.v1` (the choice) and `rf.cart-key.v1` (the key of the cart's record, only while analytics are allowed); `sessionStorage` `rf.visit.v1` (where the visit came from, only while analytics are allowed); the banner's settings in the TanStack Query cache under `["cookie-consent"]`; the open sheet in the context of `ConsentProvider` |
 | **Texts** | `cookieConsent` (with every page), `footer.cookieSettings`. The names and descriptions of the kinds are the API's |
-| **Tests** | `src/features/consent/consent.test.ts`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `mocks/cookie-consent.test.ts`, `e2e/cookie-consent.spec.ts` (changed on 2026-12-28 with the end of the checkout step, not run since), `e2e/public.spec.ts` ("the cookie banner"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts` |
+| **Tests** | `src/features/consent/consent.test.ts`, `src/lib/cart/cart-key.test.ts`, `src/lib/cart/visit-source.test.ts`, `src/features/cart/cart-visit-share.test.ts`, `mocks/cookie-consent.test.ts`, `e2e/cookie-consent.spec.ts` (run whole on 2027-01-01, in `desktop` and `phone`), `e2e/public.spec.ts` ("the cookie banner"), `e2e/polish.spec.ts`, `e2e/accessibility.spec.ts` |
 | **Backend reference** | [reference/backend/cookie-consent.md](../reference/backend/cookie-consent.md), [reference/backend/shopping-carts.md](../reference/backend/shopping-carts.md); sections 33 and 34 of the backend's `api/store-api.md` |
 
 **Nothing shows unless the API offers it.** While `GET /v1/store/cookie-consent` fails, or its answer is not the banner's settings, or it says `enabled: false`, the shop shows no banner and no "Cookie settings" link, sets nothing optional and sends no cart. The live API answered `404` for the call on the morning of 2026-12-26 and the settings with all four kinds that afternoon (`enabled: true`, `version: 1`, `renewAfterDays: 180`); the admin can switch the banner off there at any time, without a release of the shop.
@@ -20,15 +20,24 @@ A visitor chooses which kinds of cookies the shop may use: a banner asks on the 
 
 ### The banner
 
-A small panel of glass (`glass-strong`), bottom left from `sm` and above the tab bar on phones, titled "Your cookie choice" · "Ihre Cookie-Auswahl", with one paragraph and the link "Details" to the cookie page (`/en/legal/cookies` · `/de/rechtliches/cookies`). Under the text three buttons:
+A small panel of glass (`glass-strong`), bottom left from `sm` and above the tab bar on phones. Its look and its words are the owner's design of 2027-01-01 (until then it was titled "Your cookie choice" and had three buttons, "Accept all", "Decline all" and "Manage preferences").
 
-| Button | Look | Does |
+| Part | What |
+| --- | --- |
+| Title | A small cookie (the icon `Cookie` of `lucide-react`, 20 px, `leaf-700`) and "Your privacy matters to us" · "Ihre Privatsphäre ist uns wichtig" in the display face |
+| Text | "We use cookies and similar technologies to keep our website running smoothly, improve your shopping experience, analyse website usage and personalise content and offers with your consent. You can manage your preferences at any time." and its German version, in `ink-muted` at 14 px, followed by the link "Details" to the cookie page (`/en/legal/cookies` · `/de/rechtliches/cookies`) |
+
+Under the text the three actions:
+
+| Action | Look | Does |
 | --- | --- | --- |
-| "Accept all" · "Alle akzeptieren" | The shop's primary button | Allows every kind the API offers |
-| "Decline all" · "Alle ablehnen" | The same primary button, as large, beside it | Allows no optional kind |
-| "Manage preferences" · "Einstellungen verwalten" | An outline button under both, as wide as both | Opens the cookie settings |
+| "Accept" · "Akzeptieren" | The shop's primary button, filled with the leaf gradient | Allows every kind the API offers |
+| "Decline" · "Ablehnen" | An outline button beside it, as wide and as high | Allows no optional kind |
+| "Customise" · "Anpassen" | A word in `leaf-700` with an underline: a button that reads as a link, 44 px high | Opens the cookie settings |
 
-To refuse is as easy as to accept: both answers stand on one level, look alike and are as large. The banner does not hold the page: the shop can be used around it, and until a button is pressed no optional kind is on.
+The two answers share the width that is there, each as wide as the other. "Customise" stands beside them on the same line where it fits (from `sm`), and under them in the middle where it does not (phones). To refuse takes one press, on the same line as to accept and on a button of the same size; only "Accept" is filled. The banner does not hold the page: the shop can be used around it, and until a button is pressed no optional kind is on.
+
+The shop has one look, the light one: the banner is its own panel of light glass with dark words, and shows the same on a system set to dark.
 
 The banner shows while this browser has no choice, or a choice made for another `version` of the settings, or one whose `expiresAt` has passed. After a button it goes at once.
 
@@ -41,7 +50,7 @@ A `Sheet` (from the right from `sm`, from below on phones) titled "Cookie settin
 | A required kind (`required: true`) | "Always on" · "Immer aktiv", without a switch |
 | Every other kind | A switch (Radix `Switch`, 48 × 28 px, leaf green when on), named by the kind's title; off until the visitor allows it |
 
-Nothing is ticked beforehand: opened from the banner, every switch is off. Opened later, the switches show the choice that is kept. A kind the admin switched off is not in the answer and is not shown. Under the list, once the API has given one, "Your consent ID" with the id of this browser on a line of its own and the note to name it when asking about the choice. At the foot three buttons: "Accept all", "Decline all" (as in the banner) and "Save my choice" · "Auswahl speichern" (outline), which keeps what the switches show. Closing the sheet with the cross, Escape or a tap beside it decides nothing; what was switched is forgotten.
+Nothing is ticked beforehand: opened from the banner, every switch is off. Opened later, the switches show the choice that is kept. A kind the admin switched off is not in the answer and is not shown. Under the list, once the API has given one, "Your consent ID" with the id of this browser on a line of its own and the note to name it when asking about the choice. At the foot three buttons: "Accept all" · "Alle akzeptieren" and "Decline all" · "Alle ablehnen" (two primary buttons that look alike; they do what "Accept" and "Decline" of the banner do) and "Save my choice" · "Auswahl speichern" (outline), which keeps what the switches show. Closing the sheet with the cross, Escape or a tap beside it decides nothing; what was switched is forgotten.
 
 ### "Cookie settings" in the footer
 
@@ -54,14 +63,14 @@ A button that looks like the text beside it, in the small-print row of the foote
 | The banner asks when there is no choice, when `version` of the settings differs from the kept one, or when `expiresAt` has passed | `mustAsk` in `src/features/consent/consent.ts` |
 | Until a valid choice, and while the banner is switched off, nothing optional is allowed | `allowedKinds` |
 | A kind is allowed only when it was chosen **and** the API still offers it | `allowedKinds` |
-| "Accept all" allows every offered kind, "Decline all" none, "Save my choice" what is ticked; a kind left out counts as refused | `choicesOf` |
+| "Accept" and "Accept all" allow every offered kind, "Decline" and "Decline all" none, "Save my choice" what is ticked; a kind left out counts as refused | `choicesOf` |
 | A choice is kept and applied at once, then recorded by the API; the API's answer (`consentId`, `version`, `choices`, `expiresAt`) replaces what was kept | `decide` and `record` in `src/features/consent/consent-provider.tsx` |
 | Until the API has answered, the shop keeps the choice for the version of the settings and `renewAfterDays` days | `decisionOf` |
 | Decisions are recorded one after the other, in the order of the presses; from the second one on they name the `consentId` | `record` |
 | A call that fails (network, 5xx) leaves the choice in force and is sent again at the next page load | `unsent` of the kept choice |
 | A call the API refuses for good (`409 COOKIE_CONSENT_DISABLED`, `400`) is not sent again; the settings are read anew | `record` |
 | While the API cannot be asked at all, a kept choice that has not expired is behaved by; no banner is shown | `allowedKinds(null, …)`, `mustAsk(null, …)` |
-| "Decline all" keeps everything the shop needs: the session, the cart, the checkout and the cookie choice itself | Nothing of those reads the choice |
+| "Decline" keeps everything the shop needs: the session, the cart, the checkout and the cookie choice itself | Nothing of those reads the choice |
 
 What is recorded with each button: `action` (`accept_all`, `decline_all`, `custom`), `choices` only for `custom`, `source` (`banner` or `preferences`, where the button stood), `locale` (the language of the page) and `consentId` once there is one.
 

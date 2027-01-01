@@ -212,7 +212,7 @@ The foot:
 
 ### Cookie banner, skip link, loading line
 
-- **Cookie banner.** A small panel (bottom left from `sm`, above the tab bar on phones) that asks which kinds of cookies the visitor allows: "Accept all", "Decline all" and "Manage preferences", with the link "Details" to `/en/legal/cookies` · `/de/rechtliches/cookies`. Since 2026-12-26 it is a consent banner on the API; what it asks, records and switches is in [cookie consent](cookie-consent.md).
+- **Cookie banner.** A small panel (bottom left from `sm`, above the tab bar on phones) that asks which kinds of cookies the visitor allows: "Accept", "Decline" and "Customise" (since 2027-01-01), with the link "Details" to `/en/legal/cookies` · `/de/rechtliches/cookies`. Since 2026-12-26 it is a consent banner on the API; what it asks, records and switches is in [cookie consent](cookie-consent.md).
 - **Skip link.** The first focusable element of every page; it jumps to `#main`.
 - **Loading line.** A 3 px leaf line at the top of the window after a click on a link of the shop, until the address has changed.
 

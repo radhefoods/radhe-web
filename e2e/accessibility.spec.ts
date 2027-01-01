@@ -137,7 +137,7 @@ test.describe("public pages have no barriers axe can find", () => {
       });
       await expect(banner).toBeVisible();
       await expectNoBarriers(page);
-      await banner.getByRole("button", { name: "Manage preferences" }).click();
+      await banner.getByRole("button", { name: "Customise" }).click();
       await expect(
         page.getByRole("dialog", { name: "Cookie settings" }),
       ).toBeVisible();

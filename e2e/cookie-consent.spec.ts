@@ -153,29 +153,46 @@ test("a first visit is asked; refusing is as easy as accepting", async ({
   request,
 }) => {
   await page.goto("/en");
+  // The title and the text of the owner (2027-01-01), a cookie before
+  // the title.
+  await expect(banner(page).locator("p").first()).toHaveText(
+    "Your privacy matters to us",
+  );
+  await expect(banner(page).locator("p").first().locator("svg")).toHaveCount(1);
+  await expect(banner(page)).toContainText(
+    "We use cookies and similar technologies to keep our website running smoothly, improve your shopping experience, analyse website usage and personalise content and offers with your consent. You can manage your preferences at any time.",
+  );
   await expect(banner(page).getByRole("button")).toHaveText([
-    "Accept all",
-    "Decline all",
-    "Manage preferences",
+    "Accept",
+    "Decline",
+    "Customise",
   ]);
-  // The two answers look alike and are as large.
-  const [accept, decline] = await banner(page)
+  // The two answers stand on one line and are as large. "Accept" is the
+  // filled button and "Decline" an outlined one since 2027-01-01 (they
+  // looked alike until then); "Customise" reads as a link.
+  const [accept, decline, customise] = await banner(page)
     .getByRole("button")
     .evaluateAll((buttons) =>
-      buttons.slice(0, 2).map((button) => {
+      buttons.map((button) => {
         const box = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
         return {
+          top: Math.round(box.top),
           width: Math.round(box.width),
           height: Math.round(box.height),
-          background: getComputedStyle(button).backgroundImage,
-          color: getComputedStyle(button).color,
+          filled: style.backgroundImage !== "none",
+          underlined: style.textDecorationLine === "underline",
         };
       }),
     );
-  expect(decline).toEqual(accept);
+  expect({ ...decline, filled: true }).toEqual(accept);
+  expect(decline.filled).toBe(false);
+  expect(customise).toMatchObject({ filled: false, underlined: true });
+  // As easy to press as the two buttons.
+  expect(customise.height).toBeGreaterThanOrEqual(44);
   expect(await kept(page)).toBeNull();
 
-  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  await banner(page).getByRole("button", { name: "Decline" }).click();
   await expect(banner(page)).toHaveCount(0);
   await expect
     .poll(async () => (await recorded(request)).decisions)
@@ -202,9 +219,7 @@ test("the cart of a visitor is recorded only with a yes to analytics", async ({
   expect((await recorded(request)).carts).toEqual([]);
   expect(await cartKey(page)).toBeNull();
 
-  await banner(page)
-    .getByRole("button", { name: "Manage preferences" })
-    .click();
+  await banner(page).getByRole("button", { name: "Customise" }).click();
   const dialog = settings(page);
   // The kinds of the API in its order; nothing ticked beforehand, and the
   // required kind has no switch.
@@ -268,7 +283,7 @@ test("a sign-in hands the recorded cart to the customer", async ({
   request,
 }) => {
   await page.goto("/en");
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   await addAtta(page);
   await expect.poll(async () => (await recorded(request)).carts.length).toBe(1);
   const key = (await cartKey(page))?.key;
@@ -296,7 +311,7 @@ test("a guest order takes the recorded cart with it", async ({
   request,
 }) => {
   await page.goto("/en");
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   await addAtta(page);
   await expect.poll(async () => (await recorded(request)).carts.length).toBe(1);
   const key = (await cartKey(page))?.key;
@@ -328,7 +343,7 @@ test("where a visit came from is kept with a yes to analytics, goes with the car
   // Not decided: nothing is kept.
   await expect(banner(page)).toBeVisible();
   expect(await visitEntry(page)).toBeNull();
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   // The origin and the three tags: no path, no search term, no click id.
   await expect.poll(() => visitEntry(page)).toEqual(SOURCE);
 
@@ -377,7 +392,7 @@ test("without a yes to analytics nothing of the visit is kept or sent", async ({
   const bodies = cartBodies(page);
   const starts = await checkoutStarts(page);
   await page.goto(TAGGED, { referer: CAME_FROM });
-  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  await banner(page).getByRole("button", { name: "Decline" }).click();
   await expect(banner(page)).toHaveCount(0);
   await addAtta(page);
   await page.goto("/en/cart");
@@ -412,7 +427,7 @@ test("a yes that is given later in the visit begins with the page that is open",
   page,
 }) => {
   await page.goto(TAGGED, { referer: CAME_FROM });
-  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  await banner(page).getByRole("button", { name: "Decline" }).click();
   // Another page of the shop, loaded anew: it came from the shop itself.
   await page.goto("/en/faq", { referer: "http://localhost:3001/en" });
   expect(await visitEntry(page)).toBeNull();
@@ -431,7 +446,7 @@ test("a signed-in customer's visit: the source once after the first product, and
   });
   await page.goto(TAGGED, { referer: CAME_FROM });
   await page.evaluate(() => window.localStorage.setItem("rf.session.v1", "1"));
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   await expect.poll(() => visitEntry(page)).toEqual(SOURCE);
 
   // The first product: the source is said once, with the consent ID.
@@ -468,14 +483,14 @@ test("a signed-in customer's visit: the source once after the first product, and
 
 test("a new version of the settings asks again", async ({ page, request }) => {
   await page.goto("/en");
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   await expect.poll(async () => (await kept(page))?.consentId).toMatch(UUID);
   const id = (await kept(page))!.consentId;
 
   await control(request, { askAgain: true });
   await page.goto("/en/faq");
   await expect(banner(page)).toBeVisible();
-  await banner(page).getByRole("button", { name: "Accept all" }).click();
+  await banner(page).getByRole("button", { name: "Accept" }).click();
   await expect.poll(async () => (await kept(page))?.version).toBe(2);
   // The same browser keeps its consent ID.
   expect((await kept(page))?.consentId).toBe(id);
@@ -487,7 +502,7 @@ test("a choice the API could not record is behaved by and sent again", async ({
 }) => {
   await control(request, { recording: false });
   await page.goto("/en");
-  await banner(page).getByRole("button", { name: "Decline all" }).click();
+  await banner(page).getByRole("button", { name: "Decline" }).click();
   await expect(banner(page)).toHaveCount(0);
   await expect.poll(async () => (await kept(page))?.unsent).toBeTruthy();
   expect((await recorded(request)).decisions).toEqual([]);
@@ -506,12 +521,15 @@ test("in German, with the kinds as the API names them", async ({ page }) => {
   const asked = page.getByRole("complementary", {
     name: "Cookie-Einwilligung",
   });
+  await expect(asked.locator("p").first()).toHaveText(
+    "Ihre Privatsphäre ist uns wichtig",
+  );
   await expect(asked.getByRole("button")).toHaveText([
-    "Alle akzeptieren",
-    "Alle ablehnen",
-    "Einstellungen verwalten",
+    "Akzeptieren",
+    "Ablehnen",
+    "Anpassen",
   ]);
-  await asked.getByRole("button", { name: "Einstellungen verwalten" }).click();
+  await asked.getByRole("button", { name: "Anpassen" }).click();
   const dialog = page.getByRole("dialog", { name: "Cookie-Einstellungen" });
   await expect(dialog.getByRole("listitem").locator("label")).toHaveText([
     "Erforderlich",

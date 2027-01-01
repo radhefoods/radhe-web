@@ -1,5 +1,6 @@
 "use client";
 
+import { Cookie } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Switch } from "radix-ui";
 import { useId, useState } from "react";
@@ -23,10 +24,15 @@ import { cn } from "@/lib/cn";
  *
  * The banner shows while there is no choice, or one for another version
  * of the settings, or one that expired, and not at all while the API says
- * the banner is switched off. It offers "Accept all", "Decline all" and
- * "Manage preferences" on one level, the first two looking alike: to
- * refuse is as easy as to accept. It does not hold the page: the shop can
- * be used around it, and until a button is pressed no optional kind is on.
+ * the banner is switched off. Since 2027-01-01 (the owner's design) it
+ * opens with a small cookie before its title and offers "Accept" as the
+ * filled button, "Decline" as an outlined button of the same size beside
+ * it, and "Customise" as a word that reads as a link and opens the cookie
+ * settings (until then "Accept all" and "Decline all" looked alike, with
+ * "Manage preferences" as a third button under them). To refuse still
+ * takes one press, on the same line as to accept. It does not hold the
+ * page: the shop can be used around it, and until a button is pressed no
+ * optional kind is on.
  *
  * The banner is part of the page the server sends, so a first visit
  * paints it together with everything else. For a visitor whose choice is
@@ -43,41 +49,56 @@ export function CookieConsent() {
         <aside
           aria-label={t("label")}
           data-cookie-banner=""
-          className="cookie-consent glass-strong shadow-float fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-3 rounded-2xl p-4 text-[0.9375rem] sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-5 sm:max-w-md"
+          className="cookie-consent glass-strong shadow-float fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2.5 rounded-2xl p-4 sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-5 sm:max-w-md sm:p-5"
         >
-          <p className="font-display text-ink text-lg leading-tight">
+          <p className="font-display text-ink flex items-start gap-2 text-lg leading-tight">
+            <Cookie
+              aria-hidden="true"
+              className="text-leaf-700 mt-px size-5 shrink-0"
+            />
             {t("title")}
           </p>
-          <p>
+          <p className="text-ink-muted text-sm leading-normal sm:leading-relaxed">
             {t("text")}{" "}
             <Link
               href="/legal/cookies"
-              className="text-leaf-700 rounded-xs font-semibold underline underline-offset-4"
+              className="text-leaf-700 rounded-xs font-semibold underline decoration-current/40 underline-offset-4 transition-colors duration-150 hover:decoration-current"
             >
               {t("more")}
             </Link>
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          {/* The two answers share the room that is there, each as wide as
+              the other; the third word stands beside them where it fits
+              and under them, in the middle, where it does not (a phone,
+              the longer German words). */}
+          <div
+            data-cookie-answers=""
+            className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1"
+          >
             <Button
               size="sm"
+              className="min-w-30 flex-1"
               onClick={() => consent.decide("accept_all", "banner")}
             >
-              {t("acceptAll")}
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => consent.decide("decline_all", "banner")}
-            >
-              {t("declineAll")}
+              {t("accept")}
             </Button>
             <Button
               size="sm"
               variant="outline"
-              className="col-span-2"
-              onClick={() => consent.setPreferencesOpen(true)}
+              className="min-w-30 flex-1"
+              onClick={() => consent.decide("decline_all", "banner")}
             >
-              {t("manage")}
+              {t("decline")}
             </Button>
+            {/* A button that reads as a link: it opens a panel and leads
+                nowhere. 44 px high, so it is as easy to press. */}
+            <button
+              type="button"
+              onClick={() => consent.setPreferencesOpen(true)}
+              className="text-leaf-700 hover:text-leaf-800 inline-flex min-h-11 items-center rounded-xs px-2 text-[0.9375rem] font-semibold underline decoration-current/40 underline-offset-4 transition-colors duration-150 hover:decoration-current"
+            >
+              {t("customise")}
+            </button>
           </div>
         </aside>
       )}

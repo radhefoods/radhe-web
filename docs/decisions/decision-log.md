@@ -2,6 +2,22 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The cookie banner in the owner's design (2027-01-01)
+
+The owner's brief: "Redesign the existing cookie consent banner", with the title "Your privacy matters to us" ("Display a small cookie icon before the title"), a new text, and the actions "Accept — Button highlited", "Decline — as button" and "Customise — Clickable text link instead of a button"; "Clean, minimal, premium and professional appearance", "Maintain the existing Radhe glassmorphism theme", "Support light and dark modes", "Support English and German", "Preserve the existing cookie preferences, consent recording and consent withdrawal functionality. Do not activate non-essential cookies before consent.", "Only modify the cookie banner design and specified text." It takes back the second row of "The cookie banner" of 2026-12-26 (two answers that look alike, a third button under them).
+
+| Decision | Reason |
+| --- | --- |
+| "Accept" is the primary button; "Decline" is an outline button beside it, as wide and as high, on the same line | The brief. What stays of 2026-12-26: to refuse takes one press and no second step, on a button of the same size at the same height. Whether a filled "Accept" beside an outlined "Decline" is enough for the data protection authorities is the owner's to judge: some of them ask for two answers that look alike, and the owner was told so with this change |
+| "Customise" is a `button` that reads as a link (`leaf-700`, underlined, 44 px high). It opens the cookie settings of the shop | "Clickable text link instead of a button". It opens a panel and leads nowhere, so it is a button for a keyboard and a screen reader, like "Cookie settings" in the footer. The address the brief carries on the word is one of another shop's pages and is not used |
+| "Customise" stands beside the two answers where it fits and under them, in the middle, where it does not | At 448 px all three fit one line in both languages; on a phone "Akzeptieren" and "Ablehnen" take the line |
+| The words of the banner's buttons are "Accept" · "Akzeptieren", "Decline" · "Ablehnen", "Customise" · "Anpassen"; the cookie settings keep "Accept all", "Decline all" and "Save my choice" | "Only modify the cookie banner design and specified text." In the sheet, with its list of kinds, "all" says what the button does |
+| The German title and text are the shop's translation: "Ihre Privatsphäre ist uns wichtig", and the text sentence for sentence | "Support English and German"; the brief gives the English |
+| The link "Details" to the cookie page stays at the end of the text | The brief names neither its end nor another place for the cookie policy, and a banner that asks for consent has to lead to what it asks about |
+| The text is `ink-muted` at 14 px; the panel keeps `glass-strong`, its corner and its place, with 20 px of room inside from `sm` | "Clean, minimal, premium", "maintain the existing glassmorphism theme". The text is longer than the one before; smaller and quieter, it leaves the title and the answers to be read first |
+| "Light and dark modes": nothing built for a dark look | The shop has one look, the light one (as said on 2026-12-18 and for the chat button below). The banner is its own light panel and was looked at with the system set to dark |
+| Not changed: when the banner shows, what each answer records and switches, the cookie settings, "Cookie settings" in the footer, the mark `data-cookie-banner` the chat button measures | The brief |
+
 ## The spark of the chat button in four colours (2027-01-01)
 
 The owner's brief, with a picture of the button in which the spark on its white disc is circled: "Replace the existing icon with a modern, premium AI sparkle star featuring a smooth gradient of emerald green, turquoise, blue and subtle purple.", "Make it visually elegant with a subtle glow.", "Remove the plain white circular background and integrate the icon naturally into the button.", "Ensure proper visibility in both light and dark modes.", "Keep the existing Ask Radhe text, button shape, position and functionality unchanged.", "Only modify the highlighted icon." It replaces "a spark on a white disc" of the section of 2026-12-31 below. The feature is in [AI chatbot](../features/chatbot.md#the-button).

@@ -977,15 +977,15 @@ test.describe("the cookie banner", () => {
     await page.goto("/en");
     const banner = page.getByRole("complementary", { name: "Cookie consent" });
     await expect(banner.getByRole("button")).toHaveText([
-      "Accept all",
-      "Decline all",
-      "Manage preferences",
+      "Accept",
+      "Decline",
+      "Customise",
     ]);
     await expect(banner.getByRole("link", { name: "Details" })).toHaveAttribute(
       "href",
       "/en/legal/cookies",
     );
-    await banner.getByRole("button", { name: "Decline all" }).click();
+    await banner.getByRole("button", { name: "Decline" }).click();
     await expect(banner).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
