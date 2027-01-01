@@ -41,7 +41,7 @@ export type SitemapPage = "/faq" | "/reviews";
 /**
  * A published legal page as the sitemap needs it (`GET /v1/store/legal`).
  * A page without a published text is left out: it answers 404, or, for
- * the legal notice and the right of withdrawal, shows a template of the
+ * the imprint and the right of withdrawal, shows a template of the
  * shop that is not for search engines.
  */
 export interface SitemapLegal {

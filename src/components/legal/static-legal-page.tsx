@@ -13,8 +13,8 @@ import { alternates, sameHref } from "@/lib/seo/alternates";
 import { legalCard, legalPage } from "./legal-frame";
 import { LegalText, PLACEHOLDER } from "./legal-text";
 
-// Legal texts of the shop's own files: the cookie page, and the legal
-// notice (Impressum), the right of withdrawal, the legal guarantee and
+// Legal texts of the shop's own files: the cookie page, and the
+// imprint (Impressum), the right of withdrawal, the legal guarantee and
 // the accessibility statement for as long as the admin has published no
 // text for them in the panel (`LegalDocumentPage`). They
 // live as Markdown files in `content/legal/<name>.<language>.md`. Parts
@@ -62,8 +62,8 @@ export async function staticLegalMetadata(
     }),
     alternates: alternates(locale, sameHref(PATHS[name])),
     // A template with open gaps says of itself that it is not complete:
-    // search engines leave it out until it is filled in or, for the legal
-    // notice and the right of withdrawal, published in the admin panel.
+    // search engines leave it out until it is filled in or, for the
+    // imprint and the right of withdrawal, published in the admin panel.
     ...(PLACEHOLDER.test(text) && { robots: { index: false, follow: true } }),
   };
 }

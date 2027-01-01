@@ -332,7 +332,7 @@ test.describe("help and legal pages", () => {
     await expect(page.getByText("Bezahlen", { exact: true })).toBeVisible();
   });
 
-  test("the legal notice is a template with marked gaps until it is filled in", async ({
+  test("the imprint is a template with marked gaps until it is filled in", async ({
     page,
   }) => {
     await page.goto("/de/rechtliches/impressum");
@@ -343,7 +343,7 @@ test.describe("help and legal pages", () => {
       page.getByText("Diese Seite ist noch nicht vollständig"),
     ).toBeVisible();
     await expect(page.locator("mark").first()).toContainText("[[");
-    // The admin has published no legal notice yet: the page shows the
+    // The admin has published no imprint yet: the page shows the
     // file of the shop, which search engines leave out while it has gaps.
     await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
       "content",
@@ -947,7 +947,7 @@ test.describe("for search engines", () => {
     expect(xml).not.toContain("/account");
     expect(xml).not.toContain("preorder-terms");
     // A legal page carries the day its version was published; one without
-    // a published text is not listed (the refund policy, the legal notice).
+    // a published text is not listed (the refund policy, the imprint).
     expect(xml).toContain("<lastmod>2026-11-11T09:00:00.000Z</lastmod>");
     expect(xml).not.toContain("refund-policy");
     expect(xml).not.toContain("/rechtliches/impressum");

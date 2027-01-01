@@ -1,5 +1,5 @@
 <!--
-  LEGAL NOTICE (English). Template: everything in `[[...]]` is a placeholder
+  IMPRINT (English). Template: everything in `[[...]]` is a placeholder
   that Radhe Foods has to fill in. Remove the backticks and brackets when
   filling in. Have it reviewed by a lawyer before launch.
   `npm run check:content` lists every open placeholder.

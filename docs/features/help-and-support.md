@@ -128,12 +128,12 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | "About us" | The card "How to reach us": the same email address and phone number, the times of the customer service and the postal address |
 | The shop's own legal texts | The legal guarantee and the accessibility statement list the email address, the phone number with its times and the postal address, filled in from the same settings ([Legal pages](legal-pages.md)) |
 | "Withdraw from a contract" | A form that declares a withdrawal to the shop through the API, which confirms it by email ([Legal pages](legal-pages.md#withdraw-from-a-contract)) |
-| The legal notice | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
+| The imprint | The page for the provider's contact details. From the file of the shop it shows placeholders for the phone number and the email address until they are filled in or the text is published in the admin panel. See [Legal pages](legal-pages.md) |
 | The reference of an error | An unexpected error shows "Reference for our support: {requestId}", a number to quote; no address stands beside it. See [Error pages](error-pages.md) |
 
 Several texts ask the customer to "contact us" or "contact Radhe" (a return window of 0 days, a blocked account, an order that can no longer be cancelled, an item too heavy to ship, an account that cannot be deleted yet). None of them carries a link or an address; on a shop page the footer below does.
 
-No value of these details is written into the shop. Where the settings state none, the footer, "About us" and the legal texts show none, and "Withdraw from a contract" points to the legal notice.
+No value of these details is written into the shop. Where the settings state none, the footer, "About us" and the legal texts show none, and "Withdraw from a contract" points to the imprint.
 
 ## Not built
 

@@ -53,7 +53,7 @@ If you meet a barrier in the shop, or need information in another form, please w
 - By phone: {{phone}} ({{hours}})
 - By letter: {{address}}
 
-You also find our contact details in the [legal notice](/en/legal/imprint).
+You also find our contact details in the [imprint](/en/legal/imprint).
 
 ## The authority that supervises
 

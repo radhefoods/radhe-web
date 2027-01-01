@@ -160,7 +160,7 @@ describe("buildSitemap", () => {
   });
 
   it("leaves out a legal page without a published text", () => {
-    // The refund policy would answer 404; the legal notice and the right of
+    // The refund policy would answer 404; the imprint and the right of
     // withdrawal would show a template of the shop.
     for (const unpublished of [
       "refund-policy",

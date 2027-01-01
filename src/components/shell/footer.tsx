@@ -168,7 +168,7 @@ function ContactBlock({
  * the reviews, the blog and the account, in that order (owner,
  * 2026-12-24, evening). The opening hours as a row of their own and the
  * postal address left the footer that day; the address is on the page
- * "About us" and in the legal notice. At its foot, over the one hairline
+ * "About us" and in the imprint. At its foot, over the one hairline
  * of the footer, the small print with "Cookie settings" (it opens the
  * preferences of the cookie banner; doc 33, since 2026-12-26), the payment
  * methods, the language and the way back to the top.

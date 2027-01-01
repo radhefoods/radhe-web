@@ -1,6 +1,6 @@
 # Legal pages
 
-The pages of legal text every visitor can reach from the footer: terms, privacy policy, shipping information, refund policy, right of withdrawal, legal notice (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Eight are written, versioned and published by Radhe Foods in the admin panel and come from the API (the legal guarantee and the accessibility statement since 2026-12-26; both show a file of the shop until they are published). The cookie page is a file of the shop, and "Withdraw from a contract" is a page of the shop with a form that the API receives. An order links to each text in the version it was placed under.
+The pages of legal text every visitor can reach from the footer: terms, privacy policy, shipping information, refund policy, right of withdrawal, imprint (Impressum), the cookie page, the legal guarantee and the accessibility statement, and the page "Withdraw from a contract". Eight are written, versioned and published by Radhe Foods in the admin panel and come from the API (the legal guarantee and the accessibility statement since 2026-12-26; both show a file of the shop until they are published). The cookie page is a file of the shop, and "Withdraw from a contract" is a page of the shop with a form that the API receives. An order links to each text in the version it was placed under.
 
 | | |
 | --- | --- |
@@ -88,7 +88,7 @@ The file of the accessibility statement says only what [the design system's acce
 | --- | --- |
 | Head | The `h1` "Withdraw from a contract" · "Vertrag widerrufen" (the footer's link to the page reads "Withdraw from contract" in English since 2026-12-28, owner; the page's own words did not change), that no reason is needed, and a link to the right of withdrawal for the period, the exceptions and the refund |
 | "Your withdrawal" (`WithdrawForm`, a client component), on a card of strong glass | Four fields: full name and order number side by side from `sm` (hint: "It is in your order confirmation, for example RF-1085."), the email address of the order, and optionally the goods (empty: the whole order; at most 2,000 characters). No field for a reason. The button "Confirm withdrawal" · "Widerruf bestätigen" (as wide as the form on a phone), and under it one line that says what the button does (`withdraw.sendNote`) |
-| Under the card | One line: "A letter is a valid withdrawal too. Our postal address is in the legal notice.", with the link to the legal notice |
+| Under the card | One line: "A letter is a valid withdrawal too. Our postal address is in the imprint.", with the link to the imprint |
 
 | Case | What happens |
 | --- | --- |
@@ -172,11 +172,11 @@ The legal column is built by `footerLegalPages` from the list of published pages
 | The API answers | Links shown |
 | --- | --- |
 | All eight published | All ten |
-| `shipping`, `terms`, `privacy` | Terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, privacy, cookies, accessibility, legal notice |
-| Nothing published | Right of withdrawal, withdraw from a contract, legal guarantee, cookies, accessibility, legal notice |
+| `shipping`, `terms`, `privacy` | Terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, privacy, cookies, accessibility, imprint |
+| Nothing published | Right of withdrawal, withdraw from a contract, legal guarantee, cookies, accessibility, imprint |
 | No answer at all | Terms and privacy with those six |
 
-A page of the API is linked only when it is published, so the footer never leads to a 404. The legal notice, the right of withdrawal, the cookie page, the legal guarantee, the accessibility statement and "Withdraw from a contract" are always linked, because they always have something to show.
+A page of the API is linked only when it is published, so the footer never leads to a 404. The imprint, the right of withdrawal, the cookie page, the legal guarantee, the accessibility statement and "Withdraw from a contract" are always linked, because they always have something to show.
 
 ### Other links to the legal pages
 
@@ -187,8 +187,8 @@ A page of the API is linked only when it is published, so the footer never leads
 | "Delivery and payment" | Right of withdrawal | See [Help and support](help-and-support.md) |
 | The cookie banner | Cookie page | "Details" |
 | "About us" | Legal guarantee | The card "If something is not right" |
-| The legal guarantee | Right of withdrawal, "Withdraw from a contract", legal notice | In its text |
-| "Withdraw from a contract" | Right of withdrawal, legal notice, the orders of the account | See above |
+| The legal guarantee | Right of withdrawal, "Withdraw from a contract", imprint | In its text |
+| "Withdraw from a contract" | Right of withdrawal, imprint, the orders of the account | See above |
 
 ### For search engines
 

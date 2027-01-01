@@ -1,5 +1,5 @@
 // Lists the placeholders (`[[...]]`) that are still open in the content
-// files of the shop, for example in the legal notice. Run it before launch:
+// files of the shop, for example in the imprint. Run it before launch:
 //
 //   npm run check:content
 //

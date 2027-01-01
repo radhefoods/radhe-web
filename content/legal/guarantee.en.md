@@ -39,7 +39,7 @@ Please tell us as soon as you notice a defect, best with your order number and a
 - By phone: {{phone}} ({{hours}})
 - By letter: {{address}}
 
-You also find our contact details in the [legal notice](/en/legal/imprint).
+You also find our contact details in the [imprint](/en/legal/imprint).
 
 ## Damage in transit
 
