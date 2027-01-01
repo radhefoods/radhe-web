@@ -2,6 +2,20 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The spark of the chat button in four colours (2027-01-01)
+
+The owner's brief, with a picture of the button in which the spark on its white disc is circled: "Replace the existing icon with a modern, premium AI sparkle star featuring a smooth gradient of emerald green, turquoise, blue and subtle purple.", "Make it visually elegant with a subtle glow.", "Remove the plain white circular background and integrate the icon naturally into the button.", "Ensure proper visibility in both light and dark modes.", "Keep the existing Ask Radhe text, button shape, position and functionality unchanged.", "Only modify the highlighted icon." It replaces "a spark on a white disc" of the section of 2026-12-31 below. The feature is in [AI chatbot](../features/chatbot.md#the-button).
+
+| Decision | Reason |
+| --- | --- |
+| The spark is drawn in the shop (`AiSpark`): a star of four slim rays with hollow flanks and a small one at its shoulder, one inline SVG | The icons of the library take one colour, and the brief asks for a gradient. A star of four rays is the common sign for an AI; the shape is the shop's own drawing, not the mark of a product |
+| The four colours are light tints (`spark-emerald`, `spark-turquoise`, `spark-blue`, `spark-purple`), new tokens of the theme for this one place; the sweep runs from the lower left to the upper right, so the large star goes from emerald to blue and the small one is purple | The spark stands on the leaf green of the button. Emerald, turquoise and blue at the strength of the brand's own green would not be seen on it: each tint is 3:1 or more against the button (WCAG 1.4.11). The colours are the owner's word, so they are a change of the look the owner asked for; they stay out of every other part of the shop, as the prism of the search does |
+| The heart of the large star is lit white, and a turquoise glow of 5 px lies around the spark, with a fine white one of 1 px at its edge | "A subtle glow". The white heart makes it a light and not a flat shape |
+| The white disc is gone; the spark is 30 px and stands on the green, 14 px from the left edge. The words begin 56 px from that edge as before, so the button keeps its width (152 px in English, 172 px in German), its height, its place and the strip of 200 px in which it keeps clear of bars | "Integrate the icon naturally into the button", "button shape, position … unchanged" |
+| "Light and dark modes": nothing built for a dark look | The shop has one look, the light one (`color-scheme: light`, as said on 2026-12-18). The spark is seen against the button, which is green on any page, so it shows the same with a system set to dark, which was looked at in the browser |
+| While the window loads, the spinner stands in the spark's place in white | It stood on the disc in leaf green; without the disc it takes the colour of the words |
+| No movement | The brief asks for a glow, not for an animation, and "only modify the highlighted icon" |
+
 ## The chat head without the round mark (2027-01-01)
 
 The owner's brief, with a picture of the head in which the mark is circled: "Remove the highlighted green circular chat icon next to 'Radhe AI' in the chatbot header.", "Adjust the spacing and alignment of the title accordingly.", "Keep the three-dot menu, close button and floating chatbot launcher unchanged.", "Do not change any other design or functionality." It takes back the last row of the section of 2026-12-31 below ("Not changed: the mark in the head"). The feature is in [AI chatbot](../features/chatbot.md).

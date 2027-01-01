@@ -50,6 +50,26 @@ describe("the chat button", () => {
     }
   });
 
+  it("shows the spark in its four colours on the green itself, not on a white disc", () => {
+    const html = launcher();
+    expect(html.match(/data-ai-spark/g)).toHaveLength(1);
+    // One sweep from emerald over turquoise and blue to purple.
+    expect(
+      [...html.matchAll(/stop-color:var\(--color-spark-([a-z]+)\)/g)].map(
+        (stop) => stop[1],
+      ),
+    ).toEqual(["emerald", "turquoise", "blue", "purple"]);
+    // The glow around it.
+    expect(html).toContain("drop-shadow");
+    // No disc under it, and no colour of its own on the slot.
+    expect(html).not.toContain("bg-white");
+    expect(html).not.toContain("text-leaf-700");
+    // The fills name the gradients of this very picture.
+    const ids = [...html.matchAll(/<(?:linear|radial)Gradient id="([^"]+)"/g)];
+    expect(ids).toHaveLength(2);
+    for (const [, id] of ids) expect(html).toContain(`url(#${id})`);
+  });
+
   it("says that the window is closed, and that it opens a dialog", () => {
     const html = launcher();
     expect(html).toContain('aria-expanded="false"');

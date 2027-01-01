@@ -108,6 +108,17 @@ The band of colour of the search ([features/search.md](../features/search.md)). 
 | `prism-blue` | `#3f84c8` | The icon of a category entry |
 | `prism-violet` | `#7d6bd6` | The tag of a brand in the dropdown; the outline of a chosen chip |
 
+### Spark, the chat button only
+
+The four colours of the spark on the button "Ask Radhe" ([features/chatbot.md](../features/chatbot.md#the-button)), asked for by the owner on 2027-01-01: "a smooth gradient of emerald green, turquoise, blue and subtle purple". They are light tints because the spark stands on the leaf gradient of the button (`leaf-500` to `leaf-600`); the two figures are the contrast against its lighter and its darker end. No other part of the shop uses these tokens.
+
+| Token | Value | Against the button |
+| --- | --- | --- |
+| `spark-emerald` | `#7ff5bd` | 3.2:1 to 4.0:1 |
+| `spark-turquoise` | `#5ff0e2` | 3.1:1 to 3.8:1 |
+| `spark-blue` | `#b4ddff` | 3.0:1 to 3.8:1 |
+| `spark-purple` | `#ddd1ff` | 3.0:1 to 3.7:1 |
+
 The colours of the payment marks are those of the brands' own files and the only colours outside the tokens, see [icons-and-images.md](icons-and-images.md).
 
 ## Typography
@@ -224,4 +235,4 @@ Which breakpoint changes what is in [responsive-layout.md](responsive-layout.md)
 | Loading | `Skeleton` |
 | Product card and its states | Up to four real cards from the catalogue: on sale, sold out, without a picture, few left; left out when the API does not answer |
 
-The styleguide does not show `Sheet`, `Tooltip`, `Disclosure`, `Pagination`, `PasswordField`, `CodeField`, `Eyebrow`, the floating look of `TextField` or a field with an icon, nor the prism colours, the glass of the header (`glass-bar`, `glass-menu`, `glass-pop`), `glass-sheen` and `leaf-cover`.
+The styleguide does not show `Sheet`, `Tooltip`, `Disclosure`, `Pagination`, `PasswordField`, `CodeField`, `Eyebrow`, the floating look of `TextField` or a field with an icon, nor the prism colours, the colours of the spark, the glass of the header (`glass-bar`, `glass-menu`, `glass-pop`), `glass-sheen` and `leaf-cover`.

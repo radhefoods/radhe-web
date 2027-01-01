@@ -6,6 +6,8 @@ The shop draws its icons from one library, shows one logo in three web sizes, an
 
 Icons come from `lucide-react`, imported by name in the file that uses them (`import { Heart } from "lucide-react"`). They are drawn in the current text colour, so a colour class on the icon or on its parent tints them.
 
+One icon is drawn in the shop: the spark of the chat button (`AiSpark` in `src/components/chat/ai-spark.tsx`), a star of four rays with a small one beside it on a field of 24 by 24, filled with a gradient of four colours and lit by a glow, which an icon of the library cannot be since it takes one colour. It is 30 px (`size-7.5`) and does not follow the text colour. See [AI chatbot](../features/chatbot.md#the-button).
+
 | Size | Class | Used for |
 | --- | --- | --- |
 | 13 px | `size-[0.8125rem]` | The check of "Free shipping" in a pill of `BoxShipping` |
@@ -218,6 +220,6 @@ Content that is on its way is a `Skeleton` in the shape of what will come: a `cl
 | --- | --- |
 | Product, category, banner and post pictures | WebP, from the API |
 | The logo | WebP (`public/brand`), PNG and SVG sources (`logo/`) |
-| Icons of the interface | Inline SVG from `lucide-react`; the marks of the social networks as inline SVG; the payment marks as SVG files of `public/payment-marks` |
+| Icons of the interface | Inline SVG from `lucide-react`; the spark of the chat button and the marks of the social networks as inline SVG; the payment marks as SVG files of `public/payment-marks` |
 | The brand icon | ICO, SVG and PNG |
 | The social picture | JPEG, 1200 by 630 px |

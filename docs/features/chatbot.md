@@ -5,7 +5,7 @@ A chat window in which an AI assistant answers questions about products, deliver
 | | |
 | --- | --- |
 | **Status** | Implemented, switched off in the live API: `GET /v1/store/settings` answered `chatbot.enabled: false` and `GET /v1/store/chat` answered `{ "chat": { "enabled": false } }` on 2026-12-28 |
-| **Since** | 2026-12-28; the button with its words, the head without a badge, the notice in the menu and the smaller welcome since 2026-12-31 ([decision log](../decisions/decision-log.md#the-chat-button-ask-radhe-and-the-notice-in-the-menu-2026-12-31)); the head without the round mark since 2027-01-01 ([decision log](../decisions/decision-log.md#the-chat-head-without-the-round-mark-2027-01-01)) |
+| **Since** | 2026-12-28; the button with its words, the head without a badge, the notice in the menu and the smaller welcome since 2026-12-31 ([decision log](../decisions/decision-log.md#the-chat-button-ask-radhe-and-the-notice-in-the-menu-2026-12-31)); the head without the round mark since 2027-01-01 ([decision log](../decisions/decision-log.md#the-chat-head-without-the-round-mark-2027-01-01)); the spark of the button in four colours, without its white disc, since 2027-01-01 ([decision log](../decisions/decision-log.md#the-spark-of-the-chat-button-in-four-colours-2027-01-01)) |
 | **Pages** | No page of its own. The button stands on every page under the shop layout (`src/app/[locale]/(shop)`): the home page, the lists, the product page, the cart, the account, the guest's order page, the content and legal pages, sign-in and sign-up, and the page after the payment (`/checkout/complete`). Not on the pages behind email links (`(plain)`), and not on the style guide. Not on the checkout page either (`/en/checkout` · `/de/kasse`), which has a frame of its own without the button ([checkout](checkout.md#the-checkout-page)) |
 | **Code** | `src/components/chat`, `src/features/chat`, `src/app/[locale]/(shop)/layout.tsx`, `src/features/session/session.ts` (`customerFresh`, and the key that goes with the session) |
 | **API** | [AI chatbot](../api/endpoints.md#ai-chatbot) |
@@ -20,7 +20,9 @@ A chat window in which an AI assistant answers questions about products, deliver
 
 ### The button
 
-`ChatLauncher` (`src/components/chat/chat-launcher.tsx`): a pill of 52 px height in the leaf gradient with a fine light line inside its edge, fixed in the bottom right corner (16 px from the edge on a phone, 20 px from `sm`), above the page content (`z-40`, the level of the header and the tab bar; the cookie banner and every dialog are above it). It holds a spark on a white disc of 40 px and, beside it, its words in bold white. Until 2026-12-31 it was a round button of 56 px with a speech bubble and no words.
+`ChatLauncher` (`src/components/chat/chat-launcher.tsx`): a pill of 52 px height in the leaf gradient with a fine light line inside its edge, fixed in the bottom right corner (16 px from the edge on a phone, 20 px from `sm`), above the page content (`z-40`, the level of the header and the tab bar; the cookie banner and every dialog are above it). It holds a spark of 30 px and, beside it, its words in bold white. Until 2026-12-31 it was a round button of 56 px with a speech bubble and no words.
+
+**The spark** (`AiSpark` in `src/components/chat/ai-spark.tsx`, since 2027-01-01) is a star of four slim rays with a small one at its shoulder, drawn in the shop as one inline SVG. One sweep of colour runs through both from the lower left to the upper right: emerald, turquoise, blue, a little purple (the tokens `spark-*`, [design system](../design-system/README.md#spark-the-chat-button-only)). The heart of the large star is lit white, and a soft turquoise glow lies around the whole (two `drop-shadow` filters). It stands on the green of the button itself, 14 px from the left edge; the words begin 56 px from it, as they did beside the white disc of 40 px the spark had until that day, so the button is as wide as it was. The colours are light tints, each 3:1 or more against the green, because the spark is seen against the button and not against the page: it looks the same on any page behind it. The shop has one look, the light one, so there is no dark look to draw it for. It is a picture without a name (`aria-hidden`).
 
 | | |
 | --- | --- |
@@ -29,7 +31,7 @@ A chat window in which an AI assistant answers questions about products, deliver
 | State | `aria-expanded`, `aria-haspopup="dialog"`, `aria-controls` once the window is on the page (Radix `Dialog.Trigger`) |
 | Under a pointer | The hand of a link, a shade brighter, a deeper shadow; pressed, it gives a little |
 | While the window is open | A round button of 52 px with a cross; a press closes the window. (On a phone the window covers it) |
-| While the window loads | A spinner on the disc in the place of the spark, `aria-busy` |
+| While the window loads | A white spinner in the place of the spark, `aria-busy` |
 | In print | Not printed |
 
 **Clear of what stands at the foot of the page.** The button measures the page instead of assuming it (`useFootRoom` in `src/features/chat/use-foot-clearance.ts`, the rule in `src/features/chat/clearance.ts`). Whatever carries one of the marks `data-tab-bar` (the tab bar of a phone), `data-foot-bar` (the line of the cart above the tab bar, the pill of the cart page with the total and "Continue", the buying bar of a product page) or `data-cookie-banner` (the banner while it asks) and stands within the 200 px at the right edge (the button with its words and the room around it; 96 px for the round button until 2026-12-31) is stood clear of by 12 px. The measurement is repeated when a bar comes or goes, changes its size, or the window is resized, and the button moves with a short transition.
@@ -171,6 +173,7 @@ Every call goes through the shop's API client like every other call of the brows
 | --- | --- |
 | `src/app/[locale]/(shop)/layout.tsx` | Draws `ChatLauncher` inside `AreaMessages area="chat"` while `chatOffered(settings)` |
 | `src/components/chat/chat-launcher.tsx` | The button with its words, the dialog's root, the lazy import of the window, where both stand |
+| `src/components/chat/ai-spark.tsx` | The spark of the button |
 | `src/components/chat/chat-window.tsx` | The window: head, the notice of the menu, log, foot, the question of "Delete chat", focus and Escape |
 | `src/components/chat/chat-messages.tsx` | The bubbles, the text of a reply with its links, the product cards, the contact details, the thumbs, the dots |
 | `src/features/chat/use-chat.ts` | `useChat`: the texts, sending with the one retry after a `404`, the history, rating, deleting, what went wrong |

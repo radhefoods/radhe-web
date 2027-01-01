@@ -94,6 +94,15 @@
   --color-prism-blue: #3f84c8;
   --color-prism-violet: #7d6bd6;
 
+  /* The spark of the chat button (owner, 2027-01-01: "a smooth gradient of
+     emerald green, turquoise, blue and subtle purple"). Light tints, since
+     the spark stands on the leaf green of the button: each is 3:1 or more
+     against it. Nowhere else. */
+  --color-spark-emerald: #7ff5bd;
+  --color-spark-turquoise: #5ff0e2;
+  --color-spark-blue: #b4ddff;
+  --color-spark-purple: #ddd1ff;
+
   /* One family for everything, as Apple sets its interfaces: Inter, a
      variable font with an optical-size axis, so small text stays open and
      headlines can be set tight. */

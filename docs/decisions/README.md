@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2027-01-01 | The spark of the chat button in four colours: a star drawn in the shop, emerald to purple with a glow, on the green itself and no longer on a white disc; the button as wide as it was |
 | 2027-01-01 | The chat head without the round mark: the name opens the head, 20 px from the edge; the menu, the cross and the button "Ask Radhe" as they were |
 | 2027-01-01 | Every legal text from the published versions of the API: the cookie page reads the API, the shop's ten files of legal text and what served them are gone, a page without a published text answers "not found", the home page's structured data takes the email address of the settings, three wordings follow the published texts |
 | 2027-01-01 | Two legal pages removed, the shipping information and the refund policy: their old addresses redirect, an old order names them without a link, the mock's one-language sample is the right of withdrawal |

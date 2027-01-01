@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useFootRoom, usePhone } from "@/features/chat/use-foot-clearance";
 import type { ChatSupport } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { AiSpark } from "./ai-spark";
 
 // The window, its calls and everything else of the chat: asked for when
 // the button is first pressed, not before.
@@ -26,9 +27,10 @@ const EDGE = 20;
 
 /**
  * The chat button of the AI assistant (doc 36): a pill in the leaf
- * gradient that says "Ask Radhe" beside a spark on a white disc (owner,
- * 2026-12-31: a button with its words in the place of the round one with
- * a speech bubble), in the bottom right corner of every shop page, above
+ * gradient that says "Ask Radhe" beside a spark (owner, 2026-12-31: a
+ * button with its words in the place of the round one with a speech
+ * bubble; 2027-01-01: the spark in four colours with a glow, on the
+ * green itself and no longer on a white disc), in the bottom right corner of every shop page, above
  * the page and clear of whatever stands at its foot (the tab bar and the
  * bars above it on a phone, the cookie banner while it asks). While the
  * window is open it is a round button with a cross. The shop layout draws
@@ -95,7 +97,9 @@ export function ChatLauncher({ support }: { support: ChatSupport | null }) {
           }
           className={cn(
             "leaf-gradient shadow-leaf hover:shadow-leaf-lg ease-glass fixed right-4 z-40 flex h-13 cursor-pointer items-center rounded-full text-white ring-1 ring-white/25 transition-[bottom,box-shadow,filter,transform,translate,scale] duration-200 ring-inset hover:brightness-[1.04] active:scale-[0.97] sm:right-5 print:hidden",
-            ready && open ? "w-13 justify-center" : "gap-2.5 pr-5 pl-1.5",
+            // The words begin 56 px from the left edge, as they did
+            // beside the disc: the button is as wide as it was.
+            ready && open ? "w-13 justify-center" : "gap-3 pr-5 pl-3.5",
             // Until the page is measured: above the tab bar of a phone.
             "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-5",
           )}
@@ -106,9 +110,9 @@ export function ChatLauncher({ support }: { support: ChatSupport | null }) {
             <>
               <span
                 aria-hidden="true"
-                className="text-leaf-700 grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgb(23_33_27/0.18)]"
+                className="grid size-7.5 shrink-0 place-items-center"
               >
-                {loading ? <Spinner /> : <Sparkles className="size-5" />}
+                {loading ? <Spinner /> : <AiSpark className="size-7.5" />}
               </span>
               <span className="text-[0.9375rem] leading-none font-bold tracking-[-0.01em] whitespace-nowrap">
                 {t("ask")}
