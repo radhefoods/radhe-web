@@ -312,7 +312,7 @@
     "account": "Your account",
     "terms": "Terms and Conditions",
     "privacy": "Privacy",
-    "imprint": "Legal notice",
+    "imprint": "Imprint",
     "withdrawal": "Right of withdrawal",
     "withdraw": "Withdraw from contract",
     "guarantee": "Legal Guarantee",
@@ -777,7 +777,7 @@
     "notPublished": "This text is not published yet.",
     "table": "Table",
     "descriptions": {
-      "imprint": "Legal notice of Radhe Foods: who runs the online shop for Indian groceries and how to reach us.",
+      "imprint": "Imprint of Radhe Foods: who runs the online shop for Indian groceries and how to reach us.",
       "shipping": "Shipping information of the Radhe Foods online shop: how your order of Indian groceries reaches you in Germany.",
       "refund": "Refund policy of the Radhe Foods online shop: when and how you get your money back.",
       "terms": "Terms and Conditions of the Radhe Foods online shop for Indian groceries in Germany.",
@@ -976,7 +976,7 @@
         "refund": "Refund policy",
         "guarantee": "Legal Guarantee",
         "accessibility": "Accessibility",
-        "imprint": "Legal notice"
+        "imprint": "Imprint"
       }
     },
     "withdrawal": {
@@ -1532,7 +1532,7 @@
     "received": "We received your withdrawal on {date}. A confirmation with a link to its status is on its way to your email address.",
     "notReceivedTitle": "Your withdrawal was not received.",
     "notReceivedText": "Nothing was stored. What you typed is still in the form: please check it and try again.",
-    "letterNote": "A letter is a valid withdrawal too. Our postal address is in the <link>legal notice</link>."
+    "letterNote": "A letter is a valid withdrawal too. Our postal address is in the <link>imprint</link>."
   },
   "faq": {
     "title": "Questions and answers",
@@ -1681,7 +1681,7 @@
     "toShop": "Continue shopping"
   },
   "staticLegal": {
-    "imprint": "Legal notice",
+    "imprint": "Imprint",
     "withdrawal": "Right of withdrawal",
     "cookies": "Cookies and storage",
     "guarantee": "Legal Guarantee",

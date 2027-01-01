@@ -84,7 +84,7 @@ test.describe("help and legal pages", () => {
       "Privacy",
       "Cookies",
       "Accessibility",
-      "Legal notice",
+      "Imprint",
     ]);
     // "About us & FAQ" holds the owner's five links in the owner's order
     // (2026-12-24, evening); the range is the products and the categories.
@@ -1156,7 +1156,7 @@ test.describe("the pages the footer got on 2026-12-24", () => {
       main.getByText("A letter is a valid withdrawal too."),
     ).toBeVisible();
     await expect(
-      main.getByRole("link", { name: "legal notice", exact: true }),
+      main.getByRole("link", { name: "imprint", exact: true }),
     ).toHaveAttribute("href", "/en/legal/imprint");
     // The form stands in the middle of the page.
     const card = await main

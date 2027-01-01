@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The Impressum is called "Imprint" in English (2027-01-01)
+
+The owner: "in english its text must be Imprint and in german Impressum." Until this day the shop called the page "Legal notice" in English. The German name was "Impressum" already and did not change.
+
+| Decision | Reason |
+| --- | --- |
+| Every English text of the shop that names the page says "Imprint": the link of the footer, the title of the page while it shows the shop's file (`staticLegal.imprint`), the name of the text among the legal texts of an order, the link under the form of "Withdraw from a contract" ("Our postal address is in the imprint."), and the description for search engines ("Imprint of Radhe Foods: …") | The owner's word. One name for the page wherever the shop names it |
+| The heading of the published page is not the shop's: it is the title the owner gave the text in the admin panel, which is "Legal Notice" in English on this day. It changes when a new version is published with the title "Imprint" | The title belongs to a version of the text, and a published version never changes (legal-pages.md of the backend). The shop writes no legal text |
+| The shop's files of the legal guarantee and of the accessibility statement (`content/legal`) still say "legal notice" in one sentence each | They are legal texts, stand in only while nothing is published, and both are published since 2026-12-31 |
+| The address stays `/en/legal/imprint` · `/de/rechtliches/impressum` | It said "imprint" already |
+
 ## The chat button "Ask Radhe" and the notice in the menu (2026-12-31)
 
 The owner's brief: "Replace the floating chatbot icon with a premium clickable button labelled 'Ask Radhe'.", "Replace 'Radhe Assistant' with 'Radhe AI' and remove the separate AI badge.", "Remove the highlighted disclaimer paragraph (You are chatting with an AI assistant. …) from the chat conversation. Keep necessary privacy and AI information accessible through the chatbot menu.", "Slightly reduce the font size of the welcome message.", "Maintain the existing theme and chatbot functionality." The feature is in [AI chatbot](../features/chatbot.md); it replaces the round button, the badge and the notice under the welcome of the section of 2026-12-28.

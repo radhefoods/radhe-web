@@ -287,7 +287,7 @@ The API gives a category a picture, not an icon. The shop chooses the icon by th
 
 **Worked example, the scrolled look.** At 0 px the first row is 76 px high (from `lg`). Scrolled to 49 px the header carries `data-scrolled`: the row is 64 px, the search field 48 px instead of 54 px, the glass 82 % white instead of 60 %. Scrolled back to 30 px nothing changes; under 8 px the mark is taken off.
 
-**Worked example, the legal column.** The API lists `terms`, `privacy` and `shipping` as published. The footer links, in this order: Terms and Conditions, Right of withdrawal, Withdraw from contract, Legal Guarantee, Shipping information, Privacy, Cookies, Accessibility, Legal notice. "Refund policy" is missing because its page would answer 404.
+**Worked example, the legal column.** The API lists `terms`, `privacy` and `shipping` as published. The footer links, in this order: Terms and Conditions, Right of withdrawal, Withdraw from contract, Legal Guarantee, Shipping information, Privacy, Cookies, Accessibility, Imprint. "Refund policy" is missing because its page would answer 404.
 
 **Worked example, a copy.** On `/de` a customer presses the round button beside the phone number. The clipboard holds the number as it is printed, "+49 155 67735485"; the button shows a tick for two seconds, and a screen reader says "Kopiert".
 

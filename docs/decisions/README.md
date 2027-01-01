@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2027-01-01 | The Impressum is called "Imprint" in English, wherever the shop names the page; the heading of the published page stays the admin's title |
 | 2026-12-31 | The chat button "Ask Radhe" (a pill with its words in the place of the round button), the head without the badge, the name left to the admin, the notice behind "AI and privacy" of the menu, the welcome a size smaller |
 | 2026-12-31 | A banner can be clicked with a mouse: the carousel takes the pointer only once a press is a drag |
 | 2026-12-31 | The checkout page of the shop, designed without a handed-over design at the owner's word: a frame of its own, the steps and the summary, Stripe's payment fields inside the page, one checkout per bill, the cart keeps the code and the coins, the note and the box for marketing emails moved to the page; not released |

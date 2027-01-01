@@ -22,7 +22,7 @@ The pages of legal text every visitor can reach from the footer: terms, privacy 
 | Privacy policy | `/en/legal/privacy` · `/de/rechtliches/datenschutz` | `privacy` | The API | 404 |
 | Shipping information | `/en/legal/shipping` · `/de/rechtliches/versand` | `shipping` | The API | 404 |
 | Refund policy | `/en/legal/refund-policy` · `/de/rechtliches/rueckerstattung` | `refund` | The API | 404 |
-| Legal notice | `/en/legal/imprint` · `/de/rechtliches/impressum` | `imprint` | The API; until a text is published, `content/legal/imprint.en.md` or `content/legal/imprint.de.md` | The file |
+| Imprint (Impressum) | `/en/legal/imprint` · `/de/rechtliches/impressum` | `imprint` | The API; until a text is published, `content/legal/imprint.en.md` or `content/legal/imprint.de.md` | The file |
 | Right of withdrawal | `/en/legal/withdrawal` · `/de/rechtliches/widerruf` | `withdrawal` | The API; until a text is published, `content/legal/withdrawal.en.md` or `content/legal/withdrawal.de.md` | The file |
 | Cookies and storage | `/en/legal/cookies` · `/de/rechtliches/cookies` | – | Always `content/legal/cookies.en.md` or `content/legal/cookies.de.md` | – |
 | Legal Guarantee | `/en/legal/guarantee` · `/de/rechtliches/gewaehrleistung` | `guarantee` | `content/legal/guarantee.en.md` or `content/legal/guarantee.de.md` | Since 2026-12-26; the file until it is published |
@@ -54,7 +54,7 @@ A text that exists in one language only is shown on the page of the other langua
 
 `StaticLegalPage` in `src/components/legal/static-legal-page.tsx`, in the same panel:
 
-1. The title of the shop: "Legal notice", "Right of withdrawal", "Cookies and storage", "Legal Guarantee" or "Accessibility statement" (`staticLegal`).
+1. The title of the shop: "Imprint" (until 2027-01-01 "Legal notice"), "Right of withdrawal", "Cookies and storage", "Legal Guarantee" or "Accessibility statement" (`staticLegal`).
 2. While the file holds an open placeholder, the warning "This page is not complete yet": "The marked parts are placeholders that Radhe Foods still has to fill in."
 3. The text. A placeholder is written as inline code holding double square brackets and is shown as a wheat mark with its words, for example "[[Phone number]]".
 
@@ -167,7 +167,7 @@ The texts themselves are unchanged. A line of text is long on a wide screen (abo
 
 ### The links of the footer
 
-The legal column is built by `footerLegalPages` from the list of published pages (`GET /v1/store/legal`) and the pages that are the shop's own, always in this order (`FOOTER_ORDER`): terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, refund, privacy, cookies, accessibility, legal notice. The labels are the shop's own short ones from `footer` ("Terms and Conditions", "Right of withdrawal", "Withdraw from a contract", "Legal Guarantee", "Shipping information", "Refund policy", "Privacy", "Cookies", "Accessibility", "Legal notice"; in German "AGB", "Widerrufsbelehrung", "Vertrag widerrufen", "Gesetzliche Gewährleistung", "Versandinformationen", "Rückerstattung", "Datenschutz", "Cookies", "Barrierefreiheit", "Impressum"), not the titles typed in the panel. Where each leads is `FOOTER_LEGAL_HREF`.
+The legal column is built by `footerLegalPages` from the list of published pages (`GET /v1/store/legal`) and the pages that are the shop's own, always in this order (`FOOTER_ORDER`): terms, right of withdrawal, withdraw from a contract, legal guarantee, shipping, refund, privacy, cookies, accessibility, legal notice. The labels are the shop's own short ones from `footer` ("Terms and Conditions", "Right of withdrawal", "Withdraw from a contract", "Legal Guarantee", "Shipping information", "Refund policy", "Privacy", "Cookies", "Accessibility", "Imprint"; in German "AGB", "Widerrufsbelehrung", "Vertrag widerrufen", "Gesetzliche Gewährleistung", "Versandinformationen", "Rückerstattung", "Datenschutz", "Cookies", "Barrierefreiheit", "Impressum"), not the titles typed in the panel. Where each leads is `FOOTER_LEGAL_HREF`. The English name of the Impressum is "Imprint" since 2027-01-01 (owner; "Legal notice" until then), in the footer and in every other English text of the shop that names the page; the heading of the published page is the title of the admin panel.
 
 | The API answers | Links shown |
 | --- | --- |
