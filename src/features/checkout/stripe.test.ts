@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { CheckoutFormSaved } from "@/lib/api/types";
 import {
+  confirmOrder,
   confirmWallet,
   handOver,
   placeOrder,
@@ -279,9 +280,76 @@ describe("the click on the button that places the order", () => {
     }) as never;
     expect(await click(actions)).toEqual({ kind: "stripe", message: null });
   });
+
+  it("says when Stripe.js holds the form, before the payment is confirmed", async () => {
+    const { actions, calls } = actionsOf();
+    const onHanded = vi.fn(() => {
+      calls.push("handed");
+    });
+    expect(await click(actions, { onHanded })).toEqual({ kind: "confirmed" });
+    expect(calls).toEqual([
+      "email",
+      "shipping",
+      "billing",
+      "handed",
+      "confirm",
+    ]);
+  });
+
+  it("does not say so when Stripe.js refused a value", async () => {
+    const { actions } = actionsOf();
+    actions.updateBillingAddress = refuses("Invalid address.") as never;
+    const onHanded = vi.fn();
+    await click(actions, { onHanded });
+    expect(onHanded).not.toHaveBeenCalled();
+  });
 });
 
-describe("the confirmation of a wallet button", () => {
+describe("the click when the form is handed over already", () => {
+  it("confirms in the moment of the click, before anything is waited for", () => {
+    const { actions, calls } = actionsOf();
+    // Not awaited: what was called when the click handler returns.
+    void confirmOrder({ actions, session: session(3097), billTotal: 3097 });
+    expect(calls).toEqual(["confirm"]);
+    expect(actions.confirm).toHaveBeenCalledWith({ redirect: "if_required" });
+  });
+
+  it("sends and hands over nothing", async () => {
+    const { actions, calls } = actionsOf();
+    expect(
+      await confirmOrder({ actions, session: session(3097), billTotal: 3097 }),
+    ).toEqual({ kind: "confirmed" });
+    expect(calls).toEqual(["confirm"]);
+  });
+
+  it("confirms nothing when Stripe.js would charge another total than the bill shows", async () => {
+    const { actions } = actionsOf();
+    expect(
+      await confirmOrder({ actions, session: session(3197), billTotal: 3097 }),
+    ).toEqual({ kind: "total_changed" });
+    expect(actions.confirm).not.toHaveBeenCalled();
+  });
+
+  it("says an error of the confirmation in Stripe's words", async () => {
+    const { actions } = actionsOf();
+    actions.confirm = refuses("Your card was declined.") as never;
+    expect(
+      await confirmOrder({ actions, session: session(3097), billTotal: 3097 }),
+    ).toEqual({ kind: "stripe", message: "Your card was declined." });
+  });
+
+  it("ends without words when Stripe.js could not be asked", async () => {
+    const { actions } = actionsOf();
+    actions.confirm = vi.fn(async () => {
+      throw new Error("offline");
+    }) as never;
+    expect(
+      await confirmOrder({ actions, session: session(3097), billTotal: 3097 }),
+    ).toEqual({ kind: "stripe", message: null });
+  });
+});
+
+describe("the confirmation of an express button", () => {
   const event = {
     expressPaymentType: "apple_pay",
     paymentFailed: () => undefined,

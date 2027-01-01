@@ -23,8 +23,9 @@ import type {
  * - the total Stripe.js reports is compared with the total of the bill on
  *   the screen (`totalMatches`): both come from the same bill, and a
  *   difference means the page is out of date;
- * - the click on the button of the shop (`placeOrder`) and the
- *   confirmation of a wallet button (`confirmWallet`).
+ * - the click on the button of the shop (`placeOrder`, and `confirmOrder`
+ *   when the form is handed over already) and the confirmation of an
+ *   express button (`confirmWallet`).
  *
  * No card data and no `clientSecret` pass through here.
  */
@@ -154,17 +155,20 @@ export type PlaceOutcome =
  *
  * @param saveForm  the form call, with the form as it stands now
  * @param billTotal `totals.total` of the bill on the screen
+ * @param onHanded  told once Stripe.js holds the form the API answered
  */
 export async function placeOrder({
   saveForm,
   actions,
   billTotal,
   emailFixed,
+  onHanded,
 }: {
   saveForm: () => Promise<CheckoutFormSaved>;
   actions: CheckoutActions;
   billTotal: Cents;
   emailFixed: boolean;
+  onHanded?: () => void;
 }): Promise<PlaceOutcome> {
   let saved: CheckoutFormSaved;
   try {
@@ -172,12 +176,43 @@ export async function placeOrder({
   } catch (error) {
     return { kind: "form", error };
   }
+  let handed: HandOver;
   try {
-    const handed = await handOver(actions, saved.stripe, { emailFixed });
-    if (!handed.ok) return { kind: "stripe", message: handed.message };
-    if (!totalMatches(handed.session, billTotal)) {
-      return { kind: "total_changed" };
-    }
+    handed = await handOver(actions, saved.stripe, { emailFixed });
+  } catch {
+    // Stripe.js could not be asked (the network): nothing was confirmed.
+    return { kind: "stripe", message: null };
+  }
+  if (!handed.ok) return { kind: "stripe", message: handed.message };
+  onHanded?.();
+  return confirmOrder({ actions, session: handed.session, billTotal });
+}
+
+/**
+ * The click on "Buy now" when the API and Stripe.js hold the form as it
+ * stands already (the page sends it whenever it changed): the total is
+ * compared and the payment confirmed, with nothing to wait for in
+ * between. `confirm` is called in the same moment as the click. That
+ * matters for Apple Pay and Google Pay chosen in the list: a browser
+ * opens the sheet of a wallet only as the direct answer to a click, and
+ * not after the page waited for an answer of a server first.
+ *
+ * @param session   the session as Stripe.js holds it now
+ * @param billTotal `totals.total` of the bill on the screen
+ */
+export async function confirmOrder({
+  actions,
+  session,
+  billTotal,
+}: {
+  actions: Pick<CheckoutActions, "confirm">;
+  session: SessionTotal;
+  billTotal: Cents;
+}): Promise<
+  Extract<PlaceOutcome, { kind: "confirmed" | "stripe" | "total_changed" }>
+> {
+  if (!totalMatches(session, billTotal)) return { kind: "total_changed" };
+  try {
     const result = await actions.confirm({ redirect: "if_required" });
     return result.type === "success"
       ? { kind: "confirmed" }
@@ -189,10 +224,10 @@ export async function placeOrder({
 }
 
 /**
- * The confirmation of a wallet button at the top (Apple Pay, Klarna,
- * Link): the payment is confirmed with the event of the button. No form
- * is needed: the wallet brings the email, the name and the addresses, and
- * the order has those.
+ * The confirmation of an express button (Apple Pay, Klarna, Link): the
+ * payment is confirmed with the event of the button. No form is needed:
+ * the wallet brings the email, the name and the addresses, and the order
+ * has those.
  */
 export async function confirmWallet(
   actions: Pick<CheckoutActions, "confirm">,

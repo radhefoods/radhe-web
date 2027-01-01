@@ -53,7 +53,8 @@ const APPEARANCE: Appearance = {
   rules: {
     ".Input": {
       border: "1.5px solid #7f8b81",
-      boxShadow: "inset 0 1px 2px rgb(23 33 27 / 0.04)",
+      // Written with commas: Stripe takes no "/" in a colour.
+      boxShadow: "inset 0 1px 2px rgba(23, 33, 27, 0.04)",
     },
     ".Input:hover": { borderColor: "#5c665e" },
     ".Input:focus": {
@@ -65,31 +66,80 @@ const APPEARANCE: Appearance = {
       boxShadow: "none",
     },
     ".Label": { color: "#5c665e", fontWeight: "500" },
+    // One row per way of paying, after the delivery method above them:
+    // a quiet line around each, the leaf line and the pale leaf ground
+    // for the one that is chosen.
     ".AccordionItem": {
       border: "1.5px solid #c6d4c5",
       boxShadow: "none",
+      fontSize: "16px",
+      fontWeight: "600",
     },
-    ".AccordionItem--selected": { borderColor: "#157a4b" },
+    ".AccordionItem:hover": { borderColor: "#7f8b81" },
+    ".AccordionItem--selected": {
+      borderColor: "#157a4b",
+      backgroundColor: "#f3f9f4",
+      boxShadow: "0 0 0 1px #157a4b",
+    },
+    ".AccordionItem--selected:hover": { borderColor: "#157a4b" },
+    ".RadioIconOuter": { stroke: "#7f8b81" },
+    ".RadioIconOuter--checked": { stroke: "#157a4b" },
+    ".RadioIconInner--checked": { fill: "#157a4b" },
     ".Error": { color: "#9a2f14", fontWeight: "600" },
   },
 };
 
 /**
- * Stripe decides which ways of paying it offers (the brief: "do not list
- * ways yourself"); the page asks for no billing details, because the form
- * of the shop has them and hands them over.
+ * The order of the ways of paying in the list, as the owner asked for it
+ * on 2027-01-01: card, Apple Pay, Klarna, Google Pay, PayPal. By the
+ * names Stripe has for them.
+ */
+export const PAYMENT_METHOD_ORDER = [
+  "card",
+  "apple_pay",
+  "klarna",
+  "google_pay",
+  "paypal",
+] as const;
+
+/**
+ * The list of the ways of paying: one row with a radio button each, in
+ * the order above, all of them in view (no "More"). Which of them are in
+ * the list Stripe decides for this customer: the session of the API
+ * allows the ways of the shop, and Stripe leaves out what the device, the
+ * browser, the country or the account cannot use. The page asks for no
+ * billing details, because the form of the shop has them and hands them
+ * over. Link is one of the buttons above the list and no part of it:
+ * left to itself, Stripe puts a box for a Link account (email address,
+ * mobile number, name) into the row of the card.
  */
 const PAYMENT_OPTIONS: StripeCheckoutPaymentElementOptions = {
-  layout: { type: "accordion", defaultCollapsed: false, radios: "always" },
+  layout: {
+    type: "accordion",
+    // The first way of the list is chosen and open, as before; left out,
+    // Stripe starts with none chosen.
+    defaultCollapsed: false,
+    radios: "always",
+    spacedAccordionItems: true,
+    visibleAccordionItemsCount: 0,
+  },
+  paymentMethodOrder: [...PAYMENT_METHOD_ORDER],
   fields: { billingDetails: "never" },
+  wallets: { applePay: "auto", googlePay: "auto", link: "never" },
 };
 
-/** The buttons at the top: Apple Pay, Klarna, Link, in this order, and no others. */
+/**
+ * The buttons above the list: Apple Pay, Klarna, Link, in this order, and
+ * no others. All that Stripe offers are in view: side by side where there
+ * is room, one under the other where there is not. Stripe takes
+ * `overflow: "never"` only together with `maxRows: 0` (as many rows as it
+ * needs) and draws no button at all otherwise.
+ */
 const EXPRESS_OPTIONS: StripeCheckoutExpressCheckoutElementOptions = {
   buttonHeight: 48,
   buttonTheme: undefined,
   buttonType: undefined,
-  layout: { maxColumns: 3, maxRows: 1 },
+  layout: { maxColumns: 3, maxRows: 0, overflow: "never" },
   paymentMethodOrder: ["apple_pay", "klarna", "link"],
   paymentMethods: {
     applePay: "auto",
@@ -138,11 +188,11 @@ function Bridge({
 
 /**
  * Stripe's part of the checkout page (store-api.md 38): the session of
- * one checkout, opened with its `clientSecret`, with the wallet buttons
- * and the payment fields drawn into the two places the page gives. The
- * places are far apart on the page (the buttons at the top, the fields
- * near the end), and the form of the shop between them must not be
- * mounted anew when the session is: so the two are portals.
+ * one checkout, opened with its `clientSecret`, with the express buttons
+ * and the list of the ways of paying drawn into the two places the page
+ * gives, both in the payment step. The form of the shop stands above
+ * them and must not be mounted anew when the session is: so the two are
+ * portals.
  *
  * One session per mount: the page gives a new `key` with every
  * `clientSecret`, because an open session cannot be given another one.
@@ -154,6 +204,7 @@ export function StripeFields({
   locale,
   expressSlot,
   paymentSlot,
+  busy,
   onState,
   onSession,
   onExpressAvailable,
@@ -163,9 +214,11 @@ export function StripeFields({
   publishableKey: string;
   clientSecret: string;
   locale: Locale;
-  /** Where the wallet buttons go; `null` until the page has the place. */
+  /** Where the express buttons go; `null` until the page has the place. */
   expressSlot: HTMLElement | null;
   paymentSlot: HTMLElement | null;
+  /** A payment is on its way: the way of paying cannot be changed meanwhile. */
+  busy: boolean;
   onState: (state: StripeState) => void;
   onSession: (session: StripeSession | null) => void;
   /** Whether Stripe shows a wallet button at all: without one the row is hidden. */
@@ -204,6 +257,10 @@ export function StripeFields({
     }),
     [clientSecret],
   );
+  const paymentOptions = useMemo<StripeCheckoutPaymentElementOptions>(
+    () => ({ ...PAYMENT_OPTIONS, readOnly: busy }),
+    [busy],
+  );
 
   return (
     <CheckoutElementsProvider stripe={stripe} options={options}>
@@ -225,7 +282,7 @@ export function StripeFields({
       {paymentSlot &&
         createPortal(
           <PaymentElement
-            options={PAYMENT_OPTIONS}
+            options={paymentOptions}
             onChange={(event) => onPaymentComplete(event.complete)}
             onLoadError={() => onState("error")}
           />,

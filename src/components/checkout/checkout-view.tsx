@@ -60,10 +60,12 @@ import {
   waitingCodeOf,
 } from "@/features/checkout/shop-checkout";
 import {
+  confirmOrder,
   confirmWallet,
   handOver,
   placeOrder,
   publishableKeyOf,
+  type PlaceOutcome,
 } from "@/features/checkout/stripe";
 import { ADDRESSES_QUERY_KEY } from "@/features/orders/orders";
 import { usePaymentWays } from "@/features/payments/payment-ways";
@@ -140,14 +142,15 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  * is placed and paid here, and nobody is sent to a page at Stripe. From
  * top to bottom:
  *
- * - the wallet buttons of Stripe (Apple Pay, Klarna, Link), while Stripe
- *   offers one; they need no form;
  * - four steps on the page, joined by a line that shows how far the
  *   customer is (`Step`): the contact (a visitor types the email address;
  *   a signed-in customer and a visitor who confirmed an address for a
  *   code see theirs), the delivery address with the box for the billing
- *   address, the one delivery method, and the payment fields, which
- *   Stripe.js draws (`StripeFields`);
+ *   address, the one delivery method, and the payment, which Stripe.js
+ *   draws (`StripeFields`): the express buttons (Apple Pay, Klarna,
+ *   Link) first, while Stripe offers one, and under them the list of the
+ *   ways of paying with a radio button each (card, Apple Pay, Klarna,
+ *   Google Pay, PayPal, as far as Stripe offers them to this customer);
  * - the summary: the lines and the bill of the API with the discount
  *   code, the coins and the note (`CartBill`). Beside the steps from
  *   `lg`, under them on a phone, so that it stands right above the
@@ -160,9 +163,12 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  * whenever the bill changes; the form stays as typed (it is kept for the
  * tab, `form-store`). The form is sent to the API when it is valid and
  * whenever it changed, and what the API answers is handed to Stripe.js
- * unchanged. The click sends it once more, compares Stripe's total with
- * the bill's, and confirms the payment (`placeOrder`); afterwards the
- * page after the payment says how the order stands.
+ * unchanged. The click compares Stripe's total with the bill's and
+ * confirms the payment: at once when the API and Stripe.js hold the form
+ * as it stands (`confirmOrder`), else after the form was sent once more
+ * (`placeOrder`). One payment at a time: while one is on its way the
+ * button, the express buttons and the list take no second one.
+ * Afterwards the page after the payment says how the order stands.
  */
 export function CheckoutView({
   deliveryEstimate = null,
@@ -246,6 +252,12 @@ export function CheckoutView({
   const [paymentSlot, setPaymentSlot] = useState<HTMLElement | null>(null);
   const paymentStep = useRef<HTMLElement>(null);
 
+  /**
+   * A payment is on its way, from the moment of the click: what `placing`
+   * says a moment later, once the page is drawn again. Two clicks in a
+   * row, or the button and an express button, start one payment only.
+   */
+  const paying = useRef(false);
   // On the way to the page after the payment: nothing leads back to the cart.
   const leaving = useRef(false);
   const goComplete = useCallback(
@@ -387,6 +399,10 @@ export function CheckoutView({
   // call that is on its way.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const synced = useRef<string | null>(null);
+  /** The form the API and Stripe.js both hold, by its `syncKey`. */
+  const handed = useRef<string | null>(null);
+  /** Form calls that are on their way. */
+  const formCalls = useRef(0);
   const stripeReady = stripeState === "ready";
   const syncKey =
     checkout && stamp !== null
@@ -404,10 +420,11 @@ export function CheckoutView({
     }
     const timer = window.setTimeout(() => {
       synced.current = syncKey;
+      formCalls.current += 1;
       queue.current = queue.current.then(async () => {
-        // The page moved on to another checkout meanwhile.
-        if (current.current?.checkoutId !== checkout.checkoutId) return;
         try {
+          // The page moved on to another checkout meanwhile.
+          if (current.current?.checkoutId !== checkout.checkoutId) return;
           const saved = await api.saveCheckoutForm(
             checkout.checkoutId,
             checkout.token,
@@ -415,12 +432,17 @@ export function CheckoutView({
           );
           const actions = stripeSession.current;
           if (actions && current.current?.checkoutId === checkout.checkoutId) {
-            await handOver(actions, saved.stripe, { emailFixed });
+            const result = await handOver(actions, saved.stripe, {
+              emailFixed,
+            });
+            if (result.ok) handed.current = syncKey;
           }
         } catch (problem) {
           if (synced.current === syncKey) synced.current = null;
           if (current.current?.checkoutId !== checkout.checkoutId) return;
           formProblem.current(formProblemOf(problem), draft, checkout, false);
+        } finally {
+          formCalls.current -= 1;
         }
       });
     }, FORM_SETTLE_MS);
@@ -437,7 +459,7 @@ export function CheckoutView({
     stoppedNow === null;
 
   async function place() {
-    if (placing) return;
+    if (paying.current) return;
     setSubmitted(true);
     setOffline(false);
     setFormError(null);
@@ -449,17 +471,33 @@ export function CheckoutView({
     }
     const actions = stripeSession.current;
     if (!bill || !checkout || !actions || !canPlace) return;
+    paying.current = true;
     setPlacing(true);
     setPaymentError(null);
-    // A call of the form that is on its way ends first.
-    await queue.current.catch(() => undefined);
-    const outcome = await placeOrder({
-      saveForm: () =>
-        api.saveCheckoutForm(checkout.checkoutId, checkout.token, formInput),
-      actions,
-      billTotal: bill.totals.total,
-      emailFixed,
-    });
+    const billTotal = bill.totals.total;
+    let outcome: PlaceOutcome;
+    if (
+      syncKey !== null &&
+      handed.current === syncKey &&
+      formCalls.current === 0
+    ) {
+      // The API and Stripe.js hold this form: the payment is confirmed in
+      // the moment of the click, which a wallet of the list needs to open.
+      outcome = await confirmOrder({ actions, session: actions, billTotal });
+    } else {
+      // A call of the form that is on its way ends first.
+      await queue.current.catch(() => undefined);
+      outcome = await placeOrder({
+        saveForm: () =>
+          api.saveCheckoutForm(checkout.checkoutId, checkout.token, formInput),
+        actions,
+        billTotal,
+        emailFixed,
+        onHanded: () => {
+          handed.current = syncKey;
+        },
+      });
+    }
     switch (outcome.kind) {
       case "confirmed":
         // The button stays at work until the browser has left.
@@ -482,16 +520,18 @@ export function CheckoutView({
         break;
     }
     if (checkout) synced.current = `${checkout.checkoutId}|true|${stamp}`;
+    paying.current = false;
     setPlacing(false);
   }
 
-  /** A wallet button was confirmed: it brings the email and the addresses itself. */
+  /** An express button was confirmed: it brings the email and the addresses itself. */
   const onWalletConfirm = (event: StripeExpressCheckoutElementConfirmEvent) => {
     const actions = stripeSession.current;
-    if (!checkout || !actions || placing) {
+    if (!checkout || !actions || paying.current) {
       event.paymentFailed({ reason: "fail" });
       return;
     }
+    paying.current = true;
     setPlacing(true);
     setPaymentError(null);
     void confirmWallet(actions, event).then((outcome) => {
@@ -501,6 +541,7 @@ export function CheckoutView({
       }
       event.paymentFailed({ reason: "fail" });
       setPaymentError({ message: outcome.message });
+      paying.current = false;
       setPlacing(false);
     });
   };
@@ -633,36 +674,6 @@ export function CheckoutView({
             )}
           </div>
         )}
-
-        {/* The wallet buttons of Stripe. The row opens when Stripe says it
-            has a button for this customer and stays shut otherwise. */}
-        <div
-          inert={!expressAvailable}
-          className={cn(
-            "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[var(--ease-glass)] motion-reduce:transition-none",
-            expressAvailable
-              ? "visible grid-rows-[1fr] opacity-100"
-              : "invisible grid-rows-[0fr] opacity-0",
-          )}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <section
-              aria-labelledby="checkout-express"
-              className="pb-8 sm:pl-[3.75rem]"
-            >
-              <h2
-                id="checkout-express"
-                className="text-ink-muted mb-3 text-center text-sm font-semibold"
-              >
-                {t("express.title")}
-              </h2>
-              <div ref={setExpressSlot} />
-              <p className="text-ink-muted before:bg-line-strong after:bg-line-strong mt-6 flex items-center gap-4 text-sm before:h-px before:flex-1 after:h-px after:flex-1">
-                {t("express.or")}
-              </p>
-            </section>
-          </div>
-        </div>
 
         <Step
           icon={Mail}
@@ -910,11 +921,39 @@ export function CheckoutView({
                   <Skeleton className="h-14 rounded-md" />
                 </div>
               )}
-            {/* Where Stripe.js draws the payment fields. */}
-            <div
-              ref={setPaymentSlot}
-              className={cn(checkout === null && "hidden")}
-            />
+            <div className={cn(checkout === null && "hidden")}>
+              {/* The express buttons of Stripe (Apple Pay, Klarna, Link),
+                  first in the step. The row opens when Stripe says it has
+                  a button for this customer and stays shut otherwise; it
+                  takes no click while a payment is on its way. */}
+              <div
+                inert={!expressAvailable || placing}
+                className={cn(
+                  "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[var(--ease-glass)] motion-reduce:transition-none",
+                  expressAvailable
+                    ? "visible grid-rows-[1fr]"
+                    : "invisible grid-rows-[0fr] opacity-0",
+                  expressAvailable && (placing ? "opacity-60" : "opacity-100"),
+                )}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <section aria-labelledby="checkout-express" className="pb-6">
+                    <h3
+                      id="checkout-express"
+                      className="text-ink-muted mb-3 text-sm font-semibold"
+                    >
+                      {t("express.title")}
+                    </h3>
+                    <div ref={setExpressSlot} />
+                    <p className="text-ink-muted before:bg-line-strong after:bg-line-strong mt-6 flex items-center gap-4 text-sm before:h-px before:flex-1 after:h-px after:flex-1">
+                      {t("express.or")}
+                    </p>
+                  </section>
+                </div>
+              </div>
+              {/* Where Stripe.js draws the list of the ways of paying. */}
+              <div ref={setPaymentSlot} />
+            </div>
 
             {paymentError && (
               <Alert tone="bad">
@@ -1128,6 +1167,7 @@ export function CheckoutView({
           locale={locale}
           expressSlot={expressSlot}
           paymentSlot={paymentSlot}
+          busy={placing}
           onState={setStripeState}
           onSession={onSession}
           onExpressAvailable={setExpressAvailable}

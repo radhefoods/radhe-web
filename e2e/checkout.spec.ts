@@ -412,7 +412,16 @@ test.describe("what the cart and the checkout page ask and send", () => {
             __stripeStub: {
               keys: string[];
               sessions: string[];
-              payment: { fields?: { billingDetails?: string } };
+              payment: {
+                fields?: { billingDetails?: string };
+                paymentMethodOrder?: string[];
+                layout?: { type?: string; radios?: string };
+              };
+              express: {
+                paymentMethodOrder?: string[];
+                paymentMethods?: Record<string, string>;
+                layout?: Record<string, unknown>;
+              };
             };
           }
         ).__stripeStub,
@@ -422,6 +431,36 @@ test.describe("what the cart and the checkout page ask and send", () => {
     // The shop's form asks for the name and the address: Stripe's fields
     // do not ask again.
     expect(stripe.payment.fields?.billingDetails).toBe("never");
+    // The list of the ways of paying: a radio button each, in the order
+    // of the owner (2027-01-01). Which of them are in it is Stripe's.
+    expect(stripe.payment.layout).toMatchObject({
+      type: "accordion",
+      radios: "always",
+    });
+    expect(stripe.payment.paymentMethodOrder).toEqual([
+      "card",
+      "apple_pay",
+      "klarna",
+      "google_pay",
+      "paypal",
+    ]);
+    // The express buttons: Apple Pay, Klarna, Link, and no others.
+    expect(stripe.express.paymentMethodOrder).toEqual([
+      "apple_pay",
+      "klarna",
+      "link",
+    ]);
+    expect(stripe.express.paymentMethods).toMatchObject({
+      googlePay: "never",
+      paypal: "never",
+    });
+    // Stripe.js takes `overflow: "never"` only with `maxRows: 0`; with
+    // another number it refuses the element and draws no button.
+    expect(stripe.express.layout).toEqual({
+      maxColumns: 3,
+      maxRows: 0,
+      overflow: "never",
+    });
     // The secret stays in memory: in no address and in no storage.
     expect(page.url()).not.toContain("secret");
     expect(
@@ -583,14 +622,19 @@ test.describe("what the cart and the checkout page ask and send", () => {
         countryCode: "DE",
       });
 
-    // The click sends the form once more, then confirms.
+    // The API and Stripe.js hold this form already: the click confirms
+    // the payment at once and sends nothing first (since 2027-01-01; a
+    // wallet of the list opens only as the direct answer to a click).
+    await expect
+      .poll(async () => (await calls()).at(-1))
+      .toMatchObject(["updateBillingAddress", { name: "Radha Patel" }]);
     const before = forms.length;
     await paymentFields(page).check();
     await orderButton(page).click();
     await expect(page).toHaveURL(completePage());
-    expect(forms.length).toBe(before + 1);
-    // The answer of that last call went to Stripe.js before the payment
-    // was confirmed, without a redirect of Stripe's own.
+    expect(forms.length).toBe(before);
+    // The answer of the last form call went to Stripe.js before the
+    // payment was confirmed, without a redirect of Stripe's own.
     expect((await calls()).slice(-4)).toMatchObject([
       ["updateEmail", "gita@example.com"],
       ["updateShippingAddress", { name: "Gita Patel" }],
@@ -784,14 +828,31 @@ test.describe("what the cart and the checkout page ask and send", () => {
     expect(orders.items).toHaveLength(0);
   });
 
-  test("a wallet button pays without the form", async ({ page }) => {
+  test("an express button, first in the payment step, pays without the form", async ({
+    page,
+  }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
     await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
     const forms = checkoutForms(page);
     await page.goto("/en/cart");
     await toCheckoutPage(page, "guest", { wallets: ["link"] });
-    const express = page.getByRole("region", { name: "Express checkout" });
+    // The buttons stand in the payment step, above the list of the ways
+    // of paying (the design of 2027-01-01; they stood above the form).
+    const express = page
+      .getByRole("region", { name: "Payment" })
+      .getByRole("region", { name: "Express checkout" });
     await expect(express).toBeVisible();
+    await expect(express.getByText("or choose a payment method")).toBeVisible();
+    expect(
+      await express.evaluate(
+        (row) =>
+          (row.compareDocumentPosition(
+            document.querySelector("[data-stripe-stub=payment]")!,
+          ) &
+            Node.DOCUMENT_POSITION_FOLLOWING) !==
+          0,
+      ),
+    ).toBe(true);
     await express.locator("[data-stripe-stub=link]").click();
     await expect(page).toHaveURL(completePage());
     await expect(
@@ -810,7 +871,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
     await expect(
       page.getByRole("region", { name: "Express checkout" }),
     ).toBeHidden();
-    await expect(page.getByText("or enter your details")).toBeHidden();
+    await expect(page.getByText("or choose a payment method")).toBeHidden();
   });
 });
 

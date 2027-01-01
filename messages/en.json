@@ -687,7 +687,7 @@
       "done": "Complete",
       "express": {
         "title": "Express checkout",
-        "or": "or enter your details"
+        "or": "or choose a payment method"
       },
       "contact": {
         "title": "Contact",

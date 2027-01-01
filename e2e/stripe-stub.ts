@@ -33,7 +33,7 @@ export interface StripeStubState {
 
 /** Set by a test before the page loads, to change how the stand-in behaves. */
 export interface StripeStubOptions {
-  /** Wallet buttons Stripe "offers" at the top; none by default, as on localhost. */
+  /** Express buttons Stripe "offers" in the payment step; none by default, as on localhost. */
   wallets?: ("applePay" | "klarna" | "link")[];
   /** The payment is taken and the order takes a moment: the checkout is `processing` first. */
   slow?: boolean;

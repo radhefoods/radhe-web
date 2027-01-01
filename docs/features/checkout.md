@@ -29,7 +29,7 @@ the checkout page   /en/checkout · /de/kasse
   →  the form (email, delivery address, billing address, note, box for marketing emails)
        PUT /v1/store/checkout/sessions/{checkoutId}/form?token={token}
   →  { stripe: { email, shipping, billing }, … }   handed to Stripe.js unchanged
-  →  "Buy now": the form once more, then Stripe.js confirms the payment
+  →  "Buy now": Stripe.js confirms the payment (the form once more first, unless the API and Stripe.js hold it as it stands)
   →  /{language}/checkout/complete?checkout={checkoutId}&token={token}
 ```
 
@@ -63,17 +63,16 @@ The four steps are joined by a thin line with a round mark each; the mark of a s
 | Order | Part | Content |
 | --- | --- | --- |
 | 1 | Notices | What a refused start changed in the cart ([below](#what-the-start-call-can-answer)), and a visitor's discount code that waits for its email address ([below](#a-visitors-code-that-waits-for-its-address)) |
-| 2 | Express checkout | Stripe's Express Checkout Element with Apple Pay, Klarna and Link, in this order, under "Express checkout" · "Express-Checkout", followed by "or enter your details" · "oder Ihre Daten eingeben". **The row is shown only while Stripe reports a button for this customer**; without one it is closed, invisible and not reachable. A wallet brings the email address and the addresses itself: the form is not needed |
-| 3 | Contact | A visitor types the email address ("Your order confirmation and invoice go here."), with "Already have an account? Sign in" (the sign-in comes back to the cart). A signed-in customer reads the address of the account, a visitor who confirmed an address for a discount code reads that one; neither can be changed here |
-| 4 | Delivery address | For a customer with saved addresses: "Saved addresses" as buttons (the label or the name, and the address in one line); a press fills the fields, and the one that matches the fields is marked (`aria-pressed`). The fields, in the rows First name \| Last name, Street \| House number, Postcode \| City, Country \| Phone number. "Add a company" and "Add address line 2" open the two optional fields. The country is "Germany" · "Deutschland" and cannot be changed. The phone number is optional ("For the driver, for example 0151 12345678") |
-| 5 | Billing address | The box "Billing address is the same as shipping address" · "Rechnungsadresse entspricht der Lieferadresse", ticked at the start. Unticked, the same fields again under "Billing address", without a phone number |
-| 6 | Delivery method | One method, shown as chosen and not to be chosen: "Standard delivery" · "Standardversand", the time of `delivery.estimate` of the settings, and `totals.deliveryFee` of the bill ("Free" · "Kostenlos" at 0) |
-| 7 | Payment | Stripe's Payment Element (an accordion with radio buttons; which ways it offers is Stripe's and the dashboard's to say). Until the checkout is started three placeholders stand there. Under it: "Your payment is encrypted and processed by Stripe. Radhe Foods never sees your card details." |
-| 8 | Order summary | "Order summary" · "Bestellübersicht" with "Edit cart": the lines of the bill (picture, quantity, name with pack size, unit price, line total; more than about four scroll inside the list), then `CartBill` (`src/components/cart/cart-bill.tsx`): the notes on free boxes, the totals, the coins the order earns, the discount code, the coins of a customer, and the note ("Add a note to your order" opens "Note for Radhe (optional)", at most 500 characters), then the boxes of a bill by boxes ([shipping](shipping.md)) |
-| 9 | Marketing emails | The box `MarketingConsentBox` (`id="checkout-news"`) with the admin's sentence `marketingConsent.text` as the API sends it, without a heading. Never ticked by default. Shown only while the settings give the sentence and offer the newsletter, and not to a customer whose marketing emails are on ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
-| 10 | Alerts | What stops the click ([below](#the-click)) |
-| 11 | Legal notice | "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Right of Withdrawal." (the page's own name since 2027-01-01; "Cancellation Policy" until then; the German sentence did not change) · „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“ The three names link `/legal/terms`, `/legal/privacy` and `/legal/withdrawal` in a new tab. There is no box to accept them |
-| 12 | The button | "Buy now" · "Jetzt kaufen" (the owner's words of 2027-01-01; "Order with obligation to pay" · "Zahlungspflichtig bestellen" until then), with a lock. It is the one button of the shop that places an order, and § 312j (3) BGB asks that its words say the order costs money: "kaufen" is among the wordings the reasons of that law name as clear enough; the decision log has what the owner still has to change in the terms. Under it the total once more ("Total: {amount}" · "Gesamtsumme: {amount}"), "All prices include VAT." · "Alle Preise inkl. MwSt.", and the marks of the ways of paying the API names |
+| 2 | Contact | A visitor types the email address ("Your order confirmation and invoice go here."), with "Already have an account? Sign in" (the sign-in comes back to the cart). A signed-in customer reads the address of the account, a visitor who confirmed an address for a discount code reads that one; neither can be changed here |
+| 3 | Delivery address | For a customer with saved addresses: "Saved addresses" as buttons (the label or the name, and the address in one line); a press fills the fields, and the one that matches the fields is marked (`aria-pressed`). The fields, in the rows First name \| Last name, Street \| House number, Postcode \| City, Country \| Phone number. "Add a company" and "Add address line 2" open the two optional fields. The country is "Germany" · "Deutschland" and cannot be changed. The phone number is optional ("For the driver, for example 0151 12345678") |
+| 4 | Billing address | The box "Billing address is the same as shipping address" · "Rechnungsadresse entspricht der Lieferadresse", ticked at the start. Unticked, the same fields again under "Billing address", without a phone number |
+| 5 | Delivery method | One method, shown as chosen and not to be chosen: "Standard delivery" · "Standardversand", the time of `delivery.estimate` of the settings, and `totals.deliveryFee` of the bill ("Free" · "Kostenlos" at 0) |
+| 6 | Payment | Two parts of Stripe, one under the other (the owner's design of 2027-01-01). **The express buttons** first: Stripe's Express Checkout Element with Apple Pay, Klarna and Link, in this order and no others, under "Express checkout" · "Express-Checkout", followed by the line "or choose a payment method" · "oder Zahlungsart wählen". The buttons stand side by side where there is room and one under the other where there is not; none is folded away. **The row is shown only while Stripe reports a button for this customer**; without one it is closed, invisible and not reachable. An express button brings the email address and the addresses itself: the form is not needed. **The list of the ways of paying** under it: Stripe's Payment Element as a list with a radio button per way, every row in view, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (`PAYMENT_METHOD_ORDER` in `src/components/checkout/stripe-fields.tsx`); the first row is chosen and open. Which rows the list has is Stripe's to say ([below](#which-ways-of-paying-show)). Until the checkout is started three placeholders stand there. Under it: "Your payment is encrypted and processed by Stripe. Radhe Foods never sees your card details." |
+| 7 | Order summary | "Order summary" · "Bestellübersicht" with "Edit cart": the lines of the bill (picture, quantity, name with pack size, unit price, line total; more than about four scroll inside the list), then `CartBill` (`src/components/cart/cart-bill.tsx`): the notes on free boxes, the totals, the coins the order earns, the discount code, the coins of a customer, and the note ("Add a note to your order" opens "Note for Radhe (optional)", at most 500 characters), then the boxes of a bill by boxes ([shipping](shipping.md)) |
+| 8 | Marketing emails | The box `MarketingConsentBox` (`id="checkout-news"`) with the admin's sentence `marketingConsent.text` as the API sends it, without a heading. Never ticked by default. Shown only while the settings give the sentence and offer the newsletter, and not to a customer whose marketing emails are on ([where the yes to news is given](email-unsubscribe.md#where-the-yes-to-news-is-given)) |
+| 9 | Alerts | What stops the click ([below](#the-click)) |
+| 10 | Legal notice | "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Right of Withdrawal." (the page's own name since 2027-01-01; "Cancellation Policy" until then; the German sentence did not change) · „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“ The three names link `/legal/terms`, `/legal/privacy` and `/legal/withdrawal` in a new tab. There is no box to accept them |
+| 11 | The button | "Buy now" · "Jetzt kaufen" (the owner's words of 2027-01-01; "Order with obligation to pay" · "Zahlungspflichtig bestellen" until then), with a lock. It is the one button of the shop that places an order, and § 312j (3) BGB asks that its words say the order costs money: "kaufen" is among the wordings the reasons of that law name as clear enough; the decision log has what the owner still has to change in the terms. Under it the total once more ("Total: {amount}" · "Gesamtsumme: {amount}"), "All prices include VAT." · "Alle Preise inkl. MwSt.", and the marks of the ways of paying the API names |
 
 **The states of the page:**
 
@@ -233,7 +232,7 @@ A field shows its problem after it was left, and every field after a click on th
 | The form became valid | 0.7 seconds after the last change |
 | A valid form changed (a field, the billing box, the note, the box for marketing emails) | The same |
 | A new checkout was started, or Stripe.js was opened | The form on the screen is sent to it |
-| The click on the button | Once more, whatever was sent before |
+| The click on the button | Once more, unless the API and Stripe.js hold the form as it stands ([the click](#the-click)) |
 
 A form that is not valid is never sent. One call runs after the other; the click waits for a call that is on its way. `stripe.email`, `stripe.shipping` and `stripe.billing` of the answer are handed to Stripe.js exactly as they came (`handOver` in `src/features/checkout/stripe.ts`: `updateEmail`, `updateShippingAddress`, `updateBillingAddress`). `updateEmail` is left out for a signed-in customer and for a visitor with a confirmed address: their session at Stripe has the address already.
 
@@ -252,12 +251,12 @@ A form that is not valid is never sent. One call runs after the other; the click
 
 ### The click
 
-"Buy now" (`placeOrder` in `src/features/checkout/stripe.ts`):
+"Buy now" (`placeOrder` and `confirmOrder` in `src/features/checkout/stripe.ts`):
 
 | Step | When it fails |
 | --- | --- |
 | 1. The form is checked | "Please check the marked fields." above the button, every problem at its field, and the first field with a problem gets the focus. Nothing is sent |
-| 2. The form is sent once more | The table above |
+| 2. The form is sent once more. **Left out, with step 3, when the API and Stripe.js hold the form as it stands** (`confirmOrder`, since 2027-01-01) | The table above |
 | 3. Its answer is handed to Stripe.js | Stripe's words in the payment step |
 | 4. The total Stripe.js reports is compared with `totals.total` of the bill (`totalMatches`) | "Your total changed while you were here. Please check it and place the order again." The bill is read again and a new checkout started |
 | 5. Stripe.js confirms the payment (`confirm` with `redirect: "if_required"`) | Stripe's words in the payment step (a declined card, missing details); where Stripe gives none: "The payment did not go through. Please check your details or choose another way to pay." The button can be pressed again |
@@ -267,7 +266,32 @@ The comparison of step 4 is no calculation: it is the check that the session at 
 
 The button is disabled while there is no open checkout, while Stripe.js is not ready, while the bill on the page is not the latest, while an order is being placed, and while a blocked account or a country that is not served stops the form.
 
-A wallet button of the express row confirms with what the wallet brings (`confirmWallet`: `confirm` with the event of the Express Checkout Element); the form is neither checked nor sent. A wallet payment that fails is said in the payment step and told to the wallet's sheet (`paymentFailed`).
+**Why steps 2 and 3 are left out.** The page sends the form whenever it changed and hands the answer to Stripe.js, so at the click both usually hold it already. The page then calls `confirm` in the moment of the click, with nothing to wait for before it. Apple Pay and Google Pay chosen in the list need that: a browser opens the sheet of a wallet only as the direct answer to a click, and not after the page waited for a server first. A click that comes before the form was handed over (right after the last letter was typed) takes the long way; a wallet may then not open, Stripe says so in the payment step, and the second click confirms at once.
+
+**One payment at a time.** From the moment of the click (`paying` in `CheckoutView`) until Stripe.js answered, a second click on the button, a click on an express button and a change of the way of paying do nothing: the button is disabled and shows its spinner, the express row takes no click (`inert`), and the list is read-only (`readOnly`). An express button that is confirmed while a payment is on its way is told that the payment failed (`paymentFailed`) and confirms nothing. After a payment that went through, the page leaves and the button never comes back; after one that was refused, all three take a click again.
+
+An express button confirms with what the wallet brings (`confirmWallet`: `confirm` with the event of the Express Checkout Element); the form is neither checked nor sent. An express payment that fails is said in the payment step and told to the wallet's sheet (`paymentFailed`).
+
+### Which ways of paying show
+
+The page names no way of paying itself and draws no button of its own: every button and every row is Stripe's, and a way that cannot be used is left out by Stripe. Three things decide, in this order:
+
+| Who | What | Where |
+| --- | --- | --- |
+| The API | The session allows the ways of the shop (card, Apple Pay, Klarna, Google Pay, PayPal, Link) that are switched on in the Stripe account, and no other | `excluded_payment_method_types` of the session; nothing for the shop to do |
+| The shop | Which of them may be an express button (Apple Pay, Klarna, Link) and in which order; the order of the list (card, Apple Pay, Klarna, Google Pay, PayPal); no Link in the list | `EXPRESS_OPTIONS`, `PAYMENT_OPTIONS` in `src/components/checkout/stripe-fields.tsx` |
+| Stripe | Whether this customer can use the way now | Below |
+
+| Way | Stripe shows it when | Seen with Stripe's test mode on 2027-01-01 |
+| --- | --- | --- |
+| Card | Always | The first row, chosen and open |
+| Apple Pay | Safari or an Apple device with a card in the wallet, an `https` address, and the domain of the shop registered in the Stripe account (payment method domains) | Not seen. Stripe.js said of `www.radhefoods.de`: "You have not registered or verified the domain, so the following payment methods are not enabled in the Payment Element: apple_pay" |
+| Klarna | The customer is in a country Klarna serves: the country of the session's delivery address, else the country Stripe reads from the internet address | Not in the list from an internet address outside Klarna's countries, with a German delivery address handed over as well |
+| Google Pay | A browser that has Google Pay with a card, an `https` address, and the registered domain | Not seen |
+| PayPal | PayPal is switched on in the Stripe account | A row of the list. Stripe.js said PayPal is "not activated": shown in test mode, hidden in live mode until it is switched on |
+| Link | As an express button: a browser Stripe supports it in (not Firefox) and an `https` address | The one express button, in the payment step above the list, in English and German at a desktop and a phone width (the built shop over `https` on the development machine) |
+
+Two things are Stripe's own and cannot be set by the shop. **A wallet that is an express button may not be repeated in the list**: Stripe's documentation of the Payment Element says that where both elements are on a page, "wallet payment methods such as Apple Pay and Google Pay are only displayed in the Express Checkout Element to avoid duplication". Where Apple Pay is an express button, the list may therefore start card, Klarna. **Link is no row of the list** (`wallets.link: "never"`): left to itself, Stripe puts a box for a Link account (email address, mobile number, name) into the row of the card, which asks again for what the form has; Link is the express button.
 
 ## Data and API
 
@@ -302,20 +326,23 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 ## Behaviour
 
 - **Phones.** One column: the steps, the summary, then the box, the legal notice and the button. The line "Order summary" with the total at the top leads down to the summary. Short fields share a row half and half (street and house number, postcode and city). The cart's pill at the foot leads down to the way on of the cart and starts nothing.
-- **Keyboard and screen reader.** Each step is a region named by its heading; a complete step says "(Complete)" after its name. The saved addresses are toggle buttons. A field's problem is tied to the field; after a click with problems the first such field gets the focus. The notices of a refused start and the alerts above the button are alerts; the placeholders of the payment step say "Loading the payment methods …". The closed express row is `inert`. The list of the lines can be focused while it scrolls.
+- **Keyboard and screen reader.** Each step is a region named by its heading; a complete step says "(Complete)" after its name. The saved addresses are toggle buttons. A field's problem is tied to the field; after a click with problems the first such field gets the focus. The notices of a refused start and the alerts above the button are alerts; the placeholders of the payment step say "Loading the payment methods …". The closed express row is `inert`, and so is the open one while a payment is on its way. The list of the lines can be focused while it scrolls.
 - **Motion.** The express row opens when Stripe reports a button; the billing address rises in; the mark of a step turns into a tick. All of it stands still with reduced motion.
 - **The look of Stripe's fields.** `APPEARANCE` in `src/components/checkout/stripe-fields.tsx` gives Stripe's frames the shop's green, ink, radius and floating labels (Stripe's Appearance API); what is inside the frames is Stripe's.
-- **Stripe's fields and the form are apart.** `StripeFields` is mounted once per `clientSecret` (an open session cannot be given another one) and draws the wallet buttons and the payment fields into two places of the page through portals, so that the form between them is not mounted anew with a new checkout.
+- **Stripe's fields and the form are apart.** `StripeFields` is mounted once per `clientSecret` (an open session cannot be given another one) and draws the express buttons and the list of the ways of paying into two places of the payment step through portals, so that the form above them is not mounted anew with a new checkout.
 
 ## Not tested
 
-Tested here: the unit and render tests, and the browser tests against the mock API with a stand-in for Stripe.js (`e2e/stripe-stub.ts`), in a desktop and a phone size. The stand-in follows what the shop calls of Stripe.js; it is not Stripe. Before a release, by hand against the API in Stripe's test mode:
+Tested here: the unit and render tests, and the browser tests against the mock API with a stand-in for Stripe.js (`e2e/stripe-stub.ts`), in a desktop and a phone size. The stand-in follows what the shop calls of Stripe.js; it is not Stripe. The payment step was also looked at once with Stripe.js itself and a test-mode session (2027-01-01, [which ways of paying show](#which-ways-of-paying-show)); nothing was paid there. Before a release, by hand against the API in Stripe's test mode:
 
 | Test | Why |
 | --- | --- |
 | A card that pays (`4242 4242 4242 4242`) and one that asks for 3D Secure (`4000 0025 0000 3155`), as a customer and as a visitor | The real session, the real `confirm`, the way to the page after the payment |
 | A way of paying that leaves the page (PayPal or Klarna) | Stripe sends the browser to the provider and back to `/checkout/complete`: the address it comes back to is the API's |
-| The wallet buttons on an `https` address with a registered domain | Stripe shows none on `localhost`. The order of the three (`paymentMethodOrder: ["apple_pay", "klarna", "link"]` in `EXPRESS_OPTIONS`) is written after Stripe's type names and was not seen working |
+| The express buttons on an `https` address with a registered domain: Apple Pay in Safari, Klarna and Link in Chrome, from Germany | Stripe shows none on `localhost`. The order of the three (`paymentMethodOrder: ["apple_pay", "klarna", "link"]` in `EXPRESS_OPTIONS`) is written after Stripe's type names; only the Link button was seen |
+| The list from Germany, on an iPhone and on an Android phone with Google Pay: its rows and their order | From the development machine Stripe offered the card and PayPal only ([which ways of paying show](#which-ways-of-paying-show)). Whether Apple Pay stands in the list as well as among the express buttons is Stripe's to say and was not seen |
+| Apple Pay and Google Pay chosen in the list, then "Buy now" | The sheet of the wallet has to open from the click; the stand-in has no sheet |
+| A second click while a payment is on its way, and an express button pressed then | The stand-in answers at once |
 | A code and coins applied on the page, in both languages, on a phone | The new checkout and Stripe's fields opened anew |
 | The `Content-Security-Policy` in the browser's console during a payment | A host of Stripe that the policy does not admit shows there |
 
@@ -348,7 +375,7 @@ Tested here: the unit and render tests, and the browser tests against the mock A
 | `src/features/checkout/form.ts`, `src/features/checkout/form-values.ts` | The form: what is not valid, the body of the form call, what its errors mean |
 | `src/features/checkout/form-store.ts` | The form kept for the tab (`useCheckoutForm`, `updateCheckoutForm`, `forgetCheckoutForm`) |
 | `src/features/checkout/address-schema.ts` | The rules of an address of the form, and its body for the API |
-| `src/features/checkout/stripe.ts` | `publishableKeyOf`, `handOver`, `totalMatches`, `placeOrder`, `confirmWallet` |
+| `src/features/checkout/stripe.ts` | `publishableKeyOf`, `handOver`, `totalMatches`, `placeOrder`, `confirmOrder`, `confirmWallet` |
 | `src/features/checkout/stripe-loader.ts` | `stripeFor`: Stripe.js from `js.stripe.com`, in the language of the page |
 | `src/components/cart/cart-checkout.tsx` | `CartCheckout`: the summary of the cart and its way on |
 | `src/components/cart/cart-bill.tsx` | `CartBill`: the bill with the code and the coins, in the cart and on the checkout page |
