@@ -85,6 +85,7 @@ vi.mock("@/features/payments/payment-ways", () => ({
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQuery: () => ({ data: { items: state.addresses }, isPending: false }),
+  useQueryClient: () => ({ setQueryData() {}, invalidateQueries() {} }),
 }));
 vi.mock("./stripe-fields", () => ({
   // Stripe.js draws in the browser only; here it is noted what it would
@@ -387,32 +388,119 @@ describe("the delivery address", () => {
       'value="Shah GmbH"',
     );
   });
+});
 
-  it("offers the saved addresses of the account, and marks the one in the form", () => {
-    state.addresses = [
-      ADDRESS,
-      { ...ADDRESS, id: "a2", label: null, street: "Zeil", isDefault: false },
-    ];
+// The design of 2027-01-01 (owner): a customer with saved addresses
+// chooses one of them, as cards, and sees no field of an address. The
+// test of before ("offers the saved addresses of the account, and marks
+// the one in the form": buttons above the fields) went with that design.
+describe("the saved addresses of a customer", () => {
+  const SECOND: Address = {
+    ...ADDRESS,
+    id: "a2",
+    label: null,
+    company: "Shah GmbH",
+    street: "Zeil",
+    houseNumber: "5",
+    additionalLine: "2nd floor",
+    isDefault: false,
+  };
+
+  /** The delivery step of the page. */
+  const delivery = (markup: string) =>
+    markup.slice(
+      markup.indexOf('aria-labelledby="checkout-delivery"'),
+      markup.indexOf('aria-labelledby="checkout-method"'),
+    );
+
+  /** The radio buttons of the cards, in the order of the page. */
+  const radios = (markup: string) =>
+    markup.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
+
+  it("are cards with a radio button each, and the standard address is chosen at the start", () => {
+    state.addresses = [SECOND, ADDRESS];
+    const step = delivery(view());
+    expect(step).toContain('role="radiogroup"');
+    expect(radios(step)).toHaveLength(2);
+    // The form holds nothing yet: the standard address, not the first one.
+    expect(radios(step)[0]).not.toContain('checked=""');
+    expect(radios(step)[1]).toContain('checked=""');
+    const words = text(step);
+    // The name and the whole address, and the customer's own word for it.
+    expect(words).toContain("Priya Shah Shah GmbH Zeil 5 2nd floor 60311");
+    expect(words).toContain("Home Priya Shah Hauptstraße 12 60311");
+    // Only the standard address says so.
+    expect(words.match(/Standard/g)).toHaveLength(1);
+    expect(
+      step.match(/aria-label="Edit the address of Priya Shah"/g),
+    ).toHaveLength(2);
+    expect(words).toContain("Add an address");
+    // The one country the shop delivers to stands beside the heading.
+    expect(words).toContain("Delivery address Germany");
+  });
+
+  it("no field of an address is on the page, and the box for the billing address stays", () => {
+    state.addresses = [ADDRESS, SECOND];
+    const markup = view();
+    for (const field of ["firstName", "street", "postalCode", "country"]) {
+      expect(tag(markup, `checkout-address-${field}`)).toBeNull();
+    }
+    expect(markup).not.toContain('id="checkout-address-fields"');
+    expect(tag(markup, "checkout-billing-same")).toContain('checked=""');
+  });
+
+  it("the card the form of the tab holds is the chosen one", () => {
+    state.addresses = [ADDRESS, SECOND];
     state.form = {
       ...EMPTY_CHECKOUT_FORM,
       address: {
         ...EMPTY_CHECKOUT_FORM.address,
         firstName: "Priya",
         lastName: "Shah",
-        street: "Hauptstraße",
-        houseNumber: "12",
+        company: "Shah GmbH",
+        street: "Zeil",
+        houseNumber: "5",
+        additionalLine: "2nd floor",
         postalCode: "60311",
         city: "Frankfurt am Main",
       },
     };
-    const markup = view();
-    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(markup.match(/aria-pressed="false"/g)).toHaveLength(1);
-    expect(text(markup)).toContain("Home");
-    expect(text(markup)).toContain("Zeil 12, 60311 Frankfurt am Main");
-    // A visitor has none.
+    const step = delivery(view());
+    expect(radios(step)[0]).not.toContain('checked=""');
+    expect(radios(step)[1]).toContain('checked=""');
+  });
+
+  it("at ten addresses no further one is offered", () => {
+    state.addresses = Array.from({ length: 10 }, (_, index) => ({
+      ...SECOND,
+      id: `a${index}`,
+      isDefault: index === 0,
+    }));
+    const step = delivery(view());
+    expect(radios(step)).toHaveLength(10);
+    expect(text(step)).not.toContain("Add an address");
+  });
+
+  it("in German", () => {
+    state.addresses = [ADDRESS, SECOND];
+    const step = delivery(view({}, "de"));
+    const words = text(step);
+    expect(words).toContain("Lieferadresse Deutschland");
+    expect(words).toContain("Adresse hinzufügen");
+    expect(step).toContain('aria-label="Adresse von Priya Shah bearbeiten"');
+    expect(words).toContain("Rechnungsadresse entspricht der Lieferadresse");
+  });
+
+  it("a customer without a saved address, and a visitor, type the address", () => {
+    const customer = view();
+    expect(customer).toContain('id="checkout-address-fields"');
+    expect(customer).not.toContain('role="radiogroup"');
+    expect(text(delivery(customer))).not.toContain("Delivery address Germany");
     state.mode = "guest";
-    expect(view()).not.toContain("aria-pressed");
+    state.addresses = [ADDRESS];
+    const visitor = view();
+    expect(visitor).toContain('id="checkout-address-fields"');
+    expect(visitor).not.toContain('role="radiogroup"');
   });
 });
 

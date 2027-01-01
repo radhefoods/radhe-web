@@ -9,7 +9,7 @@ The checkout turns a cart into an order. The customer goes from the cart to the 
 | **Status** | Implemented |
 | **Since** | October 2026 (the day is not recorded) as a page of the shop. The guest checkout: 2026-11-01. On Stripe's page, started from the cart: 2026-12-28. On a page of the shop again, with Stripe's payment fields inside it: built 2026-12-30 |
 | **Pages** | The cart `/en/cart` · `/de/warenkorb` (where it starts); the checkout page `/en/checkout` · `/de/kasse`; `/en/checkout/complete` · `/de/checkout/complete` (the page after the payment, the same path in both languages); the guest order page `/en/guest/orders/{orderNumber}` · `/de/guest/orders/{orderNumber}` (the same path in both languages) |
-| **Code** | `src/app/[locale]/(checkout)`, `src/components/checkout`, `src/features/checkout`, `src/components/cart/cart-checkout.tsx`, `src/components/cart/cart-bill.tsx`, `src/features/cart/cart-extras.ts`, `src/lib/checkout`, `src/app/[locale]/(shop)/checkout`, `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx`, `src/components/account/guest-order.tsx` |
+| **Code** | `src/app/[locale]/(checkout)`, `src/components/checkout`, `src/features/checkout`, `src/components/cart/cart-checkout.tsx`, `src/components/cart/cart-bill.tsx`, `src/features/cart/cart-extras.ts`, `src/lib/checkout`, `src/app/[locale]/(shop)/checkout`, `src/app/[locale]/(shop)/guest/orders/[orderNumber]/page.tsx`, `src/components/account/guest-order.tsx`, `src/components/account/address-form.tsx` (the form of a saved address) |
 | **API** | [Orders and checkout](../api/endpoints.md#orders-and-checkout), [Cart](../api/endpoints.md#cart), [Settings and legal texts](../api/endpoints.md#settings-and-legal-texts), [Addresses](../api/endpoints.md#addresses) |
 | **State** | The API; `sessionStorage` `rf.checkout-form.v1` (the form of the checkout page: the email address, the two addresses, the billing box), `rf.cart-extras.v1` (a visitor's code with the address confirmed for it, the note, the box for marketing emails), `rf.checkout.key.v1` and `rf.checkout.for.v1` (the idempotency key and the attempt it was made for), `rf.guest-order.v1:{ORDERNUMBER}` (a guest order's token); `localStorage` `rf.checkout.done.v1` (the last paid checkout, so its cart is emptied once); a guest's cart in `localStorage` `rf.cart.v2`. The `clientSecret` of a checkout is kept in memory only |
 | **Texts** | `checkout` (`page`, `discount`, `rewards`, `note`, `way`, `start`, `complete`), `address`, `cart`, `shipping`, `errors`; the guest order page: `orders`, `payment` |
@@ -64,7 +64,7 @@ The four steps are joined by a thin line with a round mark each; the mark of a s
 | --- | --- | --- |
 | 1 | Notices | What a refused start changed in the cart ([below](#what-the-start-call-can-answer)), and a visitor's discount code that waits for its email address ([below](#a-visitors-code-that-waits-for-its-address)) |
 | 2 | Contact | A visitor types the email address ("Your order confirmation and invoice go here."), with "Already have an account? Sign in" (the sign-in comes back to the cart). A signed-in customer reads the address of the account, a visitor who confirmed an address for a discount code reads that one; neither can be changed here |
-| 3 | Delivery address | For a customer with saved addresses: "Saved addresses" as buttons (the label or the name, and the address in one line); a press fills the fields, and the one that matches the fields is marked (`aria-pressed`). The fields, in the rows First name \| Last name, Street \| House number, Postcode \| City, Country \| Phone number. "Add a company" and "Add address line 2" open the two optional fields. The country is "Germany" · "Deutschland" and cannot be changed. The phone number is optional ("For the driver, for example 0151 12345678") |
+| 3 | Delivery address | **A customer with saved addresses** chooses one of them and types none (the owner's design of 2027-01-01, [below](#the-saved-addresses-of-a-customer)): the addresses as cards with a radio button each, "Add an address" under them, and "Germany" · "Deutschland" at the end of the heading's line. **A visitor, and a customer without a saved address,** types it: the fields, in the rows First name \| Last name, Street \| House number, Postcode \| City, Country \| Phone number. "Add a company" and "Add address line 2" open the two optional fields. The country is "Germany" · "Deutschland" and cannot be changed. The phone number is optional ("For the driver, for example 0151 12345678") |
 | 4 | Billing address | The box "Billing address is the same as shipping address" · "Rechnungsadresse entspricht der Lieferadresse", ticked at the start. Unticked, the same fields again under "Billing address", without a phone number |
 | 5 | Delivery method | One method, shown as chosen and not to be chosen: "Standard delivery" · "Standardversand", the time of `delivery.estimate` of the settings, and `totals.deliveryFee` of the bill ("Free" · "Kostenlos" at 0) |
 | 6 | Payment | Two parts of Stripe, one under the other (the owner's design of 2027-01-01). **The express buttons** first: Stripe's Express Checkout Element with Apple Pay, Klarna and Link, in this order and no others, under "Express checkout" · "Express-Checkout", followed by the line "or choose a payment method" · "oder Zahlungsart wählen". The buttons stand side by side where there is room and one under the other where there is not; none is folded away. **The row is shown only while Stripe reports a button for this customer**; without one it is closed, invisible and not reachable. An express button brings the email address and the addresses itself: the form is not needed. **The list of the ways of paying** under it: Stripe's Payment Element as a list with a radio button per way, every row in view, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (`PAYMENT_METHOD_ORDER` in `src/components/checkout/stripe-fields.tsx`); the first row is chosen and open. Which rows the list has is Stripe's to say ([below](#which-ways-of-paying-show)). Until the checkout is started three placeholders stand there. Under it: "Your payment is encrypted and processed by Stripe. Radhe Foods never sees your card details." |
@@ -97,7 +97,7 @@ The four steps are joined by a thin line with a round mark each; the mark of a s
 
 They live for the tab and are forgotten once the order is paid (`forgetCartExtras`, which forgets the form too). A code typed as a visitor is forgotten after a sign-in. With `sessionStorage` blocked they live in memory for the page. Nothing of them is sent anywhere but to the API.
 
-A signed-in customer's form starts with the standard address of the account (`GET /v1/store/me/addresses`; the first one when none is the standard), once, and only while the form holds no address yet.
+The delivery address of a customer with saved addresses is the chosen card's, field by field ([below](#the-saved-addresses-of-a-customer)); nothing else of such a customer's delivery address is kept. A customer without a saved address types the address like a visitor, and it is kept the same way.
 
 ### The cart's notice that nothing was charged
 
@@ -293,13 +293,44 @@ The page names no way of paying itself and draws no button of its own: every but
 
 Two things are Stripe's own and cannot be set by the shop. **A wallet that is an express button may not be repeated in the list**: Stripe's documentation of the Payment Element says that where both elements are on a page, "wallet payment methods such as Apple Pay and Google Pay are only displayed in the Express Checkout Element to avoid duplication". Where Apple Pay is an express button, the list may therefore start card, Klarna. **Link is no row of the list** (`wallets.link: "never"`): left to itself, Stripe puts a box for a Link account (email address, mobile number, name) into the row of the card, which asks again for what the form has; Link is the express button.
 
+### The saved addresses of a customer
+
+The owner's design of 2027-01-01, after the checkout page of before 2026-12-28. It shows for a signed-in customer whose account has at least one address (`GET /v1/store/me/addresses`); `AddressCards` in `src/components/checkout/checkout-parts.tsx`, the rest in `src/components/checkout/checkout-view.tsx`.
+
+| Part | What it is |
+| --- | --- |
+| A card | A radio button; the customer's own word for the address in small capitals, when there is one; the name in bold; the company; street and house number; the second line; postcode and city; "Standard" under the standard address. No phone number |
+| "Edit" · "Bearbeiten" | In the upper right corner of each card, underlined |
+| The chosen card | A leaf line of 2 px around it on the lightest leaf. The line is there on every card, clear on the others, so nothing moves with the choice |
+| The columns | Two cards side by side where the step is at least 30 rem wide, one under the other where it is not: on a phone, and beside the summary on a screen of about 1024 px |
+| "Add an address" · "Adresse hinzufügen" | Words with a plus, under the cards. Not offered at ten addresses, the most an account keeps |
+| The box for the billing address | Under it, as for everybody |
+
+| Rule | How |
+| --- | --- |
+| Which card is chosen at the start | The standard address; the first one when none is the standard |
+| After a reload, or the way to the cart and back | The card whose address the form of the tab holds |
+| A choice | Writes the address of the card into the form: first name, last name, company, street, house number, second line, postcode, city, phone number. The form goes to the API a moment later, like a typed one |
+| The fields of an address | Not on the page while the cards are. They show only after "Add an address" (under "New address" · "Neue Adresse") and after "Edit" (under "Edit address" · "Adresse bearbeiten", with what the card holds), in the place of the cards |
+| The form | `AddressForm` of the address book in its look with the labels inside the fields: "Label (optional)", first and last name, street and house number, "Address line 2 (optional)", postcode and city, "Phone (optional)", "Add a company", the checkbox "Use as my standard address" (for a new address, and for one that is not the standard), "Save address" and "Cancel". Its rules are the address book's ([account](account.md#addresses)) |
+| "Save address" | `POST /v1/store/me/addresses` or `PATCH /v1/store/me/addresses/{id}`: the address is the account's, as if it had been saved in the address book. The cards come back with the answered list, and the saved address is the chosen one |
+| "Cancel" | The cards come back as they were |
+| "Buy now" while the form is open | Places no order: the step comes into view and says "Please save this address or cancel before you place your order." · "Bitte speichern Sie diese Adresse oder brechen Sie ab, bevor Sie bestellen." The step has no tick meanwhile |
+| A field of the chosen address the API refuses | The API's words stand under the cards, until another card is chosen or the address is changed |
+| While the addresses are on their way | Two grey blocks in the place of the cards |
+| The addresses cannot be read | The fields, as for a customer without a saved address |
+| While a payment is on its way | The cards, "Edit" and "Add an address" take no click |
+
+An express button needs none of it: the wallet brings its addresses.
+
+
 ## Data and API
 
 | When | Call | Notes |
 | --- | --- | --- |
 | The checkout page is rendered | `GET /v1/store/settings`, `GET /v1/store/categories`, `GET /v1/store/payment-methods` on the server | The delivery estimate, the sentence of the box for marketing emails and whether the newsletter is offered; the header; the marks under the button |
 | The bill | `GET /v1/store/cart` (a customer), `POST /v1/store/cart/preview` (a visitor, with the code, and with `email` and `discountEmailToken` for a code that needs them) | [Cart](cart.md#data-and-api) |
-| A customer's addresses | `GET /v1/store/me/addresses` | Cached with the address book's key; the form is filled once |
+| A customer's addresses | `GET /v1/store/me/addresses`; `POST /v1/store/me/addresses` ("Add an address") and `PATCH /v1/store/me/addresses/{id}` ("Edit") | Cached with the address book's key (fresh for a minute here). Every call answers the whole list, which replaces the cached one; the overview of the account is asked for again |
 | A code, the coins | `PUT`/`DELETE /v1/store/checkout/discount`, `PUT`/`DELETE /v1/store/checkout/rewards` (a customer); the preview (a visitor's code) | The answered bill replaces the one on the page, and its checkout is started |
 | The checkout | `POST /v1/store/checkout/sessions` or `POST /v1/store/guest/checkout/sessions` | With `Idempotency-Key`; once per bill |
 | Stripe.js | `https://js.stripe.com/dahlia/stripe.js`, loaded by `@stripe/stripe-js` when the page has a checkout (`stripeFor` in `src/features/checkout/stripe-loader.ts`) | Never bundled and never served by the shop. Opened with `publishableKey` of the checkout (`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` when the API answers none) and `clientSecret`, in the language of the page |
@@ -326,8 +357,8 @@ The order itself is the page of an account's order (`OrderBody`, see [orders](or
 ## Behaviour
 
 - **Phones.** One column: the steps, the summary, then the box, the legal notice and the button. The line "Order summary" with the total at the top leads down to the summary. Short fields share a row half and half (street and house number, postcode and city). The cart's pill at the foot leads down to the way on of the cart and starts nothing.
-- **Keyboard and screen reader.** Each step is a region named by its heading; a complete step says "(Complete)" after its name. The saved addresses are toggle buttons. A field's problem is tied to the field; after a click with problems the first such field gets the focus. The notices of a refused start and the alerts above the button are alerts; the placeholders of the payment step say "Loading the payment methods …". The closed express row is `inert`, and so is the open one while a payment is on its way. The list of the lines can be focused while it scrolls.
-- **Motion.** The express row opens when Stripe reports a button; the billing address rises in; the mark of a step turns into a tick. All of it stands still with reduced motion.
+- **Keyboard and screen reader.** Each step is a region named by its heading; a complete step says "(Complete)" after its name. The saved addresses are a group of radio buttons named by the heading of the step; a card's name is its address, with "Standard" on the standard one, and its "Edit" is named with the person ("Edit the address of Priya Shah"). The form of a saved address is a group named "New address" or "Edit address"; its first field gets the focus when it opens, and the chosen card when it closes. A field's problem is tied to the field; after a click with problems the first such field gets the focus. The notices of a refused start and the alerts above the button are alerts; the placeholders of the payment step say "Loading the payment methods …". The closed express row is `inert`, and so is the open one while a payment is on its way. The list of the lines can be focused while it scrolls.
+- **Motion.** The express row opens when Stripe reports a button; the billing address and the form of a saved address rise in; a card takes its leaf line in 200 ms; the mark of a step turns into a tick. All of it stands still with reduced motion.
 - **The look of Stripe's fields.** `APPEARANCE` in `src/components/checkout/stripe-fields.tsx` gives Stripe's frames the shop's green, ink, radius and floating labels (Stripe's Appearance API); what is inside the frames is Stripe's.
 - **Stripe's fields and the form are apart.** `StripeFields` is mounted once per `clientSecret` (an open session cannot be given another one) and draws the express buttons and the list of the ways of paying into two places of the payment step through portals, so that the form above them is not mounted anew with a new checkout.
 
@@ -352,7 +383,7 @@ Tested here: the unit and render tests, and the browser tests against the mock A
 | --- | --- |
 | A purchase event | The shop has no analytics of its own (no tag, no pixel), so nothing is sent from the page after the payment |
 | "Create an account" on the checkout page | The sign-in page has the link to the sign-up |
-| Saving the address of the form to the account | The address book does that ([account](account.md#addresses)) |
+| Saving the address a customer without saved addresses types to the account | That customer's address goes with the order alone, like a visitor's; the address book keeps addresses ([account](account.md#addresses)), and so does "Add an address" once the account has one |
 | Changing the quantities on the checkout page | "Edit cart" and "Back to cart" lead to the cart |
 | Changing an address of an order afterwards | No call for it |
 | Delivery outside Germany, a choice of delivery method, date or time | One method is shown as chosen |
@@ -368,7 +399,7 @@ Tested here: the unit and render tests, and the browser tests against the mock A
 | `src/app/[locale]/(checkout)/layout.tsx` | The frame of the checkout page: the header, no footer |
 | `src/app/[locale]/(checkout)/checkout/page.tsx` | The page: the title, `noindex`, the settings for `CheckoutView` |
 | `src/components/checkout/checkout-view.tsx` | `CheckoutView`: the steps, the summary, the alerts, the button; sends the form, places the order |
-| `src/components/checkout/checkout-parts.tsx` | `Step`, `AddressFields`, `OrderLines`, `CheckoutSkeleton`, the columns |
+| `src/components/checkout/checkout-parts.tsx` | `Step`, `AddressCards`, `AddressFields`, `OrderLines`, `CheckoutSkeleton`, the columns |
 | `src/components/checkout/stripe-fields.tsx` | `StripeFields`: the session of one checkout at Stripe.js, the Express Checkout Element and the Payment Element, their look |
 | `src/features/checkout/shop-checkout.ts` | `useShopCheckout`: one checkout per bill, `restart`, the notice of a refused start; `waitingCodeOf` |
 | `src/features/checkout/start.ts` | The bodies of the start call, `attemptOf`, `startProblemOf` |

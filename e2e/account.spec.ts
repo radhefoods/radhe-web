@@ -507,7 +507,10 @@ test.describe("documents, addresses, profile", () => {
     expect(missing).toEqual([]);
   });
 
-  test("addresses are added, made standard and deleted", async ({ page }) => {
+  test("addresses are added, made standard and deleted", async ({
+    page,
+    isMobile,
+  }) => {
     await signIn(page);
     await page.goto("/en/account/addresses");
     await expect(page.getByText("Hauptstraße 12")).toBeVisible();
@@ -525,6 +528,31 @@ test.describe("documents, addresses, profile", () => {
     await expect(
       page.getByRole("listitem").filter({ hasText: "Kastanienallee 7b" }),
     ).toContainText("Work");
+    // Each address is a card of its own (the design of 2027-01-01): side
+    // by side where the page has the room, one under the other on a
+    // phone, each with what can be done with it.
+    const home = page
+      .getByRole("listitem")
+      .filter({ hasText: "Hauptstraße 12" });
+    const work = page
+      .getByRole("listitem")
+      .filter({ hasText: "Kastanienallee 7b" });
+    const [first, second] = [
+      (await home.boundingBox())!,
+      (await work.boundingBox())!,
+    ];
+    if (isMobile) {
+      expect(second.y).toBeGreaterThan(first.y + first.height);
+    } else {
+      expect(second.y).toBe(first.y);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(second.height).toBe(first.height);
+    }
+    await expect(home.getByText("Standard", { exact: true })).toBeVisible();
+    for (const card of [home, work]) {
+      await expect(card.getByRole("button", { name: /^Edit/ })).toBeVisible();
+      await expect(card.getByRole("button", { name: /^Delete/ })).toBeVisible();
+    }
 
     await page
       .getByRole("button", {

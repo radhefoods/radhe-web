@@ -177,7 +177,7 @@ Forms check their fields in the browser first ([business-logic/forms-and-validat
 
 | Form | File | Fields taken from the answer |
 | --- | --- | --- |
-| Address (the address book of the account) | `src/components/account/address-form.tsx` | Every field of the form; the first one gets the focus |
+| Address (the address book of the account, and a saved address on the checkout page) | `src/components/account/address-form.tsx` | Every field of the form; the first one gets the focus |
 | Sign-in | `src/components/auth/sign-in-form.tsx` | `email`, `password`; the password is emptied after every failure |
 | Sign-up | `src/components/auth/sign-up-form.tsx` | `firstName`, `lastName`, `email`, `password`, `referralCode` |
 | Forgot password | `src/components/auth/forgot-password-form.tsx` | `email` |

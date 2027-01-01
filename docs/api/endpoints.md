@@ -47,7 +47,7 @@ Section 2. `GET /v1/store/me` is how the shop learns who is signed in: `AUTH_TOK
 
 | Method and path | Client function | Sends | Answers | Session | Called from |
 | --- | --- | --- | --- | --- | --- |
-| `GET /v1/store/me/addresses` | `api.listAddresses` | – | `AddressList` | customer | `src/components/account/address-book.tsx`; `src/components/checkout/checkout-view.tsx` (the standard address fills the form of the checkout page) |
+| `GET /v1/store/me/addresses` | `api.listAddresses` | – | `AddressList` | customer | `src/components/account/address-book.tsx`; `src/components/checkout/checkout-view.tsx` (the saved addresses of the checkout page, as cards) |
 | `POST /v1/store/me/addresses` | `api.createAddress` | `AddressInput` | `AddressList` | customer | Same two files |
 | `PATCH /v1/store/me/addresses/{id}` | `api.updateAddress` | `Partial<AddressInput>` | `AddressList` | customer | Same two files |
 | `POST /v1/store/me/addresses/{id}/default` | `api.setDefaultAddress` | – | `AddressList` | customer | `src/components/account/address-book.tsx` |

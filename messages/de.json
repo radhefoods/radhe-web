@@ -701,7 +701,7 @@
       },
       "delivery": {
         "title": "Lieferadresse",
-        "saved": "Gespeicherte Adressen",
+        "saveFirst": "Bitte speichern Sie diese Adresse oder brechen Sie ab, bevor Sie bestellen.",
         "addLine": "Adresszusatz hinzufügen",
         "phone": "Telefonnummer (optional)",
         "phoneHint": "Für den Fahrer, zum Beispiel 0151 12345678",

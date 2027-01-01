@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { textAction, textActionLabel } from "@/components/ui/text-action";
 import type { AddressFormValues } from "@/features/checkout/address-schema";
 import type { Locale } from "@/i18n/routing";
-import type { Bill } from "@/lib/api/types";
+import type { Address, Bill, Id } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDiscount, formatMoney } from "@/lib/format/money";
 import { productTitle } from "@/lib/format/product-name";
@@ -22,12 +22,14 @@ import { productTitle } from "@/lib/format/product-name";
  * The mark says how far the customer is: the step's icon while something
  * is still to do, a tick on leaf once the step is complete, and the line
  * below a complete step turns leaf with it. On a phone the line is left
- * out and the mark stands before the title.
+ * out and the mark stands before the title. A quiet note may stand at the
+ * end of the title's line ("Germany" beside "Delivery address").
  */
 export function Step({
   icon: Icon,
   titleId,
   title,
+  note,
   done,
   last = false,
   stepRef,
@@ -36,6 +38,8 @@ export function Step({
   icon: LucideIcon;
   titleId: string;
   title: string;
+  /** A quiet word at the end of the title's line. */
+  note?: string;
   /** Nothing is left to do in this step. */
   done: boolean;
   /** The last step has no line below it. */
@@ -85,9 +89,135 @@ export function Step({
           {title}
           {done && <span className="sr-only"> ({t("done")})</span>}
         </h2>
+        {note && (
+          <p className="text-ink-muted ml-auto text-[0.84375rem] font-semibold">
+            {note}
+          </p>
+        )}
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * The columns of the address cards, and of their placeholders: two where
+ * the delivery step is at least 30 rem wide. The step around them is the
+ * container (`@container`).
+ */
+export const addressCardColumns = "grid gap-3 @[30rem]:grid-cols-2";
+
+/**
+ * The saved addresses of the account, as cards to choose one from (owner,
+ * 2027-01-01, after the checkout page of before 2026-12-28): a radio
+ * button, the name in bold, the address in its lines, "Standard" under
+ * the standard one, and "Edit" in the upper corner. Two side by side
+ * where the step has the room (30 rem of it, which is the container),
+ * one under the other where it has not: on a phone, and beside the
+ * summary on a narrow screen. The chosen card has a leaf line
+ * of 2 px around it on the lightest leaf; the line is there on every
+ * card, clear on the others, so nothing moves with the choice.
+ *
+ * "Edit" stands outside the label, which would else be pressed with it.
+ * Its room is kept by the same word, unseen, that the first lines of the
+ * address flow around: as wide as the word is in the page's language.
+ */
+export function AddressCards({
+  addresses,
+  selectedId,
+  labelledBy,
+  disabled = false,
+  onChoose,
+  onEdit,
+}: {
+  addresses: readonly Address[];
+  /** The address the order goes to. */
+  selectedId: Id | null;
+  /** The id of the heading that names the group. */
+  labelledBy: string;
+  disabled?: boolean;
+  onChoose: (address: Address) => void;
+  onEdit: (address: Address) => void;
+}) {
+  const t = useTranslations("address");
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      className={addressCardColumns}
+    >
+      {addresses.map((address) => {
+        const checked = address.id === selectedId;
+        const name = `${address.firstName} ${address.lastName}`;
+        return (
+          <div key={address.id} className="relative min-w-0">
+            <label
+              className={cn(
+                "ease-glass flex h-full gap-3 rounded-md border-2 p-4 transition-[background-color,border-color,box-shadow] duration-200",
+                disabled ? "cursor-default" : "cursor-pointer",
+                checked
+                  ? "border-leaf-600 bg-leaf-50/90"
+                  : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)]",
+                !checked &&
+                  !disabled &&
+                  "hover:bg-white hover:shadow-[0_0_0_1px_rgb(23_33_27/0.16)]",
+              )}
+            >
+              <input
+                type="radio"
+                name="checkout-saved-address"
+                // Round, so that the outline of the keyboard follows the button.
+                className="accent-leaf-600 mt-0.5 size-5 shrink-0 rounded-full"
+                checked={checked}
+                disabled={disabled}
+                onChange={() => onChoose(address)}
+              />
+              <span className="block min-w-0 flex-1 text-[0.9375rem] break-words">
+                <span
+                  aria-hidden="true"
+                  className="invisible float-right ml-3 font-semibold"
+                >
+                  {t("edit")}
+                </span>
+                {/* The customer's own word for the address. */}
+                {address.label && (
+                  <span className="text-ink-subtle mb-0.5 block text-xs font-bold tracking-[0.08em] uppercase">
+                    {address.label}
+                  </span>
+                )}
+                <span className="block font-bold">{name}</span>
+                {address.company && (
+                  <span className="block">{address.company}</span>
+                )}
+                <span className="block">
+                  {address.street} {address.houseNumber}
+                </span>
+                {address.additionalLine && (
+                  <span className="block">{address.additionalLine}</span>
+                )}
+                <span className="block">
+                  {address.postalCode} {address.city}
+                </span>
+                {address.isDefault && (
+                  <span className="text-ink-muted mt-1 block text-sm">
+                    {t("default")}
+                  </span>
+                )}
+              </span>
+            </label>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label={t("editNamed", { name })}
+              onClick={() => onEdit(address)}
+              className="text-leaf-700 hover:text-leaf-800 absolute top-1.5 right-4 inline-flex min-h-11 items-center rounded-xs text-[0.9375rem] font-semibold underline underline-offset-4 disabled:opacity-50"
+            >
+              {t("edit")}
+            </button>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -114,7 +244,6 @@ export function AddressFields({
   errorOf,
   withPhone,
   disabled = false,
-  busy = false,
 }: {
   /** The ids of the fields: `<idPrefix>-<field>`. */
   idPrefix: string;
@@ -128,8 +257,6 @@ export function AddressFields({
   /** The delivery address has a phone number, the billing address none. */
   withPhone: boolean;
   disabled?: boolean;
-  /** Values for the fields are on their way (a saved address of the account). */
-  busy?: boolean;
 }) {
   const t = useTranslations("address");
   const tPage = useTranslations("checkout.page");
@@ -187,7 +314,6 @@ export function AddressFields({
   return (
     <div
       id={`${idPrefix}-fields`}
-      aria-busy={busy || undefined}
       className="grid grid-cols-6 gap-x-3 gap-y-3.5"
     >
       {field("firstName", t("firstName"), "given-name", "col-span-3", {

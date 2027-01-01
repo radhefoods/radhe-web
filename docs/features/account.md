@@ -118,20 +118,20 @@ The band at the head of the footer, on every page of the shop, leads to this pag
 
 ### Addresses
 
-`AddressBook` in `src/components/account/address-book.tsx`: "Delivery addresses" with "Up to 10 addresses in Germany. The standard address is suggested at checkout.", then the addresses as one list between hairlines. Where the page's column is at least 40 rem wide an address is one row: the address, the chip, the actions at the end; narrower, they stand under each other.
+`AddressBook` in `src/components/account/address-book.tsx`: "Delivery addresses" with "Up to 10 addresses in Germany. The standard address is suggested at checkout.", then each address as a card of its own (the owner's design of 2027-01-01; one list between hairlines from 2026-12-25 until then): the surface of an address card of the checkout page that is not chosen, white with a hairline around it. Where the page's column is at least 40 rem wide two cards stand side by side, each as tall as the taller one; narrower, they stand under each other.
 
-| Part of a row | Content |
+| Part of a card | Content |
 | --- | --- |
 | Label | The customer's own word ("Home"), small capitals, when there is one |
 | Address | Name in bold, company, street and house number, second line, postcode and city, phone |
-| Chip | "Standard" on the standard address |
-| Actions | Quiet words: "Edit"; "Make standard" (not on the standard address); "Delete", in red |
+| Chip | "Standard" on the standard address, in the upper right corner of the card |
+| Actions | At the foot of the card, under a hairline, as quiet words: "Edit"; "Make standard" (not on the standard address); "Delete", in red, apart at the end |
 
-"Edit" opens the form inside the row, at most 40 rem wide. "Add an address", an outlined button with a plus under the list, opens an empty form there. The form (`AddressForm`, its plain look): "Label (optional)", first and last name, "Company (optional)", street and house number, "Address line 2 (optional)", postcode and city, "Country" fixed to "Germany", "Phone (optional)", the checkbox "Use as my standard address", "Save address" and "Cancel".
+"Edit" opens the form in the place of the card, as wide as the list, the form itself at most 40 rem wide. "Add an address", an outlined button with a plus under the cards, opens an empty form there, in a card of its own. The form (`AddressForm`, its plain look): "Label (optional)", first and last name, "Company (optional)", street and house number, "Address line 2 (optional)", postcode and city, "Country" fixed to "Germany", "Phone (optional)", the checkbox "Use as my standard address", "Save address" and "Cancel".
 
 | State | What shows |
 | --- | --- |
-| Loading | One grey block |
+| Loading | Two grey blocks, as the cards stand |
 | No address | "You have no address yet." and "Add an address" |
 | Ten addresses | "You have saved 10 addresses, the maximum. Delete one to add another." in place of the button |
 | The list fails | "We could not load this page." with "Try again" |
@@ -196,8 +196,8 @@ addresses    GET    /v1/store/me/addresses
 - **The overview's layout.** The figures stand two to a row; once the page's column is 45 rem wide they stand in one line, four of them or five with the coins. The two columns under them are side by side from 51.25 rem of the column.
 - **Screen reader.** The navigation is a `nav` named "Account"; the current entry carries `aria-current="page"`, and "Sign out" is a button among its links. The trail of a page is a `nav` named "You are here" (`account.trail`). A figure of the overview is read number first ("6 Orders, 2 on the way") and drawn with its title above the number.
 - **Motion.** A figure of the overview, a row that is a link and an entry of the navigation change their ground in 200 ms under the pointer; nothing rises.
-- The edit, standard and delete actions of a row are named with the person ("Edit the address of Anna Example") for screen readers.
-- The address form is used by the address book alone. The checkout page has fields of its own for the addresses of an order (`AddressFields` in `src/components/checkout/checkout-parts.tsx`, [checkout.md](checkout.md#the-form)) and reads the address book to fill them; it saves nothing to it. The form's uses `order` and `billing` are still in the file and used by nothing.
+- The edit, standard and delete actions of a card are named with the person ("Edit the address of Anna Example") for screen readers.
+- The address form is used in two places: here, and on the checkout page, where a customer with saved addresses adds one or changes one and the result is saved to this address book ([checkout.md](checkout.md#the-saved-addresses-of-a-customer)). A customer without a saved address, and a visitor, type the address of an order into fields of the checkout page's own (`AddressFields` in `src/components/checkout/checkout-parts.tsx`, [checkout.md](checkout.md#the-form)), which save nothing. The form's uses `order` and `billing` are still in the file and used by nothing.
 
 ## Not built
 

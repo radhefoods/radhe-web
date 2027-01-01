@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ErrorAlert } from "@/components/ui/error-alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
 import {
   addressToFormValues,
@@ -17,8 +18,9 @@ import {
 import { ADDRESSES_QUERY_KEY } from "@/features/orders/orders";
 import { api } from "@/lib/api/browser";
 import type { Address, AddressList, Id } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
 import { AccountHeading } from "./account-heading";
-import { quietDanger, rows, RowsSkeleton, smallCaps } from "./account-ui";
+import { quietDanger, smallCaps } from "./account-ui";
 import { AddressForm } from "./address-form";
 import { AddressBlock } from "./order-addresses";
 
@@ -28,15 +30,23 @@ const ADDRESS_LIMIT = 10;
 const formRoom = "max-w-[40rem]";
 
 /**
+ * The surface of one address: the card of the checkout page that is not
+ * chosen (`AddressCards`), white on the canvas with a hairline around it.
+ */
+const card = "rounded-md bg-white/70 p-4 shadow-[0_0_0_1px_rgb(23_33_27/0.08)]";
+
+/**
  * The delivery addresses of the customer: add, change, delete, choose the
  * standard.
  *
- * One list between hairlines (owner, 2026-12-25: design A01). With room
- * (40 rem of the page's column) an address is one row: the address under
- * the customer's own word for it, "Standard" where it is the one, and at
- * the end what can be done with it, as quiet words. Narrower, the three
- * stand one under the other. The form of an address opens in its row; the
- * form of a new one below the list.
+ * Each address is a card of its own (owner, 2027-01-01; one list between
+ * hairlines from 2026-12-25 until then), two side by side where the
+ * page's column has the room (40 rem), one under the other where it has
+ * not. A card holds the address under the customer's own word for it,
+ * "Standard" in its upper corner where it is the one, and under a
+ * hairline what can be done with it, as quiet words: "Delete" stands
+ * apart at the end. The form of an address opens in place of its card,
+ * as wide as the list; the form of a new one below the list.
  */
 export function AddressBook() {
   const t = useTranslations("addressBook");
@@ -99,7 +109,10 @@ export function AddressBook() {
           onRetry={() => void query.refetch()}
         />
       ) : !addresses ? (
-        <RowsSkeleton count={2} className="h-28" />
+        <div aria-hidden="true" className="grid gap-3 @[40rem]:grid-cols-2">
+          <Skeleton className="h-44 rounded-md" />
+          <Skeleton className="h-44 rounded-md" />
+        </div>
       ) : (
         <div className="grid gap-4">
           {error !== null && <ErrorAlert error={error} />}
@@ -108,10 +121,13 @@ export function AddressBook() {
           )}
 
           {addresses.length > 0 && (
-            <ul className={rows}>
+            <ul className="grid gap-3 @[40rem]:grid-cols-2">
               {addresses.map((address) =>
                 editing === address.id ? (
-                  <li key={address.id} className="py-4">
+                  <li
+                    key={address.id}
+                    className={cn(card, "@[40rem]:col-span-2")}
+                  >
                     <div className={formRoom}>
                       <AddressForm
                         idPrefix={`address-${address.id}`}
@@ -125,23 +141,29 @@ export function AddressBook() {
                 ) : (
                   <li
                     key={address.id}
-                    className="grid min-w-0 content-start justify-items-start gap-2 py-4 @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto] @[40rem]:items-center @[40rem]:gap-4"
+                    className={cn(card, "flex min-w-0 flex-col gap-3")}
                   >
-                    <div className="min-w-0 [overflow-wrap:anywhere]">
-                      {/* The customer's own word for it, as the title (doc 3). */}
-                      {address.label && (
-                        <p className={smallCaps}>{address.label}</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
+                        {/* The customer's own word for it, as the title (doc 3). */}
+                        {address.label && (
+                          <p className={cn(smallCaps, "mb-0.5")}>
+                            {address.label}
+                          </p>
+                        )}
+                        <AddressBlock address={address} />
+                      </div>
+                      {address.isDefault && (
+                        <Chip tone="leaf" className="shrink-0">
+                          {tAddress("default")}
+                        </Chip>
                       )}
-                      <AddressBlock address={address} />
                     </div>
-                    {address.isDefault && (
-                      <Chip tone="leaf" className="@[40rem]:col-start-2">
-                        {tAddress("default")}
-                      </Chip>
-                    )}
-                    {/* The words stand flush with the address: the room
-                        around a quiet word is drawn back. */}
-                    <div className="-ml-3 flex flex-wrap gap-0.5 @[40rem]:col-start-3 @[40rem]:-mr-3 @[40rem]:ml-0 @[40rem]:justify-end">
+                    {/* At the foot of the card, whatever the address
+                        above it needs. The words stand flush with the
+                        address: the room around a quiet word is drawn
+                        back, and "Delete" stands apart at the end. */}
+                    <div className="border-line mt-auto -mb-2 flex flex-wrap gap-0.5 border-t pt-1.5 *:first:-ml-3 *:last:-mr-3 *:last:ml-auto">
                       <Button
                         variant="quiet"
                         size="sm"
@@ -195,13 +217,15 @@ export function AddressBook() {
           )}
 
           {editing === "new" ? (
-            <div className={formRoom}>
-              <AddressForm
-                idPrefix="address-new"
-                showDefault={addresses.length > 0}
-                onSave={save}
-                onCancel={() => setEditing(null)}
-              />
+            <div className={card}>
+              <div className={formRoom}>
+                <AddressForm
+                  idPrefix="address-new"
+                  showDefault={addresses.length > 0}
+                  onSave={save}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
             </div>
           ) : addresses.length >= ADDRESS_LIMIT ? (
             <Alert tone="info">{t("limit")}</Alert>

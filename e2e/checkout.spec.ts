@@ -19,6 +19,7 @@ import {
   paymentFields,
   payOnCheckoutPage,
   refuseCheckoutStart,
+  savedAddresses,
   setCheckout,
   signedInMark,
   signupCode,
@@ -276,8 +277,12 @@ test.describe("from the cart to the paid order", () => {
             .__stripeStub.locales,
       ),
     ).toEqual(["de"]);
-    // The address of the account is in the form already.
-    await expect(page.getByLabel("Straße")).toHaveValue("Hauptstraße");
+    // The address of the account is chosen already, and none is asked for
+    // (the design of 2027-01-01: cards; the fields held it before).
+    await expect(
+      savedAddresses(page).getByRole("radio", { name: /Hauptstraße 12/ }),
+    ).toBeChecked();
+    await expect(page.getByLabel("Straße", { exact: true })).toHaveCount(0);
     await paymentFields(page).check();
     await page.getByRole("button", { name: "Jetzt kaufen" }).click();
 
@@ -306,14 +311,16 @@ test.describe("from the cart to the paid order", () => {
     const forms = checkoutForms(page);
     await page.goto("/en/cart");
     await toCheckoutPage(page);
-    // The form starts with the default address, which is offered as the
-    // saved one too.
-    await expect(page.getByLabel("First name")).toHaveValue("Priya");
-    await expect(page.getByLabel("Street")).toHaveValue("Hauptstraße");
-    await expect(page.getByLabel("Postcode")).toHaveValue("60311");
+    // The default address is the chosen card (the design of 2027-01-01;
+    // it filled the fields of the form before), and no field asks for an
+    // address.
     await expect(
-      page.getByRole("button", { name: /Hauptstraße 12, 60311 Frankfurt/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+      savedAddresses(page).getByRole("radio", {
+        name: "Priya Shah Hauptstraße 12 60311 Frankfurt am Main Standard",
+      }),
+    ).toBeChecked();
+    await expect(page.getByLabel("First name")).toHaveCount(0);
+    await expect(page.getByLabel("Postcode")).toHaveCount(0);
     await payOnCheckoutPage(page);
     // The form went to the API with the token of the checkout: no email
     // address of a signed-in customer, and no billing address of its own.
@@ -725,11 +732,26 @@ test.describe("what the cart and the checkout page ask and send", () => {
     page,
   }) => {
     await seedCustomer(page);
+    await page.request.post(`${MOCK}/v1/store/me/addresses`, {
+      data: {
+        firstName: "Priya",
+        lastName: "Shah",
+        street: "Kaiserstraße",
+        houseNumber: "3",
+        postalCode: "63065",
+        city: "Offenbach",
+      },
+    });
     const starts = await checkoutStarts(page);
     await page.goto("/en/cart");
     await toCheckoutPage(page);
     const first = starts[0].checkout!;
-    await page.getByLabel("City").fill("Offenbach");
+    // A customer with saved addresses types none (the design of
+    // 2027-01-01): what is kept is the card that was chosen.
+    const offenbach = savedAddresses(page).getByRole("radio", {
+      name: /Kaiserstraße 3/,
+    });
+    await offenbach.check();
 
     // The same cart with the same wishes: the same attempt, and the API
     // answers with the checkout that is still open.
@@ -739,8 +761,8 @@ test.describe("what the cart and the checkout page ask and send", () => {
     expect(starts[1].key).toBe(starts[0].key);
     expect(starts[1].status).toBe(200);
     expect(starts[1].checkout!.checkoutId).toBe(first.checkoutId);
-    // What was typed is kept for the tab.
-    await expect(page.getByLabel("City")).toHaveValue("Offenbach");
+    // What was chosen is kept for the tab.
+    await expect(offenbach).toBeChecked();
 
     // A code on the checkout page: another bill, another key, another
     // checkout, and Stripe's fields are opened anew. The form stays.
@@ -760,7 +782,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
       ),
     ).toBeVisible();
     await expect(paymentFields(page)).not.toBeChecked();
-    await expect(page.getByLabel("City")).toHaveValue("Offenbach");
+    await expect(offenbach).toBeChecked();
     await expect(page.getByText("Total: €28.37")).toBeVisible();
 
     // The checkout of before the change is closed: nobody pays the old bill.
@@ -872,6 +894,214 @@ test.describe("what the cart and the checkout page ask and send", () => {
       page.getByRole("region", { name: "Express checkout" }),
     ).toBeHidden();
     await expect(page.getByText("or choose a payment method")).toBeHidden();
+  });
+});
+
+test.describe("the saved addresses of a customer on the checkout page", () => {
+  /** A second address of the account, which is not the standard one. */
+  const addOffice = (page: Page) =>
+    page.request.post(`${MOCK}/v1/store/me/addresses`, {
+      data: {
+        label: "Office",
+        firstName: "Priya",
+        lastName: "Shah",
+        company: "Shah GmbH",
+        street: "Zeil",
+        houseNumber: "5",
+        additionalLine: "2nd floor",
+        postalCode: "60313",
+        city: "Frankfurt am Main",
+      },
+    });
+
+  test("are cards: the standard one is chosen, another one can be, and the order goes there", async ({
+    page,
+    isMobile,
+  }) => {
+    const missing = missingTexts(page);
+    await seedCustomer(page);
+    await addOffice(page);
+    const forms = checkoutForms(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page);
+
+    const step = page.getByRole("region", { name: /^Delivery address/ });
+    const cards = savedAddresses(page);
+    const home = cards.getByRole("radio", { name: /Hauptstraße 12/ });
+    const office = cards.getByRole("radio", { name: /Zeil 5/ });
+    await expect(cards.getByRole("radio")).toHaveCount(2);
+    // The name and the whole address, and the word of the standard one.
+    await expect(home).toHaveAccessibleName(
+      "Priya Shah Hauptstraße 12 60311 Frankfurt am Main Standard",
+    );
+    await expect(office).toHaveAccessibleName(
+      "Office Priya Shah Shah GmbH Zeil 5 2nd floor 60313 Frankfurt am Main",
+    );
+    await expect(home).toBeChecked();
+    await expect(office).not.toBeChecked();
+    await expect(step).toContainText("Germany");
+    // No field of an address, with the box for the billing address under
+    // the cards.
+    for (const label of ["First name", "Street", "Postcode", "City"]) {
+      await expect(step.getByLabel(label)).toHaveCount(0);
+    }
+    await expect(
+      step.getByRole("checkbox", {
+        name: "Billing address is the same as shipping address",
+      }),
+    ).toBeChecked();
+    // Side by side where there is room, one under the other on a phone.
+    const [first, second] = await Promise.all([
+      home.locator("xpath=ancestor::label").boundingBox(),
+      office.locator("xpath=ancestor::label").boundingBox(),
+    ]);
+    if (isMobile) {
+      expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+      expect(second!.x).toBe(first!.x);
+    } else {
+      expect(second!.y).toBe(first!.y);
+      expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+      // Both cards are as tall as the taller one.
+      expect(second!.height).toBe(first!.height);
+    }
+    // The chosen card wears the leaf line, the other one a clear one.
+    const card = (radio: typeof home) => radio.locator("xpath=ancestor::label");
+    const leaf = "rgb(21, 122, 75)";
+    const clear = "rgba(0, 0, 0, 0)";
+    await expect(card(home)).toHaveCSS("border-top-color", leaf);
+    await expect(card(office)).toHaveCSS("border-top-color", clear);
+
+    await office.check();
+    await expect(home).not.toBeChecked();
+    await expect(card(office)).toHaveCSS("border-top-color", leaf);
+    await expect(card(home)).toHaveCSS("border-top-color", clear);
+    await expect
+      .poll(() => forms.at(-1)?.body.address)
+      .toMatchObject({
+        firstName: "Priya",
+        lastName: "Shah",
+        company: "Shah GmbH",
+        street: "Zeil",
+        houseNumber: "5",
+        additionalLine: "2nd floor",
+        postalCode: "60313",
+        city: "Frankfurt am Main",
+        countryCode: "DE",
+      });
+    await payOnCheckoutPage(page);
+    await openPaidOrder(page);
+    await expect(
+      page.getByRole("region", { name: "Shipping address" }),
+    ).toContainText("Zeil 5");
+    expect(missing).toEqual([]);
+  });
+
+  test("the form of an address shows only to add one or to change one, and what is saved is the account's", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    await seedCustomer(page);
+    const forms = checkoutForms(page);
+    await page.goto("/en/cart");
+    await toCheckoutPage(page);
+    const step = page.getByRole("region", { name: /^Delivery address/ });
+    const cards = savedAddresses(page);
+    await expect(step.getByLabel("Street")).toHaveCount(0);
+
+    // "Add an address" opens the form in place of the cards; "Cancel"
+    // brings them back. The focus goes along: to the first field of the
+    // form, and back to the chosen card.
+    await step.getByRole("button", { name: "Add an address" }).click();
+    await expect(step.getByText("New address")).toBeVisible();
+    await expect(cards).toHaveCount(0);
+    await expect(step.getByLabel("Street")).toHaveValue("");
+    await expect(step.getByLabel("Label (optional)")).toBeFocused();
+    await step.getByRole("button", { name: "Cancel" }).click();
+    await expect(cards.getByRole("radio")).toHaveCount(1);
+    await expect(cards.getByRole("radio")).toBeFocused();
+    await expect(step.getByLabel("Street")).toHaveCount(0);
+
+    // An order waits for a form that is open.
+    await step.getByRole("button", { name: "Add an address" }).click();
+    await paymentFields(page).check();
+    await orderButton(page).click();
+    await expect(
+      step.getByText(
+        "Please save this address or cancel before you place your order.",
+      ),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/checkout$/);
+
+    // Saved, the address is a card of its own and the chosen one.
+    await step.getByLabel("Label (optional)").fill("Office");
+    await step.getByLabel("First name").fill("Priya");
+    await step.getByLabel("Last name").fill("Shah");
+    await step.getByLabel("Street").fill("Zeil");
+    await step.getByLabel("House number").fill("5");
+    await step.getByLabel("Postcode").fill("1");
+    await step.getByRole("button", { name: "Save address" }).click();
+    // The rules of an address are the address book's.
+    await expect(step.getByText("Enter a 5-digit postcode.")).toBeVisible();
+    await step.getByLabel("Postcode").fill("60313");
+    await step.getByLabel("City").fill("Frankfurt am Main");
+    await step.getByRole("button", { name: "Save address" }).click();
+    const office = cards.getByRole("radio", { name: /Zeil 5/ });
+    await expect(office).toBeChecked();
+    await expect(cards.getByRole("radio")).toHaveCount(2);
+    await expect(step.getByLabel("Street")).toHaveCount(0);
+    await expect
+      .poll(() => forms.at(-1)?.body.address)
+      .toMatchObject({ street: "Zeil", houseNumber: "5", postalCode: "60313" });
+
+    // "Edit" opens the form of that card with what it holds.
+    await step
+      .getByRole("button", { name: "Edit the address of Priya Shah" })
+      .last()
+      .click();
+    await expect(step.getByText("Edit address")).toBeVisible();
+    await expect(step.getByLabel("Street")).toHaveValue("Zeil");
+    await step.getByLabel("House number").fill("7");
+    await step.getByRole("button", { name: "Save address" }).click();
+    await expect(cards.getByRole("radio", { name: /Zeil 7/ })).toBeChecked();
+    await expect
+      .poll(() => forms.at(-1)?.body.address)
+      .toMatchObject({ street: "Zeil", houseNumber: "7" });
+
+    // Both are in the address book of the account.
+    const saved = await (
+      await page.request.get(`${MOCK}/v1/store/me/addresses`)
+    ).json();
+    expect(
+      saved.items.map(
+        (address: { street: string; houseNumber: string; label: string }) =>
+          `${address.label ?? ""} ${address.street} ${address.houseNumber}`,
+      ),
+    ).toEqual([" Hauptstraße 12", "Office Zeil 7"]);
+
+    await payOnCheckoutPage(page);
+    await openPaidOrder(page);
+    await expect(
+      page.getByRole("region", { name: "Shipping address" }),
+    ).toContainText("Zeil 7");
+    expect(missing).toEqual([]);
+  });
+
+  test("a customer without a saved address types it, as a visitor does", async ({
+    page,
+  }) => {
+    await createAccount(page.request, { email: "new@example.com" });
+    await signedInMark(page);
+    const atta = await variantId(page, "chakki-atta-5kg");
+    await page.request.put(`${MOCK}/v1/store/cart/items/${atta}`, {
+      data: { quantity: 2 },
+    });
+    await page.goto("/en/cart");
+    await toCheckoutPage(page);
+    await expect(savedAddresses(page)).toHaveCount(0);
+    await expect(page.getByLabel("Street")).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "Add an address" }),
+    ).toHaveCount(0);
   });
 });
 
@@ -1077,13 +1307,24 @@ test.describe("when the checkout cannot be started", () => {
       checkoutId: starts[0].checkout!.checkoutId,
       status: "expired",
     });
+    // The customer changes the saved address (the design of 2027-01-01:
+    // the page has no field of its own for it any more).
+    await page
+      .getByRole("button", { name: "Edit the address of Priya Shah" })
+      .click();
     await page.getByLabel("Postcode").fill("60313");
+    await page.getByRole("button", { name: "Save address" }).click();
     await expect.poll(() => starts.length).toBe(2);
     expect(starts[1].checkout!.checkoutId).not.toBe(
       starts[0].checkout!.checkoutId,
     );
     await expect(paymentFields(page)).toBeVisible();
-    await expect(page.getByLabel("Postcode")).toHaveValue("60313");
+    await expect(
+      savedAddresses(page).getByRole("radio", { name: /60313 Frankfurt/ }),
+    ).toBeChecked();
+    await expect(
+      page.getByText("We do not deliver to this postcode."),
+    ).toHaveCount(0);
     await payOnCheckoutPage(page);
   });
 });

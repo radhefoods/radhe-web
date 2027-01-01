@@ -164,6 +164,14 @@ export const CHECKOUT_PAGE = /\/(en\/checkout|de\/kasse)$/;
 export const paymentFields = (page: Page) =>
   page.locator("[data-stripe-stub=payment]");
 
+/** The cards of a customer's saved addresses in the delivery step of the checkout page. */
+export const savedAddresses = (page: Page) =>
+  page.getByRole("radiogroup", { name: /^(Delivery address|Lieferadresse)/ });
+
+/** The fields of the delivery address of the checkout page: a visitor's, and a customer's without a saved address. */
+export const addressFields = (page: Page) =>
+  page.locator("#checkout-address-fields");
+
 /** The button of the checkout page that places the order. */
 export const orderButton = (page: Page) =>
   page.getByRole("button", {
@@ -208,15 +216,14 @@ export async function signedInMark(page: Page) {
 /**
  * Waits until the checkout page can take an order: the checkout of the
  * bill is started and Stripe.js (its stand-in) has drawn the payment
- * fields, and the addresses of a signed-in customer have arrived.
+ * fields, and the addresses of a signed-in customer have arrived: the
+ * delivery step shows the cards of the saved addresses, or the fields of
+ * an address where there is none.
  */
 export async function checkoutPageReady(page: Page) {
   await expect(page).toHaveURL(CHECKOUT_PAGE);
   await expect(paymentFields(page)).toBeVisible();
-  await expect(page.locator("#checkout-address-fields")).not.toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
+  await expect(savedAddresses(page).or(addressFields(page))).toBeVisible();
 }
 
 /**
@@ -250,8 +257,9 @@ export async function openCheckoutPage(
 
 /**
  * Types what the form of the checkout page still misses: the email
- * address of a visitor, and the delivery address unless the page filled
- * in the default address of the account.
+ * address of a visitor, and the delivery address where the page asks for
+ * one. A customer with saved addresses is asked for none: the standard
+ * address is chosen.
  */
 export async function fillCheckoutForm(
   page: Page,
@@ -262,6 +270,7 @@ export async function fillCheckoutForm(
   if ((await email.count()) > 0 && (await email.inputValue()) === "") {
     await email.fill(all.email);
   }
+  if ((await addressFields(page).count()) === 0) return;
   if ((await page.locator("#checkout-address-street").inputValue()) !== "") {
     return;
   }

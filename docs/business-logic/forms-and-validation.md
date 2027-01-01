@@ -6,7 +6,7 @@ Every form of the shop, with the rules it checks in the browser and the message 
 
 | Form | Built with | Rules in |
 | --- | --- | --- |
-| The delivery address (the address book of the account) | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
+| The delivery address (the address book of the account, and a saved address added or changed on the checkout page) | `react-hook-form` with a `zod` schema through `@hookform/resolvers/zod`; a field is checked when it is left (`mode: "onTouched"`) and again on "Save" | `src/features/checkout/address-schema.ts` |
 | Sign-up, sign-in, forgot password, new password, a visitor's email address for a discount code | React state and four small functions; checked on submit | `src/features/auth/validation.ts` |
 | The referral code | React state and one function; checked on submit, looked up while typing | `src/lib/referral/referral-code.ts` |
 | Every other form (profile, closing the account, cancelling, return, report, review, discount code, coins, the name of a wishlist) | React state with the check written in the component; checked on submit | The component itself |
@@ -88,7 +88,7 @@ Examples: the postcode " 60311 " passes (trimmed), "6031" and "6O311" do not. Th
 
 What is sent (`toAddressInput`): empty optional fields as `null`, which clears them at the API; the phone without its spaces and signs. A guest's address (`toGuestAddressInput`) is the same without `label` and `isDefault`. A billing address (`toBillingAddressInput`) is the eight fields from the first name to the city with `countryCode` `"DE"`: never `phone`, `label` or `isDefault`, which the API refuses there, and an empty company or second line is left out.
 
-The form has three modes, of which one is in use. `saved` (the address book) has the label, the standard checkbox and "Save address". `order` and `billing` were the checkout page's (a guest's address, and the billing address of an order) and are used by nothing since that page went on 2026-12-28: Stripe's page asks for both addresses ([checkout](../features/checkout.md)).
+The form has three modes, of which one is in use. `saved` has the label, the standard checkbox and "Save address": in the address book, and on the checkout page where a customer with saved addresses adds one or changes one (since 2027-01-01, [checkout](../features/checkout.md#the-saved-addresses-of-a-customer)). `order` and `billing` were the checkout page's of before 2026-12-28 (a guest's address, and the billing address of an order) and are used by nothing: the checkout page of today has fields of its own for both ([checkout](../features/checkout.md#the-form)).
 
 ## The profile
 

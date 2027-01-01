@@ -701,7 +701,7 @@
       },
       "delivery": {
         "title": "Delivery address",
-        "saved": "Saved addresses",
+        "saveFirst": "Please save this address or cancel before you place your order.",
         "addLine": "Add address line 2",
         "phone": "Phone number (optional)",
         "phoneHint": "For the driver, for example 0151 12345678",

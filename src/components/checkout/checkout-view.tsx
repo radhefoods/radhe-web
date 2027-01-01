@@ -1,7 +1,7 @@
 "use client";
 
 import type { StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   CreditCard,
@@ -9,11 +9,13 @@ import {
   Mail,
   MapPin,
   NotebookPen,
+  Plus,
   ShieldCheck,
   Truck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AddressForm } from "@/components/account/address-form";
 import { BoxShipping } from "@/components/cart/box-shipping";
 import { CartBill } from "@/components/cart/cart-bill";
 import { DiscountRefusal } from "@/components/cart/discount-code";
@@ -25,6 +27,7 @@ import { TextField, controlStyles } from "@/components/ui/field";
 import { MarketingConsentBox } from "@/components/ui/marketing-consent-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { textAction, textActionLabel } from "@/components/ui/text-action";
+import { OVERVIEW_QUERY_KEY } from "@/features/account/overview";
 import { useCart } from "@/features/cart/cart";
 import {
   NOTE_MAX,
@@ -37,6 +40,7 @@ import { refusalText } from "@/features/cart/waiting-code";
 import {
   BILLING_FIELDS,
   addressToFormValues,
+  toAddressInput,
   type AddressFormValues,
 } from "@/features/checkout/address-schema";
 import {
@@ -73,13 +77,15 @@ import { useSession } from "@/features/session/session";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { api } from "@/lib/api/browser";
-import type { Address, HostedCheckout } from "@/lib/api/types";
+import type { Address, HostedCheckout, Id } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 import { LEGAL_HREF } from "@/lib/legal/pages";
 import {
+  AddressCards,
   AddressFields,
   CheckoutSkeleton,
+  addressCardColumns,
   OrderLines,
   Step,
   checkoutColumns,
@@ -106,27 +112,16 @@ type AddressError = (typeof ADDRESS_ERRORS)[number];
 const isAddressError = (key: string): key is AddressError =>
   (ADDRESS_ERRORS as readonly string[]).includes(key);
 
-/** The fields of a saved address the form asks for, to tell which one is in it. */
-const SAME_FIELDS = [
-  "firstName",
-  "lastName",
-  "company",
-  "street",
-  "houseNumber",
-  "additionalLine",
-  "postalCode",
-  "city",
-] as const satisfies readonly (keyof AddressFormValues)[];
+/** How many addresses an account keeps (the address book's limit, and the API's). */
+const ADDRESS_LIMIT = 10;
 
-function isSameAddress(values: AddressFormValues, saved: Address): boolean {
+/** Whether the form holds this saved address: every field the order gets of it. */
+function holdsAddress(values: AddressFormValues, saved: Address): boolean {
   const other = addressToFormValues(saved);
-  return SAME_FIELDS.every(
+  return DELIVERY_FIELDS.every(
     (field) => values[field].trim() === other[field].trim(),
   );
 }
-
-const isBlank = (values: AddressFormValues): boolean =>
-  SAME_FIELDS.every((field) => values[field] === "") && values.phone === "";
 
 /** The first field of the form that is not valid, by its id on the page. */
 function firstProblem(errors: CheckoutFormErrors): string | null {
@@ -146,7 +141,10 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   customer is (`Step`): the contact (a visitor types the email address;
  *   a signed-in customer and a visitor who confirmed an address for a
  *   code see theirs), the delivery address with the box for the billing
- *   address, the one delivery method, and the payment, which Stripe.js
+ *   address (a customer with saved addresses chooses one of them, as
+ *   cards, and sees the fields of an address only to add one or to
+ *   change one; everybody else types the address), the one delivery
+ *   method, and the payment, which Stripe.js
  *   draws (`StripeFields`): the express buttons (Apple Pay, Klarna,
  *   Link) first, while Stripe offers one, and under them the list of the
  *   ways of paying with a radio button each (card, Apple Pay, Klarna,
@@ -251,6 +249,7 @@ export function CheckoutView({
   const [expressSlot, setExpressSlot] = useState<HTMLElement | null>(null);
   const [paymentSlot, setPaymentSlot] = useState<HTMLElement | null>(null);
   const paymentStep = useRef<HTMLElement>(null);
+  const deliveryStep = useRef<HTMLElement>(null);
 
   /**
    * A payment is on its way, from the moment of the click: what `placing`
@@ -327,24 +326,79 @@ export function CheckoutView({
       ? t("contact.emailInvalid")
       : undefined;
 
-  // A signed-in customer starts with the standard address of the account,
-  // once, and only into a form that holds nothing yet.
+  // --- The saved addresses of a customer -----------------------------------------
+
+  // A customer with saved addresses chooses one of them and types none:
+  // the delivery address of the form is the chosen card's, field by
+  // field. The standard address is chosen at the start; a page that is
+  // loaded again finds the card the form of the tab holds.
+  const client = useQueryClient();
   const addressQuery = useQuery({
     queryKey: ADDRESSES_QUERY_KEY,
     queryFn: () => api.listAddresses(),
     enabled: isCustomer && sessionKnown,
     staleTime: 60_000,
   });
-  const addresses = isCustomer ? (addressQuery.data?.items ?? []) : [];
-  const prefilled = useRef(false);
+  const addressesPending = isCustomer && addressQuery.isPending;
+  const saved = useMemo(
+    () => (isCustomer ? (addressQuery.data?.items ?? []) : []),
+    [isCustomer, addressQuery.data],
+  );
+  const hasSaved = saved.length > 0;
+  /** The card the customer chose on this page. */
+  const [chosenId, setChosenId] = useState<Id | null>(null);
+  /** The saved address whose form is open; `"new"`: the form of a new one. */
+  const [editing, setEditing] = useState<Id | "new" | null>(null);
+  /** "Buy now" was pressed while that form was open. */
+  const [saveFirst, setSaveFirst] = useState(false);
+  const selected =
+    saved.find((address) => address.id === chosenId) ??
+    saved.find((address) => holdsAddress(values.address, address)) ??
+    saved.find((address) => address.isDefault) ??
+    saved[0] ??
+    null;
   useEffect(() => {
-    if (!isCustomer || prefilled.current || !addressQuery.data) return;
-    prefilled.current = true;
-    if (!isBlank(checkoutForm().address)) return;
-    const saved = addressQuery.data.items;
-    const first = saved.find((address) => address.isDefault) ?? saved[0];
-    if (first) updateCheckoutForm({ address: addressToFormValues(first) });
-  }, [isCustomer, addressQuery.data]);
+    if (selected && !holdsAddress(checkoutForm().address, selected)) {
+      updateCheckoutForm({ address: addressToFormValues(selected) });
+    }
+  }, [selected, values.address]);
+
+  const openAddress = (which: Id | "new" | null) => {
+    setEditing(which);
+    setSaveFirst(false);
+  };
+  // The cards and the form of a saved address stand in each other's
+  // place: the focus goes along, to the first field of the form when it
+  // opens and back to the chosen card when it closes.
+  const formWasOpen = useRef(false);
+  useEffect(() => {
+    if (editing !== null) {
+      formWasOpen.current = true;
+      document.getElementById("checkout-address-label")?.focus();
+    } else if (formWasOpen.current) {
+      formWasOpen.current = false;
+      deliveryStep.current
+        ?.querySelector<HTMLInputElement>("input[type=radio]:checked")
+        ?.focus();
+    }
+  }, [editing]);
+
+  /** "Save address": the address book of the account gets it, and the order goes there. */
+  async function saveAddress(typed: AddressFormValues) {
+    const input = toAddressInput(typed);
+    const known = new Set(saved.map((address) => address.id));
+    // Every address call answers with the whole list.
+    const list =
+      editing !== null && editing !== "new"
+        ? await api.updateAddress(editing, input)
+        : await api.createAddress(input);
+    client.setQueryData(ADDRESSES_QUERY_KEY, list);
+    // The account's count of addresses and its standard address.
+    void client.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });
+    const created = list.items.find((address) => !known.has(address.id));
+    setChosenId(created?.id ?? (editing !== "new" ? editing : null));
+    openAddress(null);
+  }
 
   // --- Stripe.js ---------------------------------------------------------------
 
@@ -464,7 +518,21 @@ export function CheckoutView({
     setOffline(false);
     setFormError(null);
     setTotalChanged(false);
+    if (editing !== null) {
+      // The form of a saved address is open: the order waits until it is
+      // saved or given up, so that it goes where the customer means.
+      setSaveFirst(true);
+      deliveryStep.current?.scrollIntoView({ block: "start" });
+      return;
+    }
     if (!valid || formInput === null) {
+      if (selected && Object.keys(errors.address).length > 0) {
+        // A saved address the form's rules refuse has no field on the
+        // page to say so: its form opens.
+        openAddress(selected.id);
+        deliveryStep.current?.scrollIntoView({ block: "start" });
+        return;
+      }
       const id = firstProblem(errors);
       if (id) document.getElementById(id)?.focus();
       return;
@@ -587,7 +655,17 @@ export function CheckoutView({
   const contactDone = fixedEmail !== null || (needsEmail && !errors.email);
   const deliveryDone =
     Object.keys(errors.address).length === 0 &&
-    Object.keys(errors.billing).length === 0;
+    Object.keys(errors.billing).length === 0 &&
+    editing === null &&
+    !addressesPending;
+  // What the API refused of a saved address: there is no field to say it at.
+  const refusedAddress = hasSaved
+    ? Object.values(refusedNow?.address ?? {}).flat()
+    : [];
+  const editedAddress =
+    editing !== null && editing !== "new"
+      ? (saved.find((address) => address.id === editing) ?? null)
+      : null;
 
   return (
     <div className={checkoutColumns}>
@@ -725,70 +803,103 @@ export function CheckoutView({
           icon={MapPin}
           titleId="checkout-delivery"
           title={t("delivery.title")}
+          // The cards and the form of a saved address have no field for
+          // the one country the shop delivers to.
+          note={hasSaved ? tAddress("germany") : undefined}
           done={deliveryDone}
+          stepRef={deliveryStep}
         >
-          <div className="grid gap-5">
-            {addresses.length > 0 && (
+          <div className="@container grid gap-5">
+            {addressesPending ? (
+              // The addresses of the account are on their way.
+              <div aria-hidden="true" className={addressCardColumns}>
+                <Skeleton className="h-28 rounded-md" />
+                <Skeleton className="hidden h-28 rounded-md @[30rem]:block" />
+              </div>
+            ) : !hasSaved ? (
+              <AddressFields
+                idPrefix="checkout-address"
+                section="shipping"
+                values={values.address}
+                withPhone
+                disabled={placing}
+                errorOf={addressError("address")}
+                onChange={(change) =>
+                  updateCheckoutForm({
+                    address: { ...checkoutForm().address, ...change },
+                  })
+                }
+                onBlur={(field) => touch(`address.${field}`)}
+              />
+            ) : editing !== null ? (
+              // The fields of an address show only here: to add one, or
+              // to change a saved one. "Save address" stores it with the
+              // account, and the order goes there.
+              <div
+                role="group"
+                aria-labelledby="checkout-address-title"
+                className="animate-rise grid gap-3.5"
+              >
+                <h3 id="checkout-address-title" className="font-bold">
+                  {tAddress(editing === "new" ? "new" : "editTitle")}
+                </h3>
+                {saveFirst && (
+                  <Alert tone="warn">{t("delivery.saveFirst")}</Alert>
+                )}
+                <AddressForm
+                  key={editing}
+                  idPrefix="checkout-address"
+                  look="float"
+                  initial={
+                    editedAddress
+                      ? addressToFormValues(editedAddress)
+                      : undefined
+                  }
+                  showDefault={
+                    editedAddress ? !editedAddress.isDefault : hasSaved
+                  }
+                  onSave={saveAddress}
+                  onCancel={() => openAddress(null)}
+                />
+              </div>
+            ) : (
               <div className="grid gap-2">
-                <p id="checkout-saved" className="text-ink-muted text-sm">
-                  {t("delivery.saved")}
-                </p>
-                <ul
-                  aria-labelledby="checkout-saved"
-                  className="flex flex-wrap gap-2"
-                >
-                  {addresses.map((address) => {
-                    const chosen = isSameAddress(values.address, address);
-                    return (
-                      <li key={address.id} className="min-w-0">
-                        <button
-                          type="button"
-                          aria-pressed={chosen}
-                          disabled={placing}
-                          onClick={() =>
-                            updateCheckoutForm({
-                              address: addressToFormValues(address),
-                            })
-                          }
-                          className={cn(
-                            "ease-glass flex max-w-full flex-col rounded-md border-2 px-3.5 py-2.5 text-left text-sm transition-[background-color,border-color,box-shadow] duration-200",
-                            chosen
-                              ? "border-leaf-600 bg-leaf-50/90"
-                              : "border-transparent bg-white/70 shadow-[0_0_0_1px_rgb(23_33_27/0.08)] hover:bg-white hover:shadow-[0_0_0_1px_rgb(23_33_27/0.16)]",
-                          )}
-                        >
-                          <span className="truncate font-bold">
-                            {address.label ||
-                              `${address.firstName} ${address.lastName}`}
-                          </span>
-                          <span className="text-ink-muted truncate">
-                            {address.street} {address.houseNumber},{" "}
-                            {address.postalCode} {address.city}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <AddressCards
+                  addresses={saved}
+                  selectedId={selected?.id ?? null}
+                  labelledBy="checkout-delivery"
+                  disabled={placing}
+                  onChoose={(address) => {
+                    setChosenId(address.id);
+                    updateCheckoutForm({
+                      address: addressToFormValues(address),
+                    });
+                  }}
+                  onEdit={(address) => openAddress(address.id)}
+                />
+                {refusedAddress.length > 0 && (
+                  <Alert tone="bad">{refusedAddress.join(" ")}</Alert>
+                )}
+                {saved.length < ADDRESS_LIMIT && (
+                  <button
+                    type="button"
+                    disabled={placing}
+                    onClick={() => openAddress("new")}
+                    className={cn(
+                      textAction,
+                      "pr-1 text-[0.9375rem] disabled:cursor-default disabled:opacity-50",
+                    )}
+                  >
+                    <Plus
+                      aria-hidden="true"
+                      className="size-[1.125rem] shrink-0"
+                      strokeWidth={2.25}
+                    />
+                    <span className={textActionLabel}>{tAddress("add")}</span>
+                  </button>
+                )}
               </div>
             )}
-
-            <AddressFields
-              idPrefix="checkout-address"
-              // The standard address of the account is on its way.
-              busy={isCustomer && addressQuery.isPending}
-              section="shipping"
-              values={values.address}
-              withPhone
-              disabled={placing}
-              errorOf={addressError("address")}
-              onChange={(change) =>
-                updateCheckoutForm({
-                  address: { ...checkoutForm().address, ...change },
-                })
-              }
-              onBlur={(field) => touch(`address.${field}`)}
-            />
 
             {/* Who the invoice is made out to (doc 32): the delivery
                 address, until the customer unticks the box. Then an
