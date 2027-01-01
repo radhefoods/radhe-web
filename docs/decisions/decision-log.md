@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The cookie banner a little wider (2027-01-01)
+
+The owner's word, after the banner of the section below: "Slightly increase the width of the cookie consent banner to improve text readability and reduce unnecessary line wrapping.", "Keep the banner responsive across desktop, tablet and mobile devices.", "Only adjust the banner width."
+
+| Decision | Reason |
+| --- | --- |
+| From `sm` the banner is at most 544 px wide (34 rem) in the place of 448 px | The text takes four lines in both languages in the place of five. The English text does so from 464 px, the German one only from 532 px, and most customers read the German one. 544 px leaves it 12 px to spare |
+| Not wider than 544 px | On a tablet of 768 px the chat button begins at 576 px; the banner ends at 564 px and the two stand side by side as before. A wider banner would reach under the button there, and the button would move above it |
+| Nothing changes on a phone | Below `sm` the banner already takes the width of the screen less 12 px at each side |
+| Not changed: the room inside the banner, the size of the text, the words, the actions, the colours | "Only adjust the banner width." The two answers share the width that is there, so each is 200 px wide in the place of 152 px |
+
 ## The cookie banner in the owner's design (2027-01-01)
 
 The owner's brief: "Redesign the existing cookie consent banner", with the title "Your privacy matters to us" ("Display a small cookie icon before the title"), a new text, and the actions "Accept — Button highlited", "Decline — as button" and "Customise — Clickable text link instead of a button"; "Clean, minimal, premium and professional appearance", "Maintain the existing Radhe glassmorphism theme", "Support light and dark modes", "Support English and German", "Preserve the existing cookie preferences, consent recording and consent withdrawal functionality. Do not activate non-essential cookies before consent.", "Only modify the cookie banner design and specified text." It takes back the second row of "The cookie banner" of 2026-12-26 (two answers that look alike, a third button under them).
