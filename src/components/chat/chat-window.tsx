@@ -3,7 +3,6 @@
 import {
   EllipsisVertical,
   Info,
-  MessageCircle,
   SendHorizontal,
   Trash2,
   X,
@@ -52,7 +51,7 @@ const ROUND_TOOL =
  * pressed; the window then stays on the page, open or closed, and keeps
  * the conversation while the customer moves through the shop.
  *
- * The head names the assistant, and holds the menu with "AI and
+ * The head names the assistant, in words alone, and holds the menu with "AI and
  * privacy" and "Delete chat" and the button that closes the window. The
  * body is a log: the welcome of the assistant, the suggested questions
  * until the customer has written, then the conversation. The notice that
@@ -246,16 +245,13 @@ export function ChatWindow({
       >
         <header
           className={cn(
-            "border-ink/6 flex items-center gap-3 border-b px-4 pb-3",
+            // The name opens the head since 2027-01-01 (no round mark
+            // before it): 20 px from the edge, a step further in than the
+            // bubbles under it, whose round corners begin at 16 px.
+            "border-ink/6 flex items-center gap-3 border-b pr-4 pb-3 pl-5",
             phone ? "pt-[max(0.75rem,env(safe-area-inset-top))]" : "pt-3.5",
           )}
         >
-          <span
-            aria-hidden="true"
-            className="leaf-gradient grid size-10 shrink-0 place-items-center rounded-full text-white"
-          >
-            <MessageCircle className="size-5" />
-          </span>
           <Dialog.Title className="font-display text-ink min-w-0 flex-1 truncate text-lg leading-tight">
             {name}
           </Dialog.Title>

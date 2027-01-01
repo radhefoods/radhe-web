@@ -96,8 +96,13 @@ test.describe("the chat button", () => {
     await button(page).click();
     await expect(chat(page)).toBeVisible();
     await expect(button(page)).toHaveAttribute("aria-expanded", "true");
-    // The name alone, without a badge beside it.
+    // The name alone: no mark before it, no badge beside it. The two
+    // pictures of the head are the menu's dots and the cross.
     await expect(chat(page).getByRole("heading")).toHaveText("Radhe AI");
+    await expect(chat(page).locator("header > *").first()).toHaveText(
+      "Radhe AI",
+    );
+    await expect(chat(page).locator("header svg")).toHaveCount(2);
     // The notice is not part of the conversation: the menu shows it.
     await expect(chat(page).locator("[data-chat-welcome]")).toContainText(
       "I am the AI assistant",

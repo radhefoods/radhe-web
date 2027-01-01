@@ -2,6 +2,16 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The chat head without the round mark (2027-01-01)
+
+The owner's brief, with a picture of the head in which the mark is circled: "Remove the highlighted green circular chat icon next to 'Radhe AI' in the chatbot header.", "Adjust the spacing and alignment of the title accordingly.", "Keep the three-dot menu, close button and floating chatbot launcher unchanged.", "Do not change any other design or functionality." It takes back the last row of the section of 2026-12-31 below ("Not changed: the mark in the head"). The feature is in [AI chatbot](../features/chatbot.md).
+
+| Decision | Reason |
+| --- | --- |
+| The round mark of 40 px in the leaf gradient with the speech bubble is gone from the head of the chat window; the head opens with the name | The brief |
+| The name stands 20 px from the left edge of the window (the head's inner edge on the left is 20 px in the place of 16; the right stays 16 px) | "Adjust the spacing and alignment of the title accordingly." At 16 px the first letter stood on the line where the round corners of the bubbles begin and looked pushed out; 20 px sets it a step inside them. The head is as high as before, since the two round buttons of 40 px give it its height |
+| Not changed: the size, the face and the weight of the name, the menu, the cross, the band of the notice, the button "Ask Radhe", every call | The brief |
+
 ## Every legal text from the published versions of the API (2027-01-01)
 
 The backend's brief (`retail-website-legal-content-live-2027-01-01.md`), from a check of the live shop on 2027-01-01: all seven legal pages are published in the API in both languages (`imprint` v2, `terms` v4, `privacy` v3, `withdrawal` v1, `guarantee` v1, `accessibility` v3, `cookies` v1), and three things were wrong on the shop. The cookie page always showed a local file that was "outdated and wrong" (it said the shop asks for no consent, while the shop shows a consent banner). Sample texts with open gaps were still in the project, and "an outdated or incomplete legal text must never be able to appear". The home page named another email address than the imprint. This section replaces, for the cookie page, the sentence of the section below that `cookies` "is still a file of the shop".
