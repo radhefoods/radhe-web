@@ -1,17 +1,16 @@
 # Configuration
 
-The shop is configured by six environment variables, read once in `src/config/env.ts`, and by `next.config.ts`. None of the values is a secret: five are built into the scripts the browser loads (one of them the publishable key of Stripe, which is made to be public), and the sixth is an address. A handful of further variables belong to the build, to the hosts and to the tools of the repository (the mock API, the smoke script, the browser tests). This document lists every variable the code reads, the one feature flag, and what each configuration file sets.
+The shop is configured by five environment variables, read once in `src/config/env.ts`, and by `next.config.ts`. None of the values is a secret: four are built into the scripts the browser loads (one of them the publishable key of Stripe, which is made to be public), and the fifth is an address. A sixth, the support mailbox ("NEXT_PUBLIC_SUPPORT_EMAIL"), was read until 2027-01-01 for the structured data of the home page; that address comes from the settings of the admin panel now ([help and support](../features/help-and-support.md)), and a value left on a host is ignored. A handful of further variables belong to the build, to the hosts and to the tools of the repository (the mock API, the smoke script, the browser tests). This document lists every variable the code reads, the one feature flag, and what each configuration file sets.
 
 ## The variables of the shop
 
-`.env.example` names all six. A copy of it, `.env.local`, holds the values of a developer's machine and is not committed (`.gitignore` excludes every `.env*` file but the example). In production they are set in the dashboard of the host, with the same values on both hosts ([deployment](../deployment/README.md)).
+`.env.example` names all five. A copy of it, `.env.local`, holds the values of a developer's machine and is not committed (`.gitignore` excludes every `.env*` file but the example). In production they are set in the dashboard of the host, with the same values on both hosts ([deployment](../deployment/README.md)).
 
 | Variable | Read by | Visible | Default | What it does |
 | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | `src/config/env.ts`, `next.config.ts`, `scripts/smoke.mjs` | Public | `http://localhost:3001` | The public address of the shop, without a slash at the end: the base of every canonical address, `hreflang` link, Open Graph address and structured-data id, of `robots.txt` and of the sitemap; decides whether the bare domain is redirected |
 | `NEXT_PUBLIC_API_URL` | `src/config/env.ts`, `next.config.ts` | Public | `http://localhost:3000` | The address of the API as the browser reaches it, without a slash at the end and without `/v1`; its origin is admitted by the Content Security Policy |
 | `API_INTERNAL_URL` | `src/config/env.ts` | Server only | The value of `NEXT_PUBLIC_API_URL` | The address of the API as the Next.js server reaches it, for example an internal address on the same host |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | `src/config/env.ts` | Public | Empty | The contact address. The code uses it in one place: `email` of the `Organization` block of the home page (`src/lib/seo/json-ld.tsx`), left out when empty |
 | `NEXT_PUBLIC_FEATURE_WHATSAPP` | `src/config/env.ts` | Public | Off | The feature flag below. Only the exact value `true` switches it on |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `src/config/env.ts` | Public | Empty | The publishable key of the Stripe account (`pk_test_…`, `pk_live_…`), for the checkout page of the shop (store-api.md 38). Optional: the API answers the key with every checkout (`publishableKey`), and this one is used only when the API answers none (`publishableKeyOf` in `src/features/checkout/stripe.ts`). Never a secret key (`sk_…`): the shop has none. Read by the checkout page ([checkout](../features/checkout.md#data-and-api)) |
 
@@ -87,7 +86,6 @@ The smoke script hands the processes it starts `MOCK_PORT`, `NODE_ENV=production
 | `poweredByHeader` | `false` | No `X-Powered-By` header |
 | `experimental.cpus` | `buildWorkers()` | Next.js starts one process per processor, less one, and each starts a thread per processor; on a shared build server with 56 processors that exceeded the account's limit of threads. Four are plenty for the pages written ahead |
 | `output` | `standalone` when `NEXT_OUTPUT=standalone`, else the ordinary output | The same server Hostinger builds can be built elsewhere |
-| `outputFileTracingIncludes` | The files of `content/legal` for the legal pages | The legal pages read Markdown files at run time; a host must deploy them with the server |
 | `images` | Not set | Pictures are plain `<img>` elements with the ready-made files of the API's CDN; the image optimiser of Next.js is not used, so no remote pattern is needed ([performance.md](performance.md)) |
 | `redirects` | The bare domain to `www` (permanent, path and query kept), only when `NEXT_PUBLIC_SITE_URL` is an `https://www.` address | On a Node.js host nothing else does it, and the shop would answer at two addresses. Vercel redirects before the shop is asked |
 | `redirects` | `/legal/preorder-terms` and `/en/legal/preorder-terms` to `/en/legal/terms`; `/de/rechtliches/vorbestellbedingungen` to `/de/rechtliches/agb` (permanent) | Search engines hold the address of the pre-order terms from an earlier sitemap; it leads to the terms for good |

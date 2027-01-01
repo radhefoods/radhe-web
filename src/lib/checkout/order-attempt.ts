@@ -115,7 +115,7 @@ const CONSENT_TYPES: readonly LegalType[] = ["terms", "privacy"];
 
 /**
  * Whether the customer accepts this text with the order. The API says
- * which ones (`requiresConsent`): of the six legal pages only the terms
+ * which ones (`requiresConsent`): of the seven legal pages only the terms
  * and the privacy policy. The others inform; they are never part of the
  * consent, and the API refuses their keys in `consent.versions`.
  */

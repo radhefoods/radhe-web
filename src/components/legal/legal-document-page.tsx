@@ -8,7 +8,6 @@ import type { Locale } from "@/i18n/routing";
 import type { LegalDocument, LegalType } from "@/lib/api/types";
 import { formatDate } from "@/lib/format/dates";
 import {
-  FILE_UNTIL_PUBLISHED,
   LEGAL_HREF,
   LEGAL_NAME,
   legalTitle,
@@ -19,27 +18,20 @@ import { JsonLd, webPageJsonLd } from "@/lib/seo/json-ld";
 import { sharedOpenGraph } from "@/lib/seo/open-graph";
 import { legalCard, legalPage } from "./legal-frame";
 import { LegalText } from "./legal-text";
-import {
-  StaticLegalPage,
-  staticLegalMetadata,
-  type StaticLegalName,
-} from "./static-legal-page";
 
-// The six legal pages of the API (imprint, terms, privacy policy, right
-// of withdrawal, legal guarantee, accessibility statement; the shipping
-// information and the refund policy were two more until 2027-01-01): the
-// version that applies now, as the admin
-// wrote it (plain text or Markdown). A page without a published version
-// answers 404; the imprint, the right of withdrawal, the legal guarantee
-// and the accessibility statement show the shop's file until then.
+// The seven legal pages of the API (imprint, terms, privacy policy, right
+// of withdrawal, legal guarantee, accessibility statement, cookie policy;
+// the shipping information and the refund policy were two more until
+// 2027-01-01): the version that applies now, as the admin wrote it (plain
+// text or Markdown). A page without a published version answers 404, all
+// seven alike: the shop holds no legal text of its own (until 2027-01-01
+// five pages showed a file of the shop in that case). When the API cannot
+// be asked, the page is the error page, never a text of the shop.
 //
 // With `?version=N` a page shows an earlier published version instead:
 // the text as it was when an order was placed, linked from that order
 // (`acceptedTerms`). It says above the text that it is not the current
 // version, and search engines are told to leave it out.
-
-const fileOf = (type: LegalType): StaticLegalName | undefined =>
-  (FILE_UNTIL_PUBLISHED as Partial<Record<LegalType, StaticLegalName>>)[type];
 
 /**
  * For search engines and shared links: the admin's title and description
@@ -60,12 +52,8 @@ export async function legalMetadata(
     // The page itself goes to the error page.
     return { alternates: alternates(locale, hrefs) };
   }
-  if (!document) {
-    // A version that does not exist answers 404, whatever the page has.
-    const file = version === null ? fileOf(type) : undefined;
-    // Without a file the page answers 404 and has nothing to describe.
-    return file ? staticLegalMetadata(file, locale) : {};
-  }
+  // The page answers 404 and has nothing to describe.
+  if (!document) return {};
 
   const [t, openGraph] = await Promise.all([
     getTranslations({ locale, namespace: "legal" }),
@@ -106,13 +94,8 @@ export async function LegalDocumentPage({
   version?: number | null;
 }) {
   const document = await getLegalDocument(type, locale, version ?? undefined);
-  if (!document) {
-    // The file stands in for the text that applies now, never for an
-    // earlier version: a number that was not published answers 404.
-    const file = version === null ? fileOf(type) : undefined;
-    if (!file) notFound();
-    return <StaticLegalPage name={file} locale={locale} />;
-  }
+  // Nothing published, or a number that was never published.
+  if (!document) notFound();
   const t = await getTranslations("legal");
   // A text may exist in one language only; the API then answers it for
   // both and says which it is.

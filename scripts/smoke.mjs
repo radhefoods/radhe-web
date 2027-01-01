@@ -234,10 +234,11 @@ async function main() {
     return `${slug}: ${first.headers["x-nextjs-cache"]} then ${kept}`;
   });
 
-  await check("a legal text is read from content/", async () => {
+  // A file of the shop until 2027-01-01; the cookie policy of the API since.
+  await check("a legal text is read from the API", async () => {
     const { status, body } = await get("/en/legal/cookies");
     expect(status === 200, `status ${status}`);
-    expect(/cookie/i.test(body), "no text");
+    expect(/Cookie Policy/.test(body), "no text");
   });
 
   await check("robots.txt names the sitemap", async () => {

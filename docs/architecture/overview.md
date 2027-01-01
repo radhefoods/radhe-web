@@ -41,8 +41,7 @@ Versions are those of `package.json`.
 | `messages/en.json`, `messages/de.json` | Every text of the interface, by namespace ([internationalisation](internationalization.md)) |
 | `mocks/` | A stand-in for the API for development and tests: `mocks/server.ts`, fixtures in `mocks/data`, its own tests ([mock API](../development/mock-api.md)) |
 | `e2e/` | Browser tests with Playwright ([testing](../development/testing.md)) |
-| `scripts/` | `scripts/smoke.mjs` (starts the built shop and asks for pages), `scripts/check-content.mjs` (open placeholders of the legal files), `scripts/make-icons.mjs` (draws the icons) |
-| `content/legal` | The cookie page, and the imprint and the right of withdrawal until the admin publishes them, as Markdown per language |
+| `scripts/` | `scripts/smoke.mjs` (starts the built shop and asks for pages), `scripts/make-icons.mjs` (draws the icons) |
 | `public/brand` | The logo in web sizes, the icons of the manifest, the picture for shared links |
 | `docs/` | This documentation; `docs/tools/check-docs.mjs` checks it against the code |
 

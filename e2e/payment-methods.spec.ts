@@ -104,8 +104,8 @@ test.describe("the ways of paying follow the API", () => {
       await page.goto(pages[0]);
       await expect(page.locator("#main")).toContainText(
         locale === "en"
-          ? "Pay by credit or debit card or PayPal on the secure page of Stripe."
-          : "Zahlen Sie mit Kredit- oder Debitkarte oder PayPal auf der sicheren Seite von Stripe.",
+          ? "Pay by credit or debit card or PayPal securely through Stripe."
+          : "Zahlen Sie mit Kredit- oder Debitkarte oder PayPal sicher über Stripe.",
       );
       expect(missing).toEqual([]);
     });
@@ -149,7 +149,7 @@ test.describe("the ways of paying follow the API", () => {
       expect(answer.headers()["content-type"], file).toContain("image/svg+xml");
     }
     await expect(page.locator("#main")).toContainText(
-      "Pay by credit or debit card, Apple Pay, Google Pay or PayPal on the secure page of Stripe.",
+      "Pay by credit or debit card, Apple Pay, Google Pay or PayPal securely through Stripe.",
     );
 
     await page.goto("/de/lieferung-und-zahlung");
@@ -212,13 +212,13 @@ test.describe("the ways of paying follow the API", () => {
     await expect(page.locator("[data-payment-marks]")).toHaveCount(0);
     const info = page.getByRole("region", { name: "Delivery and payment" });
     await expect(info).toContainText("Secure payment at checkout");
-    await expect(info).toContainText("On the secure page of Stripe");
+    await expect(info).toContainText("Securely through Stripe");
     expect(await page.locator("body").innerText()).not.toMatch(named);
 
     await page.goto("/en/delivery-and-payment");
     const section = page.getByRole("region", { name: "Payment at checkout" });
     await expect(section).toContainText(
-      "You pay when you order, on the secure payment page of Stripe.",
+      "You pay when you order, securely through Stripe.",
     );
     await expect(section.getByRole("listitem")).toHaveCount(0);
     expect(await page.locator("body").innerText()).not.toMatch(named);

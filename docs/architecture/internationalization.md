@@ -112,7 +112,7 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `auth` | Sign-in, sign-up with its code, forgot and reset password, the messages of their fields, the cover of their frame (`cover`) |
 | `address` | The address form |
 | `checkout` | The checkout page (`page`), what it shares with the cart (the code, the coins, the note, the way on, the refusals of the start) and the page after the payment |
-| `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the six legal pages |
+| `legal` | The version line of a legal text, the notice of an earlier version and the descriptions of the seven legal pages |
 | `account` | The frame of the account with the groups of its navigation (`groups`) and the trail of a page (`trail`), its overview, the notifications page |
 | `orders` | Orders: list, detail, statuses, cancelling, the guest order (`guest`) |
 | `payment` | The payment of an order and the way back from the payment page |
@@ -133,7 +133,6 @@ The API does not translate its error messages. The shop translates the `code` wi
 | `withdraw`, `withdrawalStatus` | The form "Withdraw from a contract" with its receipt and its failure; a declaration with its status, on the page behind the status link and on the page of an order |
 | `stockAlerts`, `stockAlertLinks` | "Notify me": the control with its form and messages, the short words on the pill of a card (`notifyShort`, `waitingShort`); the two pages behind the links of its emails |
 | `newsletter` | The band of the news at the head of the footer: its heading and line (`title`, `text`), the owner's line about unsubscribing under the field (`anytime`), the name and the placeholder of the field (`email`, `placeholder`), the button (`subscribe`), and the four answers of its own (`done`, `already`, `invalid`, `later`). It travels with every page, because the band is a client component of the footer |
-| `staticLegal` | The titles of the legal pages read from `content/legal` and the note on an unfinished template |
 | `cookieConsent`, `invitation` | The cookie banner and the cookie settings; the note about a referral code |
 | `notFound` | The 404 page |
 | `errors` | One sentence per error code of the API, plus `NETWORK_ERROR` and `UNEXPECTED_RESPONSE` |

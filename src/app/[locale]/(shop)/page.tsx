@@ -33,6 +33,7 @@ import {
   rowQuery,
 } from "@/features/catalogue/home";
 import { homepageSections } from "@/features/catalogue/homepage";
+import { footerContact } from "@/features/footer/contact";
 import { getReviews } from "@/features/reviews/data";
 import { Link } from "@/i18n/navigation";
 import { localeOf } from "@/i18n/locale";
@@ -166,8 +167,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <>
+      {/* The email address is the one of the settings, as on "About us"
+          and in the imprint; none stated, none said. */}
       <JsonLd
-        data={[organizationJsonLd(tSite("tagline")), websiteJsonLd(locale)]}
+        data={[
+          organizationJsonLd(
+            tSite("tagline"),
+            footerContact(settings, locale).email,
+          ),
+          websiteJsonLd(locale),
+        ]}
       />
 
       {/* The hero (owner, 2026-10-19): the carousel of the admin's banners.

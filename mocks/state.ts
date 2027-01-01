@@ -156,9 +156,9 @@ export const shippingMarks = new Map<
 // --- Legal pages (doc 6, `doc/LEGAL_PAGES.md`) --------------------------------
 
 /**
- * The six legal pages the shop reads, in the order the API answers them.
- * The shipping information and the refund policy were two more until
- * 2027-01-01 (store-api.md 40): the API answers `404` for their keys.
+ * The seven legal pages, in the order the API answers them. The shipping
+ * information and the refund policy were two more until 2027-01-01
+ * (store-api.md 40): the API answers `404` for their keys.
  */
 export const LEGAL_TYPES = [
   "imprint",
@@ -168,10 +168,12 @@ export const LEGAL_TYPES = [
   // Since 2026-12-24.
   "guarantee",
   "accessibility",
+  // Since 2026-12-31, and the last in every list.
+  "cookies",
 ] as const;
 export type LegalType = (typeof LEGAL_TYPES)[number];
 
-/** The texts accepted at checkout; the other four inform. */
+/** The texts accepted at checkout; the other five inform. */
 export const CONSENT_TYPES = ["terms", "privacy"] as const;
 
 /** The address of each page in both languages, as the API has it by default. */
@@ -182,6 +184,7 @@ export const LEGAL_SLUGS: Record<LegalType, Translated> = {
   withdrawal: { en: "withdrawal", de: "widerruf" },
   guarantee: { en: "guarantee", de: "garantie" },
   accessibility: { en: "accessibility", de: "barrierefreiheit" },
+  cookies: { en: "cookies", de: "cookies" },
 };
 
 /** A text in one or both languages, as the admin may leave one out. */
@@ -209,11 +212,14 @@ const SAMPLE_NOTE = {
   de: "_Beispieltext der Mock-API. Der echte Text wird im Admin-Bereich gepflegt._",
 };
 
-// As a shop in the middle of moving its legal pages to the panel: the terms
-// and the privacy policy are published in both languages, the right of
-// withdrawal in German only and with texts for search engines (until
-// 2027-01-01 the shipping information was that page); the imprint, the
-// legal guarantee and the accessibility statement are still drafts.
+// As the live shop since 2027-01-01: all seven pages are published. The
+// right of withdrawal is the one text in German only, with texts for
+// search engines (until 2027-01-01 the shipping information was that
+// page); the cookie policy is in its second version. A test that needs a
+// page without a published text takes one back with
+// `POST /__mock/legal/publish`. Until 2027-01-01 the imprint, the legal
+// guarantee and the accessibility statement were drafts here, for the
+// files of the shop that stood in for them.
 export const legalDocuments: LegalRecord[] = [
   {
     type: "imprint",
@@ -224,7 +230,7 @@ export const legalDocuments: LegalRecord[] = [
       de: `${SAMPLE_NOTE.de}\n\n## Anbieter\n\nRadhe Foods, Musterstraße 1, 60311 Frankfurt am Main.`,
     },
     publishedAt: "2026-11-11T08:00:00.000Z",
-    published: false,
+    published: true,
   },
   {
     type: "terms",
@@ -270,8 +276,6 @@ export const legalDocuments: LegalRecord[] = [
       description: { de: "So widerrufen Sie einen Kauf bei Radhe Foods." },
     },
   },
-  // Drafts until the owner publishes them, as in the API: the shop shows
-  // its own file for both until then.
   {
     type: "guarantee",
     version: 1,
@@ -281,7 +285,7 @@ export const legalDocuments: LegalRecord[] = [
       de: `${SAMPLE_NOTE.de}\n\n## Ihre Rechte\n\nEs gelten die gesetzlichen Mängelrechte.`,
     },
     publishedAt: "2026-12-26T08:00:00.000Z",
-    published: false,
+    published: true,
   },
   {
     type: "accessibility",
@@ -295,7 +299,18 @@ export const legalDocuments: LegalRecord[] = [
       de: `# Erklärung zur Barrierefreiheit\n\n${SAMPLE_NOTE.de}\n\n## Offene Punkte\n\nDie Erklärung nennt, was noch nicht barrierefrei ist.`,
     },
     publishedAt: "2026-12-26T08:00:00.000Z",
-    published: false,
+    published: true,
+  },
+  {
+    type: "cookies",
+    version: 2,
+    title: { en: "Cookie Policy", de: "Cookie-Richtlinie" },
+    content: {
+      en: `${SAMPLE_NOTE.en}\n\n## What the shop stores\n\n| Name | Purpose | Kept for |\n| --- | --- | --- |\n| rf_customer_access | Keeps you signed in | 15 minutes |\n| rf.cookie-consent.v1 | Your cookie choice | 12 months |\n\n## Your choice\n\nYou can change your choice at any time under "Cookie settings".`,
+      de: `${SAMPLE_NOTE.de}\n\n## Was der Shop speichert\n\n| Name | Zweck | Dauer |\n| --- | --- | --- |\n| rf_customer_access | Hält Sie angemeldet | 15 Minuten |\n| rf.cookie-consent.v1 | Ihre Cookie-Auswahl | 12 Monate |\n\n## Ihre Auswahl\n\nSie können Ihre Auswahl jederzeit unter „Cookie-Einstellungen“ ändern.`,
+    },
+    publishedAt: "2026-12-31T18:22:29.000Z",
+    published: true,
   },
 ];
 

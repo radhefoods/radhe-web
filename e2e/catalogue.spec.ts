@@ -1945,7 +1945,7 @@ test.describe("the cart of a visitor", () => {
     // The sentence and the marks are made from the API's answer (doc
     // 10.6); the mock answers all five ways of paying.
     await expect(info).toContainText(
-      "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay on the secure page of Stripe.",
+      "Pay by credit or debit card, Apple Pay, PayPal, Klarna or Google Pay securely through Stripe.",
     );
     await expect(info).not.toContainText("days to return");
     const methods = info.getByRole("list", {

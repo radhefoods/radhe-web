@@ -49,7 +49,6 @@ Pages do not call `serverApi` themselves (two exceptions below); they call a rea
 | `getReviews` | `src/features/reviews/data.ts` | 300 s; 0 under `next dev` | `reviews` | Throws; the home page catches it and leaves the section out |
 | `programOf` (the rules of the coins) | `src/app/[locale]/(shop)/how-it-works/page.tsx` | 300 s | none | `null` |
 | The calls of the sitemap | `src/app/sitemap.ts` | 3600 s | `catalogue`, `content`, `legal`, `reviews` | The request fails (500), so a search engine keeps the file it read before |
-| `loadText` (a legal file of `content/legal`) | `src/components/legal/static-legal-page.tsx` | – (a file, read once per render) | – | – |
 
 Readers that several parts of one render ask for are wrapped in React's `cache`; `listProducts`, `getProductFacets`, `listBlogPosts` and `getReviews` are plain functions and rely on Next.js answering an identical `GET` once per render. An answer is kept per address, so each language, category, filter combination and page of a list is an entry of its own. Two requests that are written the same share one: the row of a category on the home page and the stand-in picture on the page of all categories both use `rowQuery` of `src/features/catalogue/home.ts`.
 
@@ -69,8 +68,8 @@ Three things decide: a `revalidate` of 0 or reading `searchParams` makes a page 
 | `/blog/[slug]` | `revalidate = 300`; `generateStaticParams` returns `[]` | At its first visit, then kept and renewed after 300 s | The post |
 | `/categories`, `/faq` | `revalidate = 300` | Built per language, renewed after 300 s | Categories and first products; the FAQ |
 | `/delivery-and-payment` | `revalidate = 0` | At every request (since 2026-12-20) | The settings (kept 300 s) |
-| `/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal` | `revalidate = 300` | Built per language, renewed after 300 s | The published text, or the shop's file for the imprint and the withdrawal |
-| `/how-it-works`, `/legal/cookies` | – | Built per language, renewed after 300 s | The rules of the coins; a file |
+| The seven legal pages (`/legal/terms`, `/legal/privacy`, `/legal/imprint`, `/legal/withdrawal`, `/legal/guarantee`, `/legal/accessibility`, `/legal/cookies`) | – (they read `?version=` of the address) | For each request, from answers of the API kept for 300 s | The published text; 404 without one. No file of the shop since 2027-01-01 ([legal pages](../features/legal-pages.md)) |
+| `/how-it-works` | – | Built per language, renewed after 300 s | The rules of the coins |
 | `/cart` | – | Built per language, renewed after 300 s | The settings; the cart itself is the browser's |
 | `/checkout/complete` | – | Built per language | Nothing of its own; the state of the checkout is asked in the browser |
 | `/checkout` | – | – | Nothing: it leads to the cart |

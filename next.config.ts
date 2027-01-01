@@ -151,12 +151,6 @@ const nextConfig: NextConfig = {
   // thing elsewhere (the build check, a trial on a computer). Vercel and
   // `npm run start` use the ordinary output: leave the variable out.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
-  // The legal pages read their Markdown files from `content/`: make sure
-  // the files are part of what a host deploys (Vercel's functions, the
-  // standalone server on Hostinger).
-  outputFileTracingIncludes: {
-    "/[locale]/legal/*": ["./content/legal/**/*"],
-  },
   // Product images are served by the API's CDN as ready-made WebP variants
   // (320 / 800 / 1600 px). They are rendered with a plain srcset, so the
   // Next.js image optimizer is not involved and no remote patterns are needed.

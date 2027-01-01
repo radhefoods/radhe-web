@@ -88,7 +88,9 @@ const links = (html: string) =>
 describe("the notice of account creation (owner, 2026-12-28)", () => {
   it("is the owner's sentence, word for word", () => {
     expect(words(notice(page()))).toBe(
-      "By creating an account, you agree to our Terms of Service and acknowledge our Privacy Policy.",
+      // "Terms and Conditions" since 2027-01-01: the name the page and the
+      // emails use ("Terms of Service" until then).
+      "By creating an account, you agree to our Terms and Conditions and acknowledge our Privacy Policy.",
     );
     expect(words(notice(page("de")))).toBe(
       "Mit der Erstellung eines Kontos stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung zur Kenntnis.",
@@ -97,7 +99,7 @@ describe("the notice of account creation (owner, 2026-12-28)", () => {
 
   it("links to the terms and to the privacy policy of the shop", () => {
     expect(links(notice(page()))).toEqual([
-      ["/legal/terms", "Terms of Service"],
+      ["/legal/terms", "Terms and Conditions"],
       ["/legal/privacy", "Privacy Policy"],
     ]);
     expect(links(notice(page("de")))).toEqual([

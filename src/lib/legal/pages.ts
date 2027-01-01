@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import type { LegalType } from "@/lib/api/types";
 
-// The legal pages of the shop. Six are written and published by the
-// admin in the panel and come from the API (doc 6, `doc/LEGAL_PAGES.md`):
-// the imprint, the terms, the privacy policy, the right of withdrawal
-// and, since 2026-12-26, the legal guarantee and the accessibility
-// statement. The cookie page describes the shop itself and stays a file
-// of the shop. The shipping information and the refund policy were pages
+// The legal pages of the shop. All seven are written and published by
+// the admin in the panel and come from the API (doc 6,
+// `doc/LEGAL_PAGES.md`): the imprint, the terms, the privacy policy, the
+// right of withdrawal, since 2026-12-26 the legal guarantee and the
+// accessibility statement, and since 2027-01-01 the cookie policy. The
+// shop holds no legal text of its own: until 2027-01-01 five pages had a
+// file of the shop (`content/legal`) that stood in while nothing was
+// published, and the cookie page was such a file always. A page without
+// a published text answers "not found". The shipping information and the
+// refund policy were pages
 // of the API until 2027-01-01 (owner: German law asks for neither as a
 // page of its own, and no text was ever published for either); their old
 // addresses are redirected (`next.config.ts`).
@@ -25,39 +29,22 @@ export const LEGAL_HREF = {
   // The shop's own addresses of these two: the admin's are not used.
   guarantee: "/legal/guarantee",
   accessibility: "/legal/accessibility",
+  cookies: "/legal/cookies",
 } as const satisfies Record<LegalType, string>;
 
 /**
- * The pages that show a file of the shop (`content/legal`) while the admin
- * has published no text. The imprint and the right of withdrawal were
- * files until 2026-11-11 and must not go empty on the day the API takes
- * them over; the legal guarantee and the accessibility statement were
- * pages of the shop until 2026-12-26 and are read from the API since,
- * with their file for the one case that the API answers `404
- * LEGAL_DOCUMENT_NOT_FOUND` (the statement is a draft until the owner
- * publishes it). Once a page is published in the panel, its file and its
- * line here can go.
- */
-export const FILE_UNTIL_PUBLISHED = {
-  imprint: "imprint",
-  withdrawal: "withdrawal",
-  guarantee: "guarantee",
-  accessibility: "accessibility",
-} as const satisfies Partial<Record<LegalType, string>>;
-
-/**
- * The legal pages that are pages of the shop itself, whatever the admin
- * has published: the cookie page, and since 2026-12-24 the page that
- * withdraws from a contract.
+ * The legal page that is a page of the shop itself, whatever the admin
+ * has published: since 2026-12-24 the page that withdraws from a
+ * contract. (The cookie page was one too, a file of the shop, until
+ * 2027-01-01.)
  */
 export const SHOP_LEGAL_HREF = {
-  cookies: "/legal/cookies",
   withdraw: "/withdraw-from-contract",
 } as const;
 
 export type ShopLegalPage = keyof typeof SHOP_LEGAL_HREF;
 
-/** A legal page of the footer: one of the API's six, or one of the shop's. */
+/** A legal page of the footer: one of the API's seven, or the shop's. */
 export type FooterLegalPage = LegalType | ShopLegalPage;
 
 /** Where each legal page of the footer is. */
@@ -76,28 +63,29 @@ const FOOTER_ORDER: readonly FooterLegalPage[] = [
   "imprint",
 ];
 
-/** What the footer links of the API's pages when the API did not answer. */
-const WITHOUT_AN_ANSWER: readonly LegalType[] = ["terms", "privacy"];
+/**
+ * What the footer links of the API's pages when the API did not answer:
+ * all of them, as it did then before 2027-01-01. The footer must never
+ * take a page down because one call failed.
+ */
+const WITHOUT_AN_ANSWER = Object.keys(LEGAL_HREF) as LegalType[];
 
 /**
  * The legal pages the footer links, in its order. A page of the API is
  * linked when it is published: an unpublished one answers 404 and gets no
- * link. The pages with a file of the shop (`FILE_UNTIL_PUBLISHED`: the
- * imprint, the right of withdrawal, the legal guarantee and the
- * accessibility statement) are always linked: without a published text
- * they show that file. So are the pages of the shop itself
- * (`SHOP_LEGAL_HREF`).
+ * link. That holds for all seven since 2027-01-01; until then five of
+ * them had a file of the shop and were always linked. The page of the
+ * shop itself (`SHOP_LEGAL_HREF`) is always linked.
  *
  * @param published the types `GET /v1/store/legal` answered, or `null`
- *                  when the API did not answer: the footer then shows the
- *                  pages the shop has had all along
+ *                  when the API did not answer: the footer then shows
+ *                  every page
  */
 export function footerLegalPages(
   published: readonly LegalType[] | null,
 ): FooterLegalPage[] {
   const linked = new Set<FooterLegalPage>([
     ...(Object.keys(SHOP_LEGAL_HREF) as ShopLegalPage[]),
-    ...(Object.keys(FILE_UNTIL_PUBLISHED) as LegalType[]),
     ...(published ?? WITHOUT_AN_ANSWER),
   ]);
   return FOOTER_ORDER.filter((page) => linked.has(page));

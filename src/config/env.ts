@@ -43,7 +43,6 @@ export const env = {
    * variable is not exposed to the browser, where this equals `apiUrl`.
    */
   apiInternalUrl: withoutTrailingSlash(process.env.API_INTERNAL_URL || apiUrl),
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "",
   /**
    * The publishable key of the Stripe account (`pk_test_…`, `pk_live_…`),
    * which is no secret. The checkout page opens Stripe.js with the key

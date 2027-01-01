@@ -355,7 +355,9 @@ export interface ShopFooter {
  * must be published before any order can be placed; the others inform.
  * The shipping information (`shipping`) and the refund policy (`refund`)
  * were types until 2027-01-01, when the owner removed both pages
- * (store-api.md 40).
+ * (store-api.md 40). The cookie policy (`cookies`) is a type of the API
+ * since 2026-12-31 and read by the shop since 2027-01-01; it is the last
+ * in every list.
  */
 export type LegalType =
   | "imprint"
@@ -363,7 +365,8 @@ export type LegalType =
   | "privacy"
   | "withdrawal"
   | "guarantee"
-  | "accessibility";
+  | "accessibility"
+  | "cookies";
 
 /**
  * A legal page in one of its published versions, as an order names it.

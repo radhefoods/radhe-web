@@ -2,7 +2,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 /** Marks of a part that still has to be filled in: `[[...]]`. */
-export const PLACEHOLDER = /\[\[[^\]]+\]\]/;
+const PLACEHOLDER = /\[\[[^\]]+\]\]/;
 
 /**
  * A text written in Markdown, in the type of the shop: the legal texts,

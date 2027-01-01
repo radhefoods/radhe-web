@@ -608,7 +608,9 @@ describe("the legal notice and the button", () => {
   it("links the three legal pages, with no box to accept them", () => {
     const markup = view();
     expect(sentences(markup)).toContain(
-      "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Cancellation Policy.",
+      // "Right of Withdrawal" since 2027-01-01: the name the page and the
+      // emails use ("Cancellation Policy" until then).
+      "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Right of Withdrawal.",
     );
     expect(markup).toMatch(
       /<a href="\/legal\/terms"[^>]*>Terms and Conditions<\/a>/,
@@ -617,7 +619,7 @@ describe("the legal notice and the button", () => {
       /<a href="\/legal\/privacy"[^>]*>Privacy Policy<\/a>/,
     );
     expect(markup).toMatch(
-      /<a href="\/legal\/withdrawal"[^>]*>Cancellation Policy<\/a>/,
+      /<a href="\/legal\/withdrawal"[^>]*>Right of Withdrawal<\/a>/,
     );
     // The only boxes: the billing address and the marketing emails.
     expect(markup.match(/type="checkbox"/g)).toHaveLength(2);

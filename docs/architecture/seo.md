@@ -38,7 +38,7 @@ Next.js merges metadata one level deep, so a page that sets `openGraph` replaces
 | --- | --- |
 | The layout appends the shop's name to every title | The template above |
 | A name of the shop at the end of a title is taken off, today's (`SITE_NAME`, "Radhe") and the former one (`FORMER_SITE_NAME`, "Radhe Foods", which the admin's titles still end with), and the template appends today's: "Rice \| Radhe Foods" shows as "Rice \| Radhe". A title that names the shop in its own words ("About Radhe") stands as written, without the name a second time. Used for the titles the admin writes: categories, blog posts, blog categories | `titleOnce`, `withoutShopName` in `src/lib/seo/title.ts` |
-| A legal page keeps the name of the business, "Radhe Foods" (`LEGAL_NAME`): its title is absolute, as the admin wrote it when it names the business, else with " \| Radhe Foods" appended; its Open Graph site name and the names in its structured data are the same. This holds for the pages of the API, the shop's own legal texts and "Withdraw from a contract" (owner, 2026-12-25: nothing legal changes with the shop's name) | `legalTitle` in `src/lib/legal/pages.ts` |
+| A legal page keeps the name of the business, "Radhe Foods" (`LEGAL_NAME`): its title is absolute, as the admin wrote it when it names the business, else with " \| Radhe Foods" appended; its Open Graph site name and the names in its structured data are the same. This holds for the pages of the API and "Withdraw from a contract" (owner, 2026-12-25: nothing legal changes with the shop's name) | `legalTitle` in `src/lib/legal/pages.ts` |
 | A product has one title of the admin for all its pack sizes, and each size is a page. The shop's name is taken off its end, and the size is added when the title does not name it. Without a title of the admin, or when it is only the product's name, the title is the one the page shows | `productPageTitle` |
 | The tab follows the pack size a customer switches to, by the same rule | `PackSizes` in `src/components/catalogue/product-purchase.tsx` |
 
@@ -68,9 +68,7 @@ Worked example for `productPageTitle`, from `src/lib/seo/title.test.ts`: the pro
 | FAQ | `src/app/[locale]/(shop)/faq/page.tsx` | `faq.title` | `faq.metaDescription` | – |
 | Reviews | `src/app/[locale]/(shop)/reviews/page.tsx` | `reviews.publicTitle` | `reviews.metaDescription` | – |
 | How it works; Delivery and payment | `src/app/[locale]/(shop)/how-it-works/page.tsx`, `src/app/[locale]/(shop)/delivery-and-payment/page.tsx` | `help.howItWorks.title`; `help.delivery.title` | Their `metaDescription` | – |
-| The six legal pages of the API | `legalMetadata` in `src/components/legal/legal-document-page.tsx` | The admin's `seo.title`, else the title of the text | The admin's `seo.description`, else `legal.descriptions` by type | Title, description, `og:url`. An earlier version (`?version=N`, `isCurrent: false`) says `noindex` and keeps the canonical address of the page |
-| Cookie page, and the imprint and right of withdrawal while unpublished | `staticLegalMetadata` in `src/components/legal/static-legal-page.tsx` | `staticLegal` by name | The layout's | – |
-| Legal guarantee; accessibility statement | `staticLegalMetadata` | `staticLegal` by name | `staticLegal.descriptions` by name | – |
+| The seven legal pages of the API (the cookie page among them since 2027-01-01) | `legalMetadata` in `src/components/legal/legal-document-page.tsx` | The admin's `seo.title`, else the title of the text | The admin's `seo.description`, else `legal.descriptions` by type | Title, description, `og:url`. An earlier version (`?version=N`, `isCurrent: false`) says `noindex` and keeps the canonical address of the page |
 | About us | `src/app/[locale]/(shop)/about-us/page.tsx` | `about.title` | `about.metaDescription` | – |
 | Withdraw from a contract | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `withdraw.title` | `withdraw.metaDescription` | – |
 
@@ -113,7 +111,6 @@ A product, a category and a post that are opened under the slug of the other lan
 | Reset password, unsubscribe, guest order, the two link pages of "Notify me" | `noindex, nofollow`, `referrer: "no-referrer"`, and closed in `robots.txt` | Their address carries a personal token |
 | Filtered, sorted and searched lists | `noindex, follow` | Views of a list that is indexed |
 | A category without products, the FAQ without a published question, the blog without a post, the reviews without a review | `noindex, follow`, and left out of the sitemap | A page with nothing on it counts against the site. Each comes back by itself: it reads the list it shows |
-| A legal template with open `[[placeholders]]` | `noindex, follow` | It says of itself that it is not complete |
 | The style guide (`src/app/[locale]/styleguide/page.tsx`) | `noindex, nofollow` | For the people who build the shop |
 | The last-resort error page; `GET /api/health` | `<meta name="robots" content="noindex">`; `X-Robots-Tag: noindex` | Not pages of the shop |
 
@@ -136,8 +133,8 @@ Nothing else is closed. Cart, account and filtered lists say `noindex` themselve
 | Entries | From | Priority, frequency | Extras |
 | --- | --- | --- | --- |
 | `/`, `/products` | `STATIC_PAGES` | 1 and 0.9, daily | – |
-| `/categories`, `/how-it-works`, `/delivery-and-payment`, `/about-us`, `/faq`, `/reviews`, `/blog`, `/withdraw-from-contract`, `/legal/cookies`, `/legal/guarantee`, `/legal/accessibility` | `STATIC_PAGES` | 0.7 to 0.1, monthly | `/faq`, `/reviews` and `/blog` are left out while empty |
-| The published legal pages | `GET /v1/store/legal` | 0.2, monthly | `lastModified`: the day the version was published |
+| `/categories`, `/how-it-works`, `/delivery-and-payment`, `/about-us`, `/faq`, `/reviews`, `/blog`, `/withdraw-from-contract` | `STATIC_PAGES` | 0.7 to 0.1, monthly | `/faq`, `/reviews` and `/blog` are left out while empty |
+| The published legal pages, all seven types (until 2027-01-01 the cookie page, the legal guarantee and the accessibility statement were static pages, always listed and without a date) | `GET /v1/store/legal` | 0.2, monthly | `lastModified`: the day the version was published. A page without a published text is not listed |
 | Categories with products, sub-categories included | `GET /v1/store/categories` (one call: the tree carries the slugs of both languages) | 0.8, daily | The category's picture |
 | Every pack size on sale | `GET /v1/store/products` with `sort=name`, 100 a page, once per language, joined by the id of the size | 0.7, daily | The main picture of the size; `lastModified` when the list gives `updatedAt` |
 | Blog categories with posts | `GET /v1/store/blog/categories` | 0.5, weekly | – |

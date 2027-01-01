@@ -33,13 +33,12 @@ The shop uses nothing a host has to provide beyond Node.js: no image optimizer (
 
 ## 2. The environment variables
 
-The same five on both hosts, with the same values. All are public ([configuration](../architecture/configuration.md)).
+The same four on both hosts, with the same values. (A fifth, the support mailbox as "NEXT_PUBLIC_SUPPORT_EMAIL", was read until 2027-01-01; the shop takes the address from the settings of the admin panel now, and the variable can be deleted on the host.) All are public ([configuration](../architecture/configuration.md)).
 
 | Variable                       | Production value            | Read             |
 | ------------------------------ | --------------------------- | ---------------- |
 | `NEXT_PUBLIC_SITE_URL`         | `https://www.radhefoods.de` | While building   |
 | `NEXT_PUBLIC_API_URL`          | `https://api.radhefoods.de` | While building   |
-| `NEXT_PUBLIC_SUPPORT_EMAIL`    | The support mailbox         | While building   |
 | `NEXT_PUBLIC_FEATURE_WHATSAPP` | `false`                     | While building   |
 | `API_INTERNAL_URL`             | Empty                       | When the server runs |
 
@@ -61,7 +60,7 @@ Because both hosts are built for `https://www.radhefoods.de`, the host that is n
 | Build and start (vercel)   | `npm run build`, then `npm run smoke`: the ordinary build, started with `next start`                   |
 | Build and start (hostinger) | `NEXT_OUTPUT=standalone npm run build:webpack`, then `npm run smoke -- --standalone`: the standalone server, started as Hostinger starts it |
 
-`npm run smoke` (`scripts/smoke.mjs`) starts the mock API and the built shop on ports of their own and asks the shop for: `/api/health`, the redirect of `/` to a language, both home pages with their security headers, a built style sheet, a file of `public/`, the product list, a product page twice (rendered once, then served from the cache), a legal text read from `content/`, `robots.txt`, `sitemap.xml`, a 404, and the redirect of the bare domain to `www`. The API is not reachable while the pages are built, which keeps the promise that the build does not depend on the API.
+`npm run smoke` (`scripts/smoke.mjs`) starts the mock API and the built shop on ports of their own and asks the shop for: `/api/health`, the redirect of `/` to a language, both home pages with their security headers, a built style sheet, a file of `public/`, the product list, a product page twice (rendered once, then served from the cache), a legal text read from the API (the cookie policy; a file of the shop until 2027-01-01), `robots.txt`, `sitemap.xml`, a 404, and the redirect of the bare domain to `www`. The API is not reachable while the pages are built, which keeps the promise that the build does not depend on the API.
 
 The check does not deploy, and the hosts do not wait for it: a push to `main` is built by Hostinger whether the check is green or not. So:
 

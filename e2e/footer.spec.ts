@@ -123,15 +123,8 @@ test.describe("the footer shows what the admin keeps in the panel", () => {
       reach.getByRole("link", { name: "hello@radhefoods.de" }),
     ).toHaveAttribute("href", "mailto:hello@radhefoods.de");
     await expect(reach.getByText("Every day, 8:00 to 20:00")).toBeVisible();
-    await page.goto("/en/legal/guarantee");
-    await expect(
-      page.getByText(
-        "By letter: Radhe Foods GmbH, Marktplatz 5, 55116 Mainz, Germany",
-      ),
-    ).toBeVisible();
-    await expect(
-      page.getByText("By phone: (0631) 123-45 (Every day, 8:00 to 20:00)"),
-    ).toBeVisible();
+    // (Until 2027-01-01 the legal guarantee was a file of the shop that
+    // filled these details in; it is the text of the panel now.)
 
     await page.goto("/de");
     await expect(footer.getByText("Täglich, 8:00 bis 20:00 Uhr")).toBeVisible();

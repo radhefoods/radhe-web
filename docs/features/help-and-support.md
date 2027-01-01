@@ -44,7 +44,7 @@ The header has no help link.
 
 | Question | Text key |
 | --- | --- |
-| "Do I need an account?" | `help.howItWorks.q1` |
+| "Do I need an account?" | `help.howItWorks.q1`. The answer (`a1`) since 2027-01-01: "You can browse and fill your cart without one. You can order as a guest or with an account; with an account your cart comes with you and you see your orders in one place." Until then it said that ordering needs a sign-in, which is not so since the guest checkout |
 | "How do I pay?" | `help.howItWorks.q2` |
 | "When does my order arrive?" | `help.howItWorks.q3` |
 | "Can I change or cancel my order?" | `help.howItWorks.q4` |
@@ -122,7 +122,7 @@ Worked example with the settings of the mock API (`deliveryFee.tiers`: `{ "minOr
 | --- | --- |
 | Problem report on a delivered order | Built, for signed-in customers: what went wrong, a text, photos. See [Returns and reports](returns-and-reports.md) |
 | Return request | Built, for signed-in customers, within the return window. See [Returns and reports](returns-and-reports.md) |
-| Support email address | Configured with `NEXT_PUBLIC_SUPPORT_EMAIL` (`env.supportEmail` in `src/config/env.ts`). Its only use is the `email` field of the `Organization` structured data on the home page (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`), left out when the variable is empty. No page shows it. The address a customer sees is the footer's, which is not this variable but the one the admin keeps in the panel (`footer.company.email` of the settings) |
+| Support email address | The one the admin keeps in the panel (`footer.company.email` of the settings): the footer and "About us" show it, and since 2027-01-01 the `Organization` structured data of the home page carries it too (`organizationJsonLd` in `src/lib/seo/json-ld.tsx`, with the address of `footerContact`), left out when the settings state none. Until that day the home page took it from a variable of the host ("NEXT_PUBLIC_SUPPORT_EMAIL", by default another address than the imprint's); the variable is gone and no code reads it |
 | WhatsApp | No button and no chat. `NEXT_PUBLIC_FEATURE_WHATSAPP=true` shows, in the profile of the account, a WhatsApp number and the consent "Yes, tell me by WhatsApp when my order is on its way." (`src/components/account/profile-view.tsx`). That is a choice about messages from Radhe Foods, not a way to write to it. See [Account](account.md) |
 | The footer | On every shop page, under "Support" (since 2026-12-24; "Help and contact" from 2026-12-18): the email address (a `mailto:` link) with "The fastest way to reach us.", and the phone number (a `tel:` link) with "Customer service hotline" and the times it is answered, each with a button that copies it ([footer](header-navigation-footer.md#footer)). Since 2026-12-20 the footer also leads to the shop's profiles on other sites, each in a new tab, and all of these details are the admin's: kept in the admin panel, read with the settings, and left out where the company states none. The postal address and the opening hours as rows of their own left the footer on 2026-12-24 |
 | "About us" | The card "How to reach us": the same email address and phone number, the times of the customer service and the postal address |
@@ -158,5 +158,5 @@ Confirmed by a search of `src` for contact pages, `mailto:`, `tel:`, `wa.me` and
 | `src/app/[locale]/(shop)/about-us/page.tsx` | "About us": its parts, the figures and details of the settings, its structured data |
 | `src/features/footer/contact.ts` | `footerContact`: the email address, the phone number, the times and the address from the settings |
 | `src/components/shell/footer.tsx` | The columns "About us & FAQ" and "Support" |
-| `src/config/env.ts` | `supportEmail`, `features.whatsapp`, `isFeatureEnabled` |
+| `src/config/env.ts` | `features.whatsapp`, `isFeatureEnabled` |
 | `src/lib/seo/json-ld.tsx` | `organizationJsonLd`: the one place the support address is used. `aboutPageJsonLd` and `faqPageJsonLd`: the structured data of "About us" |

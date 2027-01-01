@@ -154,8 +154,8 @@
       "feeFree": "Free delivery",
       "freeFrom": "Free delivery from {amount}",
       "feeBox": "Delivery {fee} per box (up to {weight})",
-      "paymentText": "Pay by {methods} on the secure page of Stripe.",
-      "paymentTextPlain": "On the secure page of Stripe",
+      "paymentText": "Pay by {methods} securely through Stripe.",
+      "paymentTextPlain": "Securely through Stripe",
       "paymentMethods": "Accepted payment methods",
       "more": "All about delivery and payment"
     },
@@ -482,7 +482,7 @@
     "lastName": "Last name",
     "nameRequired": "Please fill in this field.",
     "nameTooLong": "Please use at most 80 characters.",
-    "accountNotice": "By creating an account, you agree to our <terms>Terms of Service</terms> and acknowledge our <privacy>Privacy Policy</privacy>.",
+    "accountNotice": "By creating an account, you agree to our <terms>Terms and Conditions</terms> and acknowledge our <privacy>Privacy Policy</privacy>.",
     "create": "Create account",
     "emailTaken": "An account with this email address already exists.",
     "emailTakenSignIn": "Sign in",
@@ -730,7 +730,7 @@
         "scrollHint": "Scroll for more",
         "edit": "Edit cart"
       },
-      "legal": "By placing your order, you agree to our <terms>Terms and Conditions</terms> and acknowledge our <privacy>Privacy Policy</privacy> and <withdrawal>Cancellation Policy</withdrawal>.",
+      "legal": "By placing your order, you agree to our <terms>Terms and Conditions</terms> and acknowledge our <privacy>Privacy Policy</privacy> and <withdrawal>Right of Withdrawal</withdrawal>.",
       "place": "Order with obligation to pay",
       "total": "Total: {amount}",
       "vat": "All prices include VAT.",
@@ -780,7 +780,8 @@
       "privacy": "Privacy policy of the Radhe Foods online shop: which personal data we process, what for, and your rights.",
       "withdrawal": "Right of withdrawal for orders in the Radhe Foods online shop: how to withdraw from a purchase and what applies.",
       "guarantee": "Your statutory rights when goods from Radhe Foods are defective: what the legal guarantee covers, how long it lasts and how to report a defect.",
-      "accessibility": "How accessible the online shop of Radhe Foods is, where it is not yet, and how to tell us about a barrier."
+      "accessibility": "How accessible the online shop of Radhe Foods is, where it is not yet, and how to tell us about a barrier.",
+      "cookies": "Cookie policy of the Radhe Foods online shop: what the shop stores in your browser, and what for."
     }
   },
   "account": {
@@ -972,7 +973,8 @@
         "refund": "Refund policy",
         "guarantee": "Legal Guarantee",
         "accessibility": "Accessibility",
-        "imprint": "Imprint"
+        "imprint": "Imprint",
+        "cookies": "Cookie Policy"
       }
     },
     "withdrawal": {
@@ -1016,8 +1018,8 @@
     "amount": "Amount",
     "waitingText": "Your order is placed and waits for the payment. It is confirmed as soon as the payment goes through; nothing is reserved until then.",
     "payNow": "Pay {amount} now",
-    "payMethods": "By {methods}, on the secure page of Stripe.",
-    "payMethodsPlain": "On the secure page of Stripe.",
+    "payMethods": "By {methods}, securely through Stripe.",
+    "payMethodsPlain": "Securely through Stripe.",
     "opening": "Opening the payment page …",
     "notConfigured": "Online payment is not available at the moment. Please try again later.",
     "confirmingTitle": "Thank you. We are confirming your payment …",
@@ -1394,10 +1396,10 @@
       "intro": "We keep Indian groceries in stock in Germany. You order what you need, pay at checkout, and we deliver to your door.",
       "faqTitle": "Questions and answers",
       "q1": "Do I need an account?",
-      "a1": "You can browse and fill your cart without one. To order you sign in with your email address and password, or create an account in a minute; your cart comes with you.",
+      "a1": "You can browse and fill your cart without one. You can order as a guest or with an account; with an account your cart comes with you and you see your orders in one place.",
       "q2": "How do I pay?",
-      "a2": "At checkout, by {methods} on the secure page of Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
-      "a2Plain": "At checkout, on the secure page of Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
+      "a2": "At checkout, by {methods} securely through Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
+      "a2Plain": "At checkout, securely through Stripe. Your order is confirmed the moment the payment goes through. Nothing is charged before.",
       "q3": "When does my order arrive?",
       "a3": "We pack paid orders and deliver them across Germany with our own driver or as a parcel with DHL or Hermes. You see the delivery time in your cart and on your order; for parcels you get a tracking link.",
       "q4": "Can I change or cancel my order?",
@@ -1435,8 +1437,8 @@
       "timeUnknown": "The delivery time is shown in your cart and on your order.",
       "timeNote": "The delivery time is an estimate. If your order is delayed, we tell you by email.",
       "payTitle": "Payment at checkout",
-      "payText": "You pay when you order, on the secure payment page of Stripe:",
-      "payTextPlain": "You pay when you order, on the secure payment page of Stripe.",
+      "payText": "You pay when you order, securely through Stripe:",
+      "payTextPlain": "You pay when you order, securely through Stripe.",
       "payConfirm": "Your order is confirmed the moment the payment goes through, and the invoice comes with the confirmation email. Nothing is charged before you confirm.",
       "cancelTitle": "Cancellation",
       "cancelText": "You can cancel an order in your account until it is on its way. What you paid is refunded to your payment method.",
@@ -1468,8 +1470,8 @@
     "value3Title": "Clear prices",
     "value3Text": "Every price includes tax. You see what delivery costs in your cart, and nothing is charged after you have paid.",
     "value4Title": "Secure payment",
-    "value4Text": "You pay at checkout by {methods}, on the secure payment page of Stripe.",
-    "value4TextPlain": "You pay at checkout, on the secure payment page of Stripe.",
+    "value4Text": "You pay at checkout by {methods}, securely through Stripe.",
+    "value4TextPlain": "You pay at checkout, securely through Stripe.",
     "promiseTitle": "Our commitment to you",
     "deliveryTitle": "Delivery across Germany",
     "deliveryText": "We deliver to every address in Germany.",
@@ -1495,8 +1497,8 @@
     "q2": "Where does Radhe deliver?",
     "a2": "To every address in Germany.",
     "q3": "How can I pay?",
-    "a3": "By {methods} at checkout, on the secure payment page of Stripe. All prices include tax.",
-    "a3Plain": "At checkout, on the secure payment page of Stripe. All prices include tax.",
+    "a3": "By {methods} at checkout, securely through Stripe. All prices include tax.",
+    "a3Plain": "At checkout, securely through Stripe. All prices include tax.",
     "q4": "How can I reach customer service?",
     "a4": "By email or by phone. You find our contact details on this page and at the foot of every page of the shop."
   },
@@ -1675,19 +1677,6 @@
     "invalidTitle": "This link is no longer valid.",
     "invalidText": "It was not copied in full. Please open the link from our email again.",
     "toShop": "Continue shopping"
-  },
-  "staticLegal": {
-    "imprint": "Imprint",
-    "withdrawal": "Right of withdrawal",
-    "cookies": "Cookies and storage",
-    "guarantee": "Legal Guarantee",
-    "accessibility": "Accessibility statement",
-    "descriptions": {
-      "guarantee": "Your statutory rights when goods from Radhe Foods are defective: what the legal guarantee covers, how long it lasts and how to report a defect.",
-      "accessibility": "How accessible the online shop of Radhe Foods is, where it is not yet, and how to tell us about a barrier."
-    },
-    "templateTitle": "This page is not complete yet",
-    "templateText": "The marked parts are placeholders that Radhe Foods still has to fill in."
   },
   "cookieConsent": {
     "label": "Cookie consent",

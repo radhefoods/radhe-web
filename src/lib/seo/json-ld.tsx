@@ -50,7 +50,16 @@ const SITE_ALTERNATE_NAMES = [FORMER_SITE_NAME, "RadheFoods"];
 /** The home of the site as a whole: the domain's root, not a language. */
 const SITE_HOME = `${env.siteUrl}/`;
 
-export function organizationJsonLd(description: string): JsonLdObject {
+/**
+ * The shop as an organisation. Its email address is the one of the
+ * settings (`footer.company.email`), which the imprint names too; until
+ * 2027-01-01 the home page took it from a variable of the host, which
+ * said another address. None stated: no `email`.
+ */
+export function organizationJsonLd(
+  description: string,
+  email: string | null = null,
+): JsonLdObject {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -61,7 +70,7 @@ export function organizationJsonLd(description: string): JsonLdObject {
     logo: absoluteUrl("/brand/radhe-logo-480.webp"),
     description,
     areaServed: { "@type": "Country", name: "DE" },
-    ...(env.supportEmail && { email: env.supportEmail }),
+    ...(email && { email }),
   };
 }
 

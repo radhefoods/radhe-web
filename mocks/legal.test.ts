@@ -5,8 +5,10 @@ import { consentVersions } from "../src/lib/checkout/order-attempt.ts";
 import { SKU } from "./data/catalogue.ts";
 import { startMockApi } from "./testing.ts";
 
-// The six legal pages of the mock (doc 6, `doc/LEGAL_PAGES.md`), exercised
-// through the shop's API client.
+// The seven legal pages of the mock (doc 6, `doc/LEGAL_PAGES.md`),
+// exercised through the shop's API client. All are published, as on the
+// live shop since 2027-01-01; a test takes one back to try a page without
+// a published text.
 
 const mock = startMockApi();
 
@@ -17,6 +19,7 @@ const ALL: LegalType[] = [
   "withdrawal",
   "guarantee",
   "accessibility",
+  "cookies",
 ];
 
 const home: AddressInput = {
@@ -36,6 +39,9 @@ async function publishAll() {
 
 describe("the list of legal pages", () => {
   it("holds the published pages only, in the order of the types", async () => {
+    for (const type of ["imprint", "guarantee", "accessibility", "cookies"]) {
+      await mock.control("legal/publish", { type, published: false });
+    }
     const { items } = await mock.guestApi().listLegal({ locale: "de" });
     expect(items.map((page) => page.type)).toEqual([
       "terms",
@@ -53,8 +59,7 @@ describe("the list of legal pages", () => {
     });
   });
 
-  it("marks the terms and the privacy policy as the texts of the consent", async () => {
-    await publishAll();
+  it("marks the terms and the privacy policy as the texts of the consent, with the cookie policy last", async () => {
     const { items } = await mock.guestApi().listLegal();
     expect(items.map((page) => page.type)).toEqual(ALL);
     expect(
@@ -99,6 +104,7 @@ describe("one legal page", () => {
 
   it("does not exist while it is not published, nor under a key that names no page", async () => {
     const api = mock.guestApi();
+    await mock.control("legal/publish", { type: "imprint", published: false });
     for (const key of ["imprint", "impressum", "returns"]) {
       const error = await api.getLegal(key as LegalType).catch((e) => e);
       expect(hasErrorCode(error, "LEGAL_DOCUMENT_NOT_FOUND"), key).toBe(true);
@@ -178,15 +184,83 @@ describe("an earlier version of a legal page", () => {
     expect(response.status).toBe(400);
   });
 
-  it("knows the legal guarantee and the accessibility statement, drafts until they are published", async () => {
+  // The shop has no text of its own for any of them (since 2027-01-01):
+  // this answer is a page that does not exist.
+  it("answers `404 LEGAL_DOCUMENT_NOT_FOUND` for each page while it is not published", async () => {
     const api = mock.guestApi();
-    for (const type of ["guarantee", "accessibility"] as const) {
-      const draft = await api.getLegal(type).catch((e) => e);
-      expect(hasErrorCode(draft, "LEGAL_DOCUMENT_NOT_FOUND"), type).toBe(true);
-      await mock.control("legal/publish", { type, published: true });
+    for (const type of [
+      "imprint",
+      "withdrawal",
+      "guarantee",
+      "accessibility",
+      "cookies",
+    ] as const) {
       const { document } = await api.getLegal(type);
       expect(document).toMatchObject({ type, isCurrent: true });
+      await mock.control("legal/publish", { type, published: false });
+      const draft = await api.getLegal(type).catch((e) => e);
+      expect(hasErrorCode(draft, "LEGAL_DOCUMENT_NOT_FOUND"), type).toBe(true);
+      expect(draft.status, type).toBe(404);
     }
+  });
+});
+
+describe("the cookie policy", () => {
+  it("is a legal page like the others, in both languages, by its type and its address", async () => {
+    const api = mock.guestApi();
+    const english = (await api.getLegal("cookies", { locale: "en" })).document;
+    expect(english).toMatchObject({
+      type: "cookies",
+      version: 2,
+      title: "Cookie Policy",
+      slug: "cookies",
+      slugs: { en: "cookies", de: "cookies" },
+      requiresConsent: false,
+      isCurrent: true,
+      validUntil: null,
+      contentLanguage: "en",
+    });
+    expect(english.content).toContain("## What the shop stores");
+    const german = (await api.getLegal("cookies", { locale: "de" })).document;
+    expect(german).toMatchObject({
+      title: "Cookie-Richtlinie",
+      contentLanguage: "de",
+    });
+    expect(german.content).toContain("## Was der Shop speichert");
+  });
+
+  it("answers an earlier version by its number, and none that was never published", async () => {
+    const api = mock.guestApi();
+    const { document } = await api.getLegal("cookies", { version: 1 });
+    expect(document).toMatchObject({ version: 1, isCurrent: false });
+    expect(document.validUntil).not.toBeNull();
+    const missing = await api
+      .getLegal("cookies", { version: 3 })
+      .catch((e) => e);
+    expect(hasErrorCode(missing, "LEGAL_DOCUMENT_NOT_FOUND")).toBe(true);
+  });
+
+  it("is the last of the list, is never accepted, and is kept with an order", async () => {
+    const client = await mock.signIn("cookies@example.com");
+    const { items } = await client.api.listLegal();
+    expect(items.at(-1)).toMatchObject({
+      type: "cookies",
+      requiresConsent: false,
+    });
+    const address = await client.api.createAddress(home);
+    const bill = await client.api.setCartItem(SKU.chakkiAtta5kg, 1);
+    const { order } = await client.api.checkout(
+      {
+        addressId: address.items[0].id,
+        expectedTotal: bill.totals.total,
+        consent: { accepted: true, versions: consentVersions(items) },
+      },
+      "legal-attempt-cookies",
+    );
+    expect(order.acceptedTerms.applicable).toContainEqual({
+      type: "cookies",
+      version: 2,
+    });
   });
 });
 
@@ -202,12 +276,11 @@ describe("the consent of the checkout", () => {
     };
   }
 
-  it("takes the terms and the privacy policy when six pages are published", async () => {
-    await publishAll();
+  it("takes the terms and the privacy policy when all seven pages are published", async () => {
     const { api, addressId, expectedTotal } =
       await readyToOrder("six@example.com");
     const legal = await api.listLegal();
-    expect(legal.items).toHaveLength(6);
+    expect(legal.items).toHaveLength(7);
     const versions = consentVersions(legal.items);
     expect(versions).toEqual({ terms: 3, privacy: 2 });
     const result = await api.checkout(

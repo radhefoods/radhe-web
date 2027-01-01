@@ -44,6 +44,21 @@ describe("the structured data of the home page", () => {
       description: "Indian groceries",
     });
   });
+
+  // The home page, since 2027-01-01: the address of the settings, which
+  // the imprint names too, and no address of a variable of the host.
+  it("carries the email address it is given, and none when the settings state none", () => {
+    expect(
+      organizationJsonLd("Indian groceries", "support@radhefoods.de"),
+    ).toMatchObject({ email: "support@radhefoods.de" });
+    expect(organizationJsonLd("Indian groceries")).not.toHaveProperty("email");
+    expect(organizationJsonLd("Indian groceries", null)).not.toHaveProperty(
+      "email",
+    );
+    expect(
+      JSON.stringify(organizationJsonLd("Indian groceries")),
+    ).not.toContain("hello@");
+  });
 });
 
 describe("the structured data of a legal page", () => {

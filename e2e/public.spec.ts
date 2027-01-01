@@ -331,7 +331,9 @@ test.describe("help and legal pages", () => {
     await expect(page.getByText("Bezahlen", { exact: true })).toBeVisible();
   });
 
-  test("the imprint is a template with marked gaps until it is filled in", async ({
+  // Until 2027-01-01 this page was a file of the shop with marked gaps
+  // while the admin had published no imprint.
+  test("the imprint is the text of the panel, and no template of the shop", async ({
     page,
   }) => {
     await page.goto("/de/rechtliches/impressum");
@@ -339,15 +341,16 @@ test.describe("help and legal pages", () => {
       page.getByRole("heading", { level: 1, name: "Impressum" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Diese Seite ist noch nicht vollständig"),
+      page.getByRole("heading", { level: 2, name: "Anbieter" }),
     ).toBeVisible();
-    await expect(page.locator("mark").first()).toContainText("[[");
-    // The admin has published no imprint yet: the page shows the
-    // file of the shop, which search engines leave out while it has gaps.
-    await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/,
-    );
+    await expect(page.getByText(/^Veröffentlicht am \d/)).toBeVisible();
+    await expect(
+      page.getByText("Diese Seite ist noch nicht vollständig"),
+    ).toHaveCount(0);
+    await expect(page.locator("mark")).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText("[[");
+    // A published text is for search engines too.
+    await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
   });
 
   test("a legal page shows the text the admin published, with what search engines need", async ({
@@ -487,15 +490,85 @@ test.describe("help and legal pages", () => {
     ).toHaveCount(0);
   });
 
-  test("the cookie page lists what the shop really stores", async ({
+  // A file of the shop until 2027-01-01; since then the cookie policy of
+  // the panel, like the other six legal pages.
+  test("the cookie page is the text of the panel, in both languages", async ({
     page,
   }) => {
+    const missing = missingTexts(page);
     await page.goto("/en/legal/cookies");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Cookie Policy" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByText(/^Published on \d/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "What the shop stores" }),
+    ).toBeVisible();
     const table = page.getByRole("table");
-    await expect(table).toContainText("rf_customer_refresh");
-    await expect(table).toContainText("rf.cart.v2");
-    // No gaps here: this text describes facts of the shop.
+    await expect(table).toContainText("rf_customer_access");
+    await expect(table).toContainText("rf.cookie-consent.v1");
+    await expect(page).toHaveTitle("Cookie Policy | Radhe Foods");
+    await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
+      "content",
+      "Cookie policy of the Radhe Foods online shop: what the shop stores in your browser, and what for.",
+    );
+    await expect(
+      page.locator('head link[rel="alternate"][hreflang="de"]'),
+    ).toHaveAttribute("href", "http://localhost:3001/de/rechtliches/cookies");
+    await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
+    // Nothing of the file the page was: no title of it, no marked gap.
+    await expect(
+      page.getByRole("heading", { name: "Cookies and storage" }),
+    ).toHaveCount(0);
     await expect(page.locator("mark")).toHaveCount(0);
+
+    await page.goto("/de/rechtliches/cookies");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Cookie-Richtlinie" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Was der Shop speichert" }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle("Cookie-Richtlinie | Radhe Foods");
+    expect(missing).toEqual([]);
+  });
+
+  test("an earlier version of the cookie page says that it is not the current one", async ({
+    page,
+  }) => {
+    const missing = missingTexts(page);
+    // The cookie policy of the mock stands at version 2.
+    await page.goto("/en/legal/cookies?version=1");
+    const main = page.getByRole("main");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Cookie Policy" }),
+    ).toBeVisible();
+    await expect(
+      main.getByText("This is not the current version."),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "Read the current version" }),
+    ).toHaveAttribute("href", "/en/legal/cookies");
+    await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await page.goto("/de/rechtliches/cookies?version=1");
+    await expect(
+      page.getByRole("main").getByText("Dies ist nicht die aktuelle Fassung."),
+    ).toBeVisible();
+    // The current text, with or without its number, says nothing of it.
+    for (const path of ["/en/legal/cookies", "/en/legal/cookies?version=2"]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("main").getByText("This is not the current version."),
+      ).toHaveCount(0);
+    }
+    // A number that was never published does not exist.
+    const response = await page.goto("/de/rechtliches/cookies?version=9");
+    expect(response?.status()).toBe(404);
+    expect(missing).toEqual([]);
   });
 });
 
@@ -931,6 +1004,32 @@ test.describe("for search engines", () => {
     expect(text).toContain("Sitemap: http://localhost:3001/sitemap.xml");
   });
 
+  // Until 2027-01-01 the address was a variable of the host, which said
+  // another one than the imprint.
+  test("the home page names the organisation with the email address of the settings", async ({
+    page,
+  }) => {
+    for (const path of ["/en", "/de"]) {
+      await page.goto(path);
+      const data = await page
+        .locator('script[type="application/ld+json"]')
+        .evaluateAll((scripts) =>
+          scripts.flatMap((script) => {
+            const parsed = JSON.parse(script.textContent ?? "null");
+            return Array.isArray(parsed) ? parsed : [parsed];
+          }),
+        );
+      const organisation = data.find(
+        (entry) => entry["@type"] === "Organization",
+      );
+      expect(organisation, path).toMatchObject({
+        name: "Radhe",
+        email: "info@radhefoods.de",
+      });
+      expect(JSON.stringify(data), path).not.toContain("hello@radhefoods.de");
+    }
+  });
+
   test("the sitemap lists pages, categories and products in both languages", async ({
     request,
   }) => {
@@ -947,7 +1046,12 @@ test.describe("for search engines", () => {
       "http://localhost:3001/de/rechtliches/agb",
       "http://localhost:3001/en/legal/withdrawal",
       "http://localhost:3001/de/rechtliches/widerruf",
+      // Every legal page the admin has published: the mock has all seven.
+      "http://localhost:3001/de/rechtliches/impressum",
+      "http://localhost:3001/en/legal/cookies",
       "http://localhost:3001/de/rechtliches/cookies",
+      "http://localhost:3001/de/rechtliches/gewaehrleistung",
+      "http://localhost:3001/en/legal/accessibility",
       "http://localhost:3001/en/faq",
       "http://localhost:3001/de/blog",
       "http://localhost:3001/en/blog/the-perfect-dal",
@@ -960,10 +1064,12 @@ test.describe("for search engines", () => {
     expect(xml).not.toContain("/warenkorb");
     expect(xml).not.toContain("/account");
     expect(xml).not.toContain("preorder-terms");
-    // A legal page carries the day its version was published; one without
-    // a published text is not listed (the imprint).
+    // A legal page carries the day its version was published, the cookie
+    // page too since 2027-01-01 (a file of the shop without a date until
+    // then). That a page without a published text is not listed is a unit
+    // test (`src/lib/seo/sitemap.test.ts`).
     expect(xml).toContain("<lastmod>2026-11-11T08:30:00.000Z</lastmod>");
-    expect(xml).not.toContain("/rechtliches/impressum");
+    expect(xml).toContain("<lastmod>2026-12-31T18:22:29.000Z</lastmod>");
     // The two legal pages that were removed on 2027-01-01 have no address.
     for (const removed of [
       "/legal/shipping",
@@ -1502,7 +1608,9 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     expect(missing).toEqual([]);
   });
 
-  test("the legal guarantee and the accessibility statement are the shop's own texts, with the details of the settings", async ({
+  // Files of the shop with the details of the settings until 2027-01-01;
+  // since then the texts of the panel alone.
+  test("the legal guarantee and the accessibility statement are the texts of the panel", async ({
     page,
   }) => {
     const missing = missingTexts(page);
@@ -1512,43 +1620,38 @@ test.describe("the pages the footer got on 2026-12-24", () => {
     ).toBeVisible();
     const main = page.getByRole("main");
     await expect(
+      main.getByRole("heading", { level: 2, name: "Your rights" }),
+    ).toBeVisible();
+    await expect(
+      main.getByText("The statutory rights for defects apply."),
+    ).toBeVisible();
+    await expect(main.getByText(/^Published on \d/)).toBeVisible();
+    // Nothing of the file the page was.
+    await expect(
       main.getByText(
         "Your claims become time-barred two years after the goods were delivered to you.",
       ),
-    ).toBeVisible();
-    await expect(
-      main.getByRole("link", { name: "info@radhefoods.de" }),
-    ).toHaveAttribute("href", "mailto:info@radhefoods.de");
-    await expect(
-      main.getByText(
-        "By phone: +49 155 12345678 (Monday to Friday, 9:00 to 17:00)",
-      ),
-    ).toBeVisible();
-    // No mark of a detail is left in the text, and nothing is to fill in.
+    ).toHaveCount(0);
     await expect(main).not.toContainText("{{");
     await expect(main).not.toContainText("[[");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(
-      main.getByRole("link", { name: "Withdraw from a contract" }),
-    ).toHaveAttribute("href", "/en/withdraw-from-contract");
 
     await page.goto("/de/rechtliches/barrierefreiheit");
+    // The text brings its own first-level heading: it is the title.
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: "Erklärung zur Barrierefreiheit",
       }),
     ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Offene Punkte" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 2, name: "Barriere melden" }),
-    ).toBeVisible();
-    await expect(page.getByRole("main")).toContainText(
-      "Marktüberwachungsstelle der Länder für die Barrierefreiheit von Produkten und Dienstleistungen",
-    );
+    ).toHaveCount(0);
     await expect(page.getByRole("main")).not.toContainText("{{");
-    await expect(
-      page.getByRole("main").getByRole("link", { name: "Impressum" }),
-    ).toHaveAttribute("href", "/de/rechtliches/impressum");
     expect(missing).toEqual([]);
   });
 });

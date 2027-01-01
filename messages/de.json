@@ -154,8 +154,8 @@
       "feeFree": "Kostenlose Lieferung",
       "freeFrom": "Kostenlose Lieferung ab {amount}",
       "feeBox": "Lieferung {fee} pro Box (bis {weight})",
-      "paymentText": "Zahlen Sie mit {methods} auf der sicheren Seite von Stripe.",
-      "paymentTextPlain": "Auf der sicheren Seite von Stripe",
+      "paymentText": "Zahlen Sie mit {methods} sicher über Stripe.",
+      "paymentTextPlain": "Sicher über Stripe",
       "paymentMethods": "Akzeptierte Zahlungsarten",
       "more": "Alles zu Lieferung und Zahlung"
     },
@@ -780,7 +780,8 @@
       "privacy": "Datenschutzerklärung des Onlineshops von Radhe Foods: Welche personenbezogenen Daten wir verarbeiten, wozu, und welche Rechte Sie haben.",
       "withdrawal": "Widerrufsbelehrung für Bestellungen im Onlineshop von Radhe Foods: So widerrufen Sie einen Kauf und das gilt dabei.",
       "guarantee": "Ihre gesetzlichen Rechte, wenn Ware von Radhe Foods mangelhaft ist: was die Gewährleistung umfasst, wie lange sie gilt und wie Sie einen Mangel melden.",
-      "accessibility": "Wie barrierefrei der Onlineshop von Radhe Foods ist, wo noch nicht, und wie Sie uns eine Barriere melden."
+      "accessibility": "Wie barrierefrei der Onlineshop von Radhe Foods ist, wo noch nicht, und wie Sie uns eine Barriere melden.",
+      "cookies": "Cookie-Richtlinie des Onlineshops von Radhe Foods: Was der Shop in Ihrem Browser speichert und wozu."
     }
   },
   "account": {
@@ -972,7 +973,8 @@
         "refund": "Rückerstattung",
         "guarantee": "Gesetzliche Gewährleistung",
         "accessibility": "Barrierefreiheit",
-        "imprint": "Impressum"
+        "imprint": "Impressum",
+        "cookies": "Cookie-Richtlinie"
       }
     },
     "withdrawal": {
@@ -1016,8 +1018,8 @@
     "amount": "Betrag",
     "waitingText": "Ihre Bestellung ist aufgegeben und wartet auf die Zahlung. Sie ist bestätigt, sobald die Zahlung eingeht; bis dahin ist nichts reserviert.",
     "payNow": "Jetzt {amount} bezahlen",
-    "payMethods": "Mit {methods}, auf der sicheren Seite von Stripe.",
-    "payMethodsPlain": "Auf der sicheren Seite von Stripe.",
+    "payMethods": "Mit {methods}, sicher über Stripe.",
+    "payMethodsPlain": "Sicher über Stripe.",
     "opening": "Die Zahlungsseite wird geöffnet …",
     "notConfigured": "Die Online-Zahlung ist derzeit nicht verfügbar. Bitte versuchen Sie es später noch einmal.",
     "confirmingTitle": "Vielen Dank. Wir bestätigen Ihre Zahlung …",
@@ -1394,10 +1396,10 @@
       "intro": "Wir haben indische Lebensmittel in Deutschland auf Lager. Sie bestellen, was Sie brauchen, zahlen an der Kasse, und wir liefern bis vor Ihre Tür.",
       "faqTitle": "Fragen und Antworten",
       "q1": "Brauche ich ein Konto?",
-      "a1": "Stöbern und den Warenkorb füllen können Sie ohne. Zum Bestellen melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an oder legen in einer Minute ein Konto an; Ihr Warenkorb kommt mit.",
+      "a1": "Stöbern und den Warenkorb füllen können Sie ohne. Bestellen können Sie als Gast oder mit einem Konto; mit einem Konto kommt Ihr Warenkorb mit, und Sie sehen Ihre Bestellungen an einem Ort.",
       "q2": "Wie bezahle ich?",
-      "a2": "An der Kasse, mit {methods} auf der sicheren Seite von Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
-      "a2Plain": "An der Kasse, auf der sicheren Seite von Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
+      "a2": "An der Kasse, mit {methods} sicher über Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
+      "a2Plain": "An der Kasse, sicher über Stripe. Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht. Vorher wird nichts abgebucht.",
       "q3": "Wann kommt meine Bestellung?",
       "a3": "Bezahlte Bestellungen packen wir und liefern sie in ganz Deutschland mit unserem eigenen Fahrer oder als Paket mit DHL oder Hermes. Die Lieferzeit sehen Sie im Warenkorb und bei Ihrer Bestellung; bei Paketen erhalten Sie einen Link zur Sendungsverfolgung.",
       "q4": "Kann ich meine Bestellung ändern oder stornieren?",
@@ -1435,8 +1437,8 @@
       "timeUnknown": "Die Lieferzeit sehen Sie im Warenkorb und bei Ihrer Bestellung.",
       "timeNote": "Die Lieferzeit ist eine Schätzung. Verzögert sich Ihre Bestellung, informieren wir Sie per E-Mail.",
       "payTitle": "Zahlung an der Kasse",
-      "payText": "Sie zahlen bei der Bestellung, auf der sicheren Zahlungsseite von Stripe:",
-      "payTextPlain": "Sie zahlen bei der Bestellung, auf der sicheren Zahlungsseite von Stripe.",
+      "payText": "Sie zahlen bei der Bestellung, sicher über Stripe:",
+      "payTextPlain": "Sie zahlen bei der Bestellung, sicher über Stripe.",
       "payConfirm": "Ihre Bestellung ist bestätigt, sobald die Zahlung eingeht, und die Rechnung kommt mit der Bestätigungs-E-Mail. Vor Ihrer Bestätigung wird nichts abgebucht.",
       "cancelTitle": "Stornierung",
       "cancelText": "Sie können eine Bestellung in Ihrem Konto stornieren, solange sie noch nicht unterwegs ist. Ihre Zahlung wird auf Ihr Zahlungsmittel erstattet.",
@@ -1468,8 +1470,8 @@
     "value3Title": "Klare Preise",
     "value3Text": "Jeder Preis enthält die Mehrwertsteuer. Was die Lieferung kostet, sehen Sie im Warenkorb, und nach der Zahlung wird nichts mehr berechnet.",
     "value4Title": "Sichere Zahlung",
-    "value4Text": "Sie zahlen an der Kasse mit {methods}, auf der sicheren Zahlungsseite von Stripe.",
-    "value4TextPlain": "Sie zahlen an der Kasse, auf der sicheren Zahlungsseite von Stripe.",
+    "value4Text": "Sie zahlen an der Kasse mit {methods}, sicher über Stripe.",
+    "value4TextPlain": "Sie zahlen an der Kasse, sicher über Stripe.",
     "promiseTitle": "Unser Versprechen an Sie",
     "deliveryTitle": "Lieferung in ganz Deutschland",
     "deliveryText": "Wir liefern an jede Adresse in Deutschland.",
@@ -1495,8 +1497,8 @@
     "q2": "Wohin liefert Radhe?",
     "a2": "An jede Adresse in Deutschland.",
     "q3": "Wie kann ich bezahlen?",
-    "a3": "Mit {methods} an der Kasse, auf der sicheren Zahlungsseite von Stripe. Alle Preise enthalten die Mehrwertsteuer.",
-    "a3Plain": "An der Kasse, auf der sicheren Zahlungsseite von Stripe. Alle Preise enthalten die Mehrwertsteuer.",
+    "a3": "Mit {methods} an der Kasse, sicher über Stripe. Alle Preise enthalten die Mehrwertsteuer.",
+    "a3Plain": "An der Kasse, sicher über Stripe. Alle Preise enthalten die Mehrwertsteuer.",
     "q4": "Wie erreiche ich den Kundenservice?",
     "a4": "Per E-Mail oder per Telefon. Unsere Kontaktdaten finden Sie auf dieser Seite und am Fuß jeder Seite des Shops."
   },
@@ -1675,19 +1677,6 @@
     "invalidTitle": "Dieser Link ist nicht mehr gültig.",
     "invalidText": "Er wurde nicht vollständig kopiert. Bitte öffnen Sie den Link aus unserer E-Mail noch einmal.",
     "toShop": "Weiter einkaufen"
-  },
-  "staticLegal": {
-    "imprint": "Impressum",
-    "withdrawal": "Widerrufsbelehrung",
-    "cookies": "Cookies und Speicher",
-    "guarantee": "Gesetzliche Gewährleistung",
-    "accessibility": "Erklärung zur Barrierefreiheit",
-    "descriptions": {
-      "guarantee": "Ihre gesetzlichen Rechte, wenn Ware von Radhe Foods mangelhaft ist: was die Gewährleistung umfasst, wie lange sie gilt und wie Sie einen Mangel melden.",
-      "accessibility": "Wie barrierefrei der Onlineshop von Radhe Foods ist, wo noch nicht, und wie Sie uns eine Barriere melden."
-    },
-    "templateTitle": "Diese Seite ist noch nicht vollständig",
-    "templateText": "Die markierten Stellen sind Platzhalter, die Radhe Foods noch ausfüllen muss."
   },
   "cookieConsent": {
     "label": "Cookie-Einwilligung",

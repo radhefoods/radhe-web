@@ -118,13 +118,14 @@ describe("buildSitemap", () => {
       { type: "imprint", publishedAt: "2026-11-11T09:00:00.000Z" },
       { type: "terms", publishedAt: "2026-09-01T08:00:00.000Z" },
       { type: "privacy", publishedAt: "2026-09-01T08:00:00.000Z" },
+      { type: "cookies", publishedAt: "2026-12-31T18:22:29.000Z" },
     ],
   );
   const urls = sitemap.map((entry) => entry.url);
 
   it("lists every page once per language", () => {
     expect(new Set(urls).size).toBe(urls.length);
-    expect(sitemap).toHaveLength((STATIC_PAGES.length + 3 + 2 + 1 + 1 + 1) * 2);
+    expect(sitemap).toHaveLength((STATIC_PAGES.length + 4 + 2 + 1 + 1 + 1) * 2);
     expect(urls).toContain(`${SITE}/en`);
     expect(urls).toContain(`${SITE}/de`);
   });
@@ -136,6 +137,22 @@ describe("buildSitemap", () => {
     expect(urls).toContain(`${SITE}/de/kategorie/reis`);
     expect(urls).toContain(`${SITE}/de/kategorie/basmati-reis`);
     expect(urls).toContain(`${SITE}/de/so-funktionierts`);
+    expect(urls).toContain(`${SITE}/de/vertrag-widerrufen`);
+  });
+
+  it("lists the cookie page as a published legal page, with the day of its version", () => {
+    expect(
+      sitemap.find((entry) => entry.url === `${SITE}/en/legal/cookies`),
+    ).toMatchObject({
+      lastModified: "2026-12-31T18:22:29.000Z",
+      priority: 0.2,
+      alternates: {
+        languages: {
+          en: `${SITE}/en/legal/cookies`,
+          de: `${SITE}/de/rechtliches/cookies`,
+        },
+      },
+    });
     expect(urls).toContain(`${SITE}/de/rechtliches/cookies`);
   });
 
@@ -178,23 +195,24 @@ describe("buildSitemap", () => {
   });
 
   it("leaves out a legal page without a published text", () => {
-    // The right of withdrawal would show a template of the shop.
-    for (const unpublished of ["withdrawal", "widerruf"]) {
+    // They would answer 404: the shop has no text of its own for them.
+    for (const unpublished of [
+      "withdrawal",
+      "widerruf",
+      "guarantee",
+      "gewaehrleistung",
+      "accessibility",
+      "barrierefreiheit",
+    ]) {
       expect(urls.some((url) => url.endsWith(`/${unpublished}`))).toBe(false);
     }
-    // Without an answer of the API, none of the six.
+    // Without an answer of the API, none of the seven: no legal text is a
+    // file of the shop (until 2027-01-01 the cookie page, the legal
+    // guarantee and the accessibility statement were always listed).
     const without = buildSitemap([], []).map((entry) => entry.url);
-    // The shop's own pages stay: they are files, not texts of the panel.
     expect(
       without.filter((url) => /\/(legal|rechtliches)\//.test(url)),
-    ).toEqual([
-      `${SITE}/en/legal/cookies`,
-      `${SITE}/de/rechtliches/cookies`,
-      `${SITE}/en/legal/guarantee`,
-      `${SITE}/de/rechtliches/gewaehrleistung`,
-      `${SITE}/en/legal/accessibility`,
-      `${SITE}/de/rechtliches/barrierefreiheit`,
-    ]);
+    ).toEqual([]);
   });
 
   it("leaves out a page that has nothing on it yet", () => {
@@ -242,11 +260,9 @@ describe("buildSitemap", () => {
   it("carries no date and no picture the API did not give", () => {
     // A made-up date (the day of the build, say) is worse than none.
     for (const entry of sitemap) {
-      // Only a text of the panel has a date; the shop's own files have none.
-      const legal =
-        /\/(legal|rechtliches)\/(?!cookies|guarantee|gewaehrleistung|accessibility|barrierefreiheit)/.test(
-          entry.url,
-        );
+      // Only a text of the panel has a date, and every legal page is one
+      // (until 2027-01-01 three were files of the shop, without a date).
+      const legal = /\/(legal|rechtliches)\//.test(entry.url);
       expect(entry.lastModified !== undefined).toBe(legal);
       expect(entry.images).toBeUndefined();
     }

@@ -119,7 +119,6 @@ These are the only splits made by hand. `next/dynamic` and `React.lazy` are not 
 | The standalone server | `NEXT_OUTPUT=standalone` builds the server that runs without `node_modules`. Hostinger sets that output itself; the variable is for building the same thing elsewhere | `output` in `next.config.ts` |
 | Four build processes at most | `experimental.cpus` is `buildWorkers()`: one fewer than the processors, capped at four. On a shared build server with 56 processors the default asked for more threads than the account may start. `NEXT_BUILD_WORKERS` sets another number | `next.config.ts` |
 | The build does not need the API | A page that cannot load its content while building is left to its first visit (`leaveToFirstVisitWhileBuilding`); no product page and no article is built ahead (`generateStaticParams` answers an empty list) | `src/lib/api/server.ts`, `src/app/[locale]/(shop)/products/[slug]/page.tsx`, `src/app/[locale]/(shop)/blog/[slug]/page.tsx` |
-| The legal files travel with the server | `outputFileTracingIncludes` names the files of `content/legal` | `next.config.ts` |
 
 The hosts and their settings are in [deployment](../deployment/README.md); every variable is in [configuration.md](configuration.md).
 

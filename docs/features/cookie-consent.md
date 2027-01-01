@@ -141,7 +141,7 @@ What the browser keeps under `rf.cookie-consent.v1`: `{ consentId, version, choi
 
 - **Scripts of the optional kinds.** The shop loads no analytics, advertising or personalization script. Apart from the record of the cart, the switches "Personalization" and "Marketing" switch nothing in the shop today. A script added later must ask `useConsent().allowed` (or `allowsNow` outside React) and remove what it set when its kind is refused.
 - **The code of a referral link** (`rf.referral.v1`) is kept without asking, as before. Whether it belongs to a kind is the owner's to decide.
-- **The texts of the cookie page and the privacy policy** still describe a shop without optional storage and without the record of carts; they are legal texts and the owner's to change ([legal pages](legal-pages.md#the-cookie-page-and-the-cookie-banner)).
+- **The texts of the cookie page and the privacy policy** are the owner's, published in the admin panel: since 2027-01-01 the cookie page is the API's cookie policy (type `cookies`) and no file of the shop, so what it says about optional storage and the record of carts is kept in the panel ([legal pages](legal-pages.md#the-cookie-page-and-the-cookie-banner)).
 
 ## Code map
 

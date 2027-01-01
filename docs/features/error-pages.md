@@ -78,7 +78,7 @@ The server of the shop waits 10 seconds for an answer of the API (`API_TIMEOUT_M
 | The coins programme on "How it works" | `null` | The page without the coins section |
 | The content of a page: a product list, a product, a category, the FAQ, the blog list, a post, a legal text | The call throws | "That did not work" with "Try again", inside the frame |
 | The sitemap | The request fails | An error for the crawler, which keeps the sitemap it read before |
-| The cookie page, and the imprint or withdrawal from a file | Not asked of the API (the two from files only after the API said "not published") | The cookie page always shows |
+| A legal page, the cookie page included | The text is asked of the API (since 2027-01-01 no page shows a file of the shop) | "Not found" without a published text; the error page when the API cannot be asked |
 
 The rule behind the table: the frame of a page must never take the page down, its content may. How long the server reuses an answer of the API is in [rendering and caching](../architecture/rendering-and-caching.md).
 

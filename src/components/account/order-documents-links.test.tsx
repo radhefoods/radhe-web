@@ -139,6 +139,33 @@ describe("the legal texts of an order", () => {
     }
   });
 
+  // The cookie policy is a legal page of the API since 2026-12-31 and of
+  // the shop since 2027-01-01: an order placed since names it.
+  it("names the cookie policy among the texts in force, with its link", () => {
+    const since = {
+      acceptedTerms: {
+        at: "2026-12-31T20:00:00.000Z",
+        documents: [
+          { type: "terms", version: 4 },
+          { type: "privacy", version: 3 },
+        ],
+        applicable: [
+          { type: "imprint", version: 2 },
+          { type: "cookies", version: 1 },
+        ],
+      },
+    } as unknown as OrderDetail;
+    const en = render(<OrderLegalTexts order={since} />);
+    expect(en).toMatch(
+      /<a href="\/legal\/cookies\?version=1"[^>]*>Cookie Policy<\/a>/,
+    );
+    const de = render(<OrderLegalTexts order={since} />, "de");
+    expect(de).toMatch(
+      /<a href="\/legal\/cookies\?version=1"[^>]*>Cookie-Richtlinie<\/a>/,
+    );
+    expect(textOf(en)).not.toMatch(/\d/);
+  });
+
   it("leaves out a type it has neither a page nor a name for, and does not fail on it", () => {
     const html = render(<OrderLegalTexts order={old} />);
     expect(html.match(/<li/g)).toHaveLength(4);

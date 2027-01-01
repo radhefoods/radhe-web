@@ -63,7 +63,6 @@ Before the first build: in the set-up, or later under **Environment variables** 
 ```env
 NEXT_PUBLIC_SITE_URL=https://www.radhefoods.de
 NEXT_PUBLIC_API_URL=https://api.radhefoods.de
-NEXT_PUBLIC_SUPPORT_EMAIL=hello@radhefoods.de
 NEXT_PUBLIC_FEATURE_WHATSAPP=false
 ```
 
@@ -149,7 +148,7 @@ Vercel starts as many servers as there are visitors. On Hostinger one process on
 
 | Pages                                                                 | Rendered                                                                 | Cost per visit                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Cart, checkout, account, wishlist, sign-in, how it works, cookie page | Once, when the shop is built. What belongs to a customer is fetched by the browser from the API | About 5 ms: a file is sent                              |
+| Cart, checkout, account, wishlist, sign-in, how it works | Once, when the shop is built. What belongs to a customer is fetched by the browser from the API | About 5 ms: a file is sent                              |
 | Product, blog post, FAQ, legal texts, the page of all categories      | At the first visit, then kept for five minutes; a visit after that gets the kept page while a new one is rendered behind it | About 5 ms; a render (15 to 90 ms) at most every five minutes per page |
 | Category, the product list, the search, the blog lists, the reviews   | At every visit, from answers of the API that are kept for five minutes   | 30 to 40 ms                                             |
 | Home page                                                             | At every visit (the owner, 2026-10-18: a price change shows as soon as on the category pages), and the banners are asked of the API at every visit | About 60 ms and one request to the API; 430 kB of HTML  |

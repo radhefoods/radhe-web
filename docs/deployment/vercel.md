@@ -28,7 +28,6 @@ Project → Settings → Environment Variables, for **Production** and **Preview
 ```env
 NEXT_PUBLIC_SITE_URL=https://www.radhefoods.de
 NEXT_PUBLIC_API_URL=https://api.radhefoods.de
-NEXT_PUBLIC_SUPPORT_EMAIL=hello@radhefoods.de
 NEXT_PUBLIC_FEATURE_WHATSAPP=false
 ```
 

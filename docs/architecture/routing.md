@@ -31,9 +31,9 @@ Open to everyone and to search engines (a page says `noindex` itself where it ha
 | `src/app/[locale]/(shop)/legal/privacy/page.tsx` | `/en/legal/privacy` | `/de/rechtliches/datenschutz` | Privacy policy | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/imprint/page.tsx` | `/en/legal/imprint` | `/de/rechtliches/impressum` | Imprint | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/legal/withdrawal/page.tsx` | `/en/legal/withdrawal` | `/de/rechtliches/widerruf` | Right of withdrawal | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/legal/cookies/page.tsx` | `/en/legal/cookies` | `/de/rechtliches/cookies` | Cookies and storage, from a file of the shop | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/legal/guarantee/page.tsx` | `/en/legal/guarantee` | `/de/rechtliches/gewaehrleistung` | The legal guarantee, from a file of the shop | [Legal pages](../features/legal-pages.md) |
-| `src/app/[locale]/(shop)/legal/accessibility/page.tsx` | `/en/legal/accessibility` | `/de/rechtliches/barrierefreiheit` | The accessibility statement, from a file of the shop | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/legal/cookies/page.tsx` | `/en/legal/cookies` | `/de/rechtliches/cookies` | The cookie policy | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/legal/guarantee/page.tsx` | `/en/legal/guarantee` | `/de/rechtliches/gewaehrleistung` | The legal guarantee | [Legal pages](../features/legal-pages.md) |
+| `src/app/[locale]/(shop)/legal/accessibility/page.tsx` | `/en/legal/accessibility` | `/de/rechtliches/barrierefreiheit` | The accessibility statement | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/withdraw-from-contract/page.tsx` | `/en/withdraw-from-contract` | `/de/vertrag-widerrufen` | A withdrawal from a contract, declared by a form that the API receives | [Legal pages](../features/legal-pages.md) |
 | `src/app/[locale]/(shop)/[...rest]/page.tsx` | any other `/en/…` | any other `/de/…` | Answers "not found" in the shop frame | [Error pages](../features/error-pages.md) |
 

@@ -50,7 +50,6 @@ To use the real backend instead, start `radhe-api` on port 3000 and do not start
 | `npm run format` · `npm run format:check` | Prettier over the repository; `.prettierignore` leaves out `docs`, `public`, `logo`, the lock file and what Next.js generates |
 | `npm run test` · `npm run test:watch` | Unit and integration tests (Vitest) |
 | `npm run test:e2e` | Browser tests (Playwright): [testing.md](testing.md) |
-| `npm run check:content` | Lists the placeholders still open in `content/legal/` ([legal pages](../features/legal-pages.md)) |
 | `node docs/tools/check-docs.mjs` | Checks the documentation against the code ([documentation standard](documentation-standard.md)) |
 | `node scripts/make-icons.mjs` | Draws the icons of the shop from the brand mark ([icons and images](../design-system/icons-and-images.md)) |
 
