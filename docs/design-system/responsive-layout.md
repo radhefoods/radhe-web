@@ -98,7 +98,7 @@ Below `md` the header is not sticky: it scrolls away with the page. The logo, th
 | Cart bar: units and total, one tap to the cart | Below `md`, once something is in the cart; not on the cart, the page after the payment, the sign-in and the product page | `inset-x-4`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`, at least 44 px high | `src/components/cart/cart-summary-bar.tsx` |
 | Cart pill: total and "Continue", a link down to the way on in the summary | Below `md`, on the cart page | `inset-x-2.5`, `bottom: calc(4.25rem + env(safe-area-inset-bottom))` | `src/components/cart/cart-view.tsx` |
 | Product bar: name, price, add to cart | Below `md`, on the product page | Full width, `rounded-t-2xl`, `bottom: calc(3.75rem + env(safe-area-inset-bottom))` | `src/components/catalogue/product-purchase.tsx` |
-| Cookie banner | Until a choice is kept | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: bottom left corner, at most 34 rem (544 px) wide since 2027-01-01, `max-w-md` until then | `src/components/shell/cookie-consent.tsx` |
+| Cookie banner | Until a choice is kept | Below `sm`: `inset-x-3`, `bottom: calc(4.75rem + env(safe-area-inset-bottom))`; from `sm`: at the bottom, 20 px from the left and never nearer than 20 px to the right edge, at most 45 rem (720 px) wide since 2027-01-01 (`max-w-md` until then) | `src/components/shell/cookie-consent.tsx` |
 
 Pages keep room for them: the footer ends with `pb-40` below `md` (`md:pb-7`), and its ground of leaf runs under them to the foot of the page, and the product page adds a spacer of 48 px below `md`.
 

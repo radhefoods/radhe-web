@@ -38,7 +38,7 @@ A chat window in which an AI assistant answers questions about products, deliver
 
 | Screen | Where the button stands |
 | --- | --- |
-| A wide screen | 20 px above the foot. The cookie banner stands at the left and is not in its way; on a window so narrow that the banner reaches into the 200 px, the button stands above it |
+| A wide screen | 20 px above the foot. The cookie banner stands at the left and is not in its way; on a window so narrow that the banner reaches into the 200 px (narrower than 940 px since the banner is 720 px wide, 2027-01-01), the button stands above it |
 | A phone | 12 px above the tab bar; above the line of the cart or the buying bar when one shows; above the cookie banner while it asks, and down again once it is answered |
 | A phone so small that the banner leaves less than 88 px above it | At the foot, under the banner (which is above it), until the banner is answered |
 | Before the page is measured (the server's page) | `5.25rem` plus the safe area above the foot on a phone, 20 px from `md` |

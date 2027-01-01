@@ -2,6 +2,17 @@
 
 Design and technical decisions of the Radhe Foods customer shop, with their reasons. Newest decisions of the owner first, then by topic. Keep this file current.
 
+## The cookie banner wider again (2027-01-01)
+
+The owner's word, after the 544 px of the section below: "increse width of the cookie banner more".
+
+| Decision | Reason |
+| --- | --- |
+| From `sm` the banner is at most 720 px wide (45 rem) in the place of 544 px | The next width that changes what is read: the text takes three lines in both languages in the place of four. The English text does so from 608 px, the German one only from 694 px; 720 px leaves it 26 px to spare |
+| From `sm` the banner keeps 20 px from the right edge as well as from the left (`sm:inset-x-5`) | At 720 px it would leave a screen of 640 to 760 px at the right; with both edges set it is as wide as the screen allows there |
+| Below 940 px the banner reaches under the chat button, and the button stands above it until the banner is answered | This takes back the second row of the section below (544 px was chosen so that the two stand side by side on a tablet of 768 px). The button measures what stands at the foot of the page, as it does on a phone, so nothing covers anything |
+| Not changed: the phone, the room inside the banner, the size of the text, the words, the actions, the colours. The two answers share the width, so each is 288 px wide | The owner asked for the width alone |
+
 ## The cookie banner a little wider (2027-01-01)
 
 The owner's word, after the banner of the section below: "Slightly increase the width of the cookie consent banner to improve text readability and reduce unnecessary line wrapping.", "Keep the banner responsive across desktop, tablet and mobile devices.", "Only adjust the banner width."

@@ -32,10 +32,11 @@ import { cn } from "@/lib/cn";
  * "Manage preferences" as a third button under them). To refuse still
  * takes one press, on the same line as to accept. It does not hold the
  * page: the shop can be used around it, and until a button is pressed no
- * optional kind is on. From `sm` it is at most 544 px wide (448 px until
- * the owner's word of 2027-01-01): the text takes four lines in both
- * languages, and the banner still ends left of the chat button on a
- * tablet of 768 px.
+ * optional kind is on. From `sm` it is at most 720 px wide (448 px, then
+ * 544 px, until the owner's words of 2027-01-01) and never nearer than
+ * 20 px to the right edge: the text takes three lines in both languages.
+ * Below 940 px the banner reaches under the chat button, which then
+ * stands above it, as on a phone.
  *
  * The banner is part of the page the server sends, so a first visit
  * paints it together with everything else. For a visitor whose choice is
@@ -52,7 +53,7 @@ export function CookieConsent() {
         <aside
           aria-label={t("label")}
           data-cookie-banner=""
-          className="cookie-consent glass-strong shadow-float fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2.5 rounded-2xl p-4 sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-5 sm:max-w-[34rem] sm:p-5"
+          className="cookie-consent glass-strong shadow-float fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2.5 rounded-2xl p-4 sm:inset-x-5 sm:bottom-5 sm:max-w-[45rem] sm:p-5"
         >
           <p className="font-display text-ink flex items-start gap-2 text-lg leading-tight">
             <Cookie

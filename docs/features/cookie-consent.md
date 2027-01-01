@@ -20,7 +20,7 @@ A visitor chooses which kinds of cookies the shop may use: a banner asks on the 
 
 ### The banner
 
-A small panel of glass (`glass-strong`), bottom left from `sm` and above the tab bar on phones. From `sm` it is at most 544 px wide (448 px until the owner's word of 2027-01-01), so its text takes four lines in English and in German; on a phone it is as wide as the screen less 12 px at each side, as before. Its look and its words are the owner's design of 2027-01-01 (until then it was titled "Your cookie choice" and had three buttons, "Accept all", "Decline all" and "Manage preferences").
+A small panel of glass (`glass-strong`), bottom left from `sm` and above the tab bar on phones. From `sm` it is at most 720 px wide and keeps 20 px from both edges of the screen (448 px, then 544 px, until the owner's words of 2027-01-01), so its text takes three lines in English and in German; on a phone it is as wide as the screen less 12 px at each side, as before. On a screen narrower than 940 px the banner reaches under the chat button, which stands above it until the banner is answered ([chatbot](chatbot.md)). Its look and its words are the owner's design of 2027-01-01 (until then it was titled "Your cookie choice" and had three buttons, "Accept all", "Decline all" and "Manage preferences").
 
 | Part | What |
 | --- | --- |
