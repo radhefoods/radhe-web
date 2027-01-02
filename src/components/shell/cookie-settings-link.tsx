@@ -25,7 +25,7 @@ export function CookieSettingsLink({
       data-cookie-settings=""
       onClick={() => setPreferencesOpen(true)}
       className={cn(
-        "hover:text-leaf-700 rounded-xs underline decoration-current/40 underline-offset-4 transition-colors duration-150 hover:decoration-current",
+        "hover:text-leaf-700 tap-pad rounded-xs underline decoration-current/40 underline-offset-4 transition-colors duration-150 hover:decoration-current",
         className,
       )}
     >

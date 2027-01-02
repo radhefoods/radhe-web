@@ -152,7 +152,7 @@ function GuestWishlist() {
         {t("guestHint")}{" "}
         <Link
           href={{ pathname: "/sign-in", query: { returnTo: "/wishlist" } }}
-          className="text-leaf-700 rounded-xs font-semibold underline underline-offset-4"
+          className="text-leaf-700 tap-pad rounded-xs font-semibold underline underline-offset-4"
         >
           {t("guestSignIn")}
         </Link>

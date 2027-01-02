@@ -324,7 +324,7 @@ export default async function AboutPage({ params }: Props) {
                 <ContactRow icon={Mail} label={t("email")}>
                   <a
                     href={`mailto:${contact.email}`}
-                    className="rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current"
+                    className="tap-pad rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current"
                   >
                     {contact.email}
                   </a>
@@ -335,7 +335,7 @@ export default async function AboutPage({ params }: Props) {
                   {contact.phone.dial ? (
                     <a
                       href={`tel:${contact.phone.dial}`}
-                      className="rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current"
+                      className="tap-pad rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current"
                     >
                       {contact.phone.text}
                     </a>

@@ -31,7 +31,10 @@ export async function Breadcrumbs({
     <nav aria-label={t("breadcrumb")}>
       <ol className="text-ink-muted flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
         <li>
-          <Link href="/" className="hover:text-ink rounded-xs hover:underline">
+          <Link
+            href="/"
+            className="hover:text-ink tap-pad rounded-xs hover:underline"
+          >
             {tNav("home")}
           </Link>
         </li>
@@ -46,7 +49,7 @@ export async function Breadcrumbs({
                   pathname: "/category/[slug]",
                   params: { slug: category.slug },
                 }}
-                className="hover:text-ink rounded-xs hover:underline"
+                className="hover:text-ink tap-pad rounded-xs hover:underline"
               >
                 {category.name}
               </Link>

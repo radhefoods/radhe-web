@@ -112,7 +112,7 @@ export default async function BlogPostPage({ params }: Props) {
             <li>
               <Link
                 href="/blog"
-                className="hover:text-ink rounded-xs hover:underline"
+                className="hover:text-ink tap-pad rounded-xs hover:underline"
               >
                 {t("title")}
               </Link>
@@ -126,7 +126,7 @@ export default async function BlogPostPage({ params }: Props) {
                       pathname: "/blog/category/[slug]",
                       params: { slug: post.category.slug },
                     }}
-                    className="hover:text-ink rounded-xs hover:underline"
+                    className="hover:text-ink tap-pad rounded-xs hover:underline"
                   >
                     {post.category.name}
                   </Link>

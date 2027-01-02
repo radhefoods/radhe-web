@@ -77,7 +77,12 @@ export function OrderRow({
         "relative grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 py-3 @[43.75rem]:grid-cols-[7.25rem_minmax(8rem,1fr)_minmax(0,auto)_5rem_5.5rem_1.125rem]",
       )}
     >
-      <Thumbs pictures={pictures} />
+      {/* Two pictures on a phone: the third left the date and the count
+          a column of four words. */}
+      <Thumbs
+        pictures={pictures}
+        className="@max-[26rem]:[&>:nth-child(3)]:hidden"
+      />
       <div className="col-start-2 grid min-w-0 [overflow-wrap:anywhere]">
         <Heading className="font-bold">
           <Link

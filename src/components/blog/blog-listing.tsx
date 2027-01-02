@@ -108,7 +108,7 @@ export async function BlogListing({
             placeholder={t("searchPlaceholder")}
             // With the focus the leaf line of every field (`globals.css`)
             // takes the place of the hairline around the pill.
-            className="placeholder:text-ink-subtle ease-glass h-11 w-full rounded-full border-0 bg-white/60 pr-12 pl-11 text-[0.9375rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.07),0_4px_14px_-8px_rgb(23_33_27/0.12)] transition-[background-color,outline-color,box-shadow] duration-200 hover:bg-white/80 focus-visible:bg-white focus-visible:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_4px_14px_-8px_rgb(23_33_27/0.12)]"
+            className="placeholder:text-ink-subtle ease-glass h-11 w-full rounded-full border-0 bg-white/60 pr-12 pl-11 text-base shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(23_33_27/0.07),0_4px_14px_-8px_rgb(23_33_27/0.12)] transition-[background-color,outline-color,box-shadow] duration-200 hover:bg-white/80 focus-visible:bg-white focus-visible:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_4px_14px_-8px_rgb(23_33_27/0.12)] sm:text-[0.9375rem]"
           />
           <button
             type="submit"

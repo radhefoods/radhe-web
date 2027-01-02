@@ -36,7 +36,10 @@ export function HeaderBar({ children }: { children: ReactNode }) {
       // topics of the FAQ) finds it and measures its height.
       data-shop-header=""
       data-scrolled={scrolled ? "" : undefined}
-      className="group/header relative isolate z-40 md:sticky md:top-0"
+      // On a phone one step above the chat button, which floats at the
+      // same height of the stack: the panel of the search hangs out of the
+      // header down to the tab bar, and the button stood on its last row.
+      className="group/header relative isolate z-41 md:sticky md:top-0 md:z-40"
     >
       <span
         aria-hidden="true"

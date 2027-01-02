@@ -51,7 +51,7 @@ export type CheckoutShown =
   | { view: "error"; error: unknown; onRetry: () => void };
 
 const link =
-  "text-leaf-700 hover:text-leaf-800 rounded-xs font-semibold underline underline-offset-4";
+  "text-leaf-700 hover:text-leaf-800 tap-pad rounded-xs font-semibold underline underline-offset-4";
 
 function Result({
   icon: Icon,

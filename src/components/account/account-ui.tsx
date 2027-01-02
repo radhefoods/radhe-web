@@ -31,7 +31,7 @@ export const row = "flex min-w-0 items-center gap-3.5 py-3";
 
 /** A link in a line of text. */
 export const textLink =
-  "text-leaf-700 rounded-xs font-semibold underline decoration-1 underline-offset-[3px] hover:decoration-2";
+  "text-leaf-700 tap-pad rounded-xs font-semibold underline decoration-1 underline-offset-[3px] hover:decoration-2";
 
 /** A small label in tracked capitals: "HOME", "YOUR CODE". */
 export const smallCaps =

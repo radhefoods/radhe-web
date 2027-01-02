@@ -62,7 +62,11 @@ export function CopyLink({
         readOnly
         value={link}
         onFocus={(event) => event.target.select()}
-        className={cn(controlStyles, "min-h-11 min-w-0 flex-1 text-sm")}
+        // 16 px on a phone: iOS zooms into a field whose text is smaller.
+        className={cn(
+          controlStyles,
+          "min-h-11 min-w-0 flex-1 text-base sm:text-sm",
+        )}
       />
       <Button
         variant="outline"

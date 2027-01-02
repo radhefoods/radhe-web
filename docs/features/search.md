@@ -18,7 +18,7 @@ The search field of the header and the page of results behind it. Every visitor 
 
 ### The field
 
-A white field with softly rounded corners in the header, with the placeholder "Search 2500+ products" (German: "Über 2.500 Produkte suchen"; the owner's words of 2026-12-07) and a magnifier at its start. A hairline runs around it. With the focus the hairline becomes one leaf line of 2 px along the edge of the field: its focus mark ([accessibility](../design-system/accessibility.md#focus)). At its end:
+A white field with softly rounded corners in the header, with the placeholder "Search 2500+ products" (German: "Über 2.500 Produkte suchen"; the owner's words of 2026-12-07) and a magnifier at its start. A hairline runs around it. With the focus the hairline becomes one leaf line of 2 px along the edge of the field: its focus mark ([accessibility](../design-system/accessibility.md#focus)). While the field is empty it keeps room at its end for the button alone (60 px below `sm`, 64 px from there, 72 px from `lg`), and for the cross beside it (108 px) once something is typed (since 2027-01-02): with the room of both at all times the placeholder was cut short on a phone of 360 px ("Search 2500+ produ…"). Both placeholders stand whole from 360 px; at 320 px the English one just fits and the German one is shortened with an ellipsis. At its end:
 
 | Element | Shown | Does |
 | --- | --- | --- |

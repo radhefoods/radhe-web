@@ -20,7 +20,7 @@ Returns, problem reports and the review of an order are sections of the order pa
 
 ### The list
 
-"Your orders": one row per order between hairlines, newest first, 25 at a time; "Show older orders" loads the next 25. A row (`OrderRow` in `src/components/account/order-bits.tsx`; owner, 2026-12-25: design A01, cards of glass until then) is one link, takes a faint ground under the pointer, and shows up to three small product pictures on white, "Order RF-1084", "Placed on 12 November 2026" (followed by the delivery method while the order is on its way), the status chips, "3 items" and the total, bold and as large as the text (`bill-total`). Without orders: "No orders yet" and "Browse the range".
+"Your orders": one row per order between hairlines, newest first, 25 at a time; "Show older orders" loads the next 25. A row (`OrderRow` in `src/components/account/order-bits.tsx`; owner, 2026-12-25: design A01, cards of glass until then) is one link, takes a faint ground under the pointer, and shows up to three small product pictures on white (two where the row has less than 26 rem of room, which is a phone, since 2027-01-02: the third left the date and the count a column of four words), "Order RF-1084", "Placed on 12 November 2026" (followed by the delivery method while the order is on its way), the status chips, "3 items" and the total, bold and as large as the text (`bill-total`). Without orders: "No orders yet" and "Browse the range".
 
 | Room of the list | A row |
 | --- | --- |

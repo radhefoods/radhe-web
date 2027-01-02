@@ -1989,6 +1989,16 @@ test.describe("the cart", () => {
     await bar.getByRole("link", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/cart#cart-way-on$/);
     await expect(wayOn(page, "guest")).toBeInViewport();
+    // The way on is on the screen: the bar would say the total a second
+    // time beside the buttons it leads to, so it goes (mobile audit,
+    // 2027-01-02), at the foot of the page too, and is back at the top.
+    await expect(bar).toHaveCount(0);
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(bar).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toContainText("€30.97");
   });
 });
 

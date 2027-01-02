@@ -116,7 +116,7 @@ function ContactBlock({
             href={href}
             className={cn(
               shown,
-              "rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current",
+              "tap-pad rounded-xs underline decoration-transparent underline-offset-[5px] transition-[text-decoration-color] duration-200 hover:decoration-current",
             )}
           >
             {text}

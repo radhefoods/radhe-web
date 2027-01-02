@@ -128,7 +128,7 @@ Never kept and never sent: the full address of the page the visitor came from, a
 
 | Call | When | Answer used |
 | --- | --- | --- |
-| `GET /v1/store/cookie-consent` | On the server with every page (kept 300 seconds, tag `consent`), and again in the browser at every page load | `enabled`, `version`, `renewAfterDays`, `categories[]` (`id`, `required`, `title`, `description`). The `consent` of the answer is not used: the shop compares `version` and `expiresAt` itself, as section 4 of the backend's document allows |
+| `GET /v1/store/cookie-consent` | On the server with every page (kept 300 seconds, tag `consent`), and again in the browser at every page load. The browser's call names the language of the page as `Accept-Language` and not as `?locale=` (since 2027-01-02): the route lists `consentId` alone, and the website's API answered `400` to the field, on every page a browser loaded. The banner was not harmed by it (the server's call sends no language and was answered), the settings were merely not read a second time | `enabled`, `version`, `renewAfterDays`, `categories[]` (`id`, `required`, `title`, `description`). The `consent` of the answer is not used: the shop compares `version` and `expiresAt` itself, as section 4 of the backend's document allows |
 | `POST /v1/store/cookie-consent` | With every button | `consent`: `consentId`, `version`, `choices`, `expiresAt` |
 | `POST /v1/store/cart/track` | See above; since 2026-12-27 with `visit` | Ignored |
 | `POST /v1/store/cart/visit` | A signed-in customer: once after the first product of the visit | Ignored |

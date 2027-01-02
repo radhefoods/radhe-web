@@ -1587,7 +1587,15 @@ export function SearchForm({
           // The focus is one leaf line along the edge of the field, in
           // the place of the hairline; the outline stays for a screen
           // that draws no shadows (forced colours).
-          className="placeholder:text-ink-muted ease-glass h-12 w-full rounded-[1.25rem] border-0 bg-white/80 pr-[6.75rem] pl-12 text-base font-medium text-ellipsis shadow-[inset_0_0_0_1px_rgb(23_33_27/0.12),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,box-shadow,height] duration-300 hover:bg-white/90 focus-visible:bg-white focus-visible:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_26px_50px_-32px_rgb(23_33_27/0.4)] focus-visible:outline-hidden lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            "placeholder:text-ink-muted ease-glass h-12 w-full rounded-[1.25rem] border-0 bg-white/80 pl-12 text-base font-medium text-ellipsis shadow-[inset_0_0_0_1px_rgb(23_33_27/0.12),0_26px_50px_-32px_rgb(23_33_27/0.4)] transition-[background-color,box-shadow,height] duration-300 hover:bg-white/90 focus-visible:bg-white focus-visible:shadow-[inset_0_0_0_2px_var(--color-leaf-600),0_26px_50px_-32px_rgb(23_33_27/0.4)] focus-visible:outline-hidden lg:h-[3.375rem] lg:group-data-scrolled/header:h-12 [&::-webkit-search-cancel-button]:hidden",
+            // Room for the buttons inside the field: the arrow alone while
+            // the field is empty, so that the placeholder is not cut short
+            // on a narrow phone (60 px is what lets "Über 2.500 Produkte
+            // suchen" stand whole at 360 px); the cross beside it once
+            // something is typed.
+            filled ? "pr-[6.75rem]" : "pr-15 sm:pr-16 lg:pr-[4.5rem]",
+          )}
         />
         {/* The button stands 6 px inside the field on its three sides and
             is as high as the room that leaves, at every height of the

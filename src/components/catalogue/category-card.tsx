@@ -74,7 +74,7 @@ export function CategoryCard({
           {category.name}
         </span>
         {category.tagline && (
-          <span className="text-ink-muted text-[0.8125rem] leading-snug">
+          <span className="text-ink-muted text-[0.8125rem] leading-snug wrap-break-word hyphens-auto">
             {category.tagline}
           </span>
         )}

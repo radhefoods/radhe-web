@@ -616,13 +616,27 @@
 }
 
 /* Headlines, prices and big numbers: bold, set tight, as Apple sets its
-   display type. Long German words may break. */
+   display type. Long German words may break: at a syllable where the
+   browser knows the language, and anywhere before a word would run out
+   of its box on a narrow phone ("Datenschutzerklärung" at 320 px). */
 @utility font-display {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.028em;
   hyphens: auto;
+  overflow-wrap: break-word;
   text-wrap: balance;
+}
+
+/* A link or button that is its words alone and stands by itself (a
+   breadcrumb, "Forgot password?", the contact lines of the footer): the
+   words keep their place, and a finger gets 4 px more to land on above
+   and below, which brings a line of small type to the 24 px a touch
+   target needs (WCAG 2.5.8). The margin takes back what the padding
+   adds, so nothing around it moves. */
+@utility tap-pad {
+  padding-block: 0.25rem;
+  margin-block: -0.25rem;
 }
 
 /* The final amount of a bill, and the word "Total" beside it (owner,

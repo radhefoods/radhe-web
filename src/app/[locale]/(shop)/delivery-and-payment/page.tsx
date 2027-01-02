@@ -255,7 +255,7 @@ export default async function DeliveryPage({ params }: Props) {
         </p>
         <Link
           href="/legal/withdrawal"
-          className="text-leaf-700 rounded-xs font-semibold underline underline-offset-4"
+          className="text-leaf-700 tap-pad rounded-xs font-semibold underline underline-offset-4"
         >
           {t("withdrawalLink")}
         </Link>

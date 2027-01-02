@@ -1145,9 +1145,17 @@ route("PATCH", "/v1/store/me/communication", (ctx) => {
 
 // --- 33 Cookie consent ------------------------------------------------------
 
-route("GET", "/v1/store/cookie-consent", (ctx) => ({
-  body: cookieConsentView(ctx.url.searchParams.get("consentId")),
-}));
+// The route lists `consentId` alone: any other query field is refused, a
+// `locale` too (seen at the API, 2027-01-02). The language of the page
+// comes as `Accept-Language`.
+route("GET", "/v1/store/cookie-consent", (ctx) => {
+  for (const key of ctx.url.searchParams.keys()) {
+    if (key !== "consentId") {
+      throw validationFailed(key, `property ${key} should not exist`);
+    }
+  }
+  return { body: cookieConsentView(ctx.url.searchParams.get("consentId")) };
+});
 
 route("POST", "/v1/store/cookie-consent", (ctx) => ({
   body: recordCookieConsent(ctx.body, ctx.locale),

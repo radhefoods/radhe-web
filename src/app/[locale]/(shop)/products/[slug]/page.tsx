@@ -390,7 +390,7 @@ export default async function ProductPage({ params }: Props) {
               note={
                 <Link
                   href="/delivery-and-payment"
-                  className="hover:text-ink rounded-xs underline underline-offset-4"
+                  className="hover:text-ink tap-pad rounded-xs underline underline-offset-4"
                 >
                   {tCommon("priceNote")}
                 </Link>

@@ -71,7 +71,11 @@ export function WishlistItemActions({
     }
   }
 
-  const select = cn(controlStyles, "min-h-10 rounded-full py-0 text-sm");
+  // 16 px on a phone: iOS zooms into a control whose text is smaller.
+  const select = cn(
+    controlStyles,
+    "min-h-10 rounded-full py-0 text-base sm:text-sm",
+  );
 
   return (
     <div className="mt-2 flex flex-col gap-2">

@@ -60,6 +60,21 @@ describe("GET /v1/store/cookie-consent", () => {
     expect(settings.consent).toBeNull();
   });
 
+  it("refuses a query field it does not list, a language too", async () => {
+    const refused = await fetch(
+      `${mock.base()}/v1/store/cookie-consent?locale=en`,
+    );
+    expect(refused.status).toBe(400);
+    const { error } = (await refused.json()) as {
+      error: { code: string; details: { field: string }[] };
+    };
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.details[0]?.field).toBe("locale");
+    // The shop sends the language as a header, and the id as the one field.
+    const german = await mock.guestApi().getCookieConsent({ locale: "de" });
+    expect(german.enabled).toBe(true);
+  });
+
   it("leaves out a kind the admin switched off", async () => {
     await mock.control("cookie-consent", { kinds: ["analytics"] });
     const { categories, version } = await mock.guestApi().getCookieConsent();

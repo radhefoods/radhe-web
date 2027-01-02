@@ -128,7 +128,7 @@ export default async function HowItWorksPage({ params }: Props) {
           <RewardsRules program={program} />
           <Link
             href="/account/coins"
-            className="text-leaf-700 inline-block rounded-xs font-bold underline underline-offset-4"
+            className="text-leaf-700 tap-pad inline-block rounded-xs font-bold underline underline-offset-4"
           >
             {tRewards("publicLink")}
           </Link>

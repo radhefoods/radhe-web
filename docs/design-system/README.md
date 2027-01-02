@@ -128,7 +128,7 @@ One family for everything: Inter, loaded by `next/font/google` in `src/app/fonts
 | Rule | Value | Where |
 | --- | --- | --- |
 | Body | `line-height: 1.5`, `font-optical-sizing: auto`, `font-feature-settings: "cv11" 1` (the single-storey "a"), antialiased | `body` in the base layer |
-| `font-display` | weight 700, `letter-spacing: -0.028em`, `hyphens: auto`, `text-wrap: balance` | Headlines, prices, big numbers |
+| `font-display` | weight 700, `letter-spacing: -0.028em`, `hyphens: auto`, `text-wrap: balance`, `overflow-wrap: break-word` (since 2027-01-02: a word the browser cannot hyphenate breaks before it runs out of its box at 320 px) | Headlines, prices, big numbers |
 | `bill-total` | weight 700, the ink of a headline, `tabular-nums`; it sets no size, so a total is as large as the amounts beside it | The final amount of a bill and the word "Total": the summary of the cart and of an order, the pill of the cart on phones, the card of an order, a row of the invoices, the amount of a waiting payment |
 | `headline-no-hyphens` | `hyphens: manual` (a plain class outside the layers, so it wins over `font-display`) | The headline of the dark band on the home page |
 
@@ -143,7 +143,7 @@ Sizes and weights in real use:
 | Product headline | `font-display text-[1.375rem] sm:text-2xl lg:text-[1.75rem] xl:text-[1.875rem]` (22, 24, 28 and 30 px), `leading-[1.2]` and from `lg` `leading-[1.15]`; smaller than the price under it (34 px) since 2026-12-25, when the owner found the 44 px it had too large; the pack size after the name in `text-ink-subtle font-medium` | `src/app/[locale]/(shop)/products/[slug]/page.tsx` |
 | Row heading (`h2`) | `font-display text-[1.625rem] sm:text-3xl`, on the home page and on the product page alike | `ProductRow` |
 | Panel title | `font-display text-xl` (20 px) | Cart summary, the title of a `Sheet` |
-| Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom | `TextField` |
+| Body | 16 px (`text-base`); 16 px in every field so that iOS does not zoom. A field that is drawn smaller from `sm` is 16 px below it (`text-base sm:text-sm`): the search of the blog, "Move to" and "Copy to" of a wishlist, the invitation link (since 2027-01-02), the compact field of a discount code | `TextField` |
 | Product name, controls | `text-[0.9375rem]` (15 px), `font-semibold` | `ProductCard`, `Button` |
 | Secondary text | `text-sm` (14 px), `text-ink-muted` | Hints, notes |
 | Small print | `text-xs` (12 px) or `text-[0.8125rem]`, `text-ink-subtle` or `text-ink-muted` | Price per unit, notes under a button |

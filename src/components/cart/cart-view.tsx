@@ -103,7 +103,7 @@ function CartLine({ line, updating }: { line: BillLine; updating: boolean }) {
             <>
               <Link
                 href={href}
-                className="hover:text-leaf-700 rounded-xs underline-offset-2 hover:underline"
+                className="hover:text-leaf-700 tap-pad rounded-xs underline-offset-2 hover:underline"
               >
                 {formatProductName(product.name)}
               </Link>{" "}
@@ -332,6 +332,10 @@ export function CartView({
   const cancelled = useCancelledCheckout();
   // The ways of paying the API names now; without them the note names none.
   const methods = usePaymentList();
+  // On a phone: the way on is on the screen or above it, so the pill goes.
+  const atWayOn = useWayOnReached(
+    Boolean(bill) && !loading && !(cart.ready && cart.items.length === 0),
+  );
 
   // Before "empty": a stored cart that could not be read has no lines to
   // show, which is not the same as a cart without products.
@@ -454,7 +458,7 @@ export function CartView({
 
           <Link
             href="/products"
-            className="text-leaf-700 hover:text-leaf-800 self-center rounded-xs font-semibold underline underline-offset-4"
+            className="text-leaf-700 hover:text-leaf-800 tap-pad self-center rounded-xs font-semibold underline underline-offset-4"
           >
             {t("continue")}
           </Link>
@@ -463,33 +467,84 @@ export function CartView({
 
       {/* On phones the total stays in reach, with a button that leads
           down to the way on (the coins and the choices of a visitor
-          stand there): a pill of glass that floats above the tab bar. */}
-      <div
-        // Named for what must stand clear of it (the chat button).
-        data-foot-bar=""
-        className="glass-strong shadow-float fixed inset-x-2.5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3.5 rounded-full py-2 pr-2 pl-5 md:hidden"
-      >
-        <p className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="text-ink-muted text-[0.8125rem]">{t("total")}</span>
-          <span
-            className={cn(
-              "bill-total transition-opacity duration-200",
-              updating && "opacity-50",
-            )}
-          >
-            {formatMoney(bill.totals.total, locale)}
-          </span>
-        </p>
-        {canGo ? (
-          <a href="#cart-way-on" className={buttonStyles({ size: "sm" })}>
-            {t("barGo")}
-          </a>
-        ) : (
-          <Button size="sm" disabled>
-            {t("barGo")}
-          </Button>
-        )}
-      </div>
+          stand there): a pill of glass that floats above the tab bar.
+          It goes once the way on is on the screen or above it: it would
+          say the total a second time beside the button it leads to, and
+          lie over the foot of the page. */}
+      {!atWayOn && (
+        <div
+          // Named for what must stand clear of it (the chat button).
+          data-foot-bar=""
+          className="glass-strong shadow-float fixed inset-x-2.5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3.5 rounded-full py-2 pr-2 pl-5 md:hidden"
+        >
+          <p className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span className="text-ink-muted text-[0.8125rem]">
+              {t("total")}
+            </span>
+            <span
+              className={cn(
+                "bill-total transition-opacity duration-200",
+                updating && "opacity-50",
+              )}
+            >
+              {formatMoney(bill.totals.total, locale)}
+            </span>
+          </p>
+          {canGo ? (
+            <a href="#cart-way-on" className={buttonStyles({ size: "sm" })}>
+              {t("barGo")}
+            </a>
+          ) : (
+            <Button size="sm" disabled>
+              {t("barGo")}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
+}
+
+/** The tab bar and the pill above it: what covers the foot of a phone. */
+const FOOT_OF_A_PHONE = 136;
+
+/**
+ * Whether the way on of the summary (`#cart-way-on`) is reached: it
+ * shows above the bars at the foot of the screen, or the page is
+ * scrolled past it. Taken as reached until the page is measured, so
+ * that the pill does not show for a frame on a cart whose buttons are
+ * on the screen from the start; on a longer cart it comes a frame
+ * later. Measured as the page moves, once a frame: a jump of the page
+ * (the pill's own link, "back to top") crosses no threshold an observer
+ * would report.
+ *
+ * @param present the summary is on the page (it comes with the bill)
+ */
+function useWayOnReached(present: boolean): boolean {
+  const [reached, setReached] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!present) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const target = document.getElementById("cart-way-on");
+      if (!target) return;
+      setReached(
+        target.getBoundingClientRect().top <
+          window.innerHeight - FOOT_OF_A_PHONE,
+      );
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(measure);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [present]);
+  return present && reached !== false;
 }

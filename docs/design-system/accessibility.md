@@ -145,6 +145,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | "Zoom" on the picture of the product page | 32 px high; a click on the picture does the same |
 | The cross of the announcement band, the bin of a line in the panel of the header's cart | 30 px |
 | A dot of the carousel | 24 px |
+| A text link that stands by itself: a breadcrumb, "Forgot password?" and the other links under a sign-in form, "Keep shopping" and the name of a product in the cart, the contact lines and "Cookie settings" of the footer, the legal links of an order, the text links of the account (`textLink`), "Tax included." beside the price of a product | Its line of type and 4 px above and below (`tap-pad` in `src/app/globals.css`, since 2027-01-02), 24 px or more. The padding is taken back by a margin of the same size, so no row is higher for it. They measured 16 to 23 px before |
 
 The controls a customer uses most are 44 px or more; the smallest in this table is 24 px. A box or a radio is smaller by itself and stands inside its `label`, which is the target (a row of at least 40 px in the filters).
 
@@ -178,7 +179,7 @@ The backend's audit of that day ([reference/backend/accessibility.md](../referen
 | One `h1` per page | Done for the legal pages and the account (the table of headings above) |
 | Small text | Done: the full `ink-subtle`; nothing below 12 px |
 | The new pages and boxes | Built to the rules of this document: labels bound to their fields, errors as text with `aria-describedby` and `aria-invalid`, results as a `role="status"` message in a box that takes the focus, buttons of 44 px and more (the pause button of the carousel 24 px), a status always in words |
-| Tests by hand | **Not done by a person yet.** No screen reader was used (NVDA, VoiceOver), nothing was checked at 200 % zoom or at 320 px width in a browser, and the whole purchase was not walked with the keyboard alone after these changes. The automatic checks that ran are in [development/testing.md](../development/testing.md) |
+| Tests by hand | **Not done by a person yet.** No screen reader was used (NVDA, VoiceOver), nothing was checked at 200 % zoom (the widths of 320, 360, 390 and 768 px were measured by a script on 2027-01-02, see [the phone audit](../decisions/decision-log.md)), and the whole purchase was not walked with the keyboard alone after these changes. The automatic checks that ran are in [development/testing.md](../development/testing.md) |
 | `/legal/accessibility` from the API | Done: the page reads the statement like every legal page and shows the shop's file only while the API answers `404 LEGAL_DOCUMENT_NOT_FOUND` |
 
 ## Motion and language

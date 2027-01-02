@@ -37,7 +37,7 @@ Under the buying row, where the pill of the reason stands in the place of the nu
 
 Each pack size of the page keeps its own state: choosing another size shows that size's control, and coming back shows what was said before.
 
-On phones the bar above the tab bar shows the button "Notify me" in the place of its pill while there is something to ask. A visitor is taken to the form in the page; a customer is asked for with the tap and reads "We will email you at … when it is back." at the top of the window. Once the customer waits, or the visitor's form or its answer is in the page, the bar shows the pill again.
+On phones the bar above the tab bar shows the button "Notify me" in the place of its pill while there is something to ask. The button is as wide as its words and keeps to one line from 360 px (since 2027-01-02; the name of the product beside it is cut with an ellipsis): in a button of a fixed 176 px "Benachrichtigen Sie mich" broke in two and made the bar a line higher. Below 360 px it keeps that width and may break. A visitor is taken to the form in the page; a customer is asked for with the tap and reads "We will email you at … when it is back." at the top of the window. Once the customer waits, or the visitor's form or its answer is in the page, the bar shows the pill again.
 
 ### On a product card
 

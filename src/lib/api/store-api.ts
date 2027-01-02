@@ -637,9 +637,14 @@ export function createStoreApi(request: Requester) {
       ),
 
     // --- 33 Cookie consent --------------------------------------------------
-    /** What the cookie banner asks: the kinds, their order and their texts (33). */
+    /**
+     * What the cookie banner asks: the kinds, their order and their texts
+     * (33). The route lists `consentId` alone and refuses `?locale=` with
+     * `400` (seen on the website, 2027-01-02: every page the browser
+     * loaded made one refused call): the language goes as a header.
+     */
     getCookieConsent: (o?: CallOptions) =>
-      request<CookieConsentSettings>("/v1/store/cookie-consent", o),
+      localized<CookieConsentSettings>("/v1/store/cookie-consent", o),
     /** Records the decision of a visitor at the banner or in the preferences (33). */
     recordCookieConsent: (input: CookieConsentInput, o?: CallOptions) =>
       request<{ consent: CookieDecision }>("/v1/store/cookie-consent", {

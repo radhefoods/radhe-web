@@ -773,7 +773,12 @@ export function ProductPurchase({ className }: { className?: string }) {
             control={notify}
             name={name}
             panelId={NOTIFY_PANEL_ID}
-            className="w-44 shrink-0"
+            // As wide as its words, on one line: "Benachrichtigen Sie
+            // mich" broke in two inside a button of a fixed width and
+            // made the bar a line higher. The name beside it gives way
+            // (it is cut with an ellipsis); on the narrowest phones the
+            // button keeps its old width and may break.
+            className="min-w-40 shrink-0 whitespace-nowrap max-[22.5rem]:w-44 max-[22.5rem]:min-w-0 max-[22.5rem]:whitespace-normal"
           />
         ) : (
           <AddToCart

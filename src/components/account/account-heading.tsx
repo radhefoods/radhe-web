@@ -71,7 +71,7 @@ export function AccountHeading({
               <li>
                 <Link
                   href="/account"
-                  className="text-leaf-700 rounded-xs font-semibold hover:underline hover:underline-offset-[3px]"
+                  className="text-leaf-700 tap-pad rounded-xs font-semibold hover:underline hover:underline-offset-[3px]"
                 >
                   {t("navLabel")}
                 </Link>
