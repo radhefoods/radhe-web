@@ -61,6 +61,7 @@ The dates are the ones in the headings of the log; search the file for the headi
 
 | Date | Section |
 | --- | --- |
+| 2027-01-02 | The express buttons stand above the contact again and are Apple Pay, Google Pay, Klarna, Link, both wallets asked for with `"always"` in every browser; Stripe shows a wallet among the buttons or in the list, never in both; Stripe's guide for this kind of page names no Klarna button |
 | 2027-01-02 | The express buttons are Apple Pay, Klarna, Link again, Apple Pay asked for with `"always"`, Google Pay a row of the list; why Apple Pay, Klarna and Google Pay are missing for a visitor Stripe places outside Europe; the box for marketing emails is on the page, and its new words are the API's to change |
 | 2027-01-02 | The express buttons of the checkout page in the order Klarna, Apple Pay or Google Pay, Link, each browser asking for its own wallet with `"always"`; why Klarna, Apple Pay and Google Pay were not seen; Link's screen for a code in the row of the card came from Link inside the list, which went on 2027-01-01 |
 | 2027-01-01 | The saved addresses as cards: on the checkout page a customer with saved addresses chooses one by a radio button and sees the fields of an address only to add one or to change one, which saves to the account; the address book shows each address as a card of its own |

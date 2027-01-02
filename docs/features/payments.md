@@ -22,7 +22,7 @@ A new order is paid on the checkout page of the shop, in payment fields that Str
 the checkout page   →  POST /v1/store/checkout/sessions  (a guest: POST /v1/store/guest/checkout/sessions), ui: "elements"
                     →  { checkout: { checkoutId, token, clientSecret, publishableKey, url: null } }
                     →  Stripe.js, loaded from js.stripe.com, opened with publishableKey and clientSecret
-                    →  in the payment step: Stripe's Express Checkout Element (the express buttons), and under it the Payment Element (the list of the ways of paying)
+                    →  above the contact: Stripe's Express Checkout Element (the express buttons); in the payment step: the Payment Element (the list of the ways of paying)
                     →  "Buy now": Stripe.js confirms the payment
                     →  /{language}/checkout/complete?checkout=…&token=…   (the order is made by the API)
 ```
@@ -31,8 +31,8 @@ The browser stays on the shop unless the way of paying needs a page of its own (
 
 | Part | What it is | Who decides |
 | --- | --- | --- |
-| The express buttons, first in the payment step (since 2027-01-01; above the form until then) | Stripe's Express Checkout Element, asked for Apple Pay, Klarna and Link in this order and for no others; Apple Pay with `"always"` since 2027-01-02. The row shows only while Stripe reports a button | Stripe: the device, the browser, the country, the account, the registered domain |
-| The list of the ways of paying, under the express buttons | Stripe's Payment Element as a list with a radio button per way, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (since 2027-01-01; Stripe's own order until then) and for no Link in it. The billing details are not asked there (`fields.billingDetails: "never"`): the form of the page gives them | The order: the shop. Which rows there are: Stripe and the dashboard ([checkout](checkout.md#which-ways-of-paying-show)) |
+| The express buttons, at the top of the page above the contact (since the third brief of 2027-01-02; first in the payment step from 2027-01-01 until then) | Stripe's Express Checkout Element, asked for Apple Pay, Google Pay, Klarna and Link in this order and for no others; Apple Pay and Google Pay with `"always"`, in every browser. The row shows only while Stripe reports a button | Stripe: the device, the browser, the country, the account, the registered domain |
+| The list of the ways of paying, in the payment step | Stripe's Payment Element as a list with a radio button per way, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (since 2027-01-01; Stripe's own order until then) and for no Link in it. A wallet that is an express button has no row: Stripe shows it in one place ([checkout](checkout.md#a-wallet-stands-in-one-place)). The billing details are not asked there (`fields.billingDetails: "never"`): the form of the page gives them | The order: the shop. Which rows there are: Stripe and the dashboard ([checkout](checkout.md#which-ways-of-paying-show)) |
 | The amount | The session's, made by the API from the bill. The page compares it with the bill's total before it confirms and confirms nothing when they differ | The API |
 | A refusal (a declined card, missing details) | Stripe's own sentence, in the payment step | Stripe |
 | The look of the fields | The shop's colours and radius through Stripe's Appearance API (`APPEARANCE` in `src/components/checkout/stripe-fields.tsx`) | The shop, within what Stripe allows |

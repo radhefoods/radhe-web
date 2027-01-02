@@ -137,6 +137,8 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  * is placed and paid here, and nobody is sent to a page at Stripe. From
  * top to bottom:
  *
+ * - the express buttons of Stripe (Apple Pay, Google Pay, Klarna, Link),
+ *   above the contact, while Stripe offers one; they need no form;
  * - four steps on the page, joined by a line that shows how far the
  *   customer is (`Step`): the contact (a visitor types the email address;
  *   a signed-in customer and a visitor who confirmed an address for a
@@ -145,10 +147,10 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   cards, and sees the fields of an address only to add one or to
  *   change one; everybody else types the address), the one delivery
  *   method, and the payment, which Stripe.js
- *   draws (`StripeFields`): the express buttons (Apple Pay, Klarna,
- *   Link) first, while Stripe offers one, and under them the list of the
- *   ways of paying with a radio button each (card, Apple Pay, Klarna,
- *   Google Pay, PayPal, as far as Stripe offers them to this customer);
+ *   draws (`StripeFields`): the list of the ways of paying with a radio
+ *   button each (card, Apple Pay, Klarna, Google Pay, PayPal, as far as
+ *   Stripe offers them to this customer; a wallet that is an express
+ *   button has no row);
  * - the summary: the lines and the bill of the API with the discount
  *   code, the coins and the note (`CartBill`). Beside the steps from
  *   `lg`, under them on a phone, so that it stands right above the
@@ -608,7 +610,9 @@ export function CheckoutView({
         return;
       }
       event.paymentFailed({ reason: "fail" });
+      // Said in the payment step, which is far below the buttons.
       setPaymentError({ message: outcome.message });
+      paymentStep.current?.scrollIntoView({ block: "center" });
       paying.current = false;
       setPlacing(false);
     });
@@ -752,6 +756,40 @@ export function CheckoutView({
             )}
           </div>
         )}
+
+        {/* The express buttons of Stripe (Apple Pay, Google Pay, Klarna,
+            Link), above the contact: they need no form. The row opens
+            when Stripe says it has a button for this customer and stays
+            shut otherwise; it takes no click while a payment is on its
+            way. */}
+        <div
+          inert={!expressAvailable || placing}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[var(--ease-glass)] motion-reduce:transition-none",
+            expressAvailable
+              ? "visible grid-rows-[1fr]"
+              : "invisible grid-rows-[0fr] opacity-0",
+            expressAvailable && (placing ? "opacity-60" : "opacity-100"),
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <section
+              aria-labelledby="checkout-express"
+              className="pb-8 sm:pl-[3.75rem]"
+            >
+              <h2
+                id="checkout-express"
+                className="text-ink-muted mb-3 text-center text-sm font-semibold"
+              >
+                {t("express.title")}
+              </h2>
+              <div ref={setExpressSlot} />
+              <p className="text-ink-muted before:bg-line-strong after:bg-line-strong mt-6 flex items-center gap-4 text-sm before:h-px before:flex-1 after:h-px after:flex-1">
+                {t("express.or")}
+              </p>
+            </section>
+          </div>
+        </div>
 
         <Step
           icon={Mail}
@@ -1032,39 +1070,11 @@ export function CheckoutView({
                   <Skeleton className="h-14 rounded-md" />
                 </div>
               )}
-            <div className={cn(checkout === null && "hidden")}>
-              {/* The express buttons of Stripe (Apple Pay, Klarna, Link),
-                  first in the step. The row opens when Stripe says it has
-                  a button for this customer and stays shut otherwise; it
-                  takes no click while a payment is on its way. */}
-              <div
-                inert={!expressAvailable || placing}
-                className={cn(
-                  "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[var(--ease-glass)] motion-reduce:transition-none",
-                  expressAvailable
-                    ? "visible grid-rows-[1fr]"
-                    : "invisible grid-rows-[0fr] opacity-0",
-                  expressAvailable && (placing ? "opacity-60" : "opacity-100"),
-                )}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <section aria-labelledby="checkout-express" className="pb-6">
-                    <h3
-                      id="checkout-express"
-                      className="text-ink-muted mb-3 text-sm font-semibold"
-                    >
-                      {t("express.title")}
-                    </h3>
-                    <div ref={setExpressSlot} />
-                    <p className="text-ink-muted before:bg-line-strong after:bg-line-strong mt-6 flex items-center gap-4 text-sm before:h-px before:flex-1 after:h-px after:flex-1">
-                      {t("express.or")}
-                    </p>
-                  </section>
-                </div>
-              </div>
-              {/* Where Stripe.js draws the list of the ways of paying. */}
-              <div ref={setPaymentSlot} />
-            </div>
+            {/* Where Stripe.js draws the list of the ways of paying. */}
+            <div
+              ref={setPaymentSlot}
+              className={cn(checkout === null && "hidden")}
+            />
 
             {paymentError && (
               <Alert tone="bad">

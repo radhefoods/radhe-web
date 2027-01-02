@@ -98,20 +98,26 @@ const refuses = (message: string) =>
   vi.fn(async () => ({ type: "error" as const, error: { message } }));
 
 describe("the express buttons", () => {
-  it("are asked for in the owner's order: Apple Pay, Klarna, Link", () => {
-    expect(EXPRESS_METHOD_ORDER).toEqual(["apple_pay", "klarna", "link"]);
+  it("are asked for in the owner's order: Apple Pay, Google Pay, Klarna, Link", () => {
+    expect(EXPRESS_METHOD_ORDER).toEqual([
+      "apple_pay",
+      "google_pay",
+      "klarna",
+      "link",
+    ]);
   });
 
-  it("always ask for Apple Pay, also from a customer without a card in the wallet", () => {
+  it("always ask for Apple Pay and Google Pay, in every browser and without a card in the wallet", () => {
     expect(EXPRESS_METHODS.applePay).toBe("always");
+    expect(EXPRESS_METHODS.googlePay).toBe("always");
   });
 
-  it("leave Klarna and Link to Stripe, and Google Pay and PayPal to the list", () => {
+  it("leave Klarna and Link to Stripe, and PayPal to the list", () => {
     expect(EXPRESS_METHODS).toEqual({
       applePay: "always",
+      googlePay: "always",
       klarna: "auto",
       link: "auto",
-      googlePay: "never",
       paypal: "never",
       amazonPay: "never",
     });

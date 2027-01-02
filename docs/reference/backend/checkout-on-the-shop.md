@@ -34,7 +34,7 @@ Everything behind the page is the checkout of [Stripe's page](stripe-checkout.md
 | What the answer leads on with | `url`: the page at Stripe | `clientSecret` (and `publishableKey`): Stripe's fields inside the page of the shop |
 | Email, name, addresses, phone number | Asked by Stripe: one field for the name, one line for street and house number | Asked by the form of the shop, field by field, and kept so on the order |
 | Discount code | A field of Stripe's, for the codes Stripe can check, when the cart has no code and no coins | The field of the shop, for every code (`codeField` is always `false`) |
-| Marketing emails | A list to choose from | A box of the shop, sent with the form |
+| Marketing emails | A list to choose from, while the consent sentence fits an entry of it (not since 2027-01-02: [Stripe's page](stripe-checkout.md), section 3) | A box of the shop, sent with the form |
 | The words above the button, the label of the button | Stripe's button, a sentence of the shop beside it | All the shop's own |
 | The look | The name, picture and colours sent to Stripe | The website's own; nothing of it is sent to Stripe |
 | The customer at Stripe (`stripeCustomerId`) | Made and updated, to start Stripe's page with | Not used: the form starts with what the account has |

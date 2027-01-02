@@ -32,31 +32,42 @@ import type {
 
 /**
  * The express buttons, in the order the owner asked for on 2027-01-02
- * (the second brief of that day): Apple Pay, Klarna, Link, and no others.
- * By the names Stripe has for them. Stripe leaves out what it does not
- * offer to this customer.
+ * (the third brief of that day): Apple Pay, Google Pay, Klarna, Link,
+ * and no others. By the names Stripe has for them. Stripe leaves out
+ * what it does not offer to this customer.
  */
-export const EXPRESS_METHOD_ORDER = ["apple_pay", "klarna", "link"] as const;
+export const EXPRESS_METHOD_ORDER = [
+  "apple_pay",
+  "google_pay",
+  "klarna",
+  "link",
+] as const;
 
 /**
  * Which ways may be an express button, and how each is asked for.
  *
- * - Apple Pay with `"always"`: Stripe then shows the button also to a
- *   customer who has no card in the wallet yet, and in Chrome, Edge and
- *   Firefox on a computer, where Apple shows a code to scan with an
- *   iPhone (Stripe's table of browsers: there "only … when … set to
- *   `always`"). `"always"` forces nothing: without `https`, the
- *   registered domain and a country Stripe shows Apple Pay in, there is
- *   no button.
+ * - Apple Pay and Google Pay with `"always"`, in every browser. Stripe
+ *   then shows each wherever it supports it, also to a customer who has
+ *   no card in the wallet yet (the wallet asks to sign in). Its table of
+ *   browsers has two of them "only … when … set to `always`": Apple Pay
+ *   in Chrome, Edge and Firefox on a computer, where Apple shows a code
+ *   to scan with an iPhone, and Google Pay in Safari, in Firefox and in
+ *   the browsers of an iPhone. `"always"` forces nothing: Stripe's guide
+ *   says it "still won't force them to appear on unsupported platforms"
+ *   (no Apple Pay on an Android phone), and without `https`, the
+ *   registered domain and a country Stripe shows the wallet in, there
+ *   is no button.
  * - Klarna and Link with `"auto"`: the only choice beside `"never"`.
- * - Google Pay with `"never"`: it is a row of the list, and Stripe shows
- *   a wallet that is a button in the buttons alone.
+ * - PayPal and Amazon Pay with `"never"`: PayPal is a row of the list.
+ *
+ * A wallet that is a button here has no row in the list: Stripe shows it
+ * in the buttons alone (`PAYMENT_OPTIONS` in `stripe-fields.tsx`).
  */
 export const EXPRESS_METHODS = {
   applePay: "always",
+  googlePay: "always",
   klarna: "auto",
   link: "auto",
-  googlePay: "never",
   paypal: "never",
   amazonPay: "never",
 } as const;
@@ -255,7 +266,8 @@ export async function confirmOrder({
 }
 
 /**
- * The confirmation of an express button (Apple Pay, Klarna, Link): the
+ * The confirmation of an express button (Apple Pay, Google Pay, Klarna,
+ * Link): the
  * payment is confirmed with the event of the button. No form is needed:
  * the wallet brings the email, the name and the addresses, and the order
  * has those.

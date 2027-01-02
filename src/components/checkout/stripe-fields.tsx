@@ -127,11 +127,11 @@ export const PAYMENT_METHOD_ORDER = [
  * code (seen with the real Stripe.js on 2027-01-02).
  *
  * Apple Pay and Google Pay are asked for in the list (`"auto"`, the only
- * choice beside `"never"`), in the owner's order. Google Pay is a row
- * where the browser has Google Pay with a card. Apple Pay is one of the
- * buttons above, and Stripe shows a wallet that is a button in the
- * buttons alone, "to avoid duplication" (its guide to the Payment
- * Element): it has a row of its own only where it is no button.
+ * choice beside `"never"`), in the owner's order. Both are express
+ * buttons at the top of the page, and Stripe shows a wallet that is a
+ * button in the buttons alone, "to avoid duplication" (its guide to the
+ * Payment Element): the list has a row for one of them only where that
+ * one is no button. The shop cannot have a wallet in both places.
  */
 const PAYMENT_OPTIONS: StripeCheckoutPaymentElementOptions = {
   layout: {
@@ -149,13 +149,13 @@ const PAYMENT_OPTIONS: StripeCheckoutPaymentElementOptions = {
 };
 
 /**
- * The buttons above the list: Apple Pay, Klarna, Link, in this order, and
- * no others (`EXPRESS_METHOD_ORDER`, `EXPRESS_METHODS`). Which of them
- * show is Stripe's to say, for this customer, browser and country. All
- * that Stripe offers are in view: side by side where there is room, one
- * under the other where there is not. Stripe takes `overflow: "never"`
- * only together with `maxRows: 0` (as many rows as it needs) and draws no
- * button at all otherwise.
+ * The express buttons at the top of the page: Apple Pay, Google Pay,
+ * Klarna, Link, in this order, and no others (`EXPRESS_METHOD_ORDER`,
+ * `EXPRESS_METHODS`). Which of them show is Stripe's to say, for this
+ * customer, browser and country. All that Stripe offers are in view: up
+ * to three side by side where there is room, the rest under them.
+ * Stripe takes `overflow: "never"` only together with `maxRows: 0` (as
+ * many rows as it needs) and draws no button at all otherwise.
  */
 const EXPRESS_OPTIONS: StripeCheckoutExpressCheckoutElementOptions = {
   buttonHeight: 48,
@@ -205,9 +205,9 @@ function Bridge({
  * Stripe's part of the checkout page (store-api.md 38): the session of
  * one checkout, opened with its `clientSecret`, with the express buttons
  * and the list of the ways of paying drawn into the two places the page
- * gives, both in the payment step. The form of the shop stands above
- * them and must not be mounted anew when the session is: so the two are
- * portals.
+ * gives: the buttons above the contact, the list in the payment step.
+ * The form of the shop stands between them and must not be mounted anew
+ * when the session is: so the two are portals.
  *
  * One session per mount: the page gives a new `key` with every
  * `clientSecret`, because an open session cannot be given another one.

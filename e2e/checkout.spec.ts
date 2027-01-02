@@ -461,18 +461,20 @@ test.describe("what the cart and the checkout page ask and send", () => {
       link: "never",
     });
     // The express buttons, in the order of the owner (2027-01-02):
-    // Apple Pay, Klarna, Link, and no others. Apple Pay is always asked
-    // for; Google Pay and PayPal are rows of the list.
+    // Apple Pay, Google Pay, Klarna, Link, and no others. The two
+    // wallets are always asked for, in every browser; PayPal is a row of
+    // the list.
     expect(stripe.express.paymentMethodOrder).toEqual([
       "apple_pay",
+      "google_pay",
       "klarna",
       "link",
     ]);
     expect(stripe.express.paymentMethods).toEqual({
       applePay: "always",
+      googlePay: "always",
       klarna: "auto",
       link: "auto",
-      googlePay: "never",
       paypal: "never",
       amazonPay: "never",
     });
@@ -865,7 +867,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
     expect(orders.items).toHaveLength(0);
   });
 
-  test("an express button, first in the payment step, pays without the form", async ({
+  test("an express button, above the contact, pays without the form", async ({
     page,
   }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
@@ -873,23 +875,27 @@ test.describe("what the cart and the checkout page ask and send", () => {
     const forms = checkoutForms(page);
     await page.goto("/en/cart");
     await toCheckoutPage(page, "guest", { wallets: ["link"] });
-    // The buttons stand in the payment step, above the list of the ways
-    // of paying (the design of 2027-01-01; they stood above the form).
-    const express = page
-      .getByRole("region", { name: "Payment" })
-      .getByRole("region", { name: "Express checkout" });
+    // The buttons stand at the top of the page, above the contact (the
+    // owner's third brief of 2027-01-02; since 2027-01-01 they stood in
+    // the payment step), and no longer in the payment step.
+    const express = page.getByRole("region", { name: "Express checkout" });
     await expect(express).toBeVisible();
-    await expect(express.getByText("or choose a payment method")).toBeVisible();
+    await expect(express.getByText("or enter your details")).toBeVisible();
     expect(
       await express.evaluate(
         (row) =>
           (row.compareDocumentPosition(
-            document.querySelector("[data-stripe-stub=payment]")!,
+            document.querySelector("[aria-labelledby=checkout-contact]")!,
           ) &
             Node.DOCUMENT_POSITION_FOLLOWING) !==
           0,
       ),
     ).toBe(true);
+    await expect(
+      page
+        .getByRole("region", { name: "Payment" })
+        .getByRole("region", { name: "Express checkout" }),
+    ).toHaveCount(0);
     await express.locator("[data-stripe-stub=link]").click();
     await expect(page).toHaveURL(completePage());
     await expect(
@@ -908,7 +914,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
     await expect(
       page.getByRole("region", { name: "Express checkout" }),
     ).toBeHidden();
-    await expect(page.getByText("or choose a payment method")).toBeHidden();
+    await expect(page.getByText("or enter your details")).toBeHidden();
   });
 });
 

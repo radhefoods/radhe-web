@@ -268,17 +268,17 @@ beforeEach(() => {
 });
 
 describe("the order of the page", () => {
-  it("is the contact, the address, the method, the payment with the express buttons first, the summary and the button", () => {
+  it("is the express buttons, the contact, the address, the method, the payment, the summary and the button", () => {
     state.mode = "guest";
     const page = text(view());
     const places = [
+      "Express checkout",
+      "or enter your details",
       "Contact",
       "Delivery address",
       "Billing address is the same as shipping address",
       "Delivery method",
       "Payment",
-      "Express checkout",
-      "or choose a payment method",
       "Order summary",
       "By placing your order",
       "Buy now",
@@ -301,7 +301,7 @@ describe("the order of the page", () => {
       "2 bis 4 Werktage",
       "Zahlung",
       "Express-Checkout",
-      "oder Zahlungsart wählen",
+      "oder Ihre Daten eingeben",
       "Bestellübersicht",
       "Jetzt kaufen",
       "Gesamtsumme: 30,97 €",

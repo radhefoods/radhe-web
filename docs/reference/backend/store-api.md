@@ -552,11 +552,11 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
   "stockAlerts": { "enabled": false },
   "newsletter": { "enabled": true },
   "marketingConsent": {
-    "version": 3,
+    "version": 4,
     "label": { "en": "Marketing emails", "de": "Marketing-E-Mails" },
     "text": {
-      "en": "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time.",
-      "de": "Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden."
+      "en": "I agree to receive exclusive deals, special promotions and delicious recipes. I can unsubscribe at any time.",
+      "de": "Ich stimme zu, exklusive Angebote, Sonderaktionen und leckere Rezepte per E-Mail zu erhalten. Ich kann mich jederzeit abmelden."
     }
   },
   "footer": {
@@ -588,7 +588,7 @@ Public. Used by the layout (currency, delivery-fee hint, delivery estimate, retu
 | `returns.windowDays` | int | Days after delivery in which a return can be requested; `0` = returns switched off. |
 | `stockAlerts.enabled` | boolean | Whether the shop offers "Notify me" for a pack size that cannot be ordered (section 26). |
 | `newsletter.enabled` | boolean | Whether the shop shows the newsletter field in its footer (section 29). |
-| `marketingConsent` | `{ version: int, label: { en: string, de: string }, text: { en: string, de: string } }` | The box for marketing emails, the same at sign-up, in the cart or at checkout, in the account and at the newsletter field (section 29, since 2026-12-26). `text`: the words beside the box. Show them exactly as they are, add nothing; never tick the box for the customer. `label` (since 2026-12-28): the heading above the box, which says that it is about marketing emails. Version 3 since 2026-12-28: the owner's words. |
+| `marketingConsent` | `{ version: int, label: { en: string, de: string }, text: { en: string, de: string } }` | The box for marketing emails, the same at sign-up, in the cart or at checkout, in the account and at the newsletter field (section 29, since 2026-12-26). `text`: the words beside the box. Show them exactly as they are, add nothing; never tick the box for the customer. `label` (since 2026-12-28): the heading above the box, which says that it is about marketing emails. Version 4 since 2027-01-02: the owner's words (version 3 from 2026-12-28 until then). |
 | `footer.company` | `{ name: string, email: string or null, phone: string or null, addressLines: string[] }` | How to reach the company, as the admin keeps it in the panel (since 2026-12-20; [footer.md](../features/footer.md)). `phone` is the number as it is printed; for a `tel:` link drop everything but the digits and a leading `+`. `addressLines` are the street, and the postcode with the city, without the country: add the country from the texts of the website. `null` or an empty list: show no row. |
 | `footer.openingDays`, `footer.openingHours` | `{ en: string, de: string }` or `null` | "Monday to Friday" and "9:00 to 17:00". Both languages are always given (German falls back to English), as with `delivery.estimate`. Show them in one row, joined by a comma; `null`: none stated. |
 | `footer.socialLinks[]` | `{ network, url }` | The profiles of the shop on other sites that are switched on, in the order to show them. `network` ∈ `instagram`, `facebook`, `x`, `reddit`, `youtube` (since 2026-12-24); `url` is an `https://` address for a new tab. Empty: show no buttons. Leave out a `network` the website has no mark for. |
@@ -622,7 +622,7 @@ The cancellation rule (until when a customer may cancel) is not part of this ans
 }
 ```
 
-There are eight types (six since 2026-11-11; before, `terms` and `privacy`; `guarantee` and `accessibility` since 2026-12-24): `imprint`, `shipping`, `refund`, `terms`, `privacy`, `withdrawal`, `guarantee`, `accessibility`, answered in this order. **Only published types appear.** `slug` is the part of the URL of the page in the language of the answer, `slugs` in both; the admin can change them. Only `terms` and `privacy` have `requiresConsent: true`: both must be published before any order can be placed, and only their versions are sent back at checkout. The other pages are never part of the consent.
+There are seven types (`terms` and `privacy` at first; more since 2026-11-11; `guarantee` and `accessibility` since 2026-12-24; `cookies`, the cookie policy, since 2026-12-31; **`shipping` and `refund` were removed on 2027-01-01**, section 40): `imprint`, `terms`, `privacy`, `withdrawal`, `guarantee`, `accessibility`, `cookies`, answered in this order. **Only published types appear.** `slug` is the part of the URL of the page in the language of the answer, `slugs` in both; the admin can change them. Only `terms` and `privacy` have `requiresConsent: true`: both must be published before any order can be placed, and only their versions are sent back at checkout. The other pages are never part of the consent.
 
 ### `GET /v1/store/legal/{key}`
 
@@ -708,7 +708,7 @@ The **order** of every list is the admin's: within a category the positions set 
 | `regularPrice` | int cents | The crossed-out price when `onSale`. |
 | `salePrice` | int cents or `null` | The reduced price, or `null`. Reduced by a sale price of the pack size or by an automatic discount of its brand or category ([automatic-discounts.md](../features/automatic-discounts.md)): both arrive the same way, and a shop shows them the same way. |
 | `onSale` | boolean | `price` is below `regularPrice`. |
-| `lowestPriorPrice` | int cents or `null` | Since 2026-12-14. The lowest price of the 30 days before the reduction began, when an automatic discount gives the price; `null` otherwise. Where it is lower than `regularPrice`, show it as the earlier price ("Lowest price of the last 30 days"), as German price law wants. |
+| `lowestPriorPrice` | int cents or `null` | Since 2026-12-14. The lowest price of the 30 days before the reduction began. Since 2026-12-31 for every reduced price: one an automatic discount gives, and a sale price the admin typed on the pack size. `null` when the price is not reduced, or when no earlier price is known. Wherever a price is shown as reduced (crossed-out price, percentage, badge), show it as the earlier price ("Niedrigster Preis der letzten 30 Tage" / "Lowest price of the last 30 days") and count an advertised percentage from it, as German price law wants (§ 11 PAngV). |
 | `discountPercent` | int | `floor((regular − sale) × 100 / regular)`; `0` when not on sale. |
 | `vatRate` | int | Hundredths of a percent: `700` = 7 %, `1900` = 19 %. |
 | `basePrice` | `{ amount: int cents, per: "kg" \| "l" \| "pcs" }` | Price per kilogram / litre / piece (German price-indication rule). Show it next to every price. |
@@ -1501,7 +1501,7 @@ An order is made from the **server-stored cart** at `POST /v1/store/checkout` an
 **Possible Errors:**
 
 - `404 ORDER_NOT_FOUND`.
-- `409 ORDER_CANNOT_BE_CANCELLED` – `details: { status }`; the message asks the customer to contact Radhe Foods.
+- `409 ORDER_CANNOT_BE_CANCELLED` – `details: { status }`; the message asks the customer to contact Radhe.
 - `409 ORDER_CHANGED_MEANWHILE` with `details: { settling: true }` – the payment was approved and is being completed at this very moment. Load the order again after a few seconds: it is then confirmed, and `canCancel` says whether it can still be cancelled. The same answer on the guest route.
 - `400 VALIDATION_FAILED`.
 
@@ -2325,7 +2325,7 @@ Added on 2026-12-18, changed on 2026-12-26 and on 2026-12-28 ([newsletter.md](..
 
 - The box is optional, never ticked for the customer, and separate from the terms, the privacy notice and the cookies.
 - The words beside it come from `GET /v1/store/settings` → `marketingConsent { version, label { en, de }, text { en, de } }`. Show `text` exactly as it is, word for word, with nothing added: the proof of every yes records these words. Show `label` as the heading above the box ("Marketing emails" / „Marketing-E-Mails“): it says what the box is about.
-- Since 2026-12-28 the words are version 3, the owner's: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time." / „Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.“ Every yes in force allows every marketing email of the shop, the reminder of a cart included (section 35).
+- Since 2027-01-02 the words are version 4, the owner's: "I agree to receive exclusive deals, special promotions and delicious recipes. I can unsubscribe at any time." / „Ich stimme zu, exklusive Angebote, Sonderaktionen und leckere Rezepte per E-Mail zu erhalten. Ich kann mich jederzeit abmelden.“ (Version 3, 2026-12-28 to 2027-01-02: "I agree to receive exclusive deals and special promotions. I can unsubscribe at any time." / „Ich stimme zu, exklusive Angebote und Sonderaktionen zu erhalten. Ich kann mich jederzeit abmelden.“) Every yes in force allows every marketing email of the shop, the reminder of a cart included (section 35).
 - **The notice at account creation** (2026-12-28) is text of the website, with links to the two legal pages (section 6): "By creating an account, you agree to our Terms of Service and acknowledge our Privacy Policy." / „Mit der Erstellung eines Kontos stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung zur Kenntnis.“ It is a notice, not a box, and the sign-up call takes nothing for it.
 - `GET /v1/store/settings` carries `newsletter { enabled }`: show the footer field and the checkout box only while it is `true`.
 - `communication.marketingOptIn` of `GET /v1/store/me` is what is true for an account, whichever place set it.
@@ -2629,7 +2629,7 @@ Added on 2026-12-26.
 
 Dates without a time are days of the shop's calendar. The page shows what was declared, when it arrived, and the status in words; it is not indexed and sends no referrer.
 
-**Possible Errors:** `404 WITHDRAWAL_TOKEN_INVALID` (the link is not genuine), `400 VALIDATION_FAILED`, `429 RATE_LIMITED`.
+**Possible Errors:** `404 WITHDRAWAL_TOKEN_INVALID` (the link is not genuine), `403 LINK_EXPIRED` (since 2026-12-31: the link is genuine, the declaration was received more than 180 days ago), `400 VALIDATION_FAILED`, `429 RATE_LIMITED`.
 
 ### `GET /v1/store/orders/{orderNumber}/withdrawals`
 
@@ -2803,7 +2803,7 @@ Public, 60 calls a minute per IP address. Send the whole cart after every change
 | `consentId` | UUID | yes | The id of the cookie choice (section 33) |
 | `items` | array | yes | The whole cart: 0 to 100 lines of `{ variantId, quantity }` (quantity 1 to 10,000), no pack size twice. Empty when the cart was emptied |
 
-`200 { "tracked": true }`, or `{ "tracked": false }` when nothing was recorded: the choice under `consentId` does not allow analytics (or is old, or unknown), or the module is switched off. Ignore the answer; never let this call hold up the cart.
+`200 { "tracked": true }`, or `{ "tracked": false }` when nothing was recorded: the choice under `consentId` does not allow analytics (or is old, or unknown), or the module is switched off. Ignore the answer; never let this call hold up the cart. Since 2026-12-31 a call whose choice does not allow analytics also **deletes the open record** kept under `cartKey`: when a visitor takes the yes to analytics back, call this once more with the same `cartKey` and `consentId` before forgetting the key (section 39).
 
 **Since 2026-12-27: the visit.** The kind of device, system and browser is read from the request (nothing to send), the language from `?locale=` or `Accept-Language`. The call takes one more optional field:
 
@@ -2882,7 +2882,7 @@ The answer names no person and no address. Do not keep the token after the page,
 
 ### The words of the box
 
-- Show `marketingConsent.label` and `marketingConsent.text` of `GET /v1/store/settings` wherever the box for marketing emails stands (sign-up, cart or checkout, footer, account). Since 2026-12-28 it is version 3, the owner's words. Never type the words into the website.
+- Show `marketingConsent.label` and `marketingConsent.text` of `GET /v1/store/settings` wherever the box for marketing emails stands (sign-up, cart or checkout, footer, account). Since 2027-01-02 it is version 4, the owner's words. Never type the words into the website.
 - **No renewed yes any more.** From 2026-12-27 to 2026-12-28 a customer who had agreed to older words got no reminder until they ticked a box beside the new ones (`marketingCoversCartReminders: false`). Since 2026-12-28 every yes in force allows a reminder: `marketingCoversCartReminders` equals `marketingOptIn`, and that box is not shown. `marketingWordingVersion` of `PATCH /v1/store/me/communication` still exists and needs not be sent.
 - Unsubscribing stays as it is (`POST /v1/unsubscribe/{token}`): the link of a reminder is the one of every marketing email, and it stops the reminders at once.
 
@@ -2904,8 +2904,8 @@ Read when the window is opened. 60 calls a minute per IP address.
 {
   "chat": {
     "enabled": true,
-    "name": "Radhe Assistant",
-    "welcome": "Hello! I am the AI assistant of Radhe Foods. Ask me about products, delivery, payment or your order.",
+    "name": "Radhe AI",
+    "welcome": "Hello! I am the AI assistant of Radhe. Ask me about products, delivery, payment or your order.",
     "notice": "You are chatting with an AI assistant. Its answers can be wrong: the product page and your order confirmation are what counts. Please do not type passwords, payment details or health data. Messages are processed for us by Amazon Web Services in the EU and kept for up to 30 days.",
     "suggestions": ["How much does delivery cost?", "Which payment methods do you accept?", "Where is my order?", "How can I return a product?"],
     "limits": { "messageLength": 500, "messagesPerConversation": 30 },
@@ -2919,7 +2919,7 @@ Read when the window is opened. 60 calls a minute per IP address.
 | `enabled` | boolean | `false`: the answer is `{ "chat": { "enabled": false } }` and nothing else. Hide the chat |
 | `name` | string | The name of the assistant, for the header of the window. Show the word "AI" beside it |
 | `welcome` | string | The first message of the assistant, shown before the customer wrote anything. It is not part of the conversation |
-| `notice` | string | That an AI answers and what happens to the messages. Fixed text of the API: always show it at the start of a conversation, in small print |
+| `notice` | string | That an AI answers and what happens to the messages. Fixed text of the API, in small print. The customer must be able to read it in the chat window at any time: since 2027-01-01 the shop shows it from the menu of the chat, "AI and privacy" (before: under the welcome message) |
 | `suggestions` | string[] | Up to 6 questions, as buttons that send their text |
 | `limits.messageLength` | int | The most characters of one message: limit the input field |
 | `limits.messagesPerConversation` | int | Messages of the customer in one conversation |
@@ -3024,7 +3024,7 @@ Thumb up or down under a reply: body `{ "conversation": "<key>", "messageId": "b
 ### What the website builds
 
 1. A floating chat button in the bottom right corner on every page, only while `chatbot.enabled`.
-2. The window: header with `name` and "AI", `welcome` as the first bubble, `notice` under it, the `suggestions` as buttons, the input with a counter towards `limits.messageLength`, a typing indicator while a message is on its way.
+2. The window: header with `name`, `welcome` as the first bubble, the `suggestions` as buttons, the input with a counter towards `limits.messageLength`, a typing indicator while a message is on its way. Since 2027-01-01 the shop shows `notice` from the menu of the chat, as the entry "AI and privacy" (before: under the welcome message), and no badge "AI" beside the name: the default name is "Radhe AI", and the welcome message says that an AI answers.
 3. Product cards under a reply (picture, name, pack size, price, "Sold out"), each a link to the product page.
 4. The contact details of `reply.support` under a reply that has them, and a link "Contact customer support" in the window at all times, also when the API cannot be reached.
 5. Thumbs under every reply with an `id`; "Delete chat"; the conversation restored with `history` after a page load; "This chat is full, your next message starts a new one" at `ended: true`.
@@ -3042,7 +3042,7 @@ What stays in the cart, because Stripe's page cannot do it: the discount code of
 
 **Since 2026-12-29, all on Stripe's page and all done by the API:**
 
-- **No box of the terms.** Above the pay button stands the notice "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Cancellation Policy." / „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“, with links to `<shop>/<language>/legal/terms`, `/privacy` and `/withdrawal`: these three pages must exist in both languages. The order records the versions of the legal texts as before (`acceptedTerms`, section 9.2).
+- **No box of the terms.** Above the pay button stands the notice "By placing your order, you agree to our Terms and Conditions and acknowledge our Privacy Policy and Right of Withdrawal." (until 2026-12-31: "… and Cancellation Policy."; the right of withdrawal is not the cancellation of an order) / „Mit Ihrer Bestellung stimmen Sie unseren Allgemeinen Geschäftsbedingungen zu und nehmen unsere Datenschutzerklärung sowie unsere Widerrufsbelehrung zur Kenntnis.“, with links to `<shop>/<language>/legal/terms`, `/privacy` and `/withdrawal`: these three pages must exist in both languages. The order records the versions of the legal texts as before (`acceptedTerms`, section 9.2).
 - **The phone number is optional.** A field "Phone number" / "Telefonnummer" that may stay empty; an order can have no phone number.
 - **Marketing emails are asked about on Stripe's page**, with an optional list "Marketing emails" / "Marketing-E-Mails" that starts without an answer. Its first entry is the consent sentence of `marketingConsent.text`; the second is "No, thank you" / "Nein, danke". A customer who chooses the first is subscribed when the order is paid (section 29). The cart needs no box for it. The list is left off the page when the start call sends `marketingOptIn: true`, and for an account that gets marketing emails already.
 - **What stays Stripe's own:** the address form (one field for the name, one line for street and house number, postal code and city, country, and Stripe's own box "Billing address is the same as shipping address"), which ways of paying stand as buttons at the top, and the order of the others. The API cannot arrange them.
@@ -3057,7 +3057,7 @@ For a signed-in customer; the cart is the one on the server, with its code and i
 | `expectedTotal` | body | integer (cents) | yes | `totals.total` of the cart the customer saw. |
 | `language` | body | `en` \| `de` | no | The language of the website: Stripe's page, the order and its emails follow it. Default: the language of the account. |
 | `note` | body | string, up to 500 | no | A note for Radhe Foods. |
-| `marketingOptIn` | body | boolean | no | `true`: the customer ticked a box of the website for marketing emails in the cart (never ticked for them), and Stripe's page does not ask again. Left out or `false`: Stripe's page asks with its list (above). A website without such a box leaves the field out. |
+| `marketingOptIn` | body | boolean | no | `true`: the customer ticked a box of the website for marketing emails in the cart (never ticked for them), and Stripe's page does not ask again. Left out or `false`: Stripe's page asks with its list (above), while the consent sentence fits an entry of that list. **Since 2027-01-02 it does not fit** (version 4 has 108 and 127 characters, an entry takes 100), and Stripe's page has no such question. A website without such a box leaves the field out. |
 
 `201` when a page was made, `200` when the same key came again:
 
@@ -3246,3 +3246,42 @@ Public, with or without a session; 60 calls a minute. The form of the page, whol
 ### A payment with a wallet button
 
 Apple Pay, Google Pay and Link bring their own email, name and addresses, and Stripe uses those, not the form. The order then has what the wallet said: the last word of the name as the last name, a number at the end of the street line as the house number, as in section 37. The page needs no form for such a payment. A wallet address the shop does not deliver to ends as `failed` with `address_unusable`; nothing is charged.
+
+## 39. Legal changes of 2026-12-31
+
+What changed for the website with the legal work of 2026-12-31. Each point is described where it belongs; this is the list.
+
+| Change | What the website does |
+| --- | --- |
+| **`pricing.lowestPriorPrice` for every reduced price** (section 7; [automatic-discounts.md](../features/automatic-discounts.md) section 4). It was `null` for a sale price the admin typed; now it carries the lowest price of the 30 days before the reduction began | Wherever a price is shown as reduced, show "Niedrigster Preis der letzten 30 Tage: …" from this field, and count a percentage from it. Where it is `null`, show no crossed-out price and no percentage |
+| **`consentId` on the calls that change the cart of a signed-in customer**: `PUT /v1/store/cart/items/{variantId}`, `DELETE /v1/store/cart/items/{variantId}`, `DELETE /v1/store/cart`, `POST /v1/store/cart/merge` take the query parameter `consentId` (UUID, optional) | Send the id of the cookie choice with these four calls, always, also when the visitor said no (`?consentId=…`). With it, the record of the cart follows the choice ([shopping-carts.md](../features/shopping-carts.md) section 1). Without it the cart is recorded as before, which the privacy policy no longer allows |
+| **`POST /v1/store/cart/track` deletes on a no** (section 34) | When a visitor takes the yes to analytics back: call it once with the same `cartKey` and `consentId`, then forget the key |
+| **The link of a guest order ends after 180 days**: every call of `/v1/store/guest/orders/{orderNumber}…` with the right token answers `403 LINK_EXPIRED` once the order is older ([customer-accounts.md](../features/customer-accounts.md)) | On `LINK_EXPIRED` say: "Dieser Link ist nicht mehr gültig. Bitte schreiben Sie uns, wenn Sie eine Auskunft zu Ihrer Bestellung brauchen." / "This link is no longer valid. Please write to us if you need information about your order.", with the address of the support |
+| **The link to the status of a withdrawal ends after 180 days**: `GET /v1/store/withdrawals/status` answers `403 LINK_EXPIRED` | The same sentence, for the withdrawal |
+| **The photos of a problem report have addresses that stop working** ([problem-reports.md](../features/problem-reports.md)): `images[].url` and `images[].sizes.*.url` are `<API_URL>/v1/store/issue-photos/{issueId}/{imageId}/{size}?expires=…&signature=…`, good for about an hour | Use the addresses as they come, in an `<img>`. Do not store them, and do not build them. Allow the host of the API as a source of images (`img-src` of the content security policy, the image settings of the framework). A page open for more than an hour reads the report again |
+| **The order confirmation carries the legal texts as PDFs** ([legal-pages.md](../features/legal-pages.md)) | Nothing |
+| **A discount code comes back** when a paid order is cancelled or refunded in full ([discount-codes.md](../features/discount-codes.md) section 1.1) | Nothing; the code simply works again |
+| **Words of the emails and of the payment page**: "Right of withdrawal" in place of "Cancellation Policy" in the footer of the emails and in the legal note of Stripe's page | Use the same words for the link to the page `withdrawal` |
+
+### `GET /v1/store/issue-photos/{issueId}/{imageId}/{size}`
+
+**Purpose:** A photo of a problem report, by the signed address the answers about the report name. The website never builds this address.
+
+**Authentication:** none. The address is the permission.
+
+**Parameters:** `issueId`, `imageId` (path, ObjectId), `size` (path: `small`, `medium`, `large`), `expires` (query, milliseconds), `signature` (query).
+
+**Answer:** `200` with the picture (`image/webp`), `Cache-Control: private, max-age=<seconds left>`.
+
+**Possible Errors:** `403 LINK_EXPIRED` (its time is over: read the report again), `404 IMAGE_NOT_FOUND` (anything else), `400 VALIDATION_FAILED` (no `expires` or `signature`), `429 RATE_LIMITED`.
+
+
+## 40. Two legal pages removed (2027-01-01)
+
+The shop has seven legal pages. The shipping information (`shipping`; addresses `shipping` / `versand`) and the refund policy (`refund`; addresses `refund-policy` / `rueckerstattung`) were removed by the owner's decision of 2027-01-01 ([legal-pages.md](../features/legal-pages.md#the-two-pages-that-were-removed-on-2027-01-01)). No text had been published for either.
+
+- `GET /v1/store/legal` never lists them, and `GET /v1/store/legal/{key}` answers `404 LEGAL_DOCUMENT_NOT_FOUND` for `shipping`, `versand`, `refund`, `refund-policy` and `rueckerstattung`, with or without `version`.
+- The website removes its two routes (`/legal/shipping`, `/legal/refund-policy` and their German addresses) and every link to them. What they would have said is on the page on delivery and payment, in the terms and in the right of withdrawal.
+- An old order may still name one of the two types in `acceptedTerms.applicable`; there is no page to link it to. Show its name without a link.
+
+Brief: [retail-website-legal-pages-removed-2027-01-01.md](../integration/prompts/retail-website-legal-pages-removed-2027-01-01.md).
