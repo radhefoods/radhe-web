@@ -29,6 +29,7 @@ import {
   wayOn,
   wayOnWaits,
 } from "./helpers";
+import { stripeStub } from "./stripe-stub";
 
 // From the cart to the paid order (store-api.md 38, 2026-12-30). The
 // summary of the cart holds the discount code, the coins and the link to
@@ -426,12 +427,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
                 layout?: { type?: string; radios?: string };
                 wallets?: Record<string, string>;
               };
-              express: {
-                paymentMethodOrder?: string[];
-                paymentMethods?: Record<string, string>;
-                layout?: Record<string, unknown>;
-                buttonType?: Record<string, string>;
-              };
+              express: unknown;
             };
           }
         ).__stripeStub,
@@ -454,49 +450,27 @@ test.describe("what the cart and the checkout page ask and send", () => {
       "google_pay",
       "paypal",
     ]);
-    // Link is a button and no part of the list: Stripe.js then does not
-    // look the email address up at Link, and the row of the card has the
-    // card fields and not Link's screen for a code.
+    // The two wallets are rows of the list, where Stripe offers them.
+    // Link is not on the page (owner, 2027-01-02): Stripe has no row for
+    // it, and with `"never"` Stripe.js does not look the email address up
+    // at Link and the row of the card has the card fields alone.
     expect(stripe.payment.wallets).toEqual({
       applePay: "auto",
       googlePay: "auto",
       link: "never",
     });
-    // The express buttons, in the order of the owner (2027-01-02):
-    // Apple Pay, Google Pay, Klarna, Link, and no others. The two
-    // wallets are always asked for, in every browser; PayPal is a row of
-    // the list.
-    expect(stripe.express.paymentMethodOrder).toEqual([
-      "apple_pay",
-      "google_pay",
-      "klarna",
-      "link",
-    ]);
-    expect(stripe.express.paymentMethods).toEqual({
-      applePay: "always",
-      googlePay: "always",
-      klarna: "auto",
-      link: "auto",
-      paypal: "never",
-      amazonPay: "never",
-    });
-    // Stripe.js takes `overflow: "never"` only with `maxRows: 0`; with
-    // another number it refuses the element and draws no button.
-    //
-    // From the width of a tablet every button stands in one row (owner,
-    // 2027-01-02): as many columns as there are buttons, and Google Pay
-    // as its mark alone, because Stripe sets as many buttons side by side
-    // as the widest of them allows and Google's button with words asks
-    // for up to 240 px. A phone keeps what it had.
-    const oneRow = (page.viewportSize()?.width ?? 0) >= 640;
-    expect(stripe.express.layout).toEqual({
-      maxColumns: oneRow ? 4 : 3,
-      maxRows: 0,
-      overflow: "never",
-    });
-    expect(stripe.express.buttonType).toEqual(
-      oneRow ? { googlePay: "plain" } : undefined,
-    );
+    // No express buttons (owner, 2027-01-02, the fifth brief): the page
+    // asks Stripe.js for no such element, and has neither the heading
+    // nor the line "or enter your details" that stood above the contact.
+    expect(stripe.express).toBeNull();
+    await expect(
+      page.getByRole("region", { name: "Express checkout" }),
+    ).toHaveCount(0);
+    await expect(page.getByText("or enter your details")).toHaveCount(0);
+    // The page begins with the contact.
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 2 }).first(),
+    ).toContainText("Contact");
     // The signed-in customer is shown as a card (owner, 2027-01-02): the
     // initials, the name, the address and "Signed in"; no field for an
     // email address.
@@ -697,7 +671,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
       ["updateEmail", "gita@example.com"],
       ["updateShippingAddress", { name: "Gita Patel" }],
       ["updateBillingAddress", { name: "Radha Patel" }],
-      ["confirm", { wallet: null }],
+      ["confirm", { redirect: "if_required" }],
     ]);
     await expect(
       page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
@@ -900,44 +874,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
     expect(orders.items).toHaveLength(0);
   });
 
-  test("an express button, above the contact, pays without the form", async ({
-    page,
-  }) => {
-    const atta = await variantId(page, "chakki-atta-5kg");
-    await seedGuestCart(page, [{ variantId: atta, quantity: 1 }]);
-    const forms = checkoutForms(page);
-    await page.goto("/en/cart");
-    await toCheckoutPage(page, "guest", { wallets: ["link"] });
-    // The buttons stand at the top of the page, above the contact (the
-    // owner's third brief of 2027-01-02; since 2027-01-01 they stood in
-    // the payment step), and no longer in the payment step.
-    const express = page.getByRole("region", { name: "Express checkout" });
-    await expect(express).toBeVisible();
-    await expect(express.getByText("or enter your details")).toBeVisible();
-    expect(
-      await express.evaluate(
-        (row) =>
-          (row.compareDocumentPosition(
-            document.querySelector("[aria-labelledby=checkout-contact]")!,
-          ) &
-            Node.DOCUMENT_POSITION_FOLLOWING) !==
-          0,
-      ),
-    ).toBe(true);
-    await expect(
-      page
-        .getByRole("region", { name: "Payment" })
-        .getByRole("region", { name: "Express checkout" }),
-    ).toHaveCount(0);
-    await express.locator("[data-stripe-stub=link]").click();
-    await expect(page).toHaveURL(completePage());
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Thank you for your order" }),
-    ).toBeVisible();
-    expect(forms).toHaveLength(0);
-  });
-
-  test("without a wallet at Stripe the row of the buttons is not shown", async ({
+  test("the page has no express buttons, for a visitor and in German too: the list is the one way to pay (owner, 2027-01-02)", async ({
     page,
   }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
@@ -946,8 +883,21 @@ test.describe("what the cart and the checkout page ask and send", () => {
     await toCheckoutPage(page, "guest");
     await expect(
       page.getByRole("region", { name: "Express checkout" }),
-    ).toBeHidden();
-    await expect(page.getByText("or enter your details")).toBeHidden();
+    ).toHaveCount(0);
+    await expect(page.getByText("or enter your details")).toHaveCount(0);
+    expect((await stripeStub(page)).express).toBeNull();
+    // The list of the ways of paying is in the payment step.
+    await expect(
+      page
+        .getByRole("region", { name: "Payment" })
+        .locator(paymentFields(page)),
+    ).toBeVisible();
+
+    await page.goto("/de/kasse");
+    await checkoutPageReady(page);
+    await expect(page.getByText(/Express.Checkout/i)).toHaveCount(0);
+    await expect(page.getByText("oder Ihre Daten eingeben")).toHaveCount(0);
+    expect((await stripeStub(page)).express).toBeNull();
   });
 });
 

@@ -275,12 +275,10 @@ beforeEach(() => {
 });
 
 describe("the order of the page", () => {
-  it("is the express buttons, the contact, the address, the method, the payment, the summary and the button", () => {
+  it("is the contact, the address, the method, the payment, the summary and the button", () => {
     state.mode = "guest";
     const page = text(view());
     const places = [
-      "Express checkout",
-      "or enter your details",
       "Contact",
       "Delivery address",
       "Billing address is the same as shipping address",
@@ -307,8 +305,6 @@ describe("the order of the page", () => {
       "Standardversand",
       "2 bis 4 Werktage",
       "Zahlung",
-      "Express-Checkout",
-      "oder Ihre Daten eingeben",
       "Bestellübersicht",
       "Jetzt kaufen",
       "Gesamtsumme: 30,97 €",
@@ -316,6 +312,26 @@ describe("the order of the page", () => {
     ]) {
       expect(page).toContain(words);
     }
+  });
+});
+
+describe("the express buttons", () => {
+  it("are gone: no heading, no place for a button and no line between them and the form (owner, 2027-01-02)", () => {
+    for (const mode of ["guest", "customer"] as const) {
+      state.mode = mode;
+      for (const locale of ["en", "de"] as const) {
+        const markup = view({}, locale);
+        expect(text(markup)).not.toMatch(
+          /Express.checkout|or enter your details|oder Ihre Daten eingeben/i,
+        );
+        expect(markup).not.toContain("checkout-express");
+      }
+    }
+  });
+
+  it("have no words left in the messages", () => {
+    expect(en.checkout.page).not.toHaveProperty("express");
+    expect(de.checkout.page).not.toHaveProperty("express");
   });
 });
 

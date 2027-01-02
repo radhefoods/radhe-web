@@ -22,7 +22,7 @@ A new order is paid on the checkout page of the shop, in payment fields that Str
 the checkout page   →  POST /v1/store/checkout/sessions  (a guest: POST /v1/store/guest/checkout/sessions), ui: "elements"
                     →  { checkout: { checkoutId, token, clientSecret, publishableKey, url: null } }
                     →  Stripe.js, loaded from js.stripe.com, opened with publishableKey and clientSecret
-                    →  above the contact: Stripe's Express Checkout Element (the express buttons); in the payment step: the Payment Element (the list of the ways of paying)
+                    →  in the payment step: Stripe's Payment Element (the list of the ways of paying); no express buttons (since 2027-01-02)
                     →  "Buy now": Stripe.js confirms the payment
                     →  /{language}/checkout/complete?checkout=…&token=…   (the order is made by the API)
 ```
@@ -31,8 +31,7 @@ The browser stays on the shop unless the way of paying needs a page of its own (
 
 | Part | What it is | Who decides |
 | --- | --- | --- |
-| The express buttons, at the top of the page above the contact (since the third brief of 2027-01-02; first in the payment step from 2027-01-01 until then) | Stripe's Express Checkout Element, asked for Apple Pay, Google Pay, Klarna and Link in this order and for no others; Apple Pay and Google Pay with `"always"`, in every browser. From a width of 640 px every button stands in one row, Google Pay as its mark alone (owner, 2027-01-02; [checkout](checkout.md#the-express-buttons)). The row shows only while Stripe reports a button | Stripe: the device, the browser, the country, the account, the registered domain |
-| The list of the ways of paying, in the payment step | Stripe's Payment Element as a list with a radio button per way, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (since 2027-01-01; Stripe's own order until then) and for no Link in it. A wallet that is an express button has no row: Stripe shows it in one place ([checkout](checkout.md#a-wallet-stands-in-one-place)). The billing details are not asked there (`fields.billingDetails: "never"`): the form of the page gives them | The order: the shop. Which rows there are: Stripe and the dashboard ([checkout](checkout.md#which-ways-of-paying-show)) |
+| The list of the ways of paying, in the payment step: the one place where a way of paying is chosen (owner, 2027-01-02: the express buttons above the contact are gone, [checkout](checkout.md#no-express-buttons)) | Stripe's Payment Element as a list with a radio button per way, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (since 2027-01-01; Stripe's own order until then) and for no Link ([checkout](checkout.md#link-is-not-on-the-page)). Apple Pay and Google Pay are rows for a customer whose browser supports the wallet and who has a card in it ([checkout](checkout.md#the-wallets-are-rows-of-the-list)). The billing details are not asked there (`fields.billingDetails: "never"`): the form of the page gives them | The order: the shop. Which rows there are: Stripe and the dashboard ([checkout](checkout.md#which-ways-of-paying-show)) |
 | The amount | The session's, made by the API from the bill. The page compares it with the bill's total before it confirms and confirms nothing when they differ | The API |
 | A refusal (a declined card, missing details) | Stripe's own sentence, in the payment step | Stripe |
 | The look of the fields | The shop's colours and radius through Stripe's Appearance API (`APPEARANCE` in `src/components/checkout/stripe-fields.tsx`). The fields of the card are 56 px high since 2027-01-02 (64 px until then): Stripe adds 20 px for the floating label to the padding it is given, so 7 px above and 9 px below the 20 px of the text (`INPUT_PADDING`) | The shop, within what Stripe allows |
@@ -197,7 +196,7 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 
 | Not in the shop | Note |
 | --- | --- |
-| A card field or a wallet button of the shop's own | Stripe's Payment Element and Express Checkout Element draw them |
+| A card field or a wallet button of the shop's own | Stripe's Payment Element draws the fields and the rows of the wallets |
 | A list of the shop's own to choose a way of paying from | The Payment Element offers the ways; the shop does not know which one was chosen until the order is paid |
 | The checkout page for an order that waits for its payment | "Pay now" leads to Stripe's hosted page, as before |
 | Saved cards, one-click payment | – |
@@ -217,7 +216,7 @@ The mock API stands in for Stripe ([mock API](../development/mock-api.md)).
 | `src/features/orders/payment-url.ts` | `isSafePaymentUrl` |
 | `src/features/orders/order-access.ts` | The calls of an order page for an account and for a guest's token |
 | `src/features/orders/orders.ts` | The query keys of an order, its payment and its documents |
-| `src/components/checkout/stripe-fields.tsx` | `StripeFields`: the session at Stripe.js, the Express Checkout Element, the Payment Element and their look |
+| `src/components/checkout/stripe-fields.tsx` | `StripeFields`: the session at Stripe.js, the Payment Element and its look |
 | `src/features/checkout/stripe.ts` | What is handed to Stripe.js, the comparison of the totals, the click that confirms (`placeOrder`, `confirmWallet`) |
 | `src/features/checkout/stripe-loader.ts` | `stripeFor`: loads Stripe.js from Stripe |
 | `src/components/checkout/checkout-complete.tsx` | The page after the payment |

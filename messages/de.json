@@ -686,10 +686,6 @@
       "secure": "Sichere Kasse",
       "toSummary": "Bestellübersicht",
       "done": "Vollständig",
-      "express": {
-        "title": "Express-Checkout",
-        "or": "oder Ihre Daten eingeben"
-      },
       "contact": {
         "title": "Kontakt",
         "email": "E-Mail-Adresse",

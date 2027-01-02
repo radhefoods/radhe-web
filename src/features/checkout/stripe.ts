@@ -1,7 +1,4 @@
-import type {
-  StripeCheckoutContact,
-  StripeExpressCheckoutElementConfirmEvent,
-} from "@stripe/stripe-js";
+import type { StripeCheckoutContact } from "@stripe/stripe-js";
 import { env } from "@/config/env";
 import type {
   Cents,
@@ -13,8 +10,9 @@ import type {
 /**
  * The part of the checkout page that talks to Stripe.js (store-api.md 38;
  * Stripe Elements with the Checkout Sessions API, Stripe.js release
- * dahlia). Stripe.js draws the payment fields and the wallet buttons and
- * takes the payment; the form, the bill and the button are the shop's.
+ * dahlia). Stripe.js draws the list of the ways of paying with their
+ * fields and takes the payment; the form, the bill and the button are the
+ * shop's.
  * Here stand the steps in between, without React and without the API:
  *
  * - the form the API answered is handed to Stripe.js exactly as it came
@@ -24,69 +22,12 @@ import type {
  *   the screen (`totalMatches`): both come from the same bill, and a
  *   difference means the page is out of date;
  * - the click on the button of the shop (`placeOrder`, and `confirmOrder`
- *   when the form is handed over already) and the confirmation of an
- *   express button (`confirmWallet`).
+ *   when the form is handed over already). It is the one way to pay: the
+ *   page has no express buttons since 2027-01-02 (the owner's fifth brief
+ *   of that day), and a wallet is a row of the list.
  *
  * No card data and no `clientSecret` pass through here.
  */
-
-/**
- * The express buttons, in the order the owner asked for on 2027-01-02
- * (the third brief of that day): Apple Pay, Google Pay, Klarna, Link,
- * and no others. By the names Stripe has for them. Stripe leaves out
- * what it does not offer to this customer.
- */
-export const EXPRESS_METHOD_ORDER = [
-  "apple_pay",
-  "google_pay",
-  "klarna",
-  "link",
-] as const;
-
-/**
- * Which ways may be an express button, and how each is asked for.
- *
- * - Apple Pay and Google Pay with `"always"`, in every browser. Stripe
- *   then shows each wherever it supports it, also to a customer who has
- *   no card in the wallet yet (the wallet asks to sign in). Its table of
- *   browsers has two of them "only … when … set to `always`": Apple Pay
- *   in Chrome, Edge and Firefox on a computer, where Apple shows a code
- *   to scan with an iPhone, and Google Pay in Safari, in Firefox and in
- *   the browsers of an iPhone. `"always"` forces nothing: Stripe's guide
- *   says it "still won't force them to appear on unsupported platforms"
- *   (no Apple Pay on an Android phone), and without `https`, the
- *   registered domain and a country Stripe shows the wallet in, there
- *   is no button.
- * - Klarna and Link with `"auto"`: the only choice beside `"never"`.
- * - PayPal and Amazon Pay with `"never"`: PayPal is a row of the list.
- *
- * A wallet that is a button here has no row in the list: Stripe shows it
- * in the buttons alone (`PAYMENT_OPTIONS` in `stripe-fields.tsx`).
- */
-export const EXPRESS_METHODS = {
-  applePay: "always",
-  googlePay: "always",
-  klarna: "auto",
-  link: "auto",
-  paypal: "never",
-  amazonPay: "never",
-} as const;
-
-/**
- * From this width of the window the express buttons stand in one row
- * (owner, 2027-01-02): 40 rem, where a tablet begins. Below it, on a
- * phone, they are as they were.
- */
-export const EXPRESS_ROW_FROM = "(min-width: 40rem)";
-
-/**
- * How a button looks where the buttons stand in one row: Google Pay as
- * its mark alone, as the buttons of Apple Pay and Link are, and not with
- * the words "Buy with" or the card of the wallet, which ask for so much
- * room that the third button falls into a second row (`EXPRESS_ROW_OPTIONS`
- * in `stripe-fields.tsx`). The others keep the look Stripe gives them.
- */
-export const EXPRESS_BUTTON_TYPES = { googlePay: "plain" } as const;
 
 /** The answer of an action of Stripe.js, as far as the shop reads it. */
 type ActionResult =
@@ -119,7 +60,6 @@ export interface CheckoutActions {
   ): Promise<ActionResult>;
   confirm(args?: {
     redirect?: "always" | "if_required";
-    expressCheckoutConfirmEvent?: StripeExpressCheckoutElementConfirmEvent;
   }): Promise<ActionResult>;
 }
 
@@ -277,30 +217,6 @@ export async function confirmOrder({
       : { kind: "stripe", message: result.error.message };
   } catch {
     // Stripe.js could not be asked (the network): nothing was confirmed.
-    return { kind: "stripe", message: null };
-  }
-}
-
-/**
- * The confirmation of an express button (Apple Pay, Google Pay, Klarna,
- * Link): the
- * payment is confirmed with the event of the button. No form is needed:
- * the wallet brings the email, the name and the addresses, and the order
- * has those.
- */
-export async function confirmWallet(
-  actions: Pick<CheckoutActions, "confirm">,
-  event: StripeExpressCheckoutElementConfirmEvent,
-): Promise<Extract<PlaceOutcome, { kind: "confirmed" | "stripe" }>> {
-  try {
-    const result = await actions.confirm({
-      expressCheckoutConfirmEvent: event,
-      redirect: "if_required",
-    });
-    return result.type === "success"
-      ? { kind: "confirmed" }
-      : { kind: "stripe", message: result.error.message };
-  } catch {
     return { kind: "stripe", message: null };
   }
 }

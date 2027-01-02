@@ -1,15 +1,9 @@
 import type { StripeCheckoutElementsValue } from "@stripe/react-stripe-js/checkout";
-import type { StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { CheckoutFormSaved } from "@/lib/api/types";
 import {
   confirmOrder,
-  confirmWallet,
-  EXPRESS_BUTTON_TYPES,
-  EXPRESS_METHOD_ORDER,
-  EXPRESS_METHODS,
-  EXPRESS_ROW_FROM,
   handOver,
   placeOrder,
   publishableKeyOf,
@@ -98,40 +92,6 @@ function actionsOf(total = 3097) {
 
 const refuses = (message: string) =>
   vi.fn(async () => ({ type: "error" as const, error: { message } }));
-
-describe("the express buttons", () => {
-  it("are asked for in the owner's order: Apple Pay, Google Pay, Klarna, Link", () => {
-    expect(EXPRESS_METHOD_ORDER).toEqual([
-      "apple_pay",
-      "google_pay",
-      "klarna",
-      "link",
-    ]);
-  });
-
-  it("always ask for Apple Pay and Google Pay, in every browser and without a card in the wallet", () => {
-    expect(EXPRESS_METHODS.applePay).toBe("always");
-    expect(EXPRESS_METHODS.googlePay).toBe("always");
-  });
-
-  it("leave Klarna and Link to Stripe, and PayPal to the list", () => {
-    expect(EXPRESS_METHODS).toEqual({
-      applePay: "always",
-      googlePay: "always",
-      klarna: "auto",
-      link: "auto",
-      paypal: "never",
-      amazonPay: "never",
-    });
-  });
-
-  it("stand in one row from the width of a tablet, with Google Pay as its mark alone (owner, 2027-01-02)", () => {
-    // Google Pay's button with words asks for up to 240 px, and Stripe
-    // sets as many buttons side by side as the widest of them allows.
-    expect(EXPRESS_BUTTON_TYPES).toEqual({ googlePay: "plain" });
-    expect(EXPRESS_ROW_FROM).toBe("(min-width: 40rem)");
-  });
-});
 
 describe("the publishable key", () => {
   it("is the one the API answered with the checkout", () => {
@@ -384,43 +344,5 @@ describe("the click when the form is handed over already", () => {
     expect(
       await confirmOrder({ actions, session: session(3097), billTotal: 3097 }),
     ).toEqual({ kind: "stripe", message: null });
-  });
-});
-
-describe("the confirmation of an express button", () => {
-  const event = {
-    expressPaymentType: "apple_pay",
-    paymentFailed: () => undefined,
-  } as StripeExpressCheckoutElementConfirmEvent;
-
-  it("confirms with the event of the button, and needs no form", async () => {
-    const { actions, calls } = actionsOf();
-    expect(await confirmWallet(actions, event)).toEqual({ kind: "confirmed" });
-    expect(actions.confirm).toHaveBeenCalledWith({
-      expressCheckoutConfirmEvent: event,
-      redirect: "if_required",
-    });
-    // The wallet brings the email, the name and the addresses.
-    expect(calls).toEqual(["confirm"]);
-  });
-
-  it("says an error in Stripe's words", async () => {
-    const { actions } = actionsOf();
-    actions.confirm = refuses("The payment was not approved.") as never;
-    expect(await confirmWallet(actions, event)).toEqual({
-      kind: "stripe",
-      message: "The payment was not approved.",
-    });
-  });
-
-  it("ends without words when Stripe.js could not be asked", async () => {
-    const { actions } = actionsOf();
-    actions.confirm = vi.fn(async () => {
-      throw new Error("offline");
-    }) as never;
-    expect(await confirmWallet(actions, event)).toEqual({
-      kind: "stripe",
-      message: null,
-    });
   });
 });

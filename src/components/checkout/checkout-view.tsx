@@ -1,6 +1,5 @@
 "use client";
 
-import type { StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -65,7 +64,6 @@ import {
 } from "@/features/checkout/shop-checkout";
 import {
   confirmOrder,
-  confirmWallet,
   handOver,
   placeOrder,
   publishableKeyOf,
@@ -138,8 +136,6 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  * is placed and paid here, and nobody is sent to a page at Stripe. From
  * top to bottom:
  *
- * - the express buttons of Stripe (Apple Pay, Google Pay, Klarna, Link),
- *   above the contact, while Stripe offers one; they need no form;
  * - four steps on the page, joined by a line that shows how far the
  *   customer is (`Step`): the contact (a visitor types the email address;
  *   a signed-in customer sees the account as a card, `AccountCard`; a
@@ -151,8 +147,9 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   method, and the payment, which Stripe.js
  *   draws (`StripeFields`): the list of the ways of paying with a radio
  *   button each (card, Apple Pay, Klarna, Google Pay, PayPal, as far as
- *   Stripe offers them to this customer; a wallet that is an express
- *   button has no row);
+ *   Stripe offers them to this customer). The page has no express
+ *   buttons and no Link (owner, 2027-01-02): a way of paying is chosen
+ *   in the list alone;
  * - the summary: the lines, the discount code under them (owner,
  *   2027-01-02; the one place of the shop where a code is typed), the
  *   bill of the API, whose total says the tax it holds as an amount
@@ -172,7 +169,7 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  * confirms the payment: at once when the API and Stripe.js hold the form
  * as it stands (`confirmOrder`), else after the form was sent once more
  * (`placeOrder`). One payment at a time: while one is on its way the
- * button, the express buttons and the list take no second one.
+ * button and the list take no second one.
  * Afterwards the page after the payment says how the order stands.
  */
 export function CheckoutView({
@@ -249,11 +246,9 @@ export function CheckoutView({
     message: string | null;
   } | null>(null);
   const [stripeState, setStripeState] = useState<StripeState>("loading");
-  const [expressAvailable, setExpressAvailable] = useState(false);
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
-  // The two places Stripe.js draws into.
-  const [expressSlot, setExpressSlot] = useState<HTMLElement | null>(null);
+  // The place Stripe.js draws into.
   const [paymentSlot, setPaymentSlot] = useState<HTMLElement | null>(null);
   const paymentStep = useRef<HTMLElement>(null);
   const deliveryStep = useRef<HTMLElement>(null);
@@ -261,7 +256,7 @@ export function CheckoutView({
   /**
    * A payment is on its way, from the moment of the click: what `placing`
    * says a moment later, once the page is drawn again. Two clicks in a
-   * row, or the button and an express button, start one payment only.
+   * row start one payment only.
    */
   const paying = useRef(false);
   // On the way to the page after the payment: nothing leads back to the cart.
@@ -599,30 +594,6 @@ export function CheckoutView({
     setPlacing(false);
   }
 
-  /** An express button was confirmed: it brings the email and the addresses itself. */
-  const onWalletConfirm = (event: StripeExpressCheckoutElementConfirmEvent) => {
-    const actions = stripeSession.current;
-    if (!checkout || !actions || paying.current) {
-      event.paymentFailed({ reason: "fail" });
-      return;
-    }
-    paying.current = true;
-    setPlacing(true);
-    setPaymentError(null);
-    void confirmWallet(actions, event).then((outcome) => {
-      if (outcome.kind === "confirmed") {
-        goComplete(checkout);
-        return;
-      }
-      event.paymentFailed({ reason: "fail" });
-      // Said in the payment step, which is far below the buttons.
-      setPaymentError({ message: outcome.message });
-      paymentStep.current?.scrollIntoView({ block: "center" });
-      paying.current = false;
-      setPlacing(false);
-    });
-  };
-
   // --- What leads away -------------------------------------------------------------
 
   // Nothing to order, or a cart that cannot be ordered: the cart says why.
@@ -761,40 +732,6 @@ export function CheckoutView({
             )}
           </div>
         )}
-
-        {/* The express buttons of Stripe (Apple Pay, Google Pay, Klarna,
-            Link), above the contact: they need no form. The row opens
-            when Stripe says it has a button for this customer and stays
-            shut otherwise; it takes no click while a payment is on its
-            way. */}
-        <div
-          inert={!expressAvailable || placing}
-          className={cn(
-            "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[var(--ease-glass)] motion-reduce:transition-none",
-            expressAvailable
-              ? "visible grid-rows-[1fr]"
-              : "invisible grid-rows-[0fr] opacity-0",
-            expressAvailable && (placing ? "opacity-60" : "opacity-100"),
-          )}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <section
-              aria-labelledby="checkout-express"
-              className="pb-8 sm:pl-[3.75rem]"
-            >
-              <h2
-                id="checkout-express"
-                className="text-ink-muted mb-3 text-center text-sm font-semibold"
-              >
-                {t("express.title")}
-              </h2>
-              <div ref={setExpressSlot} />
-              <p className="text-ink-muted before:bg-line-strong after:bg-line-strong mt-6 flex items-center gap-4 text-sm before:h-px before:flex-1 after:h-px after:flex-1">
-                {t("express.or")}
-              </p>
-            </section>
-          </div>
-        </div>
 
         <Step
           icon={Mail}
@@ -1302,14 +1239,11 @@ export function CheckoutView({
           publishableKey={publishableKey}
           clientSecret={checkout.clientSecret}
           locale={locale}
-          expressSlot={expressSlot}
           paymentSlot={paymentSlot}
           busy={placing}
           onState={setStripeState}
           onSession={onSession}
-          onExpressAvailable={setExpressAvailable}
           onPaymentComplete={setPaymentComplete}
-          onWalletConfirm={onWalletConfirm}
         />
       )}
     </div>

@@ -686,10 +686,6 @@
       "secure": "Secure checkout",
       "toSummary": "Order summary",
       "done": "Complete",
-      "express": {
-        "title": "Express checkout",
-        "or": "or enter your details"
-      },
       "contact": {
         "title": "Contact",
         "email": "Email address",
