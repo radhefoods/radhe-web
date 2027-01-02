@@ -34,7 +34,7 @@ export interface StripeStubState {
 /** Set by a test before the page loads, to change how the stand-in behaves. */
 export interface StripeStubOptions {
   /** Express buttons Stripe "offers" in the payment step; none by default, as on localhost. */
-  wallets?: ("applePay" | "klarna" | "link")[];
+  wallets?: ("applePay" | "googlePay" | "klarna" | "link")[];
   /** The payment is taken and the order takes a moment: the checkout is `processing` first. */
   slow?: boolean;
   /** What `confirm` answers instead of paying, in Stripe's words. */
@@ -238,6 +238,7 @@ function stub(mock: string, options: StripeStubOptions) {
                     express.emit("confirm", {
                       expressPaymentType: {
                         applePay: "apple_pay",
+                        googlePay: "google_pay",
                         klarna: "klarna",
                         link: "link",
                       }[button.dataset.stripeStub as "applePay"],
@@ -254,7 +255,7 @@ function stub(mock: string, options: StripeStubOptions) {
                         applePay: wallets.includes("applePay"),
                         klarna: wallets.includes("klarna"),
                         link: wallets.includes("link"),
-                        googlePay: false,
+                        googlePay: wallets.includes("googlePay"),
                         paypal: false,
                         amazonPay: false,
                       },

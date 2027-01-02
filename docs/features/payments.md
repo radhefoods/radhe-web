@@ -31,7 +31,7 @@ The browser stays on the shop unless the way of paying needs a page of its own (
 
 | Part | What it is | Who decides |
 | --- | --- | --- |
-| The express buttons, first in the payment step (since 2027-01-01; above the form until then) | Stripe's Express Checkout Element, asked for Apple Pay, Klarna and Link in this order and for no others. The row shows only while Stripe reports a button | Stripe: the device, the browser, the country, the account, the registered domain |
+| The express buttons, first in the payment step (since 2027-01-01; above the form until then) | Stripe's Express Checkout Element, asked for Klarna, the wallet of the device (Apple Pay in Safari and on an iPhone or iPad, Google Pay in the other browsers) and Link in this order and for no others (since 2027-01-02; Apple Pay, Klarna, Link until then). The row shows only while Stripe reports a button | Stripe: the device, the browser, the country, the account, the registered domain |
 | The list of the ways of paying, under the express buttons | Stripe's Payment Element as a list with a radio button per way, asked for the order card, Apple Pay, Klarna, Google Pay, PayPal (since 2027-01-01; Stripe's own order until then) and for no Link in it. The billing details are not asked there (`fields.billingDetails: "never"`): the form of the page gives them | The order: the shop. Which rows there are: Stripe and the dashboard ([checkout](checkout.md#which-ways-of-paying-show)) |
 | The amount | The session's, made by the API from the bill. The page compares it with the bill's total before it confirms and confirms nothing when they differ | The API |
 | A refusal (a declined card, missing details) | Stripe's own sentence, in the payment step | Stripe |

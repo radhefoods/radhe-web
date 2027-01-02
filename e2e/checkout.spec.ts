@@ -423,6 +423,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
                 fields?: { billingDetails?: string };
                 paymentMethodOrder?: string[];
                 layout?: { type?: string; radios?: string };
+                wallets?: Record<string, string>;
               };
               express: {
                 paymentMethodOrder?: string[];
@@ -451,15 +452,31 @@ test.describe("what the cart and the checkout page ask and send", () => {
       "google_pay",
       "paypal",
     ]);
-    // The express buttons: Apple Pay, Klarna, Link, and no others.
+    // Link is a button and no part of the list: Stripe.js then does not
+    // look the email address up at Link, and the row of the card has the
+    // card fields and not Link's screen for a code.
+    expect(stripe.payment.wallets).toEqual({
+      applePay: "auto",
+      googlePay: "auto",
+      link: "never",
+    });
+    // The express buttons, in the order of the owner (2027-01-02):
+    // Klarna, the wallet of the device, Link, and no others. This browser
+    // has no Apple Pay of its own, so Google Pay is the one that is
+    // always asked for.
     expect(stripe.express.paymentMethodOrder).toEqual([
-      "apple_pay",
       "klarna",
+      "apple_pay",
+      "google_pay",
       "link",
     ]);
-    expect(stripe.express.paymentMethods).toMatchObject({
-      googlePay: "never",
+    expect(stripe.express.paymentMethods).toEqual({
+      applePay: "auto",
+      googlePay: "always",
+      klarna: "auto",
+      link: "auto",
       paypal: "never",
+      amazonPay: "never",
     });
     // Stripe.js takes `overflow: "never"` only with `maxRows: 0`; with
     // another number it refuses the element and draws no button.

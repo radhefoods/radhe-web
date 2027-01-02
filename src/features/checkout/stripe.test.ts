@@ -6,7 +6,10 @@ import type { CheckoutFormSaved } from "@/lib/api/types";
 import {
   confirmOrder,
   confirmWallet,
+  EXPRESS_METHOD_ORDER,
+  expressWallets,
   handOver,
+  hasApplePay,
   placeOrder,
   publishableKeyOf,
   sessionTotal,
@@ -94,6 +97,36 @@ function actionsOf(total = 3097) {
 
 const refuses = (message: string) =>
   vi.fn(async () => ({ type: "error" as const, error: { message } }));
+
+describe("the express buttons", () => {
+  it("are asked for in the owner's order: Klarna, the wallet of the device, Link", () => {
+    expect(EXPRESS_METHOD_ORDER).toEqual([
+      "klarna",
+      "apple_pay",
+      "google_pay",
+      "link",
+    ]);
+  });
+
+  it("know a browser with Apple Pay of its own by its ApplePaySession", () => {
+    expect(hasApplePay({ ApplePaySession: class {} })).toBe(true);
+    expect(hasApplePay({})).toBe(false);
+  });
+
+  it("always ask for Apple Pay in Safari and on an iPhone, and leave Google Pay to Stripe", () => {
+    expect(expressWallets(true)).toEqual({
+      applePay: "always",
+      googlePay: "auto",
+    });
+  });
+
+  it("always ask for Google Pay in the other browsers, and leave Apple Pay to Stripe", () => {
+    expect(expressWallets(false)).toEqual({
+      applePay: "auto",
+      googlePay: "always",
+    });
+  });
+});
 
 describe("the publishable key", () => {
   it("is the one the API answered with the checkout", () => {

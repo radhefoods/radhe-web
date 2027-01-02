@@ -16,7 +16,13 @@ import type {
 } from "@stripe/stripe-js";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import type { CheckoutActions, SessionTotal } from "@/features/checkout/stripe";
+import {
+  type CheckoutActions,
+  EXPRESS_METHOD_ORDER,
+  expressWallets,
+  hasApplePay,
+  type SessionTotal,
+} from "@/features/checkout/stripe";
 import { stripeFor } from "@/features/checkout/stripe-loader";
 import type { Locale } from "@/i18n/routing";
 
@@ -109,9 +115,23 @@ export const PAYMENT_METHOD_ORDER = [
  * allows the ways of the shop, and Stripe leaves out what the device, the
  * browser, the country or the account cannot use. The page asks for no
  * billing details, because the form of the shop has them and hands them
- * over. Link is one of the buttons above the list and no part of it:
- * left to itself, Stripe puts a box for a Link account (email address,
- * mobile number, name) into the row of the card.
+ * over.
+ *
+ * Link is one of the buttons above the list and no part of it
+ * (`wallets.link: "never"`). Left to itself, Stripe looks up the email
+ * address of the customer at Link as soon as the page has handed it over
+ * (`consumers/sessions/lookup`): for a customer who has a Link account it
+ * then puts Link's screen for a one-time code into the row of the card,
+ * in the place of the card number, and for everybody else a box for a
+ * new Link account. With `"never"` Stripe.js asks Link nothing, and the
+ * row of the card has the card number, the expiry date and the security
+ * code (seen with the real Stripe.js on 2027-01-02).
+ *
+ * Apple Pay and Google Pay are asked for in the list too (`"auto"`), in
+ * the owner's order. Stripe shows a wallet that is one of the buttons
+ * above in the buttons alone, "to avoid duplication" (its guide to the
+ * Payment Element), so a wallet has a row of its own only where it is no
+ * button.
  */
 const PAYMENT_OPTIONS: StripeCheckoutPaymentElementOptions = {
   layout: {
@@ -129,27 +149,31 @@ const PAYMENT_OPTIONS: StripeCheckoutPaymentElementOptions = {
 };
 
 /**
- * The buttons above the list: Apple Pay, Klarna, Link, in this order, and
- * no others. All that Stripe offers are in view: side by side where there
- * is room, one under the other where there is not. Stripe takes
- * `overflow: "never"` only together with `maxRows: 0` (as many rows as it
- * needs) and draws no button at all otherwise.
+ * The buttons above the list: Klarna, the wallet of the device (Apple Pay
+ * in Safari and on an iPhone, Google Pay in Chrome and the other
+ * browsers), Link, in this order, and no others (`EXPRESS_METHOD_ORDER`,
+ * `expressWallets`). Which of them show is Stripe's to say, for this
+ * customer, browser and country. All that Stripe offers are in view: side
+ * by side where there is room, one under the other where there is not.
+ * Stripe takes `overflow: "never"` only together with `maxRows: 0` (as
+ * many rows as it needs) and draws no button at all otherwise.
  */
-const EXPRESS_OPTIONS: StripeCheckoutExpressCheckoutElementOptions = {
+const expressOptions = (
+  applePayBrowser: boolean,
+): StripeCheckoutExpressCheckoutElementOptions => ({
   buttonHeight: 48,
   buttonTheme: undefined,
   buttonType: undefined,
   layout: { maxColumns: 3, maxRows: 0, overflow: "never" },
-  paymentMethodOrder: ["apple_pay", "klarna", "link"],
+  paymentMethodOrder: [...EXPRESS_METHOD_ORDER],
   paymentMethods: {
-    applePay: "auto",
+    ...expressWallets(applePayBrowser),
     klarna: "auto",
     link: "auto",
-    googlePay: "never",
     paypal: "never",
     amazonPay: "never",
   },
-};
+});
 
 /** Whether Stripe shows a wallet button, as it says so when the buttons are ready. */
 const anyOf = (available: AvailablePaymentMethods | undefined): boolean =>
@@ -261,6 +285,12 @@ export function StripeFields({
     () => ({ ...PAYMENT_OPTIONS, readOnly: busy }),
     [busy],
   );
+  // Read once, in the browser: this part of the page is never drawn on
+  // the server.
+  const expressCheckoutOptions = useMemo(
+    () => expressOptions(hasApplePay()),
+    [],
+  );
 
   return (
     <CheckoutElementsProvider stripe={stripe} options={options}>
@@ -268,7 +298,7 @@ export function StripeFields({
       {expressSlot &&
         createPortal(
           <ExpressCheckoutElement
-            options={EXPRESS_OPTIONS}
+            options={expressCheckoutOptions}
             onReady={(event) =>
               onExpressAvailable(anyOf(event.availablePaymentMethods))
             }
