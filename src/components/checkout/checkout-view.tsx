@@ -145,9 +145,8 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   cards, and sees the fields of an address only to add one or to
  *   change one; everybody else types the address), the one delivery
  *   method, and the payment, which Stripe.js
- *   draws (`StripeFields`): the express buttons (Klarna, Apple Pay or
- *   Google Pay, Link) first, while Stripe offers one, and under them the
- *   list of the
+ *   draws (`StripeFields`): the express buttons (Apple Pay, Klarna,
+ *   Link) first, while Stripe offers one, and under them the list of the
  *   ways of paying with a radio button each (card, Apple Pay, Klarna,
  *   Google Pay, PayPal, as far as Stripe offers them to this customer);
  * - the summary: the lines and the bill of the API with the discount
@@ -1034,8 +1033,8 @@ export function CheckoutView({
                 </div>
               )}
             <div className={cn(checkout === null && "hidden")}>
-              {/* The express buttons of Stripe (Klarna, Apple Pay or
-                  Google Pay, Link), first in the step. The row opens when Stripe says it has
+              {/* The express buttons of Stripe (Apple Pay, Klarna, Link),
+                  first in the step. The row opens when Stripe says it has
                   a button for this customer and stays shut otherwise; it
                   takes no click while a payment is on its way. */}
               <div

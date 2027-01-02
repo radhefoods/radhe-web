@@ -7,9 +7,8 @@ import {
   confirmOrder,
   confirmWallet,
   EXPRESS_METHOD_ORDER,
-  expressWallets,
+  EXPRESS_METHODS,
   handOver,
-  hasApplePay,
   placeOrder,
   publishableKeyOf,
   sessionTotal,
@@ -99,31 +98,22 @@ const refuses = (message: string) =>
   vi.fn(async () => ({ type: "error" as const, error: { message } }));
 
 describe("the express buttons", () => {
-  it("are asked for in the owner's order: Klarna, the wallet of the device, Link", () => {
-    expect(EXPRESS_METHOD_ORDER).toEqual([
-      "klarna",
-      "apple_pay",
-      "google_pay",
-      "link",
-    ]);
+  it("are asked for in the owner's order: Apple Pay, Klarna, Link", () => {
+    expect(EXPRESS_METHOD_ORDER).toEqual(["apple_pay", "klarna", "link"]);
   });
 
-  it("know a browser with Apple Pay of its own by its ApplePaySession", () => {
-    expect(hasApplePay({ ApplePaySession: class {} })).toBe(true);
-    expect(hasApplePay({})).toBe(false);
+  it("always ask for Apple Pay, also from a customer without a card in the wallet", () => {
+    expect(EXPRESS_METHODS.applePay).toBe("always");
   });
 
-  it("always ask for Apple Pay in Safari and on an iPhone, and leave Google Pay to Stripe", () => {
-    expect(expressWallets(true)).toEqual({
+  it("leave Klarna and Link to Stripe, and Google Pay and PayPal to the list", () => {
+    expect(EXPRESS_METHODS).toEqual({
       applePay: "always",
-      googlePay: "auto",
-    });
-  });
-
-  it("always ask for Google Pay in the other browsers, and leave Apple Pay to Stripe", () => {
-    expect(expressWallets(false)).toEqual({
-      applePay: "auto",
-      googlePay: "always",
+      klarna: "auto",
+      link: "auto",
+      googlePay: "never",
+      paypal: "never",
+      amazonPay: "never",
     });
   });
 });

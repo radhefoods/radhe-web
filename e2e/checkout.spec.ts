@@ -461,20 +461,18 @@ test.describe("what the cart and the checkout page ask and send", () => {
       link: "never",
     });
     // The express buttons, in the order of the owner (2027-01-02):
-    // Klarna, the wallet of the device, Link, and no others. This browser
-    // has no Apple Pay of its own, so Google Pay is the one that is
-    // always asked for.
+    // Apple Pay, Klarna, Link, and no others. Apple Pay is always asked
+    // for; Google Pay and PayPal are rows of the list.
     expect(stripe.express.paymentMethodOrder).toEqual([
-      "klarna",
       "apple_pay",
-      "google_pay",
+      "klarna",
       "link",
     ]);
     expect(stripe.express.paymentMethods).toEqual({
-      applePay: "auto",
-      googlePay: "always",
+      applePay: "always",
       klarna: "auto",
       link: "auto",
+      googlePay: "never",
       paypal: "never",
       amazonPay: "never",
     });

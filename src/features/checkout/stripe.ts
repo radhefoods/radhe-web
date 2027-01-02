@@ -31,45 +31,35 @@ import type {
  */
 
 /**
- * The express buttons in the order the owner asked for on 2027-01-02:
- * Klarna, the wallet of the device, Link. By the names Stripe has for
- * them. Stripe leaves out what it does not offer to this customer, so a
- * browser shows Klarna, one wallet and Link at the most.
+ * The express buttons, in the order the owner asked for on 2027-01-02
+ * (the second brief of that day): Apple Pay, Klarna, Link, and no others.
+ * By the names Stripe has for them. Stripe leaves out what it does not
+ * offer to this customer.
  */
-export const EXPRESS_METHOD_ORDER = [
-  "klarna",
-  "apple_pay",
-  "google_pay",
-  "link",
-] as const;
+export const EXPRESS_METHOD_ORDER = ["apple_pay", "klarna", "link"] as const;
 
 /**
- * Whether the browser has Apple Pay of its own: Safari, and every browser
- * on an iPhone or iPad. Such a browser has `ApplePaySession`; Chrome,
- * Edge and Firefox on a computer or an Android phone have not.
+ * Which ways may be an express button, and how each is asked for.
+ *
+ * - Apple Pay with `"always"`: Stripe then shows the button also to a
+ *   customer who has no card in the wallet yet, and in Chrome, Edge and
+ *   Firefox on a computer, where Apple shows a code to scan with an
+ *   iPhone (Stripe's table of browsers: there "only … when … set to
+ *   `always`"). `"always"` forces nothing: without `https`, the
+ *   registered domain and a country Stripe shows Apple Pay in, there is
+ *   no button.
+ * - Klarna and Link with `"auto"`: the only choice beside `"never"`.
+ * - Google Pay with `"never"`: it is a row of the list, and Stripe shows
+ *   a wallet that is a button in the buttons alone.
  */
-export const hasApplePay = (scope: object = globalThis): boolean =>
-  "ApplePaySession" in scope;
-
-/**
- * How the two wallets are asked for among the express buttons. The
- * wallet the browser is at home with is asked for with `"always"`: Stripe
- * then shows its button also to a customer who has no card in the wallet
- * yet, or is not signed in to it, and the wallet asks for that first. The
- * other wallet stays with `"auto"`, which Stripe's table of browsers
- * reads as "not here": with `"always"` for both, Chrome on a computer
- * would show Apple Pay beside Google Pay, and Safari Google Pay beside
- * Apple Pay. `"always"` forces nothing: without `https`, a registered
- * domain, a browser and a country Stripe supports there is no button.
- */
-export function expressWallets(applePayBrowser: boolean): {
-  applePay: "always" | "auto";
-  googlePay: "always" | "auto";
-} {
-  return applePayBrowser
-    ? { applePay: "always", googlePay: "auto" }
-    : { applePay: "auto", googlePay: "always" };
-}
+export const EXPRESS_METHODS = {
+  applePay: "always",
+  klarna: "auto",
+  link: "auto",
+  googlePay: "never",
+  paypal: "never",
+  amazonPay: "never",
+} as const;
 
 /** The answer of an action of Stripe.js, as far as the shop reads it. */
 type ActionResult =
@@ -265,8 +255,7 @@ export async function confirmOrder({
 }
 
 /**
- * The confirmation of an express button (Klarna, Apple Pay or Google
- * Pay, Link): the
+ * The confirmation of an express button (Apple Pay, Klarna, Link): the
  * payment is confirmed with the event of the button. No form is needed:
  * the wallet brings the email, the name and the addresses, and the order
  * has those.
