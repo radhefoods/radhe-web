@@ -8,9 +8,10 @@ import {
 } from "@playwright/test";
 import {
   MOCK,
+  applyCode,
   cartLines,
   createAccount,
-  discountCode,
+  openCheckoutPage,
   openPaidOrder,
   orderSummary,
   payOnCheckoutPage,
@@ -225,11 +226,12 @@ test.describe("switched off (scenario 10)", () => {
   }) => {
     const ids = await stockThePacks(request);
     await seedCustomer(page, ids, [["light", 1]]);
-    await page.goto("/en/cart");
-    const order = cartSummary(page);
+    // On the checkout page: the cart has no field for a code since
+    // 2027-01-02 (owner).
+    await openCheckoutPage(page);
+    const order = orderSummary(page);
     await expect(order).toContainText("€14.99");
-    await (await discountCode(page)).fill("freeship");
-    await order.getByRole("button", { name: "Apply" }).click();
+    await applyCode(page, "freeship");
     await expect(order).toContainText("Code FREESHIP applied");
     await expect(order).toContainText("Free delivery.");
     await expect(order).toContainText("with code FREESHIP");
@@ -410,17 +412,17 @@ test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
       ["sack", 2],
       ["small", 1],
     ]);
-    await page.goto("/en/cart");
-    const order = cartSummary(page);
-    // The boxes of the order stand under the button.
+    // On the checkout page: the cart has no field for a code since
+    // 2027-01-02 (owner). Its summary has the boxes as well.
+    await openCheckoutPage(page);
+    const order = orderSummary(page);
     const pills = order
       .getByRole("region", { name: "Your boxes" })
       .getByRole("listitem");
     await expect(pills.filter({ hasText: "Free shipping" })).toHaveCount(2);
     await expect(order).toContainText("2 boxes, all free");
 
-    await (await discountCode(page)).fill("DIWALI10");
-    await order.getByRole("button", { name: "Apply" }).click();
+    await applyCode(page, "DIWALI10");
     await expect(order).toContainText(`Add €7.80 ${NEXT}.`);
     await expect(order).toContainText(
       "With this discount one box is no longer free. Add €7.80 more to get it free again.",
@@ -444,13 +446,14 @@ test.describe("codes and coins in the cart (scenarios 7 to 9)", () => {
   }) => {
     const ids = await boxRules(request);
     await seedCustomer(page, ids, [["sack", 2]]);
-    await page.goto("/en/cart");
-    const order = cartSummary(page);
+    // On the checkout page: the cart has no field for a code since
+    // 2027-01-02 (owner).
+    await openCheckoutPage(page);
+    const order = orderSummary(page);
     await expect(order).toContainText(`Add €19.00 ${NEXT}.`);
     await expect(order).toContainText("€63.99");
 
-    await (await discountCode(page)).fill("FREESHIP");
-    await order.getByRole("button", { name: "Apply" }).click();
+    await applyCode(page, "FREESHIP");
     await expect(order).toContainText("Free with code FREESHIP.");
     await expect(order).not.toContainText("to unlock");
     await expect(order).toContainText("Code FREESHIP applied");
@@ -757,13 +760,13 @@ test.describe("barriers", () => {
     await expect(summary).toContainText("Weight is approximate.");
     await expectNoBarriers(page);
 
-    await (await discountCode(page)).fill("FREESHIP");
-    await summary.getByRole("button", { name: "Apply" }).click();
+    // The code is typed on the checkout page (in the cart until
+    // 2027-01-02, owner); the cart then names it at the boxes.
+    await openCheckoutPage(page);
+    await applyCode(page, "FREESHIP");
+    await expect(orderSummary(page)).toContainText("Free with code FREESHIP.");
+    await page.goto("/en/cart");
     await expect(summary).toContainText("Free with code FREESHIP.");
-    // Applying the code scrolled the page. The scan is of the page at its
-    // top: scrolled, the sticky header lies over whatever passes under it,
-    // and axe counts a control half under it as a target that is too small.
-    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoBarriers(page);
   });
 });

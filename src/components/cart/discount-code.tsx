@@ -73,8 +73,9 @@ export function DiscountRefusal({
 }
 
 /**
- * The discount code of the cart (doc 9.6; on the checkout page until the
- * order moved to Stripe's page, store-api.md 37): a field with "Apply"
+ * The discount code of an order (doc 9.6), in the summary of the checkout
+ * page and nowhere else (owner, 2027-01-02; the cart had it as well from
+ * 2026-12-28 until then): a field with "Apply"
  * while no code is kept with the cart, both a size smaller than the
  * controls of a form (owner, 2026-10-28: compact, one line of the
  * summary); the code with what it saves and a "Remove" link once one is.
@@ -100,9 +101,9 @@ export function DiscountRefusal({
  * say, and its text is shown: a code for customers with an account sends a
  * visitor to the sign-in; a code for some email addresses waits, for a
  * guest, until an address is given and confirmed with the six digits the
- * API emails (section 5.1). The cart has no email field of its own, so
- * the field for that address shows under such a code, and only there
- * (`AskEmail`); the confirmation follows (`ConfirmEmail`). A customer has
+ * API emails (section 5.1). The field for that address shows under such
+ * a code, and only there (`AskEmail`); the confirmation follows
+ * (`ConfirmEmail`), and the address then is the order's. A customer has
  * nothing to confirm: the address of the account counts. The shop never
  * learns which addresses a code is for.
  *
@@ -112,7 +113,10 @@ export function DiscountRefusal({
  * enough (`waiting-code`). A customer's code is sent again after every
  * change of the cart (`follow`), a visitor's travels with every pricing
  * of the cart (`heldByCart`). Typing in the field ends the waiting. The
- * amount is the API's; nothing is worked out here.
+ * amount is the API's; nothing is worked out here. Since the field left
+ * the cart page (2027-01-02) the cart changes on another page: a
+ * customer's waiting code is the checkout page's state and is typed again
+ * after the cart grew; a visitor's is kept with the cart as before.
  */
 export function DiscountCode({
   discount,
@@ -559,8 +563,8 @@ export function DiscountCode({
 
 /**
  * The address a guest gives for a code that is for some email addresses
- * (discount-codes.md 5.1): one field under the code, in the cart, which
- * has no email field otherwise. A whole address is handed up; the bill is
+ * (discount-codes.md 5.1): one field under the code. A whole address is
+ * handed up; the bill is
  * priced with it, and the API then asks for its confirmation or says that
  * the code is not for it. Nothing is sent to anyone here.
  */

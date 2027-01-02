@@ -41,7 +41,10 @@ export default async function CheckoutPage({ params }: Props) {
     getSettings(),
   ]);
   return (
-    <div className="mx-auto w-full max-w-[72.5rem] px-4 pt-5 sm:px-6 sm:pt-7">
+    // As wide as the header above it (`container-page`, 84 rem; owner,
+    // 2027-01-02): the summary ends where the header's icons end. The
+    // page was 72.5 rem wide until then, with empty room beside it.
+    <div className="container-page pt-5 sm:pt-7">
       {/* Above the columns: the way back to the cart, the title, and the
           word that this is the secure checkout. */}
       <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:mb-9">

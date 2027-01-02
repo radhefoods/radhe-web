@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   MOCK,
+  applyCode,
   createAccount,
-  discountCode,
   orderButton,
   payOnCheckoutPage,
   settled,
@@ -182,16 +182,6 @@ test.describe("the cart, the way to the payment and the account have no barriers
     await expect(wayOn(page)).toBeEnabled();
     await expectNoBarriers(page);
 
-    // The summary with the field of the code open, and a refusal.
-    const code = await discountCode(page);
-    await code.fill("nope");
-    await page
-      .getByRole("complementary", { name: "Summary" })
-      .getByRole("button", { name: "Apply" })
-      .click();
-    await expect(page.getByText("This code does not exist.")).toBeVisible();
-    await expectNoBarriers(page);
-
     // The cart with its notice that nothing was charged.
     await open(page, "/en/cart?checkout=cancelled");
     await expect(
@@ -216,6 +206,10 @@ test.describe("the cart, the way to the payment and the account have no barriers
       .getByRole("button", { name: "Add a note to your order" })
       .click();
     await expect(page.getByLabel("Note for Radhe (optional)")).toBeVisible();
+    // The field of the code open, and a refusal (in the cart's summary
+    // until 2027-01-02: the field stands on this page alone now).
+    await applyCode(page, "nope");
+    await expect(page.getByText("This code does not exist.")).toBeVisible();
     await orderButton(page).click();
     await expect(
       page.getByText("Please check the marked fields."),

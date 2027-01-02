@@ -16,10 +16,13 @@ import { CartBill } from "./cart-bill";
  * (`/checkout`), which asks for the email address, the addresses and the
  * payment. Here stand, from top to bottom:
  *
- * - the bill of the API with the discount code and, for a customer, the
- *   coins under its total (`CartBill`; owner, 2026-12-28), so that the
- *   customer sees what the order comes to before going on. The checkout
- *   page shows the same bill with the same two;
+ * - the bill of the API and, for a customer, the coins under its total
+ *   (`CartBill`; owner, 2026-12-28), so that the customer sees what the
+ *   order comes to before going on. The checkout page shows the same
+ *   bill. A discount code is typed, applied and removed on the checkout
+ *   page alone (owner, 2027-01-02; the cart had the field from 2026-12-28
+ *   until then): the cart has no field for one, and a code that is kept
+ *   with the cart still has its row in the bill here;
  * - the way on: one link for a customer; for a visitor the sign-in (which
  *   comes back to the cart) or the same way as a guest. No sentence
  *   stands under them (owner, 2026-12-30). The way on does not place an

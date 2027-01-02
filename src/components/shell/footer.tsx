@@ -16,7 +16,6 @@ import { FOOTER_LEGAL_HREF, footerLegalPages } from "@/lib/legal/pages";
 import { CookieSettingsLink } from "./cookie-settings-link";
 import { BackToTop } from "./back-to-top";
 import { CopyButton } from "./copy-button";
-import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
 import { NewsletterBand } from "./newsletter-band";
 import { SocialLinks } from "./social-links";
@@ -171,7 +170,9 @@ function ContactBlock({
  * "About us" and in the imprint. At its foot, over the one hairline
  * of the footer, the small print with "Cookie settings" (it opens the
  * preferences of the cookie banner; doc 33, since 2026-12-26), the payment
- * methods, the language and the way back to the top.
+ * methods and the way back to the top. The language is chosen in the
+ * header alone: the footer had a switch of its own until 2027-01-02, when
+ * the owner had it removed.
  *
  * The profiles show one round button each (`SocialLinks`): under the
  * line about the shop from `xl`, beside the logo below it.
@@ -336,7 +337,6 @@ export async function Footer({
             locale={locale}
             label={tProduct("info.paymentMethods")}
           />
-          <LocaleSwitcher landmark={false} />
           <BackToTop label={t("toTop")} />
         </div>
       </div>

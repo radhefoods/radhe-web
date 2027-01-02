@@ -97,9 +97,10 @@ export async function discountEmailCode(
 }
 
 /**
- * The field of the discount code in the summary of the cart (on the
- * checkout page until 2026-12-28). It starts as the one line "Add a
- * discount code" (2026-11-24); this opens it when it still is.
+ * The field of the discount code, in the summary of the checkout page
+ * and nowhere else (owner, 2027-01-02; the cart had it as well from
+ * 2026-12-28 until then). It starts as the one line "Add a discount
+ * code" (2026-11-24); this opens it when it still is.
  */
 export async function discountCode(page: Page): Promise<Locator> {
   const field = page.getByLabel("Discount code");
@@ -107,6 +108,18 @@ export async function discountCode(page: Page): Promise<Locator> {
   await expect(field.or(open)).toBeVisible({ timeout: 60_000 });
   if (await open.isVisible()) await open.click();
   return field;
+}
+
+/**
+ * Types a code on the checkout page and sends it. What the page answers
+ * is for the spec to look at, in `orderSummary`.
+ */
+export async function applyCode(page: Page, code: string) {
+  await (await discountCode(page)).fill(code);
+  await page
+    .getByRole("complementary", { name: "Order summary" })
+    .getByRole("button", { name: "Apply" })
+    .click();
 }
 
 /**

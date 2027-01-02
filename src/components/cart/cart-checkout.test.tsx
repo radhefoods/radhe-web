@@ -5,13 +5,17 @@ import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
 import type { CartExtras } from "@/features/cart/cart-extras";
 import type { Bill } from "@/lib/api/types";
+import { CartBill } from "./cart-bill";
 import { CartCheckout } from "./cart-checkout";
 
 // The summary of the cart and its way to the checkout page (store-api.md
-// 38), as the server sends it: the bill, the code, the coins and the way
-// on, for a customer and for a visitor. The note and the box for marketing
-// emails are asked on the checkout page (`checkout-view.test.tsx`). No
-// call is made here: the checkout page starts its checkout itself.
+// 38), as the server sends it: the bill, the coins and the way on, for a
+// customer and for a visitor. The discount code (owner, 2027-01-02), the
+// note and the box for marketing emails are asked on the checkout page:
+// the code is tested here all the same, with the bill as the checkout
+// page shows it (`CartBill` with `withCode`), because the two pages share
+// the bill; the rest is `checkout-view.test.tsx`. No call is made here:
+// the checkout page starts its checkout itself.
 
 const state = vi.hoisted(() => ({
   mode: "customer" as "customer" | "guest",
@@ -117,6 +121,35 @@ function summary(
         hasIssues={false}
         refetch={() => {}}
         replace={() => {}}
+        {...props}
+      />
+    </NextIntlClientProvider>,
+  );
+}
+
+/** The bill as the checkout page shows it: with the discount code above it. */
+function checkoutBill(
+  props: Partial<React.ComponentProps<typeof CartBill>> = {},
+  locale: "en" | "de" = "en",
+): string {
+  const messages = locale === "en" ? en : de;
+  return renderToStaticMarkup(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{
+        cart: messages.cart,
+        checkout: messages.checkout,
+        shipping: messages.shipping,
+        errors: messages.errors,
+        common: messages.common,
+      }}
+    >
+      <CartBill
+        bill={BILL}
+        updating={false}
+        refetch={() => {}}
+        replace={() => {}}
+        withCode
         {...props}
       />
     </NextIntlClientProvider>,
@@ -244,30 +277,110 @@ describe("the way on of a visitor", () => {
   });
 });
 
-describe("the discount code in the cart", () => {
-  it("stands under the total and above the way on (owner, 2026-12-28)", () => {
+// The owner, 2027-01-02: a code is typed, applied and removed on the
+// checkout page alone. The cart had the field under its total from
+// 2026-12-28 until then.
+describe("the cart has no field for a discount code", () => {
+  const APPLIED = {
+    ...BILL,
+    discount: {
+      code: "DIWALI10",
+      type: "percent",
+      value: 10,
+      amount: 260,
+      applied: true,
+      reason: null,
+    },
+    totals: { ...BILL.totals, discount: 260, total: 2837 },
+  } as Bill;
+
+  it("offers none, in either language, to a customer and to a visitor", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      for (const locale of ["en", "de"] as const) {
+        const markup = summary({}, locale);
+        expect(buttons(markup)).not.toContain("Add a discount code");
+        expect(buttons(markup)).not.toContain("Rabattcode hinzufügen");
+        expect(markup).not.toContain('id="checkout-discount"');
+        expect(markup).not.toContain(">Apply<");
+      }
+    }
+  });
+
+  it("still charges what a code takes off: the row of the bill, and nothing to remove it with", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      state.extras = {
+        ...state.extras,
+        discountCode: mode === "guest" ? "DIWALI10" : null,
+      };
+      const markup = summary({ bill: APPLIED });
+      expect(markup).toContain(">Discount DIWALI10</dt>");
+      expect(markup).toContain("−€2.60");
+      expect(markup).toContain("€28.37");
+      // The tile of the code with "Remove" is the checkout page's.
+      expect(markup).not.toContain("Code DIWALI10 applied");
+      expect(buttons(markup)).not.toContain("Remove");
+    }
+  });
+
+  it("shows no field for a visitor's code that waits, nor for one that asks for an address", () => {
+    state.mode = "guest";
+    state.extras = { ...state.extras, discountCode: "VIP" };
+    const markup = summary({
+      bill: {
+        ...BILL,
+        discount: {
+          code: "VIP",
+          type: "percent",
+          value: 10,
+          amount: 0,
+          applied: false,
+          reason: "email_required",
+        },
+      } as Bill,
+    });
+    expect(markup).not.toContain("Code VIP");
+    expect(markup).not.toContain('id="checkout-discount-email"');
+  });
+
+  it("has nothing under the total of a visitor's bill: the way on follows", () => {
+    state.mode = "guest";
     const markup = summary();
-    const places = [
-      "Tax included.",
-      "Add a discount code",
-      "Secure Checkout",
-    ].map((text) => markup.indexOf(text));
-    expect(places.every((place) => place >= 0)).toBe(true);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    // The block under the total holds the coins of a customer alone.
+    expect(markup).toMatch(
+      /<div class="[^"]*empty:hidden[^"]*"><\/div><div class="[^"]*empty:hidden[^"]*"><\/div><div id="cart-way-on"/,
+    );
+  });
+});
+
+describe("the discount code, on the checkout page", () => {
+  it("stands above the subtotal, and so right under the lines of the order (owner, 2027-01-02)", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      const markup = checkoutBill();
+      const places = ["Add a discount code", "Subtotal", "Tax included."].map(
+        (text) => markup.indexOf(text),
+      );
+      expect(places.every((place) => place >= 0)).toBe(true);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+      // Nothing of the bill stands before it.
+      expect(markup.indexOf("<dl")).toBeGreaterThan(places[0]);
+    }
   });
 
   it("starts as one line, without a sentence about the payment page (owner, 2026-12-28)", () => {
     for (const mode of ["customer", "guest"] as const) {
       state.mode = mode;
-      const markup = summary();
+      const markup = checkoutBill();
       expect(buttons(markup)).toContain("Add a discount code");
       expect(markup).not.toContain("on the payment page");
-      expect(summary({}, "de")).not.toContain("auf der Zahlungsseite");
+      expect(checkoutBill({}, "de")).not.toContain("auf der Zahlungsseite");
     }
   });
 
   it("shows the code of the bill with what it saves", () => {
-    const markup = summary({
+    const markup = checkoutBill({
       bill: {
         ...BILL,
         discount: {
@@ -302,13 +415,13 @@ describe("the discount code in the cart", () => {
         reason: "email_required",
       },
     } as Bill;
-    const markup = summary({ bill: waiting });
+    const markup = checkoutBill({ bill: waiting });
     expect(markup).toContain("Code VIP is not applied yet");
     expect(markup).toContain("Email address for this code");
     expect(markup).toContain('id="checkout-discount-email"');
     // A customer has nothing to give: the address of the account counts.
     state.mode = "customer";
-    expect(summary({ bill: waiting })).not.toContain(
+    expect(checkoutBill({ bill: waiting })).not.toContain(
       "Email address for this code",
     );
   });
@@ -320,7 +433,7 @@ describe("the discount code in the cart", () => {
       discountCode: "VIP",
       email: "priya@example.com",
     };
-    const markup = summary({
+    const markup = checkoutBill({
       bill: {
         ...BILL,
         discount: {
@@ -343,7 +456,7 @@ describe("the discount code in the cart", () => {
 // A code whose minimum the cart does not reach (store-api.md 9.6, since
 // 2026-12-29): the API says the amount to add. How the sentence follows
 // the cart is `src/features/cart/waiting-code.test.ts` and
-// `mocks/discounts.test.ts`; here, where it stands.
+// `mocks/discounts.test.ts`; here, where it stands: on the checkout page.
 describe("a code under its minimum", () => {
   const ADD = "Add €10.50 more to your cart to use this discount code.";
   const ADD_DE =
@@ -373,7 +486,7 @@ describe("a code under its minimum", () => {
   it("a visitor's code waits in the field, with the API's sentence under it", () => {
     state.mode = "guest";
     state.extras = { ...state.extras, discountCode: "SAVE5" };
-    const markup = summary({ bill: under(ADD) });
+    const markup = checkoutBill({ bill: under(ADD) });
     // The field is open and holds the code, also after a reload.
     expect(markup).toMatch(
       /<input id="checkout-discount"[^>]*aria-invalid="true"[^>]*aria-describedby="checkout-discount-error"[^>]*value="SAVE5"/,
@@ -391,22 +504,22 @@ describe("a code under its minimum", () => {
   it("shows the German sentence as the API sent it, with its non-breaking space", () => {
     state.mode = "guest";
     state.extras = { ...state.extras, discountCode: "SAVE5" };
-    expect(alert(summary({ bill: under(ADD_DE) }, "de"))).toBe(ADD_DE);
+    expect(alert(checkoutBill({ bill: under(ADD_DE) }, "de"))).toBe(ADD_DE);
   });
 
   it("falls back to the shop's own sentence for an answer without one", () => {
     state.mode = "guest";
     state.extras = { ...state.extras, discountCode: "SAVE5" };
-    expect(alert(summary({ bill: under(null) }))).toBe(
+    expect(alert(checkoutBill({ bill: under(null) }))).toBe(
       "Add more to your cart to use this code.",
     );
-    expect(alert(summary({ bill: under(null) }, "de"))).toBe(
+    expect(alert(checkoutBill({ bill: under(null) }, "de"))).toBe(
       "Legen Sie mehr in den Warenkorb, um diesen Code zu nutzen.",
     );
   });
 
   it("a customer's code that was applied and fell under its minimum keeps its tile, with the API's sentence", () => {
-    const markup = summary({ bill: under(ADD) });
+    const markup = checkoutBill({ bill: under(ADD) });
     expect(markup).toContain("Code SAVE5 no longer applies");
     expect(markup).toContain(ADD);
     expect(buttons(markup)).toContain("Remove");
@@ -416,7 +529,7 @@ describe("a code under its minimum", () => {
   it("is gone once the bill says that the code is applied", () => {
     state.mode = "guest";
     state.extras = { ...state.extras, discountCode: "SAVE5" };
-    const markup = summary({
+    const markup = checkoutBill({
       bill: {
         ...BILL,
         discount: {
@@ -553,5 +666,7 @@ describe("the summary", () => {
     expect(markup).toContain("Delivery");
     expect(markup).toContain("€30.97");
     expect(markup).toContain("Tax included.");
+    // The tax as an amount is the checkout page's (owner, 2027-01-02).
+    expect(markup).not.toContain("in taxes");
   });
 });

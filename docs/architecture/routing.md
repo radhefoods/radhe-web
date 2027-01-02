@@ -171,7 +171,7 @@ A page gets its addresses from its row in `src/i18n/routing.ts`; without a row i
 
 ## How an address changes with the language
 
-`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx`, which stands in the header and in the footer, links to the same page in the other language.
+`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx`, which stands in the header (and stood in the footer as well until 2027-01-02), links to the same page in the other language.
 
 | Page | The other address |
 | --- | --- |

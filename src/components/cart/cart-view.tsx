@@ -307,9 +307,10 @@ function useCancelledCheckout(): boolean {
  *
  * The order is placed and paid on the checkout page of the shop
  * (store-api.md 38, 2026-12-30; on Stripe's page from 2026-12-28 until
- * then). The bill with the discount code and the coins, and the way to
- * the checkout page, stand in the summary (`CartCheckout`); the note and
- * the box for marketing emails are asked on the checkout page. An address
+ * then). The bill with the coins, and the way to the checkout page,
+ * stand in the summary (`CartCheckout`); the discount code (owner,
+ * 2027-01-02), the note and the box for marketing emails are asked on
+ * the checkout page. An address
  * with `?checkout=cancelled` (a customer who turned back on Stripe's page,
  * store-api.md 37) still says once that nothing was charged and takes the
  * parameter out of the address.
@@ -424,8 +425,8 @@ export function CartView({
             </p>
           )}
 
-          {/* The bill, the code, the coins and the way to the checkout
-              page (store-api.md 38). */}
+          {/* The bill, the coins and the way to the checkout page
+              (store-api.md 38). */}
           <CartCheckout
             bill={bill}
             updating={updating}
@@ -461,9 +462,8 @@ export function CartView({
       </aside>
 
       {/* On phones the total stays in reach, with a button that leads
-          down to the way on (the code, the note and the choices of a
-          visitor stand there): a pill of glass that floats above the tab
-          bar. */}
+          down to the way on (the coins and the choices of a visitor
+          stand there): a pill of glass that floats above the tab bar. */}
       <div
         // Named for what must stand clear of it (the chat button).
         data-foot-bar=""

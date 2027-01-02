@@ -154,3 +154,62 @@ describe("BillTotals", () => {
     expect(german).toContain(">Produktrabatt</dt>");
   });
 });
+
+describe("the line under the total", () => {
+  /** The words under "Total", without the space that does not break. */
+  const note = (markup: string) =>
+    markup
+      .match(/<span class="text-ink-muted text-sm">(.*?)<\/span>/)?.[1]
+      .replace(/\u00a0/g, " ");
+
+  it('reads "Tax included." where no amount is asked for: the cart, an order', () => {
+    expect(note(render(<BillTotals totals={TOTALS} />))).toBe("Tax included.");
+    expect(note(render(<BillTotals totals={TOTALS} />, "de"))).toBe(
+      "Inkl. MwSt.",
+    );
+  });
+
+  it("says the tax of the total as an amount on the checkout page: the API's vatTotal (owner, 2027-01-02)", () => {
+    expect(note(render(<BillTotals totals={TOTALS} withTax />))).toBe(
+      "Including €2.82 in taxes",
+    );
+    expect(note(render(<BillTotals totals={TOTALS} withTax />, "de"))).toBe(
+      "Inkl. 2,82 € MwSt.",
+    );
+    // The brief's own example.
+    const small = { ...TOTALS, vatTotal: 49 };
+    expect(note(render(<BillTotals totals={small} withTax />))).toBe(
+      "Including €0.49 in taxes",
+    );
+    expect(note(render(<BillTotals totals={small} withTax />, "de"))).toBe(
+      "Inkl. 0,49 € MwSt.",
+    );
+  });
+
+  it("prints the field as it came, and works nothing out", () => {
+    // Not the sum of the groups, not the total less the net total.
+    const totals: Totals = {
+      ...TOTALS,
+      netTotal: 1,
+      vatTotal: 777,
+      vat: [{ vatRate: 700, gross: 4318, net: 4036, vat: 282 }],
+    };
+    expect(note(render(<BillTotals totals={totals} withTax />))).toBe(
+      "Including €7.77 in taxes",
+    );
+  });
+
+  it("follows the bill: another total, another amount", () => {
+    const after = { ...TOTALS, discount: 0, total: 4618, vatTotal: 302 };
+    expect(note(render(<BillTotals totals={after} withTax />))).toBe(
+      "Including €3.02 in taxes",
+    );
+  });
+
+  it('stays "Tax included." for totals that do not carry the field', () => {
+    const without = { ...TOTALS, vatTotal: undefined } as unknown as Totals;
+    expect(note(render(<BillTotals totals={without} withTax />))).toBe(
+      "Tax included.",
+    );
+  });
+});

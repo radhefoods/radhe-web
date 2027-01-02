@@ -57,10 +57,11 @@ export function LocaleAlternates({ hrefs }: { hrefs: Alternates }) {
 /**
  * EN | DE. In the header the two stand side by side as plain words, the
  * current one on a breath of grey (`toggle`; owner, 2026-11-30: header
- * "Frosted Bar"). Elsewhere (the footer, the plain pages) it is a
- * segmented control: a frosted track, the current language on a white
- * thumb with a soft shadow (`pill`; 2026-10-31, as the system settings of
- * a phone set it). A page that shows it twice makes the second one a plain
+ * "Frosted Bar"). The header is the one place that shows it: the footer
+ * had it as a segmented control (`pill`: a frosted track, the current
+ * language on a white thumb with a soft shadow; 2026-10-31) until the
+ * owner had it removed there on 2027-01-02, and no page uses that look
+ * now. A page that shows the switch twice makes the second one a plain
  * group (`landmark={false}`): two navigations of one name would leave a
  * screen reader's list of landmarks with two entries it cannot tell apart.
  */

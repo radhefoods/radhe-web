@@ -20,6 +20,11 @@ import { CheckoutView } from "./checkout-view";
 
 const state = vi.hoisted(() => ({
   mode: "customer" as "customer" | "guest",
+  /** The name of the account; an account may have none. */
+  name: { firstName: "Priya", lastName: "Sharma" } as {
+    firstName: string | null;
+    lastName: string | null;
+  },
   newsOn: false,
   items: [{ variantId: "v1", quantity: 2 }],
   extras: {
@@ -49,6 +54,7 @@ vi.mock("@/features/session/session", () => ({
       state.mode === "customer"
         ? {
             email: "priya@example.com",
+            ...state.name,
             communication: { marketingOptIn: state.newsOn },
           }
         : null,
@@ -249,6 +255,7 @@ const tag = (markup: string, id: string) =>
 
 beforeEach(() => {
   state.mode = "customer";
+  state.name = { firstName: "Priya", lastName: "Sharma" };
   state.newsOn = false;
   state.items = [{ variantId: "v1", quantity: 2 }];
   state.extras = {
@@ -322,11 +329,34 @@ describe("the contact", () => {
     expect(text(markup)).toContain("Already have an account?");
   });
 
-  it("a signed-in customer sees the address of the account, and cannot change it", () => {
+  it("a signed-in customer sees the account as a card, and cannot change the address (owner, 2027-01-02)", () => {
     const markup = view();
     expect(tag(markup, "checkout-email")).toBeNull();
-    expect(text(markup)).toContain("priya@example.com");
     expect(markup).not.toContain("/sign-in");
+    // The initials, the name, the address of the account, "Signed in".
+    const card = markup.match(
+      /<section aria-labelledby="checkout-contact".*?<\/section>/,
+    )?.[0];
+    expect(card).toBeDefined();
+    expect(card).toMatch(/<span aria-hidden="true"[^>]*>PS<\/span>/);
+    expect(text(card!)).toMatch(/PS Priya Sharma priya@example\.com Signed in/);
+    // The sentence that stood under the plain address is gone.
+    expect(text(markup)).not.toContain("The address of your account.");
+    expect(text(markup)).not.toContain("The emails about your order go here.");
+    expect(text(view({}, "de"))).toMatch(
+      /Priya Sharma priya@example\.com Angemeldet/,
+    );
+    expect(text(view({}, "de"))).not.toContain("Die Adresse Ihres Kontos.");
+  });
+
+  it("an account without a name shows its address alone, with its first letter", () => {
+    state.name = { firstName: null, lastName: null };
+    const markup = view();
+    expect(markup).toMatch(/<span aria-hidden="true"[^>]*>p<\/span>/);
+    expect(text(markup)).toMatch(/ p priya@example\.com Signed in/);
+    // One given name is one initial.
+    state.name = { firstName: "Priya", lastName: null };
+    expect(view()).toMatch(/<span aria-hidden="true"[^>]*>P<\/span>/);
   });
 
   it("a visitor who confirmed an address for a code sees that one, and cannot change it", () => {
@@ -340,6 +370,11 @@ describe("the contact", () => {
     const markup = view();
     expect(tag(markup, "checkout-email")).toBeNull();
     expect(text(markup)).toContain("gita@example.com");
+    // Plain, as before: the card is for a signed-in customer.
+    expect(text(markup)).toContain(
+      "Confirmed for your discount code. The emails about your order go here.",
+    );
+    expect(text(markup)).not.toContain("Signed in");
     // Without the proof the address is typed as ever.
     state.extras = { ...state.extras, emailToken: null };
     expect(tag(view(), "checkout-email")).not.toBeNull();
@@ -555,9 +590,15 @@ describe("the payment", () => {
     const markup = view();
     expect(markup).not.toMatch(/card.?number|cc-number|cardnumber/i);
     expect(markup).not.toMatch(/autocomplete="cc-/i);
-    expect(text(markup)).toContain(
-      "Your payment is encrypted and processed by Stripe.",
+    // The owner, 2027-01-02: this sentence and no more.
+    expect(text(markup)).toMatch(
+      /Your payment is encrypted and processed by Stripe\. (?!Radhe)/,
     );
+    expect(text(markup)).not.toContain("never sees your card details");
+    expect(text(view({}, "de"))).toContain(
+      "Ihre Zahlung wird verschlüsselt und von Stripe abgewickelt.",
+    );
+    expect(text(view({}, "de"))).not.toContain("Kartendaten");
   });
 
   it("opens Stripe.js with the key and the secret of the checkout, and keeps the secret out of the page", () => {
@@ -649,10 +690,37 @@ describe("the summary", () => {
     expect(page).toContain("€25.98");
     expect(page).toContain("Subtotal");
     expect(page).toContain("€30.97");
-    expect(page).toContain("Tax included.");
     expect(page).toContain("Add a discount code");
     expect(page).toContain("Add a note to your order");
     expect(page).toContain("Edit cart");
+  });
+
+  it("has the discount code right under the lines and above the subtotal (owner, 2027-01-02)", () => {
+    for (const mode of ["customer", "guest"] as const) {
+      state.mode = mode;
+      const page = text(view());
+      const summary = page.slice(page.indexOf("Order summary"));
+      const places = [
+        "2 × Chakki Atta (5kg)",
+        "Add a discount code",
+        "Subtotal",
+        "Including €2.03 in taxes",
+        "Add a note to your order",
+      ].map((words) => summary.indexOf(words));
+      expect(places.every((place) => place >= 0)).toBe(true);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+    }
+  });
+
+  it("says under the total how much tax it holds: the bill's vatTotal, in both languages (owner, 2027-01-02)", () => {
+    const summaryOf = (page: string, title: string) =>
+      page.slice(page.indexOf(title)).replace(/\u00a0/g, " ");
+    const english = summaryOf(text(view()), "Order summary");
+    expect(english).toContain("Total Including €2.03 in taxes €30.97");
+    expect(english).not.toContain("Tax included.");
+    const german = summaryOf(text(view({}, "de")), "Bestellübersicht");
+    expect(german).toContain("Gesamtsumme Inkl. 2,03 € MwSt. 30,97 €");
+    expect(german).not.toContain("Inkl. MwSt.");
   });
 
   it("opens the note with what was typed, up to 500 characters", () => {

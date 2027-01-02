@@ -28,6 +28,14 @@ import { formatMoney } from "@/lib/format/money";
  * is named there, with what the delivery would have cost struck through;
  * such a code takes nothing off the goods and has no row of its own.
  * Without `boxes` and without such a code the row is the one of before.
+ *
+ * In the summary of the checkout page (`withTax`; owner, 2027-01-02) the
+ * line under the total says how much tax the total holds: "Including
+ * €0.49 in taxes" · "Inkl. 0,49 € MwSt.". The amount is `totals.vatTotal`
+ * of the API: the VAT of every rate together, on the goods after every
+ * discount and on the delivery. It comes with each bill, so it follows
+ * whatever changes the bill. Everywhere else, and for totals that do not
+ * carry the field, the line stays "Tax included.".
  */
 export function BillTotals({
   totals,
@@ -36,6 +44,7 @@ export function BillTotals({
   boxes = null,
   freeDeliveryCode = null,
   regularDeliveryFee = 0,
+  withTax = false,
   className,
 }: {
   totals: Totals;
@@ -52,6 +61,8 @@ export function BillTotals({
   freeDeliveryCode?: string | null;
   /** With that code: what the delivery would have cost; `0` when not known. */
   regularDeliveryFee?: Cents;
+  /** Under the total: the tax the total holds, as an amount (the checkout page). */
+  withTax?: boolean;
   className?: string;
 }) {
   const t = useTranslations("cart");
@@ -140,7 +151,11 @@ export function BillTotals({
       <div className={cn(row, "border-ink/8 mt-1 border-t pt-3.5")}>
         <dt className="flex flex-col">
           <span className="bill-total">{t("total")}</span>
-          <span className="text-ink-muted text-sm">{t("totalNote")}</span>
+          <span className="text-ink-muted text-sm">
+            {withTax && Number.isSafeInteger(totals.vatTotal)
+              ? t("totalTax", { amount: formatMoney(totals.vatTotal, locale) })
+              : t("totalNote")}
+          </span>
         </dt>
         <dd className="bill-total">
           {/* Mounted afresh when the total changes, so it drops into place. */}

@@ -72,6 +72,22 @@ export const EXPRESS_METHODS = {
   amazonPay: "never",
 } as const;
 
+/**
+ * From this width of the window the express buttons stand in one row
+ * (owner, 2027-01-02): 40 rem, where a tablet begins. Below it, on a
+ * phone, they are as they were.
+ */
+export const EXPRESS_ROW_FROM = "(min-width: 40rem)";
+
+/**
+ * How a button looks where the buttons stand in one row: Google Pay as
+ * its mark alone, as the buttons of Apple Pay and Link are, and not with
+ * the words "Buy with" or the card of the wallet, which ask for so much
+ * room that the third button falls into a second row (`EXPRESS_ROW_OPTIONS`
+ * in `stripe-fields.tsx`). The others keep the look Stripe gives them.
+ */
+export const EXPRESS_BUTTON_TYPES = { googlePay: "plain" } as const;
+
 /** The answer of an action of Stripe.js, as far as the shop reads it. */
 type ActionResult =
   | { type: "success"; session: SessionTotal }

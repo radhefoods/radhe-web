@@ -41,7 +41,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | Header and footer | `header` and `footer` elements | `src/components/shell/header-bar.tsx` |
 | The announcement band above the header | A `section` with a name ("Good to know"): every part of the page belongs to a landmark. Folded away, it is `inert` | `src/components/shell/announcement-bar.tsx` |
 | Navigations | Each `nav` has its own name: categories, tab bar, language, breadcrumb, pages, each link column of the footer, the account, the trail of an account page ("You are here") | `src/components/shell/footer.tsx` |
-| A control a page shows twice | One is the landmark: the language switch of the footer is a `div role="group"` named like the header's `nav` (`landmark={false}`), so a page has one navigation "Switch language" | `src/components/shell/locale-switcher.tsx` |
+| A control a page shows twice | One is the landmark: a second language switch would be a `div role="group"` named like the header's `nav` (`landmark={false}`), so that a page has one navigation "Switch language". No page shows a second one since 2027-01-02, when the footer's went | `src/components/shell/locale-switcher.tsx` |
 | A block inside a landmark that needs no region of its own | No landmark: the band of the newsletter in the footer is a plain block with a heading ("Subscribe to Radhe emails"); it lies in the footer's landmark, and the profile page has a section about the same news | `src/components/shell/newsletter-band.tsx` |
 | Search | `role="search"` with a name, since a page can hold a second search (the blog's) | `src/components/shell/search-form.tsx` |
 | Complementary regions | `aside` with a name: the summary of the cart, the cookie banner, the cart bar of phones | `src/components/cart/cart-view.tsx` |
@@ -139,7 +139,7 @@ Text links get a small radius (`rounded-xs`, `rounded-sm`) so the outline follow
 | The basket of a card, the pill of "Notify me" on a card (40 px high; a circle of 40 px where it is the bell alone), the close button of a sheet, an item of the category bar | 40 px |
 | The heart of a card, the heart and the bin of a cart line, the close button of a toast, the cross and the button of the search field (the button 40 px from `lg`), a line of a menu of the category bar, a link of the footer, a copy button of its contact details | 36 px |
 | Buttons of the stepper | 36 px (`md`), 32 px (`sm`, the cart line), 28 px (`xs`, and `card` on a product card) |
-| An item of the language switch | 36 px in the header (`toggle`); 32 px high and at least 36 px wide as a segmented control (`pill`) |
+| An item of the language switch | 36 px in the header (`toggle`); 32 px high and at least 36 px wide as a segmented control (`pill`, on no page since 2027-01-02) |
 | A thumbnail of the product page's gallery | 58 px in the row under the picture, about 72 px in the strip beside it |
 | The close button of the panel of the header's cart | 34 px |
 | "Zoom" on the picture of the product page | 32 px high; a click on the picture does the same |

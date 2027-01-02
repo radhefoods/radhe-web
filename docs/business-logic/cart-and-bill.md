@@ -117,9 +117,9 @@ While the bill on the page is not the bill of the cart on the page (a line more 
 | Code | "Discount {code}" · "Rabatt {code}" (since 2026-12-30; "Discount code {code}" · "Rabattcode {code}" until then) | While `totals.discount` is above 0 | Minus `totals.discount`; the code is `discount.code` of an applied code, written as the API answers it |
 | Coins | "Coins redeemed ({coins})" | While `totals.rewards` is above 0 | Minus `totals.rewards`; the count is `rewards.coins` |
 | Delivery | "Delivery" | Always | `totals.deliveryFee`, or "Free" in green when it is 0. The line under it and the struck-through fee of a free-delivery code are in [shipping](../features/shipping.md) |
-| Total | "Total", with "Tax included." under it | Always | `totals.total`, bold and as large as the amounts above it, like its word (`bill-total`; the one large number of a bill until 2026-12-25) |
+| Total | "Total", with "Tax included." under it; in the summary of the checkout page the tax as an amount instead, "Including {amount} in taxes" · "Inkl. {amount} MwSt." with `totals.vatTotal` (owner, 2027-01-02; [checkout](../features/checkout.md#the-tax-under-the-total)) | Always | `totals.total`, bold and as large as the amounts above it, like its word (`bill-total`; the one large number of a bill until 2026-12-25) |
 
-The VAT figures of the bill (`netTotal`, `vatTotal`, `vat[]`) are not printed on a bill; the invoice carries them.
+Of the VAT figures of the bill the checkout page prints one, `vatTotal`, under its total (since 2027-01-02). `netTotal` and `vat[]` are not printed on a bill; the invoice carries them.
 
 ## What the browser computes
 

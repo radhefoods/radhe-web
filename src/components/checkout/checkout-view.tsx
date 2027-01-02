@@ -82,6 +82,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format/money";
 import { LEGAL_HREF } from "@/lib/legal/pages";
 import {
+  AccountCard,
   AddressCards,
   AddressFields,
   CheckoutSkeleton,
@@ -141,8 +142,9 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   above the contact, while Stripe offers one; they need no form;
  * - four steps on the page, joined by a line that shows how far the
  *   customer is (`Step`): the contact (a visitor types the email address;
- *   a signed-in customer and a visitor who confirmed an address for a
- *   code see theirs), the delivery address with the box for the billing
+ *   a signed-in customer sees the account as a card, `AccountCard`; a
+ *   visitor who confirmed an address for a code sees that address), the
+ *   delivery address with the box for the billing
  *   address (a customer with saved addresses chooses one of them, as
  *   cards, and sees the fields of an address only to add one or to
  *   change one; everybody else types the address), the one delivery
@@ -151,10 +153,13 @@ function firstProblem(errors: CheckoutFormErrors): string | null {
  *   button each (card, Apple Pay, Klarna, Google Pay, PayPal, as far as
  *   Stripe offers them to this customer; a wallet that is an express
  *   button has no row);
- * - the summary: the lines and the bill of the API with the discount
- *   code, the coins and the note (`CartBill`). Beside the steps from
- *   `lg`, under them on a phone, so that it stands right above the
- *   button there;
+ * - the summary: the lines, the discount code under them (owner,
+ *   2027-01-02; the one place of the shop where a code is typed), the
+ *   bill of the API, whose total says the tax it holds as an amount
+ *   ("Including €0.49 in taxes", `totals.vatTotal`; owner, 2027-01-02),
+ *   and under the total the coins and the note
+ *   (`CartBill`). Beside the steps from `lg`, under them on a phone, so
+ *   that it stands right above the button there;
  * - the box for marketing emails, the notice of the legal texts, and the
  *   button "Buy now" with the total once more.
  *
@@ -797,12 +802,19 @@ export function CheckoutView({
           title={t("contact.title")}
           done={contactDone}
         >
-          {fixedEmail !== null ? (
+          {isCustomer && session.customer ? (
+            // A signed-in customer: the account, as one card.
+            <AccountCard
+              name={[session.customer.firstName, session.customer.lastName]
+                .filter(Boolean)
+                .join(" ")}
+              email={session.customer.email}
+            />
+          ) : fixedEmail !== null ? (
+            // A visitor's address that is confirmed for a discount code.
             <div className="flex flex-col gap-1">
               <p className="font-bold break-all">{fixedEmail}</p>
-              <p className="text-ink-muted text-sm">
-                {t(isCustomer ? "contact.signedIn" : "contact.confirmed")}
-              </p>
+              <p className="text-ink-muted text-sm">{t("contact.confirmed")}</p>
             </div>
           ) : (
             <div className="grid gap-2.5">
@@ -1119,6 +1131,10 @@ export function CheckoutView({
             updating={updating}
             refetch={refetch}
             replace={replace}
+            // The discount code: under the lines, above the subtotal.
+            withCode
+            // Under the total: the tax the total holds, as an amount.
+            withTax
           >
             {noteOpen || note !== "" ? (
               <div className="flex flex-col gap-1.5">

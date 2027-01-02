@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { cartControl, createAccount, discountCode, MOCK } from "./helpers";
+import {
+  cartControl,
+  createAccount,
+  discountCode,
+  MOCK,
+  openCheckoutPage,
+} from "./helpers";
 
 const DEMO = "demo@radhefoods.de";
 
@@ -341,7 +347,7 @@ test.describe("a field with the focus", () => {
     await expectOneLine(page.getByRole("main").getByRole("searchbox"));
   });
 
-  test("of the cart and of the account is marked the same way", async ({
+  test("of the checkout page and of the account is marked the same way", async ({
     page,
   }) => {
     const response = await page.request.get(
@@ -354,10 +360,11 @@ test.describe("a field with the focus", () => {
       },
       [{ variantId, quantity: 1 }],
     );
-    // The fields of the cart's summary (the checkout page is gone since
-    // 2026-12-28, store-api.md 37). The small field of the code is read
-    // as it stands after the tap that opened it: with the focus.
-    await page.goto("/en/cart");
+    // The fields of the checkout page's summary: the code (which left
+    // the cart on 2027-01-02, owner) and the note (on the checkout page
+    // since 2026-12-30). The small field of the code is read as it stands
+    // after the tap that opened it: with the focus.
+    await openCheckoutPage(page);
     const code = await discountCode(page);
     await code.focus();
     await expect

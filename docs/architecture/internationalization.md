@@ -64,7 +64,7 @@ Every page with both addresses is listed in [routing.md](routing.md).
 
 ## The language switch
 
-`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE in the header (`src/components/shell/header.tsx`): as two words, the current one on grey (`look="toggle"`). The footer shows it a second time, as a segmented control (`look="pill"`) and as a group instead of a navigation (`landmark={false}`), so a page has one navigation named "Switch language". It keeps the customer on the same page:
+`LocaleSwitcher` in `src/components/shell/locale-switcher.tsx` shows EN and DE in the header (`src/components/shell/header.tsx`): as two words, the current one on grey (`look="toggle"`). The header is the one place it stands in: the footer showed it a second time, as a segmented control (`look="pill"`, `landmark={false}`), until the owner took it out on 2027-01-02. It keeps the customer on the same page:
 
 | Page | Where the other language's address comes from |
 | --- | --- |

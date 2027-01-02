@@ -6,13 +6,14 @@ import {
 } from "@playwright/test";
 import {
   MOCK,
+  applyCode,
   cartControl,
   cartLines,
   cartSummary,
   checkoutStarts,
   createAccount,
-  discountCode,
   missingTexts,
+  openCheckoutPage,
   openPaidOrder,
   orderSummary,
   payOnCheckoutPage,
@@ -120,17 +121,21 @@ test.describe("a guest orders", () => {
       page.getByRole("checkbox", { name: /Terms and Conditions/ }),
     ).toHaveCount(0);
 
-    // A discount code is priced with the preview.
-    await (await discountCode(page)).fill("diwali10");
-    await summary.getByRole("button", { name: "Apply" }).click();
-    await expect(summary).toContainText("Code DIWALI10 applied");
-    await expect(summary).toContainText("€28.37");
+    // Nor a discount code (owner, 2027-01-02): its field stands on the
+    // checkout page alone. (This test typed the code in the cart until
+    // then.)
+    await expect(
+      summary.getByRole("button", { name: "Add a discount code" }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel("Discount code")).toHaveCount(0);
 
     await toCheckoutPage(page, "guest");
-    // The checkout page shows the same bill, with the code, and says
-    // what the button does.
+    // The checkout page shows the same bill and says what the button
+    // does. A discount code is typed here, and priced with the preview.
     const order = orderSummary(page);
     await expect(order).toContainText("Chakki Atta");
+    await expect(order).toContainText("€30.97");
+    await applyCode(page, "diwali10");
     await expect(order).toContainText("Code DIWALI10 applied");
     await expect(order).toContainText("€28.37");
     await expect(page.getByText("Total: €28.37")).toBeVisible();
@@ -189,24 +194,30 @@ test.describe("a guest orders", () => {
     page,
   }) => {
     await seedGuestCart(page, "chakki-atta-5kg", 2);
+    // The code is typed on the checkout page (in the cart until
+    // 2027-01-02, owner).
+    await openCheckoutPage(page);
+    const order = orderSummary(page);
+    await applyCode(page, "diwali10");
+    await expect(order).toContainText("Code DIWALI10 applied");
+    // The cart prices it too: it is kept with the cart for the tab.
     await page.goto("/en/cart");
     const summary = cartSummary(page);
-    await (await discountCode(page)).fill("diwali10");
-    await summary.getByRole("button", { name: "Apply" }).click();
-    await expect(summary).toContainText("Code DIWALI10 applied");
-    // A reload keeps the code: it is kept with the cart for the tab.
-    await page.reload();
-    await expect(summary).toContainText("Code DIWALI10 applied");
+    await expect(summary).toContainText(/Discount\s*DIWALI10\s*−€2\.60/);
     await expect(summary).toContainText("€28.37");
 
+    // The checkout page still has it after a load.
     await toCheckoutPage(page, "guest");
+    await expect(order).toContainText("Code DIWALI10 applied");
+    await expect(order).toContainText("€28.37");
     await payOnCheckoutPage(page);
     // The cart of the next order (the same products again) has no code.
     await page.goto("/en/cart");
     await expect(summary).toContainText("€30.97");
     await expect(summary).not.toContainText("DIWALI10");
+    await toCheckoutPage(page, "guest");
     await expect(
-      summary.getByRole("button", { name: "Add a discount code" }),
+      order.getByRole("button", { name: "Add a discount code" }),
     ).toBeVisible();
   });
 

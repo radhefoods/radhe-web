@@ -359,6 +359,7 @@
     "deliveryFree": "Kostenlos",
     "total": "Gesamtsumme",
     "totalNote": "Inkl. MwSt.",
+    "totalTax": "Inkl. {amount} MwSt.",
     "freeMissing": "Noch <strong>{amount}</strong> bis zur kostenlosen Lieferung",
     "freeReached": "Die Lieferung ist für diese Bestellung kostenlos",
     "freeFromLabel": "Kostenlose Lieferung ab {amount}",
@@ -694,7 +695,7 @@
         "email": "E-Mail-Adresse",
         "emailHint": "Hierhin senden wir Ihre Bestellbestätigung und Ihre Rechnung.",
         "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
-        "signedIn": "Die Adresse Ihres Kontos. Hierhin senden wir die E-Mails zu Ihrer Bestellung.",
+        "signedIn": "Angemeldet",
         "confirmed": "Für Ihren Rabattcode bestätigt. Hierhin senden wir die E-Mails zu Ihrer Bestellung.",
         "haveAccount": "Sie haben schon ein Konto?",
         "signIn": "Anmelden"
@@ -717,7 +718,7 @@
       },
       "payment": {
         "title": "Zahlung",
-        "secure": "Ihre Zahlung wird verschlüsselt und von Stripe abgewickelt. Radhe Foods sieht Ihre Kartendaten nie.",
+        "secure": "Ihre Zahlung wird verschlüsselt und von Stripe abgewickelt.",
         "loading": "Die Zahlungsarten werden geladen …",
         "unavailable": "Die Zahlungsarten können gerade nicht geladen werden. Bitte versuchen Sie es gleich noch einmal.",
         "failed": "Die Zahlung hat nicht geklappt. Bitte prüfen Sie Ihre Angaben oder wählen Sie eine andere Zahlungsart.",

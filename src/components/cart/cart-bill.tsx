@@ -42,20 +42,31 @@ function refusedDiscount(bill: Bill, locale: Locale): ApiError | null {
 }
 
 /**
- * The bill of a cart with what changes it, the same in the summary of the
- * cart and in the summary of the checkout page (store-api.md 38), from top
- * to bottom:
+ * The bill of a cart with what changes it, in the summary of the cart and
+ * in the summary of the checkout page (store-api.md 38), from top to
+ * bottom:
  *
- * - the bill of the API (`BillTotals`): nothing is computed here;
+ * - on the checkout page alone (`withCode`; owner, 2027-01-02): the
+ *   discount code (9.6), above the first row of the bill and so right
+ *   under the lines of the order. The cart has no field for a code: a code
+ *   is typed, applied and removed on the checkout page. (From 2026-12-28
+ *   until then the code stood under the total, on both pages.)
+ * - the bill of the API (`BillTotals`): nothing is computed here. A code
+ *   that is kept with the cart has its row in both places. On the
+ *   checkout page alone (`withTax`; owner, 2027-01-02) the line under
+ *   the total says the tax of the bill as an amount (`totals.vatTotal`);
+ *   in the cart it reads "Tax included.";
  * - what the order will bring in coins, and no more (owner, 2026-12-30);
- * - under the total (owner, 2026-12-28) the discount code (9.6) and, for a
- *   customer, the coins (24). The bill either answers replaces the one on
- *   the page, so the rows and the total change at once;
+ * - under the total (owner, 2026-12-28), for a customer, the coins (24);
  * - `children`: what a page adds under them (the note of the checkout
  *   page).
  *
+ * The bill the code or the coins answer replaces the one on the page, so
+ * the rows and the total change at once.
+ *
  * A visitor's code and the address confirmed for it are kept with the cart
  * for the tab (`cart-extras`); the code of an account is kept by the API.
+ * Either is priced with every bill, in the cart too.
  */
 export function CartBill({
   bill,
@@ -63,6 +74,8 @@ export function CartBill({
   refetch,
   replace,
   onChange,
+  withCode = false,
+  withTax = false,
   children,
 }: {
   bill: Bill;
@@ -73,6 +86,10 @@ export function CartBill({
   replace: (bill: Bill) => void;
   /** The code or the coins changed the bill. */
   onChange?: () => void;
+  /** The field of the discount code stands above the bill (the checkout page). */
+  withCode?: boolean;
+  /** Under the total: the tax of the bill as an amount (the checkout page). */
+  withTax?: boolean;
   children?: ReactNode;
 }) {
   const t = useTranslations("checkout");
@@ -140,60 +157,11 @@ export function CartBill({
 
   return (
     <>
-      <div
-        className={cn(
-          "border-ink/8 border-t pt-4 transition-opacity duration-200",
-          updating && "opacity-50",
-        )}
-        aria-busy={updating}
-      >
-        {(lostByCode > 0 || lostByCoins > 0) && missingForBox !== null && (
-          <div className="mb-4 flex flex-col gap-3">
-            {lostByCode > 0 && (
-              <Alert tone="info">
-                {tShipping("lostByCode", {
-                  count: lostByCode,
-                  amount: formatMoney(missingForBox, locale),
-                })}
-              </Alert>
-            )}
-            {lostByCoins > 0 && (
-              <Alert tone="info">
-                {tShipping("lostByCoins", {
-                  count: lostByCoins,
-                  amount: formatMoney(missingForBox, locale),
-                })}
-              </Alert>
-            )}
-          </div>
-        )}
-        <BillTotals
-          totals={bill.totals}
-          discountCode={bill.discount?.applied ? bill.discount.code : null}
-          coins={bill.rewards?.applied ? bill.rewards.coins : null}
-          boxes={shipping}
-          freeDeliveryCode={freeDeliveryCode}
-          regularDeliveryFee={shipping?.regularFee}
-        />
-        {/* What the order will bring, and no more (owner, 2026-12-30):
-            when those coins can be redeemed is said in the rules of the
-            coins, not here. */}
-        {(bill.rewards?.earn ?? 0) > 0 && (
-          <p className="text-leaf-700 mt-3 flex items-center gap-2 text-sm font-semibold">
-            <Coins aria-hidden="true" className="size-4 shrink-0" />
-            {t("rewards.earn", { coins: bill.rewards!.earn })}
-          </p>
-        )}
-      </div>
-      <p className="sr-only" role="status">
-        {updating ? tCart("updating") : ""}
-      </p>
-
-      {/* Under the total (owner, 2026-12-28): the code and the coins. */}
-      <div className="border-ink/8 flex flex-col gap-3.5 border-t pt-4">
-        <div className="flex flex-col gap-3">
-          {/* The discount code (doc 9.6): the bill it answers replaces the
-              one on the page, so the row and the total change at once. */}
+      {/* The discount code (doc 9.6), above the bill: the bill it answers
+          replaces the one on the page, so the row and the total change
+          at once. */}
+      {withCode && (
+        <div className="border-ink/8 border-t pt-4">
           <DiscountCode
             // A code that waits is the page's state: none after a sign-out.
             key={isCustomer ? "customer" : "visitor"}
@@ -246,20 +214,75 @@ export function CartBill({
                   }
             }
           />
-          {/* The coins (REWARDS 8), for customers: the bill it answers
-              replaces the one on the page the same way. */}
-          {isCustomer && (
-            <RedeemCoins
-              rewards={bill.rewards}
-              onBill={(next) => {
-                onChange?.();
-                // Coins come off the goods too, and can cost a free box.
-                setBoxesLostByCoins(lostFreeBoxes(bill, next));
-                replace(next);
-              }}
-            />
-          )}
         </div>
+      )}
+      <div
+        className={cn(
+          "border-ink/8 border-t pt-4 transition-opacity duration-200",
+          updating && "opacity-50",
+        )}
+        aria-busy={updating}
+      >
+        {(lostByCode > 0 || lostByCoins > 0) && missingForBox !== null && (
+          <div className="mb-4 flex flex-col gap-3">
+            {lostByCode > 0 && (
+              <Alert tone="info">
+                {tShipping("lostByCode", {
+                  count: lostByCode,
+                  amount: formatMoney(missingForBox, locale),
+                })}
+              </Alert>
+            )}
+            {lostByCoins > 0 && (
+              <Alert tone="info">
+                {tShipping("lostByCoins", {
+                  count: lostByCoins,
+                  amount: formatMoney(missingForBox, locale),
+                })}
+              </Alert>
+            )}
+          </div>
+        )}
+        <BillTotals
+          totals={bill.totals}
+          discountCode={bill.discount?.applied ? bill.discount.code : null}
+          coins={bill.rewards?.applied ? bill.rewards.coins : null}
+          boxes={shipping}
+          freeDeliveryCode={freeDeliveryCode}
+          regularDeliveryFee={shipping?.regularFee}
+          withTax={withTax}
+        />
+        {/* What the order will bring, and no more (owner, 2026-12-30):
+            when those coins can be redeemed is said in the rules of the
+            coins, not here. */}
+        {(bill.rewards?.earn ?? 0) > 0 && (
+          <p className="text-leaf-700 mt-3 flex items-center gap-2 text-sm font-semibold">
+            <Coins aria-hidden="true" className="size-4 shrink-0" />
+            {t("rewards.earn", { coins: bill.rewards!.earn })}
+          </p>
+        )}
+      </div>
+      <p className="sr-only" role="status">
+        {updating ? tCart("updating") : ""}
+      </p>
+
+      {/* Under the total (owner, 2026-12-28): the coins (REWARDS 8), for
+          customers, and what the page adds. The bill the coins answer
+          replaces the one on the page the same way. Without either (a
+          visitor's cart, a customer without coins to speak of) the block
+          and its line are left out. */}
+      <div className="border-ink/8 flex flex-col gap-3.5 border-t pt-4 empty:hidden">
+        {isCustomer && (
+          <RedeemCoins
+            rewards={bill.rewards}
+            onBill={(next) => {
+              onChange?.();
+              // Coins come off the goods too, and can cost a free box.
+              setBoxesLostByCoins(lostFreeBoxes(bill, next));
+              replace(next);
+            }}
+          />
+        )}
         {children}
       </div>
     </>

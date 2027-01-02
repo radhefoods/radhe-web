@@ -1,6 +1,12 @@
 "use client";
 
-import { Check, ChevronDown, Plus, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleCheck,
+  Plus,
+  type LucideIcon,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { ProductImage } from "@/components/catalogue/product-image";
@@ -97,6 +103,57 @@ export function Step({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Who orders, for a signed-in customer (owner, 2027-01-02, after the
+ * checkout page of before 2026-12-28): one compact card with the initials
+ * on a round of leaf, the name in bold with the email address of the
+ * account under it, and "Signed in" with a tick at its end. The card of
+ * an address that is not chosen looks the same way. An account without a
+ * name shows the address alone, and its first letter.
+ *
+ * The address cannot be changed here: the order goes to the account's.
+ */
+export function AccountCard({
+  name,
+  email,
+}: {
+  /** First and last name of the account, or `""`. */
+  name: string;
+  email: string;
+}) {
+  const t = useTranslations("checkout.page");
+  const initials = (name || email)
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("");
+  return (
+    <div className="flex items-center gap-3 rounded-md bg-white/70 px-3.5 py-3 shadow-[0_0_0_1px_rgb(23_33_27/0.08)]">
+      <span
+        aria-hidden="true"
+        className="bg-leaf-50 text-leaf-700 grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold uppercase"
+      >
+        {initials}
+      </span>
+      <p className="flex min-w-0 flex-1 flex-col leading-snug">
+        {name && <span className="truncate font-bold">{name}</span>}
+        <span
+          className={cn(
+            "truncate",
+            name ? "text-ink-muted text-[0.84375rem]" : "font-bold",
+          )}
+        >
+          {email}
+        </span>
+      </p>
+      <span className="text-leaf-700 flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-semibold">
+        <CircleCheck aria-hidden="true" className="size-4" strokeWidth={2.25} />
+        {t("contact.signedIn")}
+      </span>
+    </div>
   );
 }
 
@@ -544,9 +601,15 @@ export function OrderLines({
   );
 }
 
-/** The two columns of the checkout page: the steps and, from `lg`, the summary beside them. */
+/**
+ * The two columns of the checkout page: the steps and, from `lg`, the
+ * summary beside them. The summary is 37.5 % of the window wide, between
+ * 25.5 rem (its width until 2027-01-02, and still on a small laptop,
+ * where the steps need the room) and 30 rem, which it has from a window
+ * of 1280 px (owner, 2027-01-02: a wider summary).
+ */
 export const checkoutColumns =
-  "grid items-start gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_25.5rem] xl:gap-x-14";
+  "grid items-start gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_clamp(25.5rem,37.5vw,30rem)] xl:gap-x-14";
 
 /** The page while the cart, the bill or the session is on its way. */
 export function CheckoutSkeleton({ boxes }: { boxes: boolean }) {

@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   MOCK,
   PASSWORD,
+  applyCode,
   cartControl,
   cartLines,
   cartSummary,
@@ -429,6 +430,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
                 paymentMethodOrder?: string[];
                 paymentMethods?: Record<string, string>;
                 layout?: Record<string, unknown>;
+                buttonType?: Record<string, string>;
               };
             };
           }
@@ -480,11 +482,43 @@ test.describe("what the cart and the checkout page ask and send", () => {
     });
     // Stripe.js takes `overflow: "never"` only with `maxRows: 0`; with
     // another number it refuses the element and draws no button.
+    //
+    // From the width of a tablet every button stands in one row (owner,
+    // 2027-01-02): as many columns as there are buttons, and Google Pay
+    // as its mark alone, because Stripe sets as many buttons side by side
+    // as the widest of them allows and Google's button with words asks
+    // for up to 240 px. A phone keeps what it had.
+    const oneRow = (page.viewportSize()?.width ?? 0) >= 640;
     expect(stripe.express.layout).toEqual({
-      maxColumns: 3,
+      maxColumns: oneRow ? 4 : 3,
       maxRows: 0,
       overflow: "never",
     });
+    expect(stripe.express.buttonType).toEqual(
+      oneRow ? { googlePay: "plain" } : undefined,
+    );
+    // The signed-in customer is shown as a card (owner, 2027-01-02): the
+    // initials, the name, the address and "Signed in"; no field for an
+    // email address.
+    const contact = page.locator("[aria-labelledby=checkout-contact]");
+    await expect(contact).toContainText("Signed in");
+    await expect(contact).toContainText("priya@example.com");
+    await expect(contact).not.toContainText("You are signed in");
+    await expect(page.locator("#checkout-email")).toHaveCount(0);
+    // The discount code stands under the products and above the subtotal
+    // (owner, 2027-01-02), and the sentence about the payment names
+    // Stripe alone.
+    const words = (await orderSummary(page).innerText()).replace(/\s+/g, " ");
+    expect(words.indexOf("Add a discount code")).toBeGreaterThan(
+      words.indexOf("Chakki Atta"),
+    );
+    expect(words.indexOf("Add a discount code")).toBeLessThan(
+      words.indexOf("Subtotal"),
+    );
+    await expect(
+      page.getByText("Your payment is encrypted and processed by Stripe."),
+    ).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("never sees");
     // The secret stays in memory: in no address and in no storage.
     expect(page.url()).not.toContain("secret");
     expect(
@@ -785,8 +819,7 @@ test.describe("what the cart and the checkout page ask and send", () => {
     // checkout, and Stripe's fields are opened anew. The form stays.
     await paymentFields(page).check();
     const order = orderSummary(page);
-    await (await discountCode(page)).fill("diwali10");
-    await order.getByRole("button", { name: "Apply" }).click();
+    await applyCode(page, "diwali10");
     await expect(order).toContainText("€28.37");
     await expect.poll(() => starts.length).toBe(3);
     expect(starts[2].key).not.toBe(starts[0].key);
@@ -1574,11 +1607,12 @@ test.describe("the notice of the cart that nothing was charged", () => {
   test("is said once, and the cart is as it was left", async ({ page }) => {
     const atta = await variantId(page, "chakki-atta-5kg");
     await seedGuestCart(page, [{ variantId: atta, quantity: 2 }]);
-    await page.goto("/en/cart");
+    // The code is typed on the checkout page: the cart has no field for
+    // one since 2027-01-02 (this step was in the cart until then).
+    await openCheckoutPage(page);
+    await applyCode(page, "diwali10");
+    await expect(orderSummary(page)).toContainText("Code DIWALI10 applied");
     const summary = cartSummary(page);
-    await (await discountCode(page)).fill("diwali10");
-    await summary.getByRole("button", { name: "Apply" }).click();
-    await expect(summary).toContainText("Code DIWALI10 applied");
 
     await page.goto("/en/cart?checkout=cancelled");
     // The parameter leaves the address; the notice is there.
@@ -1588,8 +1622,10 @@ test.describe("the notice of the cart that nothing was charged", () => {
     );
     await expect(notice).toBeVisible();
     await expect(cartLines(page)).toContainText("Chakki Atta");
-    await expect(summary).toContainText("Code DIWALI10 applied");
+    // The cart's bill has the row of the code, and nothing to change it.
+    await expect(summary).toContainText(/Discount\s*DIWALI10\s*−€2\.60/);
     await expect(summary).toContainText("€28.37");
+    await expect(summary.getByRole("button", { name: /code/i })).toHaveCount(0);
     await expect(wayOn(page, "guest")).toBeVisible();
 
     // Said once: a reload does not say it again.
@@ -1677,15 +1713,28 @@ test.describe("the addresses of the checkout page", () => {
   });
 });
 
-test.describe("discount codes in the cart", () => {
+// The field of the code stands on the checkout page alone since
+// 2027-01-02 (owner): under the products and above the subtotal. These
+// tests typed the code in the cart until then; what a code does is as it
+// was.
+test.describe("discount codes on the checkout page", () => {
   test("a code is refused with its reason, applied with the new total, and carried to the order", async ({
     page,
   }) => {
     await seedCustomer(page);
     await page.goto("/en/cart");
-    const summary = cartSummary(page);
-    // No sentence about a code on the payment page (owner, 2026-12-28).
-    await expect(summary).not.toContainText("on the payment page");
+    const cart = cartSummary(page);
+    await expect(cart).toContainText("€30.97");
+    // No sentence about a code on the payment page (owner, 2026-12-28),
+    // and no field for one in the cart (owner, 2027-01-02).
+    await expect(cart).not.toContainText("on the payment page");
+    await expect(
+      cart.getByRole("button", { name: "Add a discount code" }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel("Discount code")).toHaveCount(0);
+
+    await toCheckoutPage(page);
+    const summary = orderSummary(page);
     const field = await discountCode(page);
     const apply = summary.getByRole("button", { name: "Apply" });
     await expect(apply).toBeDisabled();
@@ -1704,11 +1753,21 @@ test.describe("discount codes in the cart", () => {
     await expect(summary).toContainText("−€2.60");
     await expect(summary).toContainText("€28.37");
     await expect(field).toBeHidden();
-    // No line of the cart names the code (owner, 2026-12-27).
+    // No line names the code (owner, 2026-12-27).
     await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
 
-    // The checkout page shows that bill, and the order keeps the code.
-    await toCheckoutPage(page);
+    // The cart shows that bill, with the row of the code and nothing to
+    // change it with.
+    await page.goto("/en/cart");
+    await expect(cart).toContainText(/Discount\s*DIWALI10\s*−€2\.60/);
+    await expect(cart).toContainText("€28.37");
+    await expect(cart).not.toContainText("Code DIWALI10 applied");
+    await expect(cart.getByRole("button", { name: /code/i })).toHaveCount(0);
+    await expect(page.locator("[data-discount-tag]")).toHaveCount(0);
+
+    // The checkout page still has it, and the order keeps the code.
+    await wayOn(page).click();
+    await checkoutPageReady(page);
     await expect(orderSummary(page)).toContainText("Code DIWALI10 applied");
     await expect(orderSummary(page)).toContainText("€28.37");
     await payOnCheckoutPage(page);
@@ -1725,10 +1784,9 @@ test.describe("discount codes in the cart", () => {
 
   test("removing the code brings the plain bill back", async ({ page }) => {
     await seedCustomer(page);
-    await page.goto("/en/cart");
-    const summary = cartSummary(page);
-    await (await discountCode(page)).fill("DIWALI10");
-    await summary.getByRole("button", { name: "Apply" }).click();
+    await openCheckoutPage(page);
+    const summary = orderSummary(page);
+    await applyCode(page, "DIWALI10");
     await expect(summary).toContainText("€28.37");
     await summary
       .getByRole("button", { name: "Remove the code DIWALI10" })
@@ -1742,17 +1800,19 @@ test.describe("discount codes in the cart", () => {
     page,
   }) => {
     const { atta } = await seedCustomer(page);
+    // The code is with the account's cart from a visit of before (no
+    // checkout of this bill is open yet); the cart shows its row.
+    await page.request.put(`${MOCK}/v1/store/checkout/discount`, {
+      data: { code: "WELCOME5" },
+    });
     await page.goto("/en/cart");
-    const summary = cartSummary(page);
-    await (await discountCode(page)).fill("welcome5");
-    await summary.getByRole("button", { name: "Apply" }).click();
-    await expect(summary).toContainText("Code WELCOME5 applied");
+    await expect(cartSummary(page)).toContainText("Discount WELCOME5");
+    await stripeStandIn(page);
 
     // The cart shrinks below the code's minimum behind the page's back.
     await page.request.put(`${MOCK}/v1/store/cart/items/${atta}`, {
       data: { quantity: 1 },
     });
-    await stripeStandIn(page);
     await wayOn(page).click();
     await expect(page).toHaveURL(/\/en\/checkout$/);
     const alert = page
@@ -1817,6 +1877,57 @@ test.describe("the summary of the bill", () => {
     expect(words.length).toBe(4);
     expect(new Set(words.map((word) => word.size)).size).toBe(1);
     expect(words.at(-1)!.weight).toBe(700);
+  });
+
+  test("says on the checkout page how much tax the total holds, and follows the bill (owner, 2027-01-02)", async ({
+    page,
+  }) => {
+    const atta = await variantId(page, "chakki-atta-5kg");
+    const items = [{ variantId: atta, quantity: 2 }];
+    await seedGuestCart(page, items);
+    /** `totals` of the bill the API answers for this cart. */
+    const totalsOf = async (discountCode?: string) =>
+      (
+        await (
+          await page.request.post(`${MOCK}/v1/store/cart/preview`, {
+            data: { items, ...(discountCode && { discountCode }) },
+          })
+        ).json()
+      ).totals as { total: number; vatTotal: number };
+    const euro = (cents: number) => (cents / 100).toFixed(2);
+
+    // The amount is the field of the API: 7 % in €30.97, the delivery
+    // among it.
+    const plain = await totalsOf();
+    expect(plain).toMatchObject({ total: 3097, vatTotal: 203 });
+    await openCheckoutPage(page);
+    const bill = orderSummary(page).locator("dl");
+    await expect(bill).toContainText(
+      `TotalIncluding €${euro(plain.vatTotal)} in taxes€30.97`,
+    );
+    await expect(bill).not.toContainText("Tax included.");
+
+    // A code changes the bill, and the tax with it.
+    const reduced = await totalsOf("DIWALI10");
+    expect(reduced.total).toBe(2837);
+    expect(reduced.vatTotal).toBeLessThan(plain.vatTotal);
+    await applyCode(page, "diwali10");
+    await expect(bill).toContainText(
+      `TotalIncluding €${euro(reduced.vatTotal)} in taxes€28.37`,
+    );
+
+    // In German, with the amount written the German way.
+    await page.goto("/de/kasse");
+    await checkoutPageReady(page);
+    await expect(orderSummary(page).locator("dl")).toContainText(
+      `Inkl. ${euro(reduced.vatTotal).replace(".", ",")} € MwSt.`,
+    );
+
+    // The cart keeps its line: the amount is the checkout page's.
+    await page.goto("/en/cart");
+    const cart = cartSummary(page);
+    await expect(cart).toContainText("Tax included.");
+    await expect(cart).not.toContainText("in taxes");
   });
 });
 

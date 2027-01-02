@@ -91,7 +91,7 @@ Inside a glass panel, quiet tiles are translucent white without a blur of their 
 | The picture tile inside a card | `bg-white` | The same |
 | Pictures inside glass panels (cart line, search entry) | A small `bg-white` tile with a hairline | A picture never lies directly on glass |
 | Fields | `bg-white/90`, white with the focus | Typed text needs a still ground |
-| The thumb of a segmented control (the `pill` look of the language switch, the chosen pack size of the product page) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
+| The thumb of a segmented control (the chosen pack size of the product page; the `pill` look of the language switch, which no page shows since 2027-01-02) | `bg-white` with a small shadow | The chosen item stands on the frosted track |
 | The open page of the account's navigation, the chosen list of a customer's wishlist | `bg-leaf-50` with the word in `leaf-700`; the list also inside one leaf line of 1.5 px | The account has no frosted track: the chosen entry is a tint on the page |
 
 Glass is for the chrome only. Too much of it is slow on phones and hard to read, which is why a list of cards is never a list of blurred panels.

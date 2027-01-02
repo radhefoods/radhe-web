@@ -3,8 +3,9 @@ import {
   MOCK,
   PASSWORD,
   cartSummary,
+  applyCode,
   createAccount,
-  discountCode,
+  openCheckoutPage,
   openPaidOrder,
   orderSummary,
   payOnCheckoutPage,
@@ -134,18 +135,28 @@ test.describe("coins in the cart", () => {
         settings: { redemption: { combinableWithDiscountCodes: false } },
       },
     });
+    // The code is typed on the checkout page (in the cart until
+    // 2027-01-02, owner), whose summary has the coins as well.
+    await openCheckoutPage(page);
+    const withCode = orderSummary(page);
+    await applyCode(page, "DIWALI10");
+    await expect(withCode).toContainText("Code DIWALI10 applied");
+    await expect(withCode).toContainText(
+      "Coins cannot be combined with a discount code.",
+    );
+    // The only number to type in the summary is the one of the coins.
+    await expect(withCode.getByRole("spinbutton")).toHaveCount(0);
+    // The cart says the same, with the row of the code.
     await page.goto("/en/cart");
     const box = summary(page);
-    await (await discountCode(page)).fill("DIWALI10");
-    await box.getByRole("button", { name: "Apply" }).click();
-    await expect(box).toContainText("Code DIWALI10 applied");
+    await expect(box).toContainText("Discount DIWALI10");
     await expect(box).toContainText(
       "Coins cannot be combined with a discount code.",
     );
-    // The steppers of the cart's lines are no fields: the only number to
-    // type on this page is the one of the coins.
+    // The steppers of the cart's lines are no fields.
     await expect(box.getByRole("spinbutton")).toHaveCount(0);
-    await box.getByRole("button", { name: "Remove the code DIWALI10" }).click();
+    await page.request.delete(`${MOCK}/v1/store/checkout/discount`);
+    await page.reload();
     await expect(box.getByRole("spinbutton")).toBeVisible();
 
     // Redeemed, then the balance is gone before the checkout is started:

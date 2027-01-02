@@ -6,8 +6,10 @@ import type { CheckoutFormSaved } from "@/lib/api/types";
 import {
   confirmOrder,
   confirmWallet,
+  EXPRESS_BUTTON_TYPES,
   EXPRESS_METHOD_ORDER,
   EXPRESS_METHODS,
+  EXPRESS_ROW_FROM,
   handOver,
   placeOrder,
   publishableKeyOf,
@@ -121,6 +123,13 @@ describe("the express buttons", () => {
       paypal: "never",
       amazonPay: "never",
     });
+  });
+
+  it("stand in one row from the width of a tablet, with Google Pay as its mark alone (owner, 2027-01-02)", () => {
+    // Google Pay's button with words asks for up to 240 px, and Stripe
+    // sets as many buttons side by side as the widest of them allows.
+    expect(EXPRESS_BUTTON_TYPES).toEqual({ googlePay: "plain" });
+    expect(EXPRESS_ROW_FROM).toBe("(min-width: 40rem)");
   });
 });
 
